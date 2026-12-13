@@ -3,8 +3,6 @@ name: Deploy to Pages
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -12,48 +10,34 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Enable Pages (if needed)
+      - name: Diagnose Pages API
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "trying to create pages site"
-          curl -sS -o /tmp/pages.out -w "HTTP %{http_code}\n" -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            https://api.github.com/repos/${{ github.repository }}/pages \
-            -d '{"build_type":"workflow"}' || true
-          cat /tmp/pages.out || true
+          set +e
+          {
+            echo "POST /pages"
+            curl -sS -w "\nHTTP %{http_code}\n" -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/${{ github.repository }}/pages \
+              -d '{"build_type":"workflow"}'
+            echo "GET /pages"
+            curl -sS -w "\nHTTP %{http_code}\n" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              https://api.github.com/repos/${{ github.repository }}/pages
+          } > diag.txt 2>&1
+          cat diag.txt
 
-      - name: Fetch app
+      - name: Commit diagnostics
         run: |
-          mkdir -p _site
-          curl -fsSL "https://4mq8c8r2sw1rs.doubao.link/app/app_17kweamcwu2" -o _site/index.html
-          wc -c _site/index.html
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+          git config user.name "pages-bot"
+          git config user.email "pages-bot@users.noreply.github.com"
+          git add diag.txt
+          git commit -m "pages diagnostics" || true
+          git push || true
