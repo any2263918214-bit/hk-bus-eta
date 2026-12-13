@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -20,11 +20,24 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Fetch latest app build
         run: |
           mkdir -p _site
           curl -fsSL "https://4mq8c8r2sw1rs.doubao.link/app/app_17kweamcwu2" -o _site/index.html
           wc -c _site/index.html
+
+      - name: Keep app source in repo
+        run: |
+          if [ -f _site/index.html ]; then
+            cp _site/index.html ./index.html
+            git config user.name "pages-bot"
+            git config user.email "pages-bot@users.noreply.github.com"
+            git add index.html
+            git commit -m "Sync app source [skip ci]" || true
+            git push || true
+          fi
 
       - name: Configure Pages
         continue-on-error: true
