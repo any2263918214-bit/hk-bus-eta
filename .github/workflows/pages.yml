@@ -28,6 +28,32 @@ jobs:
           curl -fsSL "https://4mq8c8r2sw1rs.doubao.link/app/app_17kweamcwu2" -o _site/index.html
           wc -c _site/index.html
 
+      - name: Strip host runtime (keep app script only)
+        run: |
+          python3 - <<'PY'
+          import re
+          p = '_site/index.html'
+          s = open(p, encoding='utf-8').read()
+          blocks = list(re.finditer(r'<script\b[^>]*>.*?</script>', s, re.S))
+          keep = None
+          for m in blocks:
+              if 'const API' in m.group(0):
+                  keep = m
+                  break
+          if keep is not None and len(blocks) > 1:
+              out, cur = [], 0
+              for m in blocks:
+                  if m is keep:
+                      continue
+                  out.append(s[cur:m.start()])
+                  cur = m.end()
+              out.append(s[cur:])
+              s = ''.join(out)
+              open(p, 'w', encoding='utf-8').write(s)
+          print('scripts left:', len(re.findall(r'<script', s)))
+          PY
+          wc -c _site/index.html
+
       - name: Keep app source in repo
         run: |
           if [ -f _site/index.html ]; then
