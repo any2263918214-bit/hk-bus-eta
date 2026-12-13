@@ -27,22 +27,16 @@ jobs:
           wc -c _site/index.html
 
       - name: Configure Pages
-        id: cfg
         continue-on-error: true
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload artifact
-        if: steps.cfg.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
   deploy:
     needs: build
-    if: success()
     runs-on: ubuntu-latest
     environment:
       name: github-pages
