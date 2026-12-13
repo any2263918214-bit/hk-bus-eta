@@ -5,4 +5,4 @@
 - 九巴／龙运官方实时到站 ETA：`data.etabus.gov.hk`
 - 车资：运输署 TIS 数据集
 
-由 GitHub Actions 自动同步并在 Pages 部署（push 时、每 6 小时一次）。
+GitHub Actions 每 6 小时抓取最新构建、剔离托管平台注入的运行时后部署到 Pages。
