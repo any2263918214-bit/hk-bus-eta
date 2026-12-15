@@ -1,1 +1,1 @@
-2026-12-15 20:44 P2 batch: RAC, timezone, nearby, map CDN fallback, MTR feeder bus network
+2026-12-15 21:55 optimization batch: MTR bus stop sequence, static data compression, force refresh, search index, HKT/zoom/coordinate cleanup
