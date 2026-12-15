@@ -1,3 +1,4 @@
+2026-12-16 07:45 optimization batch 2: time-of-day headway (TD frequencies), MTR station first/last train display, bus fare sum + MTR separate, list/detail time consistency, public holidays use Sunday schedule, KMB sectional fare per leg, per-leg missing-geometry notice
 2026-12-16 00:40 P0/P1/P2 batch: same-route variant merge (lk/shortTurn), MTR last-train windows (MTRSVC), duplicate-stop dedupe, live first-leg ETA reconcile, extra alternatives, full-route fare, error state, fav dedupe, history rows without names dropped
 2026-12-15 21:55 optimization batch: MTR bus stop sequence, static data compression, force refresh, search index, HKT/zoom/coordinate cleanup
 2026-12-15 21:52 rebuild after manifest start_url fix
