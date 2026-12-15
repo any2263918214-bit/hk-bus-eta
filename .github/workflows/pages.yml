@@ -25,7 +25,7 @@ jobs:
       - name: Fetch latest app build (fallback to committed copy)
         run: |
           mkdir -p _site
-          if ! curl -fsSL --connect-timeout 15 --max-time 45 "https://4mq8c8r2sw1rs.doubao.link/app/app_17kweamcwu2" -o _site/index.html; then
+          if ! curl -fsSL --connect-timeout 15 --max-time 45 "https://4mq8c8r2sw1rs.doubao.link/app/app_17kweamcwu2?v=$(date +%s)" -o _site/index.html; then
             echo "app fetch failed or timed out; using committed index.html"
             cp index.html _site/index.html
           fi
