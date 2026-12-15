@@ -22,10 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch latest app build
+      - name: Fetch latest app build (fallback to committed copy)
         run: |
           mkdir -p _site
-          curl -fsSL "https://4mq8c8r2sw1rs.doubao.link/app/app_17kweamcwu2" -o _site/index.html
+          if ! curl -fsSL --connect-timeout 15 --max-time 45 "https://4mq8c8r2sw1rs.doubao.link/app/app_17kweamcwu2" -o _site/index.html; then
+            echo "app fetch failed or timed out; using committed index.html"
+            cp index.html _site/index.html
+          fi
           wc -c _site/index.html
 
       - name: Make installable web app files
@@ -57,9 +60,8 @@ jobs:
           import re
           p = '_site/index.html'
           s = open(p, encoding='utf-8').read()
-          # 托管平台注入的 <base href="/app/xxx/"> 会把 manifest/图标/sw 的相路径指向错地方，必须去掉
-          s = re.sub(r'<base\b[^>]*>', '', s, flags=re.I)
-          blocks = list(re.finditer(r'<script\b[^>]*>.*?</script>', s, re.S))
+          s = re.sub(r'<base\\b[^>]*>', '', s, flags=re.I)
+          blocks = list(re.finditer(r'<script\\b[^>]*>.*?</script>', s, re.S))
           keep = None
           for m in blocks:
               if 'const API' in m.group(0):
