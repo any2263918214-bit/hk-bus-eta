@@ -3,7 +3,7 @@
   "short_name": "到站",
   "description": "香港巴士、專線小巴、港鐵巴士實時到站",
   "lang": "zh-HK",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
