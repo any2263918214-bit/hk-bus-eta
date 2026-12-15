@@ -1,22 +1,22 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light" data-inspector-id="html:f81f80f2:0">
-<head data-inspector-id="html:f81f80f2:1"><meta property="og:title" content="bus-arrival"><meta property="og:image" content="https://lf3-static.bytednsdoc.com/obj/eden-cn/ylcylz_fsph_ryhs/ljhwZthlaukjlkulzlp/feisuda/avatar/1.svg">
-<meta charset="utf-8" data-inspector-id="html:f81f80f2:2">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" data-inspector-id="html:f81f80f2:3">
-<meta name="theme-color" content="#F4F5F1" data-inspector-id="html:f81f80f2:4">
-<meta name="apple-mobile-web-app-capable" content="yes" data-inspector-id="html:f81f80f2:5">
-<meta name="mobile-web-app-capable" content="yes" data-inspector-id="html:f81f80f2:6">
-<meta name="apple-mobile-web-app-title" content="到站" data-inspector-id="html:f81f80f2:7">
-<meta name="apple-mobile-web-app-status-bar-style" content="default" data-inspector-id="html:f81f80f2:8">
-<link rel="manifest" href="manifest.json" data-inspector-id="html:f81f80f2:9">
-<link rel="serviceworker" href="sw.js" data-inspector-id="html:f81f80f2:10">
-<link rel="preload" as="script" href="sw.js" data-inspector-id="html:f81f80f2:11">
-<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" data-inspector-id="html:f81f80f2:12">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" data-inspector-id="html:f81f80f2:13">
+<html lang="zh-CN" data-theme="light" data-inspector-id="html:cd99220d:0">
+<head data-inspector-id="html:cd99220d:1"><meta property="og:title" content="bus-arrival"><meta property="og:image" content="https://lf3-static.bytednsdoc.com/obj/eden-cn/ylcylz_fsph_ryhs/ljhwZthlaukjlkulzlp/feisuda/avatar/1.svg">
+<meta charset="utf-8" data-inspector-id="html:cd99220d:2">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" data-inspector-id="html:cd99220d:3">
+<meta name="theme-color" content="#F4F5F1" data-inspector-id="html:cd99220d:4">
+<meta name="apple-mobile-web-app-capable" content="yes" data-inspector-id="html:cd99220d:5">
+<meta name="mobile-web-app-capable" content="yes" data-inspector-id="html:cd99220d:6">
+<meta name="apple-mobile-web-app-title" content="到站" data-inspector-id="html:cd99220d:7">
+<meta name="apple-mobile-web-app-status-bar-style" content="default" data-inspector-id="html:cd99220d:8">
+<link rel="manifest" href="manifest.json" data-inspector-id="html:cd99220d:9">
+<link rel="serviceworker" href="sw.js" data-inspector-id="html:cd99220d:10">
+<link rel="preload" as="script" href="sw.js" data-inspector-id="html:cd99220d:11">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" data-inspector-id="html:cd99220d:12">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" data-inspector-id="html:cd99220d:13">
 
 <title>到站 · 实时公交</title>
-<link rel="preconnect" href="https://data.etabus.gov.hk" crossorigin data-inspector-id="html:f81f80f2:14">
-<link rel="dns-prefetch" href="https://data.etabus.gov.hk" data-inspector-id="html:f81f80f2:15">
+<link rel="preconnect" href="https://data.etabus.gov.hk" crossorigin data-inspector-id="html:cd99220d:14">
+<link rel="dns-prefetch" href="https://data.etabus.gov.hk" data-inspector-id="html:cd99220d:15">
 <style>
 /* ===================== 设计变量 ===================== */
 :root{
@@ -991,13 +991,13 @@ svg{width:20px;height:20px;display:block}
 .jp-tag.walk{background:rgba(140,110,60,.12);color:#7A6A50}
 
 </style>
-<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" data-inspector-id="html:f81f80f2:16">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" data-inspector-id="html:cd99220d:16">
 </head>
-<body data-inspector-id="html:f81f80f2:17">
-<div class="shell" data-inspector-id="html:f81f80f2:18">
-  <div class="app" data-inspector-id="html:f81f80f2:19">
-    <main class="screen anim" id="screen" data-inspector-id="html:f81f80f2:20"></main>
-    <nav class="tabbar" id="tabbar" data-inspector-id="html:f81f80f2:21"></nav>
+<body data-inspector-id="html:cd99220d:17">
+<div class="shell" data-inspector-id="html:cd99220d:18">
+  <div class="app" data-inspector-id="html:cd99220d:19">
+    <main class="screen anim" id="screen" data-inspector-id="html:cd99220d:20"></main>
+    <nav class="tabbar" id="tabbar" data-inspector-id="html:cd99220d:21"></nav>
   </div>
 </div>
 <script>/*! pako 2.1.0 https://github.com/nodeca/pako @license (MIT AND Zlib) */
@@ -1054,14 +1054,31 @@ const API_GMB = 'https://data.etagmb.gov.hk';
 const API_MTR = 'https://rt.data.gov.hk/v1/transport/mtr/bus/getSchedule';
 const BRAND = '#D8261C';
 const CO_INFO = {
-  KMB: {badge: '九巴・龍運', name: '九巴・龍運', full: '九巴及龍運', bg: '#D8261C', fg: '#FFFFFF'},
-  CTB: {badge: '城巴', name: '城巴', full: '城巴', bg: '#F0A100', fg: '#231A00'},
-  NLB: {badge: '大嶼山巴士', name: '大嶼山巴士', full: '新大嶼山巴士', bg: '#1E7A45', fg: '#FFFFFF'},
-  GMB: {badge: '專線小巴', name: '專線小巴', full: '綠色專線小巴', bg: '#43A047', fg: '#FFFFFF'},
-  MTR: {badge: '港鐵巴士', name: '港鐵巴士', full: '港鐵巴士及接駁巴士', bg: '#9E1B32', fg: '#FFFFFF'}
+  KMB: {badge: '九巴', name: '九巴', full: '九龍巴士', bg: '#D7261E', fg: '#FFFFFF'},
+  LWB: {badge: '龍運', name: '龍運', full: '龍運巴士', bg: '#F58220', fg: '#3A1B00'},
+  CTB: {badge: '城巴', name: '城巴', full: '城巴', bg: '#F5C400', fg: '#2A2118'},
+  NLB: {badge: '嶼巴', name: '大嶼山巴士', full: '新大嶼山巴士', bg: '#00796B', fg: '#FFFFFF'},
+  GMB: {badge: '小巴', name: '專線小巴', full: '綠色專線小巴', bg: '#2E7D32', fg: '#FFFFFF'},
+  MTR: {badge: '港鐵巴士', name: '港鐵巴士', full: '港鐵巴士及接駁巴士', bg: '#8E1B3A', fg: '#FFFFFF'},
+  'KMB+CTB': {badge: '九巴／城巴', name: '九巴／城巴', full: '九巴及城巴聯營', bg: '#C2185B', fg: '#FFFFFF'}
 };
-const CACHE_TTL = 25 * 1000;          /* 到站数据缓存 25 秒（配合 20 秒自动刷新） */
-const STATIC_TTL = 24 * 3600 * 1000;  /* 路线/车站资料缓存 1 天 */
+/* 營辦商配色（互不重複）：九巴紅、龍運橙、城巴黃、嶼巴青綠、專線小巴深綠、
+   港鐵巴士棗紅；九巴／城巴聯營用紅黃雙色。地圖綫用實色，文字用可讀色。 */
+const OP_STYLE = {
+  KMB: {bg: '#D7261E', fg: '#FFFFFF', solid: '#D7261E'},
+  LWB: {bg: '#F58220', fg: '#3A1B00', solid: '#F58220'},
+  CTB: {bg: '#F5C400', fg: '#2A2118', solid: '#F5C400'},
+  NLB: {bg: '#00796B', fg: '#FFFFFF', solid: '#00796B'},
+  GMB: {bg: '#2E7D32', fg: '#FFFFFF', solid: '#2E7D32'},
+  MTR: {bg: '#8E1B3A', fg: '#FFFFFF', solid: '#8E1B3A'},
+  'KMB+CTB': {bg: 'linear-gradient(90deg,#D7261E 0 50%,#F5C400 50% 100%)', fg: '#FFFFFF', solid: '#C2185B'}
+};
+function opStyle(op){ return OP_STYLE[op] || {bg: '#5A6B66', fg: '#FFFFFF', solid: '#5A6B66'}; }
+function opBg(op){ return opStyle(op).bg; }
+function opFg(op){ return opStyle(op).fg; }
+function opSolid(op){ return opStyle(op).solid; }
+
+const CACHE_TTL = 25 * 1000;          /* 到站数据缓存 25 秒（配合 20 秒自动刷新） */const STATIC_TTL = 24 * 3600 * 1000;  /* 路线/车站资料缓存 1 天 */
 
 const DB = {stops: [], stopMap: {}, routes: [], byRoute: {}, byNo: {}, ready: false, hasStops: false, at: 0,
             gmbById: {}, mtrSeq: {}, mtrByStop: {}};
@@ -2777,13 +2794,17 @@ const MTR_BOARD_MIN = 2;   /* 首次候車 */
 const MTR_XFER_MIN = 4;    /* 每次轉乘：步行＋候車 */
 const MTR_MAX_XFER = 3;
 
-/* 每條綫的「走法」：主綫一段 + 支綫各一段（dt/ut 是同一段的反向，只取一次） */
+/* 每條綫的「走法」：主綫一段 + 支綫（-DT）各一段。
+   支綫資料同時有 -DT 與 -UT（同站序的反向重複），只取 -DT，
+   否則會把同一方向生成兩份（F 與 R 各一份），造成重複方案及方向標記錯誤。 */
 const MTR_FAMS = (function(){
   const out = {};
   Object.keys(MTR_RAIL.L).forEach(function(l){
     const L = MTR_RAIL.L[l], fams = [];
     if(L.dt) fams.push({key: l, arr: L.dt});
-    (L.br || []).forEach(function(b){ if(b && b[1]) fams.push({key: b[0], arr: b[1]}); });
+    (L.br || []).forEach(function(b){
+      if(b && b[1] && String(b[0]).indexOf('-DT') >= 0) fams.push({key: b[0], arr: b[1]});
+    });
     out[l] = fams;
   });
   return out;
@@ -3133,7 +3154,23 @@ function mtrSvcHTML(line, code){
 }
 
 /* ===================== 渲染工具 ===================== */
+/* TD 的 ETA 資料把龍運（LWB）路線歸在 KMB 名下；用路線表修正顯示營辦商，
+   否則龍運機場線會顯示成九巴紅色。RNET 較後才初始化，故首次使用時才建立索引。 */
+let LWB_NOS = null;
+function lwbSet(){
+  if(!LWB_NOS){
+    const o = {};
+    (RNET.R || []).forEach(function(r){ if(r[0] === 'LWB') o[String(r[1])] = 1; });
+    LWB_NOS = o;
+  }
+  return LWB_NOS;
+}
+function opOfCo(co, no){
+  if(co === 'KMB' && no && lwbSet()[String(no)]) return 'LWB';
+  return co;
+}
 function chip(no, co){
+  co = opOfCo(co, no);
   const c = CO_INFO[co] || CO_INFO.KMB;
   return '<span class="chip" style="--c:' + c.bg + ';--t:' + c.fg + '">' + esc(no) + '</span>';
 }
@@ -3476,7 +3513,7 @@ function viewStop(key){
       return c;
     });
   }
-  const coName = (CO_INFO[s.co] || CO_INFO.KMB).name;
+  const coName = (CO_INFO[opOfCo(s.co, s.route)] || CO_INFO.KMB).name;
 
   const body = list
     ? (list.length ? list.map(function(r){ return boardRow(r, key, walkM); }).join('')
@@ -3530,7 +3567,7 @@ function boardRow(r, stopKey, walkM){
   const m = etaFirst(r);
   const rmk = r.next && r.next.rmk ? r.next.rmk : '';
   const later = r.later.filter(function(x){ return x.m !== null; }).slice(0, 2);
-  const coName = (CO_INFO[r.co] || CO_INFO.KMB).name;
+  const coName = (CO_INFO[opOfCo(r.co, r.route)] || CO_INFO.KMB).name;
   const lastSec = r.co === 'MTR' ? mtrLastSec(r.route, parseSkey(stopKey).id) : null;
   const sub = rmk ? '<span class="rmk">' + esc(rmk) + '</span>'
     : (later.length ? '<span class="rmk">隨後 ' + later.map(function(x){ return x.m + ' 分'; }).join(' / ') + '</span>'
@@ -3561,7 +3598,7 @@ function viewRoute(rKey, params){
   params = params || {};
   let rowsOf = DB.byRoute[rKey];
   const co = rco(rKey);
-  const coInfo = CO_INFO[co] || CO_INFO.KMB;
+  const coInfo = CO_INFO[opOfCo(co, rKey.split('.').slice(1).join('.'))] || CO_INFO.KMB;
   /* 斷網時 KMB 路線表本身還沒載入，DB 裡查不到；用看過這條線的站序快照把它補回來 */
   if((!rowsOf || !rowsOf.length) && navigator.onLine === false){
     const sn0 = snapGet(rKey, params.b === 'I' ? 'I' : 'O') || snapGet(rKey, 'O') || snapGet(rKey, 'I');
@@ -4131,10 +4168,10 @@ function rideTick(){
 
 /* ===================== 搜索 ===================== */
 function routeResultRow(row){
-  const co = row.co || 'KMB';
+  const co = opOfCo(row.co || 'KMB', row.route);
   const coInfo = CO_INFO[co] || CO_INFO.KMB;
   const href = '#/route/' + encodeURIComponent(row.rKey || row.route) + '?b=' + row.bound;
-  const f = fullFareOf(row.rKey || (co + '.' + row.route));
+  const f = fullFareOf(row.rKey || ((row.co || 'KMB') + '.' + row.route));
   return '<button class="res-row" data-act="go" data-href="' + href + '">'
     + chip(row.route, co)
     + '<span class="res-text"><span class="res-title">' + esc(row.orig) + ' → ' + esc(row.dest) + '</span>'
@@ -4555,7 +4592,7 @@ const RP=(function(){
   let D=null, PV=null, PA=null, PM=null, built=false, par=null;
   let svcBlocked=0, lastFail=null;                 /* 因首末班被排除的上車邊數，供空態說明 */
   const OP={KMB:'九巴',CTB:'城巴',LWB:'龍運',NLB:'嶼巴',GMB:'專線小巴',MTR:'港鐵巴士','KMB+CTB':'九巴／城巴'};
-  const OPC={KMB:'#E2231A',CTB:'#FFD200',LWB:'#F58220',NLB:'#0067A0',GMB:'#1E7B3C',MTR:'#9E1B32','KMB+CTB':'#E2231A'};
+  const OPC={KMB:'#D7261E',CTB:'#F5C400',LWB:'#F58220',NLB:'#00796B',GMB:'#2E7D32',MTR:'#8E1B3A','KMB+CTB':'#C2185B'};
 
   function dm(la1,lo1,la2,lo2){
     const dx=(la1-la2)*111320, dy=(lo1-lo2)*103000;
@@ -4834,6 +4871,8 @@ const RP=(function(){
     build();
     opt=opt||{};
     const XP=opt.xp||1, WP=opt.w||1, BN=opt.bn||null, BNN=opt.bnNode||null;
+    /* 港鐵優先替代方案：只調「車上時間」的權重，最終耗時仍按真實時間重算 */
+    const RAIL=opt.rail||1;
     const nowMin=svcMinute(), day=svcDay();
     D.fill(INF); PV.fill(-1); PA.fill(0); PM.fill(-1);
     H.length=0; HD.length=0;
@@ -4874,7 +4913,8 @@ const RP=(function(){
         const stn=oS[oi], tst=stn*MAXB+bf, tc=c+0.15;
         if(tc<D[tst]){ D[tst]=tc; PV[tst]=st; PA[tst]=2; PM[tst]=oi; hPush(tst,tc); }
         if(oi+1<oR.length && oR[oi+1]===gi){
-          const tst2=(NN+oi+1)*MAXB+bf, tc2=c+(g.t[oP[oi]]||0);
+          const segMin=(g.t[oP[oi]]||0)*(g.kind? RAIL : 1);
+          const tst2=(NN+oi+1)*MAXB+bf, tc2=c+segMin;
           if(tc2<D[tst2]){ D[tst2]=tc2; PV[tst2]=st; PA[tst2]=1; PM[tst2]=oi+1; hPush(tst2,tc2); }
         }
       }
@@ -5028,6 +5068,12 @@ const RP=(function(){
         }
       });
       if(bn.size) take(shortest(o,d,new Set(),{bnNode:bn,xp:1.25}));
+      /* 主方案完全沒有港鐵時，再試「港鐵優先」：把鐵路車上時間打折，
+         讓市區跨區行程有「地鐵 vs 巴士」的真正比較；耗時仍按真實值重算。 */
+      if(!base.legs.some(function(l){ return l.k==='mtr'; })){
+        take(shortest(o,d,new Set(),{rail:0.72,xp:1.15,w:1.15}));
+        take(shortest(o,d,new Set(),{rail:0.85}));
+      }
     }
     if(out.length<2) take(shortest(o,d,new Set(),{xp:1.3,w:1.3}));
     out.sort(function(a,b){ return a.min-b.min || a.xf-b.xf || a.walk-b.walk; });
@@ -5037,10 +5083,12 @@ const RP=(function(){
     const near=out.filter(function(p){ return p.min<=best*1.35+6 || p.xf===0; });
     const uniq=[], ch={};
     near.forEach(function(p){
-      /* 用線路鍵（同線不同走線版本視為同一條線），避免同一條線出兩個方案 */
-      const c=p.legs.filter(function(l){ return l.k!=='walk'; }).map(function(l){
-        const g=G[l.gi]; return g.lk;
-      }).join('>');
+      /* 用線路鍵（同線不同走線版本視為同一條線）＋上／落車站名去重，
+         避免同一條線的不同站序版本在列表裡出現兩張一樣的方案卡 */
+      const rides=p.legs.filter(function(l){ return l.k!=='walk'; });
+      const nm0=rides.length? nodeName(rides[0].nodes[0]) : '';
+      const nm1=rides.length? nodeName(rides[rides.length-1].nodes[rides[rides.length-1].nodes.length-1]) : '';
+      const c=rides.map(function(l){ return G[l.gi].lk; }).join('>') + '@' + nm0 + '>' + nm1;
       if(ch[c]) return;
       ch[c]=1; uniq.push(p);
     });
@@ -5353,7 +5401,7 @@ function rpRideCount(pl){
 function rpLegColor(l){
   if(l.k==='mtr') return mtrLineColor(l.line);
   const gi=l.gi, G=RP.G();
-  return RP.colorOf(G[gi].op);
+  return OP_STYLE[G[gi].op] ? OP_STYLE[G[gi].op].solid : RP.colorOf(G[gi].op);
 }
 function rpLegName(l){
   if(l.k==='mtr') return mtrLineName(l.line);
@@ -5377,9 +5425,8 @@ function rpLegRow2(l){
       + '<span class="lg-n">' + n + ' 站</span>'
       + '<span class="lg-min">約 ' + Math.round(l.min) + ' 分</span></div>';
   }
-  const col=RP.colorOf(g.op);
-  const dark=(col==='#FFD200');
-  return '<div class="lg"><span class="rp-chip" style="background:' + col + ';color:' + (dark?'#2A2118':'#fff') + '">'
+  const bg=opBg(g.op), fg=opFg(g.op);
+  return '<div class="lg"><span class="rp-chip" style="background:' + bg + ';color:' + fg + (g.op==='KMB+CTB'? ';text-shadow:0 1px 2px rgba(0,0,0,.7)':'') + '">'
     + esc(g.no) + '</span>'
     + '<span class="lg-dir">往' + esc(RP.nodeName(dest)) + '</span>'
     + '<span class="lg-n">' + n + ' 站</span>'
@@ -5605,7 +5652,8 @@ function rsChip(l){
       + esc(nm) + '</span>';
   }
   const g=RP.G()[l.gi];
-  return '<span class="rs-pill" style="color:' + col + ';border-color:' + col + '55;background:' + col + '0F">'
+  const bg=opBg(g.op), fg=opFg(g.op), sd=opSolid(g.op);
+  return '<span class="rs-pill" style="color:' + fg + ';border-color:' + sd + ';background:' + bg + (g.op==='KMB+CTB'? ';text-shadow:0 1px 2px rgba(0,0,0,.7)':'') + '">'
     + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="12" rx="3"/><path d="M4 12h16M8 16.5v2M16 16.5v2"/><circle cx="8" cy="9" r=".9" fill="currentColor" stroke="none"/><circle cx="16" cy="9" r=".9" fill="currentColor" stroke="none"/></svg>'
     + esc(g.no) + '</span>';
 }
@@ -5657,7 +5705,15 @@ function viewPlanRes(){
     + '</div>'
     + '<div class="rs-tabs"><span class="rs-when">現在出發 ' + when + ' · ' + svcDay + '</span>'
     +   TABS.map(function(t){ return '<button class="rs-tab' + (tab===t[0]?' on':'') + '" data-act="rpTab" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('')
-    + '</div>';
+    + '</div>'
+    + (list.length
+      ? '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 22px 0;font-size:11px;color:var(--ink3)">'
+        +   [['KMB','九巴'],['LWB','龍運'],['CTB','城巴'],['NLB','嶼巴'],['GMB','小巴'],['MTR','港鐵巴士'],['KMB+CTB','聯營']].map(function(x){
+              return '<span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:50%;background:' + opSolid(x[0]) + ';display:inline-block"></i>' + x[1] + '</span>';
+            }).join('')
+        +   '<span style="display:flex;align-items:center;gap:4px"><i style="width:9px;height:9px;border-radius:50%;background:linear-gradient(90deg,#E2231A 0 50%,#0075C2 50% 100%);display:inline-block"></i>港鐵</span>'
+        + '</div>'
+      : '');
   if(!has){
     body += '<div class="empty">' + I.pin + '<span>先選起點和終點</span></div>';
   } else if(pl===null){
@@ -5670,7 +5726,7 @@ function viewPlanRes(){
       + '</span></div>';
   } else {
     body += '<div class="rs-list">' + list.map(rsCard).join('') + '</div>'
-      + '<div class="foot-note" style="padding:4px 20px 0">計劃時間：巴士車程用運輸署 GTFS 相鄰站中位；港鐵分段按全綫里程估算；候車按運輸署班距（frequencies）分時段取半，未有班距的路線按同類路線中位數；步行按直線距離。巴士已按上車站首末班篩選（' + svcDay + '班次；代表日 ' + (RP.serviceDate()||'—') + '；首末班由 TD GTFS timepoint 插值至各站；公眾假期按假日（星期日）班次），港鐵已按官網逐站首末班（往該目的地）篩選；轉乘後同樣按該時段班距估算；未計實時延誤及塞車。</div>';
+      + '<div class="foot-note" style="padding:4px 20px 0">計劃時間：巴士車程用運輸署 GTFS 相鄰站中位；港鐵分段按全綫里程估算；候車按運輸署班距（frequencies）分時段取半，未有班距的路線按同類路線中位數；步行按直線距離。巴士已按上車站首末班篩選（' + svcDay + '班次；代表日 ' + (RP.serviceDate()||'—') + '；首末班由 TD GTFS timepoint 插值至各站；公眾假期按假日（星期日）班次），港鐵已按官網逐站首末班（往該目的地）篩選；轉乘後同樣按該時段班距估算；未計實時延誤及塞車。已接入：九巴、龍運、城巴、嶼巴、專線小巴、港鐵巴士、港鐵重鐵 10 綫。</div>';
   }
   body += '</section>';
   return '<header class="rs-head">'
@@ -5889,12 +5945,14 @@ function pdEtaHTML(l, li){
     + '<span class="pd-livebadge"><i></i>實時 ' + hhmm + '</span></div>';
 }
 function pdPill(l){
-  const col=rpLegColor(l), dark=(col==='#FFD200'||col==='#CBD300');
+  const col=rpLegColor(l);
   const txt=(l.k==='mtr'? mtrLineName(l.line) : RP.G()[l.gi].no);
+  const bg=(l.k==='mtr'? col : opBg(RP.G()[l.gi].op));
+  const fg=(l.k==='mtr'? '#fff' : opFg(RP.G()[l.gi].op));
   const ico=(l.k==='mtr'
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="13" rx="4"/><path d="M8 20l1.6-3.5M16 20l-1.6-3.5M7.5 9h9"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="12" rx="3"/><path d="M4 12h16M8 16.5v2M16 16.5v2"/></svg>');
-  return '<span class="rs-pill" style="border:0;background:' + col + ';color:' + (dark? '#2A2118':'#fff') + '">' + ico + esc(txt) + '</span>';
+  return '<span class="rs-pill" style="border:0;background:' + bg + ';color:' + fg + (l.k!=='mtr' && RP.G()[l.gi].op==='KMB+CTB'? ';text-shadow:0 1px 2px rgba(0,0,0,.7)':'') + '">' + ico + esc(txt) + '</span>';
 }
 function pdMark(style){
   return '<div class="pd-mark">' + style + '</div>';
@@ -7537,7 +7595,8 @@ const GEO_BASE="https://hkbus.github.io/route-waypoints/";
   }
 
   function routeColor(d){
-    const c = (typeof CO_INFO !== 'undefined' && CO_INFO[d.co]) ? CO_INFO[d.co].bg : '#D8261C';
+    const co = (typeof opOfCo === 'function') ? opOfCo(d.co, d.route) : d.co;
+    const c = (typeof CO_INFO !== 'undefined' && CO_INFO[co]) ? CO_INFO[co].bg : '#D8261C';
     return c;
   }
 
