@@ -60,8 +60,8 @@ jobs:
           import re
           p = '_site/index.html'
           s = open(p, encoding='utf-8').read()
-          s = re.sub(r'<base\\b[^>]*>', '', s, flags=re.I)
-          blocks = list(re.finditer(r'<script\\b[^>]*>.*?</script>', s, re.S))
+          s = re.sub(r'<base\b[^>]*>', '', s, flags=re.I)
+          blocks = list(re.finditer(r'<script\b[^>]*>.*?</script>', s, re.S))
           keep = None
           for m in blocks:
               if 'const API' in m.group(0):
