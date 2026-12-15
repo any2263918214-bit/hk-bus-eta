@@ -1,1 +1,1 @@
-2026-12-15 20:05 P1-8 fixed: stale ETA no longer shows arriving
+2026-12-15 20:15 P2 batch: RAC, timezone, nearby, map CDN fallback
