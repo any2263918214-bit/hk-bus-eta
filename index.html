@@ -8320,16 +8320,58 @@ function rememberPage(){
   if(!last || pageKey(last) !== pageKey(cur)) state.trail.push(cur);
   if(state.trail.length > 30) state.trail.shift();
 }
-function go(hash){
-  if(location.hash === hash){ render(); return; }
-  rememberPage();
-  location.hash = hash;
+function curNavIdx(){
+  const st = history.state;
+  return (st && typeof st.btIdx === 'number') ? st.btIdx : 0;
 }
-function goTab(hash){
-  rememberPage();
-  if(location.hash === hash) render();
-  else location.hash = hash;
+function initNavHistory(){
+  try{
+    const st = history.state;
+    if(!st || typeof st.btIdx !== 'number'){
+      history.replaceState(Object.assign({}, st || {}, {btIdx: 0}), '', location.href);
+    }
+  }catch(e){}
 }
+/* 頁面級導航：同一頁只改子狀態（方向／站點）時不新增歷史記錄；換頁才 push 一步 */
+function navTo(hash){
+  const cur = location.hash || '#/nearby';
+  if(cur === hash){ render(); return; }
+  if(pageKey(cur) === pageKey(hash)){
+    try{ history.replaceState(history.state, '', hash); }catch(e){}
+    render();
+    return;
+  }
+  const idx = curNavIdx();
+  try{
+    history.replaceState(Object.assign({}, history.state || {}, {btIdx: idx}), '', location.href);
+    history.pushState({btIdx: idx + 1, btFrom: cur}, '', hash);
+    render();
+  }catch(e){
+    location.hash = hash;
+  }
+}
+/* 從選擇頁／詳情步驟回到父頁面：用 history.back() 把這一步從返回路徑中移除 */
+function returnToPage(hash){
+  const cur = location.hash || '#/nearby';
+  if(pageKey(cur) === pageKey(hash)){
+    if(cur !== hash){
+      try{ history.replaceState(history.state, '', hash); }catch(e){ location.hash = hash; return; }
+      render();
+    }
+    return;
+  }
+  const st = history.state || {};
+  if(typeof st.btIdx === 'number' && st.btIdx > 0 && (!st.btFrom || pageKey(st.btFrom) === pageKey(hash))){
+    history.back();
+    return;
+  }
+  try{
+    history.replaceState({btIdx: curNavIdx()}, '', hash);
+    render();
+  }catch(e){ location.hash = hash; }
+}
+function go(hash){ navTo(hash); }
+function goTab(hash){ navTo(hash); }
 function setTheme(){
   state.theme = 'light';
   document.documentElement.setAttribute('data-theme', 'light');
@@ -8348,16 +8390,15 @@ document.addEventListener('click', function(e){
   }
   else if(act === 'tab'){ goTab(el.dataset.href); }
   else if(act === 'back'){
-    /* 只回上一個「頁面」，不逐步回退：優先回到進入本頁前的頁面，其餘情況回附近首頁 */
-    const curPg = pageKey(location.hash);
-    const pv = state.prevPage;
-    if(pv && pageKey(pv) !== curPg){
-      state.prevPage = '';
-      state.trail.length = 0;
-      __backing = true;
-      location.hash = pv;
+    /* 只回上一個「頁面」：所有頁內子狀態都不進歷史，選擇頁完成後也會直接退回父頁 */
+    if(curNavIdx() > 0){
+      history.back();
     }
-    else{ goTab('#/nearby'); }
+    else if(pageKey(location.hash) !== '#/nearby'){
+      try{ history.replaceState({btIdx: 0}, '', '#/nearby'); render(); }
+      catch(e){ location.hash = '#/nearby'; }
+    }
+    else{ render(); }
   }
   else if(act === 'install'){
     if(isPreviewHost()){ showInstallHelp(); }
@@ -8449,7 +8490,7 @@ document.addEventListener('click', function(e){
     state.nearTab = 'mtr';
     state.mtrPickQ = '';
     state.mtrLocked = true;
-    location.hash = '#/mtrpick?f=' + (el.dataset.f === 'd' ? 'd' : 'o');
+    navTo('#/mtrpick?f=' + (el.dataset.f === 'd' ? 'd' : 'o'));
   }
   else if(act === 'mtrSwap'){
     const a = state.mtrO, b = state.mtrD;
@@ -8474,8 +8515,7 @@ document.addEventListener('click', function(e){
     state.jpOpen = -1;
     saveMtrOD();
     state.nearTab = 'mtr';
-    state.prevPage = '';
-    location.hash = '#/nearby';
+    returnToPage('#/nearby');
   }
   else if(act === 'jpx'){
     const i = +el.dataset.i;
@@ -8484,7 +8524,7 @@ document.addEventListener('click', function(e){
   }
   else if(act === 'planPick'){
     state.rpPickQ = '';
-    location.hash = '#/planpick?f=' + (el.dataset.f === 'd' ? 'd' : 'o');
+    navTo('#/planpick?f=' + (el.dataset.f === 'd' ? 'd' : 'o'));
   }
   else if(act === 'planSwap'){
     const a = state.rpO, b = state.rpD;
@@ -8505,9 +8545,8 @@ document.addEventListener('click', function(e){
     saveRpOD();
     const slot = state.rpSlot || '';
     state.rpSlot = '';
-    state.prevPage = '';
-    if(slot === 'fav'){ rpFavAdd(id); toast('已加入收藏地點'); location.hash = '#/planfav'; }
-    else { if(slot) rpSlotSave(slot, id); location.hash = '#/plan'; }
+    if(slot === 'fav'){ rpFavAdd(id); toast('已加入收藏地點'); returnToPage('#/planfav'); }
+    else { if(slot) rpSlotSave(slot, id); returnToPage('#/plan'); }
   }
   else if(act === 'rpGeoSel'){
     const f = el.dataset.f === 'd' ? 'd' : 'o';
@@ -8520,21 +8559,20 @@ document.addEventListener('click', function(e){
     saveRpOD();
     const slot2 = state.rpSlot || '';
     state.rpSlot = '';
-    state.prevPage = '';
-    if(slot2 === 'fav'){ rpFavAdd(id); toast('已加入收藏地點'); location.hash = '#/planfav'; }
-    else { if(slot2) rpSlotSave(slot2, id); location.hash = '#/plan'; }
+    if(slot2 === 'fav'){ rpFavAdd(id); toast('已加入收藏地點'); returnToPage('#/planfav'); }
+    else { if(slot2) rpSlotSave(slot2, id); returnToPage('#/plan'); }
   }
   else if(act === 'rpLoc'){
     rpUseLocation();
   }
   else if(act === 'rpQuick'){
     const k = el.dataset.slot;
-    if(k === 'fav'){ state.rpSlot=''; location.hash = '#/planfav'; return; }
+    if(k === 'fav'){ state.rpSlot=''; navTo('#/planfav'); return; }
     const slots = rpSlots();
     if(!slots[k]){
       state.rpSlot = k; state.rpPickQ = '';
       const ff = (state.rpO !== null && state.rpO !== undefined)? 'd' : 'o';
-      location.hash = '#/planpick?f=' + ff + '&slot=' + k;
+      navTo('#/planpick?f=' + ff + '&slot=' + k);
       return;
     }
     const id2 = rpSlotId(k);
@@ -8562,7 +8600,7 @@ document.addEventListener('click', function(e){
   }
   else if(act === 'rpFavAdd'){
     state.rpSlot='fav'; state.rpPickQ='';
-    location.hash = '#/planpick?f=o&slot=fav';
+    navTo('#/planpick?f=o&slot=fav');
   }
   else if(act === 'rpFavPick'){
     const sf = rpSlots(), v = (sf.fav||[])[+el.dataset.i];
@@ -8575,7 +8613,7 @@ document.addEventListener('click', function(e){
     }
     state.rpOpen = -1; state.rpAfter = null;
     saveRpOD();
-    location.hash = '#/plan';
+    returnToPage('#/plan');
   }
   else if(act === 'rpFavDel'){
     const sd = rpSlots();
@@ -8588,7 +8626,7 @@ document.addEventListener('click', function(e){
     rpHistPush();
     state.rpTab = 'rec'; state.rsOpen = -1; state.rpOpen = -1;
     state.rpDepAt = null; state.rpDepOpen = false; state.rpTimeMode = 'depart'; state.rpAfter = null;
-    location.hash = '#/planres';
+    navTo('#/planres');
   }
   else if(act === 'rpTab'){
     state.rpTab = el.dataset.tab || 'rec';
@@ -8627,11 +8665,11 @@ document.addEventListener('click', function(e){
   else if(act === 'rsDet'){
     state.rsSel = +el.dataset.i || 0;
     state.pdVia = null;
-    location.hash = '#/plandet';
+    navTo('#/plandet');
     window.scrollTo(0,0);
   }
   else if(act === 'pdClose'){
-    location.hash = '#/planres';
+    returnToPage('#/planres');
   }
   else if(act === 'pdDot'){
     state.rsSel = +el.dataset.i || 0;
@@ -8649,7 +8687,7 @@ document.addEventListener('click', function(e){
     render({keepScroll:true});
   }
   else if(act === 'rsBack'){
-    location.hash = '#/plan';
+    returnToPage('#/plan');
   }
   else if(act === 'rsFav'){
     if(state.rpD===null||state.rpD===undefined){ toast('先選終點'); return; }
@@ -8663,7 +8701,7 @@ document.addEventListener('click', function(e){
     state.rpTab = 'rec'; state.rsOpen = -1; state.rpDepAt = null; state.rpDepOpen = false; state.rpTimeMode = 'depart';
     saveRpOD();
     rpHistPush();
-    location.hash = '#/planres';
+    navTo('#/planres');
   }
   else if(act === 'rpHistClear'){
     state.hist = []; writeStore('bt.hist', []);
@@ -8689,7 +8727,7 @@ document.addEventListener('click', function(e){
   }
   else if(act === 'mtrGo'){
     state.nearTab = 'mtr';
-    location.hash = '#/nearby';
+    returnToPage('#/nearby');
   }
 
   else if(act === 'ridePick'){
@@ -9522,6 +9560,7 @@ function toast(msg){
 /* ===================== 启动 ===================== */
 state.theme = 'light';
 document.documentElement.setAttribute('data-theme', 'light');
+initNavHistory();
 const metaTheme = document.querySelector('meta[name="theme-color"]');
 if(metaTheme) metaTheme.setAttribute('content', '#F4F5F1');
 
