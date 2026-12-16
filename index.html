@@ -10197,6 +10197,23 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
       meApplyOptTarget(top[bi >= 0 ? bi : 0], seq);
     });
   }
+  function meFocusTarget(d){
+    if(!d || !d.stops || !d.stops.length || !S.focusKey) return null;
+    for(var i = 0; i < d.stops.length; i++){
+      if(d.stops[i] && d.stops[i].key === S.focusKey) return d.stops[i];
+    }
+    return null;
+  }
+  function meSetFixedTarget(stop){
+    var changed = !ME.target || ME.targetKey !== stop.key
+      || Math.abs(ME.target.la - stop.la) > 1e-8 || Math.abs(ME.target.lo - stop.lo) > 1e-8;
+    if(!changed) return false;
+    ME.target = stop; ME.targetKey = stop.key;
+    ME.walk = null; ME.walkApprox = null; ME.walkFrom = null; ME.walkMin = null;
+    ME.walkErr = ''; ME.walkLoading = false; ME.walkSeq++; ME.walkTargetKey = '';
+    ME.fitKeys = {main: '', sheet: ''};
+    return true;
+  }
   /* 比較整條路線所有車站的實際沿路步行距離（OSRM table + Valhalla matrix 逐站取最短），
      揀最短嘅一間；若兩個矩陣都失敗，才對直線最近 6 站逐條真實路線比較 */
   function meRequestOpt(d){
@@ -10346,9 +10363,14 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
     meLoadGeoPos();
     meEnsureOrient();
     var reopt = false;
+    var fixed = meFocusTarget(d);
     if(!ME.pos){
       ME.optSeq++; ME.optBusy = false; ME.optFrom = null;
       if(ME.target || ME.walk || ME.walkApprox) meClearTarget();
+    } else if(fixed){
+      /* 使用者由哪一個站點入嚟，就固定步行去嗰個站；唔再自動改去最近站 */
+      ME.optSeq++; ME.optBusy = false; ME.optFrom = null;
+      meSetFixedTarget(fixed);
     } else if(!ME.optFrom || distM(ME.optFrom, ME.pos) > 45 || (!ME.target && !ME.optBusy)){
       meRequestOpt(d);
       reopt = true;
