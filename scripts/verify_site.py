@@ -106,7 +106,7 @@ def check_embedded_data(html):
         fail("index.html: cannot decode __PACK: %s" % e)
         return
 
-    required = ["CODATA", "GMB_DATA", "MTR_DATA", "FAREFULL", "MTR_RAIL", "RNET", "MTRB"]
+    required = ["CODATA", "GMB_DATA", "MTR_DATA", "FAREFULL", "MTR_RAIL", "RNET", "MTRB", "MTRFARE"]
     for k in required:
         if k not in data:
             fail("__PACK missing dataset " + k)
@@ -206,6 +206,25 @@ def check_embedded_data(html):
             if sid not in stops:
                 fail("MTR_RAIL line %s references unknown stop %s" % (ln, sid))
     note("MTR_RAIL lines: %d, stops: %d" % (len(lines), len(stops)))
+    # MTR official Octopus adult fares matrix
+    mf = data.get("MTRFARE") or {}
+    mf_s = mf.get("s"); mf_f = mf.get("f")
+    if not isinstance(mf_s, list) or set(mf_s) != set(stops):
+        fail("MTRFARE station list does not match MTR_RAIL stops")
+    elif not isinstance(mf_f, list) or len(mf_f) != len(mf_s) * len(mf_s):
+        fail("MTRFARE matrix length mismatch")
+    else:
+        n_known = 0
+        for v in mf_f:
+            if v is None:
+                continue
+            if not isinstance(v, (int, float)) or v < 0:
+                fail("MTRFARE invalid fare value %r" % (v,))
+                break
+            n_known += 1
+        if n_known < 9000:
+            fail("MTRFARE too few known station pairs: %d" % n_known)
+        note("MTRFARE stations: %d, known pairs: %d" % (len(mf_s), n_known))
 
     # Route network for planner
     rnet = data["RNET"]
@@ -221,7 +240,81 @@ def check_embedded_data(html):
         if not coord_ok(s[1], s[2]):
             fail("RNET stop coords out of HK range: %r" % (str(s)[:80],))
             break
-    note("RNET stops: %d, routes: %d" % (len(rnet.get("S", [])), len(rnet.get("R", []))))
+    rrows = rnet.get("R", [])
+    note("RNET stops: %d, routes: %d" % (len(rnet.get("S", [])), len(rrows)))
+    # canonical pattern uniqueness + official timetable pack invariants
+    seen_pat = set()
+    for i, r in enumerate(rrows):
+        if not isinstance(r, (list, tuple)) or len(r) < 6:
+            fail("RNET.R malformed row %d" % i)
+            break
+        key = (r[0], r[1], r[2], tuple(r[4]))
+        if key in seen_pat:
+            fail("RNET.R duplicate canonical pattern %r" % (key[:3],))
+        seen_pat.add(key)
+        if not isinstance(r[4], list) or len(r[4]) < 2 or not isinstance(r[5], list) or len(r[5]) != len(r[4]) - 1:
+            fail("RNET.R row %d stop/timing length mismatch" % i)
+            break
+    rtabs = rnet.get("T")
+    if not isinstance(rtabs, list) or len(rtabs) != len(rrows):
+        fail("RNET.T missing or length mismatch (R=%d, T=%r)" % (len(rrows), len(rtabs) if isinstance(rtabs, list) else None))
+    else:
+        for i, sc in enumerate(rtabs):
+            if not isinstance(sc, list) or len(sc) != 8 or not any(sc):
+                fail("RNET.T row %d must have 8 service classes with at least one active" % i)
+                break
+            stops_n = len(rrows[i][4])
+            for cls, c in enumerate(sc):
+                if c is None:
+                    continue
+                if not isinstance(c, list) or len(c) != 3:
+                    fail("RNET.T row %d class %d malformed" % (i, cls))
+                    break
+                offs, wf, exact = c
+                if not isinstance(offs, list) or len(offs) != stops_n:
+                    fail("RNET.T row %d class %d offsets length != stops" % (i, cls))
+                    break
+                if any(offs[j + 1] < offs[j] for j in range(len(offs) - 1)):
+                    fail("RNET.T row %d class %d non-monotonic offsets" % (i, cls))
+                    break
+                if not isinstance(wf, list) or len(wf) % 3:
+                    fail("RNET.T row %d class %d windows malformed" % (i, cls))
+                    break
+                for w in range(0, len(wf), 3):
+                    if not (isinstance(wf[w], (int, float)) and isinstance(wf[w + 1], (int, float)) and isinstance(wf[w + 2], (int, float))) or wf[w + 1] <= wf[w] or wf[w + 2] <= 0:
+                        fail("RNET.T row %d class %d invalid window" % (i, cls))
+                        break
+                if not isinstance(exact, list) or any(exact[j] >= exact[j + 1] for j in range(len(exact) - 1)):
+                    fail("RNET.T row %d class %d exact departures not sorted/unique" % (i, cls))
+                    break
+                if not wf and not exact:
+                    fail("RNET.T row %d class %d empty schedule" % (i, cls))
+                    break
+    ftabs = rnet.get("F")
+    if not isinstance(ftabs, list) or len(ftabs) != len(rrows):
+        fail("RNET.F missing or length mismatch")
+    else:
+        for i, fr in enumerate(ftabs):
+            n = len(rrows[i][4])
+            if not isinstance(fr, list) or len(fr) != n - 1:
+                fail("RNET.F row %d must have one fare row per boarding stop" % i)
+                break
+            for row in fr:
+                if not isinstance(row, list):
+                    fail("RNET.F row %d malformed boarding row" % i)
+                    break
+                if not row:
+                    continue  # official feed has no positive fare for this boarding stop; treat as unknown
+                last = 0
+                for run in row:
+                    if not isinstance(run, list) or len(run) != 2 or not isinstance(run[0], int) or run[0] <= last or run[0] > n - 1 or not isinstance(run[1], (int, float)) or run[1] <= 0:
+                        fail("RNET.F row %d malformed fare run" % i)
+                        break
+                    last = run[0]
+                if last != n - 1:
+                    fail("RNET.F row %d fare runs do not cover final stop" % i)
+                    break
+        note("RNET.T timetable rows: %d, RNET.F fare rows: %d" % (len(rtabs or []), len(ftabs or [])))
 
     # MTR bus shape rows
     mtrb = data.get("MTRB", [])
