@@ -1,5 +1,16 @@
 # 更新記錄
 
+## 2026-12-16 · 发布链与启动健壮性修复
+
+- 仓库成为唯一发布源：`pages.yml` 不再每 6 小时从豆包链接抓取构建、不再剥离宿主 runtime、不再回写 `index.html`；push `main` / 手动触发即可校验并部署 GitHub Pages
+- 部署前新增 `scripts/verify_site.py` 发布闸门：校验 HTML 元数据、单脚本语法（`node --check`）、`__PACK` 解压与全部数据集（坐标范围、空名、重复 id/路线键、MTR 站序引用、GMB 票价缺失），以及 manifest / sw.js / 图标；原 `_audit_p0.mjs` 的检查并入其中
+- 图标生成抽成 `scripts/make_icons.py`，由 workflow 调用
+- 启动性能：`__PACK` 改用 `DecompressionStream('gzip')` 异步解压（回退 pako），解压/解析不再阻塞首屏；HTML 提供「載入中…」占位，解码失败有明确提示
+- 清理托管平台残留：`lang` 改为 `zh-HK`，移除 22 处 `data-inspector-id`，去掉 `og:title=bus-arrival` 与 bytedance `og:image`，补齐 description 与正式 og 元数据，`<title>` 改繁体，去掉 `sw.js` 的 preload 警告
+- 外部依赖：MapLibre CSS / JS 全部加 SRI（sha384）与 `crossorigin`，CSS 与 JS 都保留备用 CDN；全屏地图复用同一套加载器
+- 地图健壮性：MapLibre 构造失败（如 WebGL 不可用）或 12 秒未触发 load 时，只在地图区提示「地圖暫時無法顯示／地圖載入逾時」，路线与站序照常可用
+- 新增 MIT LICENSE；README 更新为「仓库即发布源」的部署流程
+
 ## 2026-12-14 · 路線頁地圖（C+D 疊加）
 
 - 路線詳情頁新增路線地圖：緊湊路線頭 → 深綠「下一班」卡 → 地圖 → 「沿線各站」列表（列表區內滾動），手機一屏能同時看到班次與整條路線走向
