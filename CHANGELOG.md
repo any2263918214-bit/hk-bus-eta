@@ -1,5 +1,17 @@
 # 更新記錄
 
+## 2026-12-16 · 路線地圖修復與全站載入速度優化
+
+- 修復搜尋路線方案詳情地圖整塊空白：MapLibre JS/CSS 改為同源自托管（`maplibre-gl.js`／`maplibre-gl.css`，保留 SRI 與 CDN 後備），移除 head 內重複的 CDN CSS 引用，補回遺漏的 `pdCurPlan`
+- 規劃方案詳情地圖：先用 SVG 即時畫出官方線形示意，再平行載入 MapLibre 與預取運輸署 CSDI 官方線形；底圖 `style.load` 即繪製；同一方案再次 render 重用同一個地圖畫布，只搬移 DOM 並 resize，不再每次重建地圖、重载樣式造成閃爍或空白
+- 地圖失敗後備：MapLibre 載入失敗、地圖初始化失敗、底圖 10 秒逾時或 WebGL 不可用時，方案圖與路線詳情頁均保留／顯示官方線形 SVG 後備與明確提示，不再出現無提示空白格
+- 路線詳情頁與全屏地圖：路線頁在建立地圖的同時已平行預取官方 CSDI 線形，不用等底圖 `load` 才開始請求；`style.load` 與 `load` 都可觸發首次繪製；同路線重新 render 沿用同一地圖實例
+- Service Worker：新增 `map-v1`（OpenFreeMap 樣式／圖塊）與 `geo-v1`（運輸署 CSDI 官方線形）stale-while-revalidate 快取；同源 `/maplibre-gl.js`／`.css` 使用 cache-first；ETA 官方接口維持直連網絡不快取；保留原 `shell-v3` 快取名稱以維持既有離線外殼可用
+- 車站與到站速度：車站資料（`DB.stopsReady`）先於路線表就緒即顯示附近車站／常用路線，不必等九巴路線表；`reloadNearby` 即時先畫出 8 個最近站名與距離，再逐個月台／逐組請求到站並即時合併更新，縮短錯峰延遲
+- 請求與快取：`stopEtaList`、`etaOnRoute`、`etaAtStop`、`routeStops`、城巴／NLB／小巴站序、港鐵班次加入 in-flight 去重；路線站序改為 6 小時 localStorage 持久化（最多保留 120 條），重開或返回路線頁即時有站名
+- 渲染節流：城巴／NLB／小巴逐站到站每批由 4 站增至 6 站並合併重繪；附近車站、路線頁、收藏頁、港鐵頁、規劃詳情 ETA 更新全部改用 coalesced render（合併 80–150ms 內多次更新），減少整屏 DOM 重建與卡頓
+- 驗證：`scripts/verify_site.py` 新增本地 MapLibre JS/CSS 存在與大小檢查、Pages 建置清單加入兩個檔案；以無頭 Chromium 實測 GMB 313 路線地圖、全屏地圖、搜尋→規劃→方案詳情地圖正常顯示及畫布重用；封鎖 MapLibre 與停用 WebGL 時可顯示官方線形 SVG 後備
+
 ## 2026-12-16 · 所有地圖路線改用運輸署 CSDI 官方線形直查
 
 - 路線詳情頁、全屏路線圖、路線規劃方案詳情圖全部改為直接查運輸署 CSDI FeatureServer：專營巴士 `td_rcd_1638844988873_41214`（`FB_ROUTE_LINE`）、專線小巴 `td_rcd_1697082463580_57453`（`GMB_ROUTE_LINE`），不再使用 `hkbus.github.io/route-waypoints` 第三方鏡像

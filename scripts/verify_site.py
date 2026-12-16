@@ -264,6 +264,14 @@ def main():
     else:
         html = open(html_path, encoding="utf-8").read()
         note("index.html bytes: %d" % os.path.getsize(html_path))
+        for asset, min_size in (("maplibre-gl.js", 500000), ("maplibre-gl.css", 20000)):
+            ap = os.path.join(root, asset)
+            if not os.path.isfile(ap):
+                fail("missing local map asset: " + asset)
+            elif os.path.getsize(ap) < min_size:
+                fail("local map asset too small: %s" % asset)
+            else:
+                note("%s bytes: %d" % (asset, os.path.getsize(ap)))
 
         for bad in ("data-inspector-id", "bytednsdoc.com", "doubao.link"):
             if bad in html:
@@ -280,6 +288,8 @@ def main():
             fail("index.html: MapLibre SRI missing")
         if "地圖暫時無法顯示" not in html or "地圖載入逾時" not in html:
             fail("index.html: map failure fallback missing")
+        if "maplibre-gl.js" not in html or "maplibre-gl.css" not in html:
+            fail("index.html: local MapLibre assets not referenced")
 
         scripts = re.findall(r"<script\b[^>]*>", html, re.I)
         closes = re.findall(r"</script>", html, re.I)
@@ -325,6 +335,9 @@ def main():
             fail("site: manifest.json missing")
         if not os.path.isfile(os.path.join(root, "sw.js")):
             fail("site: sw.js missing")
+        for asset in ("maplibre-gl.js", "maplibre-gl.css"):
+            if not os.path.isfile(os.path.join(root, asset)):
+                fail("site: %s missing" % asset)
         check_png(os.path.join(root, "icon-192.png"), 192)
         check_png(os.path.join(root, "icon-512.png"), 512)
 

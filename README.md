@@ -47,6 +47,6 @@
 - 仓库即发布源：`index.html` 是唯一源文件，无打包步骤；静态数据内嵌在 `__PACK`（gzip + base64）中，运行时用 `DecompressionStream` 异步解压，不支持时回退 pako，解码期间页面显示「載入中…」占位
 - 本地预览：`python3 -m http.server 8000` 后打开 `http://127.0.0.1:8000/`
 - 发布前校验：`python3 scripts/verify_site.py`（需要 Node.js 做脚本语法检查）
-- 构建：`cp index.html manifest.json sw.js _site/`，`python3 scripts/make_icons.py _site`（需要 Pillow）生成 192 / 512 图标，再 `python3 scripts/verify_site.py _site`
+- 构建：`cp index.html manifest.json sw.js maplibre-gl.js maplibre-gl.css _site/`，`python3 scripts/make_icons.py _site`（需要 Pillow）生成 192 / 512 图标，再 `python3 scripts/verify_site.py _site`
 - `.github/workflows/pages.yml`：push `main` / `workflow_dispatch` → 校验源码 → 生成 `_site` → 校验构建产物 → 部署 GitHub Pages
-- 外部依赖：MapLibre GL 的 CSS 与 JS 均带 SRI（sha384）与 `crossorigin`，并保留备用 CDN；地圖无法初始化（WebGL 不可用）或 12 秒内未加载完成时只在地图区显示提示，路线与站序照常可用
+- 地图依赖：MapLibre GL 的 CSS 与 JS 自托管在同源仓库根目录（`maplibre-gl.css` / `maplibre-gl.js`，带 `?v=5.6.0` 与 SRI），加载失败时才退回 CDN；Service Worker 对同源地图库使用 cache-first，对 OpenFreeMap 样式／图块与运输署 CSDI 官方线形使用 stale-while-revalidate（ETA 接口不缓存）；地图元件加载失败、WebGL 不可用或底图逾时时显示官方线形 SVG 后备与提示，路线与站序照常可用

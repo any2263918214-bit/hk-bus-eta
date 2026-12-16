@@ -21,6 +21,11 @@
 <title>到站 · 實時公交</title>
 <link rel="preconnect" href="https://data.etabus.gov.hk" crossorigin>
 <link rel="dns-prefetch" href="https://data.etabus.gov.hk">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="dns-prefetch" href="https://tiles.openfreemap.org">
+<link rel="preconnect" href="https://portal.csdi.gov.hk" crossorigin>
+<link rel="dns-prefetch" href="https://portal.csdi.gov.hk">
+<link rel="stylesheet" href="maplibre-gl.css" integrity="sha384-Nq6PQ+9vJPvw7U/VfDELyrWoGQMsy0gi6QShhaSrGzkpF5KkM40csg2leky+YMTd" crossorigin="anonymous">
 <style>
 /* ===================== 设计变量 ===================== */
 :root{
@@ -809,6 +814,10 @@ svg{width:20px;height:20px;display:block}
 .rmap-load{position:absolute;left:0;right:0;bottom:30px;z-index:6;text-align:center;font-size:11px;font-weight:600;color:#3A4744;pointer-events:none}
 .rmap-load span,.rmap-load{display:block}
 .rmap-load span{display:inline-block;background:rgba(255,255,255,.92);padding:4px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.rmap-preview{position:absolute;inset:0;background:#EDF0EC;z-index:1}
+.rmap-preview svg{width:100%;height:100%;display:block}
+.rmap-preview-msg{position:absolute;left:10px;right:10px;bottom:28px;z-index:3;text-align:center;font-size:11px;font-weight:600;color:#3A4744;pointer-events:none}
+.rmap-preview-msg span{display:inline-block;background:rgba(255,255,255,.92);padding:4px 9px;border-radius:999px}
 [data-theme="dark"] .rmap-fs{background:rgba(20,27,25,.92);color:#F0F4F2}
 [data-theme="dark"] .rmap-attr{background:rgba(10,14,13,.78);color:#AEBDB7}
 [data-theme="dark"] .rmap-load{color:#3A4744}
@@ -960,7 +969,13 @@ svg{width:20px;height:20px;display:block}
 .pd-anim-r{animation:pdAR .22s ease-out}
 @keyframes pdAR{from{opacity:.45;transform:translateX(-16px)}to{opacity:1;transform:none}}
 .pd-map{height:290px;margin:2px 12px 0;border-radius:18px;overflow:hidden;background:#EDF0EC;border:1px solid var(--line);position:relative}
-.pd-map-attr{position:absolute;left:8px;bottom:6px;z-index:2;font-size:9.5px;color:rgba(20,32,28,.62);background:rgba(255,255,255,.78);padding:1px 6px;border-radius:8px;pointer-events:none}
+.pd-map-attr{position:absolute;left:8px;bottom:6px;z-index:4;font-size:9.5px;color:rgba(20,32,28,.62);background:rgba(255,255,255,.78);padding:1px 6px;border-radius:8px;pointer-events:none}
+.pd-map-preview{position:absolute;inset:0;z-index:0;pointer-events:none}
+.pd-map-preview svg{width:100%;height:100%;display:block}
+.pd-map-host{position:absolute;inset:0;z-index:1}
+.pd-map-msg{position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);z-index:3;text-align:center;font-size:12px;font-weight:600;line-height:1.5;color:#4C5754;pointer-events:none}
+.pd-map-msg span{display:inline-block;background:rgba(255,255,255,.92);padding:5px 10px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.08);max-width:100%}
+.pd-map .maplibregl-canvas-container{z-index:1}
 .pd-tl{padding:10px 18px 0;border-top:1px solid var(--line);margin-top:6px}
 .pd-row{display:flex;gap:0;padding:6px 0}
 .pd-mark{position:relative;width:30px;flex:0 0 30px}
@@ -1010,7 +1025,6 @@ svg{width:20px;height:20px;display:block}
 .jp-tag.walk{background:rgba(140,110,60,.12);color:#7A6A50}
 
 </style>
-<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" integrity="sha384-Nq6PQ+9vJPvw7U/VfDELyrWoGQMsy0gi6QShhaSrGzkpF5KkM40csg2leky+YMTd" crossorigin="anonymous" onerror="this.onerror=null;this.integrity='sha384-GriUtmHM/C5kppqM+je9BCInk5YLY4k8/MEXQNSB9gE0BLi6af+iFZlypsIX+LE6';this.href='https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.0/maplibre-gl.min.css'">
 </head>
 <body>
 <div class="shell">
@@ -1124,9 +1138,47 @@ function fgOn(hex){
 
 const CACHE_TTL = 25 * 1000;          /* 到站数据缓存 25 秒（配合 20 秒自动刷新） */const STATIC_TTL = 24 * 3600 * 1000;  /* 路线/车站资料缓存 1 天 */
 
-const DB = {stops: [], stopMap: {}, routes: [], byRoute: {}, byNo: {}, ready: false, hasStops: false, at: 0,
+const DB = {stops: [], stopMap: {}, routes: [], byRoute: {}, byNo: {}, ready: false, hasStops: false, stopsReady: false, at: 0,
             gmbById: {}, mtrSeq: {}, mtrByStop: {}};
-const C = {stop: {}, route: {}, rstops: {}, hist: {}, histseq: {}, mtr: {}};
+const C = {stop: {}, route: {}, rstops: {}, hist: {}, histseq: {}, mtr: {}, pend: {}};
+/* 路線站序（6 小時有效）：內存 + localStorage 持久化，重開路線頁／返回頁面即時有站名 */
+const RS_TTL = 6 * 3600 * 1000;
+let RS_LS = null, rsWriteT = 0;
+function rsStore(){
+  if(!RS_LS){
+    try{ RS_LS = JSON.parse(localStorage.getItem('bt.rstops6') || '{}') || {}; }catch(e){ RS_LS = {}; }
+  }
+  return RS_LS;
+}
+function rsWriteSoon(){
+  if(rsWriteT) return;
+  rsWriteT = setTimeout(function(){
+    rsWriteT = 0;
+    try{
+      const all = rsStore();
+      const keys = Object.keys(all);
+      if(keys.length > 120){
+        keys.sort(function(a, b){ return (all[a].t || 0) - (all[b].t || 0); })
+          .slice(0, keys.length - 120).forEach(function(k){ delete all[k]; });
+      }
+      localStorage.setItem('bt.rstops6', JSON.stringify(all));
+    }catch(e){}
+  }, 700);
+}
+function rsGet(k){
+  const c = C.rstops[k];
+  if(c && Date.now() - c.t < RS_TTL) return c;
+  const all = rsStore()[k];
+  if(all && Date.now() - all.t < RS_TTL){ C.rstops[k] = all; return all; }
+  return null;
+}
+function rsSet(k, d){
+  const rec = {t: Date.now(), d: d};
+  C.rstops[k] = rec;
+  rsStore()[k] = rec;
+  rsWriteSoon();
+  return rec;
+}
 let STATIC_ERR = '';
 let geoWatch = null;
 let nearBusy = false;
@@ -1507,10 +1559,15 @@ function loadStatic(){
   indexCo();
   if(DB.routes.length){ DB.ready = true; render({keepScroll: true}); }
   /* 九巴／龙运的路线与车站资料并行拉取（错开 60ms，避免同刻双请求被限流） */
-  return Promise.all([
-    loadRoutes().catch(function(e){ STATIC_ERR = 'routes'; throw e; }),
-    delay(60).then(loadStops).catch(function(){ STATIC_ERR = STATIC_ERR || 'stops'; })
-  ]).then(function(){
+  const pR = loadRoutes().catch(function(e){ STATIC_ERR = 'routes'; throw e; });
+  const pS = delay(60).then(loadStops).then(function(){
+    /* 车站一到即刻可显示「附近车站／常用路线」，不用等路线表也回来 */
+    DB.stopsReady = true;
+    cleanStopCoords();
+    render({keepScroll: true});
+    return true;
+  }).catch(function(){ STATIC_ERR = STATIC_ERR || 'stops'; });
+  return Promise.all([pR, pS]).then(function(){
     cleanStopCoords();
     saveCache();
     render({keepScroll: true});
@@ -1531,6 +1588,7 @@ function boot(){
   if(use && use.routes && use.stops && use.stops.length){
     indexRoutes(use.routes);
     indexStops(use.stops);
+    DB.stopsReady = true;
     cleanStopCoords();
     DB.ready = true;
     DB.at = use.at || 0;
@@ -1562,29 +1620,44 @@ function minsLeft(iso){
 function etaAtStop(id, force){
   const c = C.stop[id];
   if(!force && c && Date.now() - c.t < CACHE_TTL) return Promise.resolve(c.d);
+  const pk = 'at:' + id;
+  if(C.pend[pk]) return C.pend[pk];
   if(force) delete C.stop[id];
-  return jget(API + '/stop-eta/' + encodeURIComponent(id)).then(function(d){
+  const p = jget(API + '/stop-eta/' + encodeURIComponent(id)).then(function(d){
     C.stop[id] = {t: Date.now(), d: d};
     return d;
   });
+  C.pend[pk] = p;
+  p.finally(function(){ if(C.pend[pk] === p) delete C.pend[pk]; }).catch(function(){});
+  return p;
 }
 function etaOnRoute(route, st, force){
   const k = route + '|' + st, c = C.route[k];
   if(!force && c && Date.now() - c.t < CACHE_TTL) return Promise.resolve(c.d);
+  const pk = 'route:' + k;
+  if(C.pend[pk]) return C.pend[pk];
   if(force) delete C.route[k];
-  return jget(API + '/route-eta/' + encodeURIComponent(route) + '/' + st).then(function(d){
+  const p = jget(API + '/route-eta/' + encodeURIComponent(route) + '/' + st).then(function(d){
     C.route[k] = {t: Date.now(), d: d};
     return d;
   });
+  C.pend[pk] = p;
+  p.finally(function(){ if(C.pend[pk] === p) delete C.pend[pk]; }).catch(function(){});
+  return p;
 }
 function routeStops(route, bound, st){
-  const k = route + '|' + bound + '|' + st, c = C.rstops[k];
-  if(c && Date.now() - c.t < 6 * 3600 * 1000) return Promise.resolve(c.d);
+  const k = route + '|' + bound + '|' + st, c = rsGet(k);
+  if(c) return Promise.resolve(c.d);
+  const pk = 'rs:' + k;
+  if(C.pend[pk]) return C.pend[pk];
   const dir = bound === 'I' ? 'inbound' : 'outbound';
-  return jget(API + '/route-stop/' + encodeURIComponent(route) + '/' + dir + '/' + st).then(function(d){
-    C.rstops[k] = {t: Date.now(), d: d};
+  const p = jget(API + '/route-stop/' + encodeURIComponent(route) + '/' + dir + '/' + st).then(function(d){
+    rsSet(k, d);
     return d;
   });
+  C.pend[pk] = p;
+  p.finally(function(){ if(C.pend[pk] === p) delete C.pend[pk]; }).catch(function(){});
+  return p;
 }
 
 /* ---------- 城巴 / 新大屿山：按站取到站 ---------- */
@@ -1678,42 +1751,61 @@ function jany(url, ms){
 function stopEtaList(key, force){
   const c = C.stop[key];
   if(!force && c && Date.now() - c.t < CACHE_TTL) return Promise.resolve(c.d);
+  const pk = 'stop:' + key;
+  if(C.pend[pk]) return C.pend[pk];
   if(force) delete C.stop[key];
   const k = parseSkey(key), co = k.co, id = k.id;
+  let p;
   /* 小巴与港铁巴士的返回结构完全不同，已经在各自函数里统一成同一格式 */
-  if(co === 'GMB') return gmbStopEta(id, force).catch(function(){ return []; });
-  if(co === 'MTR') return mtrStopEta(id, force).catch(function(){ return []; });
-  const req = co === 'KMB'
-    ? jget(API + '/stop-eta/' + encodeURIComponent(id))
-    : jany(API_BATCH + '/' + co.toLowerCase() + '/' + encodeURIComponent(id));
-  return req.then(function(list){
-    const out = [];
-    (list || []).forEach(function(e){
-      const n = normEta(co, e);
-      if(n) out.push(n);
+  if(co === 'GMB') p = gmbStopEta(id, force).catch(function(){ return []; });
+  else if(co === 'MTR') p = mtrStopEta(id, force).catch(function(){ return []; });
+  else{
+    const req = co === 'KMB'
+      ? jget(API + '/stop-eta/' + encodeURIComponent(id))
+      : jany(API_BATCH + '/' + co.toLowerCase() + '/' + encodeURIComponent(id));
+    p = req.then(function(list){
+      const out = [];
+      (list || []).forEach(function(e){
+        const n = normEta(co, e);
+        if(n) out.push(n);
+      });
+      C.stop[key] = {t: Date.now(), d: out};
+      return out;
     });
-    C.stop[key] = {t: Date.now(), d: out};
-    return out;
-  });
+  }
+  C.pend[pk] = p;
+  p.finally(function(){ if(C.pend[pk] === p) delete C.pend[pk]; }).catch(function(){});
+  return p;
 }
 /* 城巴某方向全部站点（含 seq） */
 function ctbRouteStops(route, bound){
-  const k = 'CTB.' + route + '|' + bound, c = C.rstops[k];
-  if(c && Date.now() - c.t < 6 * 3600 * 1000) return Promise.resolve(c.d);
+  const k = 'CTB.' + route + '|' + bound, c = rsGet(k);
+  if(c) return Promise.resolve(c.d);
+  const pk = 'rs:' + k;
+  if(C.pend[pk]) return C.pend[pk];
   const dir = bound === 'I' ? 'inbound' : 'outbound';
-  return jget(API_CO + '/route-stop/CTB/' + encodeURIComponent(route) + '/' + dir).then(function(d){
-    C.rstops[k] = {t: Date.now(), d: d};
+  const p = jget(API_CO + '/route-stop/CTB/' + encodeURIComponent(route) + '/' + dir).then(function(d){
+    rsSet(k, d);
     return d;
   });
+  C.pend[pk] = p;
+  p.finally(function(){ if(C.pend[pk] === p) delete C.pend[pk]; }).catch(function(){});
+  return p;
 }
 /* 新大屿山某方向全部站点 */
 function nlbRouteStops(routeId){
-  const k = 'NLB.' + routeId, c = C.rstops[k];
-  if(c && Date.now() - c.t < 6 * 3600 * 1000) return Promise.resolve(c.d);
-  return jgetPlain(API_NLB + '/stop.php?action=list&routeId=' + encodeURIComponent(routeId)).then(function(j){
-    C.rstops[k] = {t: Date.now(), d: (j && j.stops) || []};
-    return (j && j.stops) || [];
+  const k = 'NLB.' + routeId, c = rsGet(k);
+  if(c) return Promise.resolve(c.d);
+  const pk = 'rs:' + k;
+  if(C.pend[pk]) return C.pend[pk];
+  const p = jgetPlain(API_NLB + '/stop.php?action=list&routeId=' + encodeURIComponent(routeId)).then(function(j){
+    const d = (j && j.stops) || [];
+    rsSet(k, d);
+    return d;
   });
+  C.pend[pk] = p;
+  p.finally(function(){ if(C.pend[pk] === p) delete C.pend[pk]; }).catch(function(){});
+  return p;
 }
 
 /* ---------- 专线小巴 / 港铁巴士 ---------- */
@@ -1730,16 +1822,21 @@ function jpost(url, body, ms){
 }
 /* 绿色专线小巴某方向站点表（官方只给站名，坐标取自内嵌车站表） */
 function gmbRouteStops(rid, seq){
-  const k = 'GMB.' + rid + '|' + seq, c = C.rstops[k];
-  if(c && Date.now() - c.t < 6 * 3600 * 1000) return Promise.resolve(c.d);
-  return jgetPlain(API_GMB + '/route-stop/' + encodeURIComponent(rid) + '/' + seq).then(function(j){
+  const k = 'GMB.' + rid + '|' + seq, c = rsGet(k);
+  if(c) return Promise.resolve(c.d);
+  const pk = 'rs:' + k;
+  if(C.pend[pk]) return C.pend[pk];
+  const p = jgetPlain(API_GMB + '/route-stop/' + encodeURIComponent(rid) + '/' + seq).then(function(j){
     const list = ((j && j.data) || {}).route_stops || [];
     const out = list.map(function(x){
       return {seq: +x.stop_seq, id: String(x.stop_id), name: x.name_tc || ''};
     });
-    C.rstops[k] = {t: Date.now(), d: out};
+    rsSet(k, out);
     return out;
   });
+  C.pend[pk] = p;
+  p.finally(function(){ if(C.pend[pk] === p) delete C.pend[pk]; }).catch(function(){});
+  return p;
 }
 /* 专线小巴按站：/eta/stop/{id} 一次给出该站所有小巴线，路线与方向按 route_id + route_seq 对上 */
 function gmbStopEta(id, force){
@@ -1775,11 +1872,16 @@ function gmbStopEta(id, force){
 function mtrSchedule(no, force){
   const k = 'MTR.' + no, c = C.mtr[k];
   if(!force && c && Date.now() - c.t < 20000) return Promise.resolve(c.d);
+  const pk = 'mtr:' + k;
+  if(C.pend[pk]) return C.pend[pk];
   if(force) delete C.mtr[k];
-  return jpost(API_MTR, {language: 'zh', routeName: String(no)}).then(function(j){
+  const p = jpost(API_MTR, {language: 'zh', routeName: String(no)}).then(function(j){
     C.mtr[k] = {t: Date.now(), d: j};
     return j;
   });
+  C.pend[pk] = p;
+  p.finally(function(){ if(C.pend[pk] === p) delete C.pend[pk]; }).catch(function(){});
+  return p;
 }
 /* 港铁巴士的到站只需在整线班次表里读该站那几班；108000 是官方占位值，要丢掉 */
 function mtrSecs(bs){
@@ -1853,11 +1955,11 @@ function mtrRouteEtas(d){
     Object.keys(d.byStop).forEach(function(id){ d.etas = d.etas.concat(d.byStop[id]); });
     noteRouteEtas(d);
     snapSave(d);
-    if(onScreen('route')) render({keepScroll: true});
+    if(onScreen('route')) renderCoalesced('route', null, 80);
   }).catch(function(){
     if(!d) return;
     if(state.rData && state.rData.key === d.key) d.err = 'on';
-    if(onScreen('route')) render({keepScroll: true});
+    if(onScreen('route')) renderCoalesced('route', null, 80);
   });
 }
 
@@ -1977,7 +2079,7 @@ function nearGroups(p, n){
 
 function reloadNearby(force){
   const p = pos();
-  if(!p || !DB.ready || !DB.hasStops || nearBusy) return;
+  if(!p || !DB.hasStops || (!DB.stopsReady && !DB.ready) || nearBusy) return;
   nearBusy = true;
   /* 先按距离排出不重名的最近 8 个站，再只向这几个站取实时到站 */
   const seen = {};
@@ -1990,28 +2092,46 @@ function reloadNearby(force){
   if(!cand.length){ nearBusy = false; return; }
   cand[0].nearTag = true;
   state.near = cand;
-  /* 该站的每个月台（含城巴、NLB 的同一站）都取一遍，错开 70ms 避开限流，再合并去重 */
-  Promise.all(cand.map(function(g, gi){
+  /* 先把站名與距離即時畫出（每張卡顯示讀取中），到站數據逐組回來再補上，不用等全部請求 */
+  if(onScreen('nearby')) render({keepScroll: true});
+  /* 该站的每个月台（含城巴、NLB 的同一站）都取一遍；每个月台一回来即合併顯示，唔使等最慢嗰個 */
+  const jobs = cand.map(function(g, gi){
     const key = g.ids[0];
+    const flat = [];
+    let ok = 0, fail = 0;
     return Promise.all(g.ids.map(function(id, idx){
-      return delay(gi * 90 + idx * 70).then(function(){
-        return stopEtaList(id, force).catch(function(){ return []; });
+      return delay(gi * 18 + Math.min(idx, 6) * 30).then(function(){
+        return stopEtaList(id, force);
+      }).then(function(list){
+        ok++;
+        if(list && list.length){ flat.push.apply(flat, list); }
+        state.rows[key] = groupEta(flat);
+        state.rowsAt[key] = Date.now();
+        delete state.rowsStale[key];
+        if(onScreen('nearby')) renderCoalesced('nearby', null, 80);
+      }).catch(function(){
+        fail++;
+        if(!flat.length && !ok && flat.length === 0){
+          state.rows[key] = [];
+          state.rowsAt[key] = Date.now();
+          state.nearErr = '到站數據讀取失敗';
+          if(onScreen('nearby')) renderCoalesced('nearby', null, 80);
+        }
       });
-    })).then(function(lists){
-      state.rows[key] = groupEta([].concat.apply([], lists));
-      state.rowsAt[key] = Date.now();
+    })).then(function(){
+      if(!ok && fail){ state.rows[key] = []; state.rowsAt[key] = Date.now(); }
+      else if(!state.rows[key]){ state.rows[key] = groupEta(flat); state.rowsAt[key] = Date.now(); }
     });
-  })).catch(function(){
-    state.nearErr = '到站數據讀取失敗';
-  }).finally(function(){
+  });
+  Promise.all(jobs).finally(function(){
     nearBusy = false;
     state.nearAt = Date.now();
-    if(onScreen('nearby')) render({keepScroll: true});
+    if(onScreen('nearby')) renderCoalesced('nearby', null, 60);
   });
 }
 
 function ensureNearby(force){
-  if(!DB.ready || !DB.hasStops) return;
+  if(!DB.hasStops || (!DB.stopsReady && !DB.ready)) return;
   /* 未开定位时不找车站，改为刷新常用路线到站时间 */
   if(state.geo.status !== 'ok' || !pos()){ ensureHistEta(force); return; }
   if(nearBusy) return;
@@ -2022,7 +2142,7 @@ function ensureNearby(force){
 
 /* 常用路线：用该线路上次查看的上車站查实时到站 */
 function ensureHistEta(force){
-  if(!DB.ready || !DB.hasStops) return;
+  if(!DB.hasStops || (!DB.stopsReady && !DB.ready)) return;
   histTop(3).forEach(function(h){
     if(!h.stop || !DB.stopMap[h.stop]) return;
     const key = h.r + '|' + h.stop;
@@ -2034,7 +2154,7 @@ function ensureHistEta(force){
     const finish = function(m, err){
       C.hist[key] = {t: Date.now(), m: m, err: err || 0};
       delete state.pending['hist:' + key];
-      if(onScreen('nearby') && state.geo.status !== 'ok') render({keepScroll: true});
+      if(onScreen('nearby') && state.geo.status !== 'ok') renderCoalesced('nearby', null, 100);
     };
     if(co === 'KMB'){
       const st = serviceType(rno(h.r), h.b);
@@ -2218,7 +2338,7 @@ function ensureRoute(rKey, bound, force){
   });
 }
 
-/* 城巴 / NLB：每 4 站并发取到站，取多少显示多少 */
+/* 城巴 / NLB / 小巴：每批 6 站並發取到站，逐批合併重繪（節流），取多少顯示多少 */
 function fillCoRouteEtas(d, force){
   if(!d || !d.stops.length) return;
   const todo = d.stops.slice();
@@ -2226,8 +2346,8 @@ function fillCoRouteEtas(d, force){
   const step = function(){
     if(!state.rData || state.rData.key !== d.key) return;
     if(i >= todo.length){ snapSave(d); return; }
-    const chunk = todo.slice(i, i + 4);
-    i += 4;
+    const chunk = todo.slice(i, i + 6);
+    i += 6;
     Promise.all(chunk.map(function(s){
       if(d.byStop[s.id]) return Promise.resolve();
       return stopEtaList(s.key, force).then(function(list){
@@ -2239,8 +2359,8 @@ function fillCoRouteEtas(d, force){
       }).catch(function(){});
     })).then(function(){
       noteRouteEtas(d);
-      if(state.rData && state.rData.key === d.key && onScreen('route')) render({keepScroll: true});
-      delay(70).then(step);
+      if(state.rData && state.rData.key === d.key && onScreen('route')) renderCoalesced('route', null, 150);
+      delay(35).then(step);
     });
   };
   step();
@@ -2318,7 +2438,7 @@ function ensureSavedStopEta(force){
   savedStopList().forEach(function(e){
     if(!e.r || !e.id) return;
     etaStopRoute(e.r, e.b || 'O', e.id, e.r + '|' + (e.b || 'O') + '|' + e.id, function(){
-      if(onScreen('saved')) render({keepScroll: true});
+      if(onScreen('saved')) renderCoalesced('saved', null, 120);
     }, force);
   });
 }
@@ -2338,7 +2458,7 @@ function ensureSaved(force){
       state.rowsAt[id] = Date.now();
     }).finally(function(){
       delete state.pending['stop:' + id];
-      if(onScreen('saved')) render({keepScroll: true});
+      if(onScreen('saved')) renderCoalesced('saved', null, 120);
     });
   });
   ensureSavedStopEta(force);
@@ -2351,7 +2471,7 @@ function ensureSaved(force){
     const done = function(m, label, dist, dest, orig){
       state.favData[rKey] = {at: Date.now(), m: m, label: label, dist: dist, dest: dest, orig: orig};
       delete state.pending['fav:' + rKey];
-      if(onScreen('saved')) render({keepScroll: true});
+      if(onScreen('saved')) renderCoalesced('saved', null, 120);
     };
     if(rco(rKey) !== 'KMB'){
       const row = rowOfKey(rKey, 'O') || {};
@@ -6360,10 +6480,10 @@ function rpEtaEnsure(li){
   state.rpEta[k]=old? Object.assign({},old,{loading:true}) : {loading:true};
   rpBusEta(pl.legs[li]).then(function(r){
     state.rpEta[k]={mins:r.mins, at:Date.now()};
-    if(parseHash().view==='plandet') render({keepScroll:true});
+    if(parseHash().view==='plandet') renderCoalesced('plandet', null, 120);
   }).catch(function(){
     state.rpEta[k]={err:1, at:Date.now()};
-    if(parseHash().view==='plandet') render({keepScroll:true});
+    if(parseHash().view==='plandet') renderCoalesced('plandet', null, 120);
   });
 }
 function pdEtaHTML(l, li){
@@ -6986,7 +7106,23 @@ function render(opts){
 
   /* 按当前视图补齐数据（已有则直接返回，不会重复请求） */
   const hv = parseHash();
-  if(DB.ready || hv.view === 'mtr' || state.nearTab === 'mtr') ensureVisible(false);
+  if(DB.ready || DB.stopsReady || hv.view === 'mtr' || state.nearTab === 'mtr') ensureVisible(false);
+}
+/* 把高頻率到站更新合併成一次重繪，避免每站／每批請求都整屏重畫造成卡頓 */
+let __rcTimer = 0, __rcLast = 0, __rcView = '', __rcP1 = '';
+function renderCoalesced(view, p1, gap){
+  __rcView = view || '';
+  __rcP1 = p1 || '';
+  if(__rcTimer) return;
+  const wait = Math.max(40, (gap || 120) - (Date.now() - __rcLast));
+  __rcTimer = setTimeout(function(){
+    __rcTimer = 0;
+    if(!__rcView || onScreen(__rcView, __rcP1)){
+      __rcLast = Date.now();
+      render({keepScroll: true});
+    }
+    __rcView = '';
+  }, wait);
 }
 
 function ensureVisible(force){
@@ -7016,7 +7152,7 @@ function ensureMtr(code, force){
   });
   if(!jobs.length) return;
   Promise.all(jobs).then(function(){
-    if(onScreen('mtr', code)) render({keepScroll: true});
+    if(onScreen('mtr', code)) renderCoalesced('mtr', code, 100);
   });
 }
 /* 港鐵班次每 15 秒自動刷新（只在港鐵頁面時） */
@@ -7504,6 +7640,7 @@ screen.addEventListener('input', function(e){
 });
 /* 方案詳情地圖：起終點 + 官方道路線形（MapLibre GL；底圖用 OSM 磁磚，開圖快） */
 let pdMapT=null, pdMapInst=null, pdMapKey='', pdLibP=null, pdGeoMem={}, pdIdxMemo=null, pdSegMemo=[];
+let pdMapAt=null, pdPreviewEl=null, pdMapMsgEl=null, pdPreviewCoords=[], pdPreviewSP=null, pdPreviewEP=null, pdMapReady=false, pdMapRetryN=0, pdMapRetryT=0, pdWarmStarted=false;
 
 /* ===================== 運輸署 CSDI 官方線形（FeatureServer 直接查詢） =====================
    巴士：td_rcd_1638844988873_41214（FB_ROUTE_LINE）
@@ -7748,32 +7885,44 @@ function pdIdx(){
 }
 function pdLoadLib(){
   if(typeof maplibregl!=='undefined') return Promise.resolve(true);
-  if(!pdLibP){
-    const urls=[
-      ['https://fastly.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js', 'sha384-GfxBM9x46BaAFxtCq39Fxir8fNZ4VDnwgfi6Kzi5/F1tAFsm0amuuV8kd+Pxzuf/'],
-      ['https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.0/maplibre-gl.min.js', 'sha384-/fkW0eF+JadmqTh/3DP/LoBDPsacir3SNbnZ8aD7sozuTkUVhgCNHPSBfJura3aL'],
-      ['https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js', 'sha384-GfxBM9x46BaAFxtCq39Fxir8fNZ4VDnwgfi6Kzi5/F1tAFsm0amuuV8kd+Pxzuf/']
-    ];
-    pdLibP=new Promise(function(res){
-      let i=0;
-      const next=function(){
-        if(typeof maplibregl!=='undefined'){ res(true); return; }
-        if(i>=urls.length){ res(false); return; }
-        const u=urls[i++];
-        const sc=document.createElement('script');
-        sc.src=u[0];
-        sc.integrity=u[1];
-        sc.crossOrigin='anonymous';
-        sc.onload=function(){ res(typeof maplibregl!=='undefined'); };
-        sc.onerror=next;
-        document.head.appendChild(sc);
+  if(pdLibP) return pdLibP;
+  /* 先載同源自托管版本（GitHub Pages 直接出，無 CDN 慢／被封問題），失敗才退回 CDN */
+  const urls=[
+    ['maplibre-gl.js?v=5.6.0', 'sha384-GfxBM9x46BaAFxtCq39Fxir8fNZ4VDnwgfi6Kzi5/F1tAFsm0amuuV8kd+Pxzuf/'],
+    ['https://fastly.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js', 'sha384-GfxBM9x46BaAFxtCq39Fxir8fNZ4VDnwgfi6Kzi5/F1tAFsm0amuuV8kd+Pxzuf/'],
+    ['https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.6.0/maplibre-gl.min.js', 'sha384-/fkW0eF+JadmqTh/3DP/LoBDPsacir3SNbnZ8aD7sozuTkUVhgCNHPSBfJura3aL']
+  ];
+  pdLibP=new Promise(function(res){
+    let i=0;
+    const next=function(){
+      if(typeof maplibregl!=='undefined'){ res(true); return; }
+      if(i>=urls.length){ pdLibP=null; res(false); return; }
+      const u=urls[i++];
+      const sc=document.createElement('script');
+      sc.async=true;
+      sc.src=u[0];
+      sc.integrity=u[1];
+      sc.crossOrigin='anonymous';
+      let done=false;
+      const finish=function(ok){
+        if(done) return; done=true;
+        clearTimeout(tid);
+        if(ok && typeof maplibregl!=='undefined'){ res(true); return; }
+        try{ if(sc.parentNode) sc.parentNode.removeChild(sc); }catch(e){}
+        next();
       };
-      next();
-    });
-  }
+      const tid=setTimeout(function(){ finish(false); }, 6000);
+      sc.onload=function(){ finish(true); };
+      sc.onerror=function(){ finish(false); };
+      document.head.appendChild(sc);
+    };
+    next();
+  });
   return pdLibP;
 }
-function pdEnsureMap(cb){ pdLoadLib().then(function(ok){ if(ok) cb(); }); }
+function pdEnsureMap(cb){
+  pdLoadLib().then(function(ok){ cb(!!ok); }).catch(function(){ cb(false); });
+}
 function pdLsGet(k){ try{ const raw=localStorage.getItem(k); return raw? JSON.parse(raw) : null; }catch(e){ return null; } }
 function pdLsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ try{ localStorage.removeItem(k); }catch(_){} } }
 
@@ -7827,10 +7976,12 @@ function pdAddLayers(map, segs){
     const id='pds'+i;
     if(!map.getSource(id)) map.addSource(id, {type:'geojson', data: pdGj(sg.lines)});
     else map.getSource(id).setData(pdGj(sg.lines));
+    const grey=!!(sg.dash || sg.pending || !sg.official);
+    if(map.getLayer(id+'c')) map.removeLayer(id+'c');
+    if(map.getLayer(id+'l')) map.removeLayer(id+'l');
     map.addLayer({id:id+'c', type:'line', source:id,
       layout:{'line-cap':'round','line-join':'round'},
       paint:{'line-color':'#FFFFFF','line-width':sg.w+2.5,'line-opacity':0.9}});
-    const grey=!!(sg.dash || sg.pending || !sg.official);
     const lp={'line-color': grey ? '#94A3B8' : sg.col,'line-width':sg.w,'line-opacity': grey ? 0.9 : 1};
     if(grey) lp['line-dasharray']=[2,2];
     map.addLayer({id:id+'l', type:'line', source:id, layout:{'line-cap':'round','line-join':'round'}, paint:lp});
@@ -7854,6 +8005,9 @@ function pdStopFC(segs){
 function pdStops(map, segs){
   const fc=pdStopFC(segs);
   if(!fc.features.length) return;
+  if(map.getLayer('pdstl')) map.removeLayer('pdstl');
+  if(map.getLayer('pdstc')) map.removeLayer('pdstc');
+  if(map.getSource('pdst')) map.removeSource('pdst');
   map.addSource('pdst', {type:'geojson', data:fc});
   map.addLayer({id:'pdstc', type:'circle', source:'pdst',
     paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,2.8,13,4.2,16,5],
@@ -7866,30 +8020,110 @@ function pdStops(map, segs){
       'text-max-width':7},
     paint:{'text-color':'#12211B','text-halo-color':'#FFFFFF','text-halo-width':1.8}});
 }
-function pdRefine(map, key, segs){
-  segs.forEach(function(sg,i){
-    if(!sg.leg) return;
-    pdLegWay(sg.leg).then(function(res){
-      if(!res || !res.lines || !res.lines.length) return;
-      if(pdMapInst!==map || pdMapKey!==key) return;
-      const src=map.getSource('pds'+i);
-      if(!src) return;
-      try{ map.removeLayer('pds'+i+'l'); map.removeLayer('pds'+i+'c'); }catch(e){}
-      sg.pending=false; sg.dash=false; sg.official=true; sg.lines=res.lines; sg.pts=res.pts||[];
-      src.setData(pdGj(res.lines));
-      const before=map.getLayer('pdstc')?'pdstc':undefined;
-      map.addLayer({id:'pds'+i+'c', type:'line', source:'pds'+i,
-        layout:{'line-cap':'round','line-join':'round'},
-        paint:{'line-color':'#FFFFFF','line-width':sg.w+2.5,'line-opacity':0.9}}, before);
-      map.addLayer({id:'pds'+i+'l', type:'line', source:'pds'+i,
-        layout:{'line-cap':'round','line-join':'round'},
-        paint:{'line-color':sg.col,'line-width':sg.w}}, before);
+/* 即時路線示意（SVG）：地圖庫／底圖未載入時先顯示官方線形，唔會再出現空白格 */
+function pdPreviewSvg(segs, coords, sP, eP){
+  if(!coords || !coords.length) return '';
+  let mnLa=90,mxLa=-90,mnLo=999,mxLo=-999;
+  coords.forEach(function(p){
+    if(!p) return;
+    if(p[0]<mnLa) mnLa=p[0]; if(p[0]>mxLa) mxLa=p[0];
+    if(p[1]<mnLo) mnLo=p[1]; if(p[1]>mxLo) mxLo=p[1];
+  });
+  if(!isFinite(mnLa) || !isFinite(mnLo) || mnLa===mxLa || mnLo===mxLo) return '';
+  const padLa=Math.max((mxLa-mnLa)*0.08, 0.0012), padLo=Math.max((mxLo-mnLo)*0.08, 0.0012);
+  mnLa-=padLa; mxLa+=padLa; mnLo-=padLo; mxLo+=padLo;
+  const W=360, H=290;
+  const gx=function(lo){ return ((lo-mnLo)/(mxLo-mnLo)*W).toFixed(2); };
+  const gy=function(la){ return ((mxLa-la)/(mxLa-mnLa)*H).toFixed(2); };
+  let out='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+  segs.forEach(function(sg){
+    if(!sg.lines) return;
+    const grey=!!(sg.dash || sg.pending || !sg.official);
+    const col=grey? '#94A3B8' : sg.col;
+    const dash=grey? ' stroke-dasharray="5 5"' : '';
+    sg.lines.forEach(function(line){
+      if(!line || line.length<2) return;
+      let d='';
+      for(let i=0;i<line.length;i++){
+        const c=line[i];
+        d+=(i?'L':'M')+gx(c[0])+' '+gy(c[1])+' ';
+      }
+      out+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(grey?3:4.5)+'" stroke-linecap="round" stroke-linejoin="round"'+dash+'/>';
     });
   });
+  if(sP) out+='<circle cx="'+gx(sP[1])+'" cy="'+gy(sP[0])+'" r="5" fill="#0F9D58" stroke="#fff" stroke-width="2"/>';
+  if(eP) out+='<circle cx="'+gx(eP[1])+'" cy="'+gy(eP[0])+'" r="5" fill="#E23A2E" stroke="#fff" stroke-width="2"/>';
+  out+='</svg>';
+  return out;
+}
+function pdPreviewUpdate(){
+  if(!pdPreviewEl) return;
+  pdPreviewEl.innerHTML=pdPreviewSvg(pdSegMemo, pdPreviewCoords, pdPreviewSP, pdPreviewEP);
+}
+function pdMapMsg(txt){
+  if(!pdMapMsgEl) return;
+  if(!txt){ pdMapMsgEl.style.display='none'; pdMapMsgEl.innerHTML=''; return; }
+  pdMapMsgEl.style.display='block';
+  pdMapMsgEl.innerHTML='<span>'+esc(txt)+'</span>';
+}
+function pdApplySeg(map, i, sg){
+  if(!map || pdMapInst!==map) return;
+  try{
+    const src=map.getSource('pds'+i);
+    if(!src) return;
+    if(map.getLayer('pds'+i+'l')) map.removeLayer('pds'+i+'l');
+    if(map.getLayer('pds'+i+'c')) map.removeLayer('pds'+i+'c');
+    src.setData(pdGj(sg.lines));
+    const before=map.getLayer('pdstc')?'pdstc':undefined;
+    map.addLayer({id:'pds'+i+'c', type:'line', source:'pds'+i,
+      layout:{'line-cap':'round','line-join':'round'},
+      paint:{'line-color':'#FFFFFF','line-width':sg.w+2.5,'line-opacity':0.9}}, before);
+    map.addLayer({id:'pds'+i+'l', type:'line', source:'pds'+i,
+      layout:{'line-cap':'round','line-join':'round'},
+      paint:{'line-color':sg.col,'line-width':sg.w}}, before);
+  }catch(e){}
+}
+function pdAttachGeo(sg, i, key){
+  if(!sg.leg) return 0;
+  const p=sg.geoP || pdLegWay(sg.leg);
+  if(!p || typeof p.then!=='function') return 0;
+  sg.geoP=p;
+  p.then(function(res){
+    if(!res || !res.lines || !res.lines.length) return;
+    if(pdMapKey!==key) return;
+    sg.pending=false; sg.dash=false; sg.official=true; sg.lines=res.lines; sg.pts=res.pts||[];
+    pdPreviewUpdate();
+    if(pdMapInst && pdMapReady) pdApplySeg(pdMapInst, i, sg);
+  }).catch(function(){});
+  return 1;
+}
+function pdCurPlan(){
+  if(!state.rpAfter || !state.rpAfter.plans) return null;
+  const list=rsList(state.rpAfter.plans, state.rpTab||'rec');
+  return list ? list[state.rsSel|0] : null;
 }
 function pdMapDraw(){
+  clearTimeout(pdMapRetryT);
   const pl=pdCurPlan();
   if(!pl || !document.getElementById('pdmap')) return;
+  const key=(state.rpO||'')+'|'+(state.rpD||'')+'|'+(state.rsSel|0)+'|'+((state.pdVia===null||state.pdVia===undefined)?'':state.pdVia)+'|'+(state.theme||'light');
+  const box=document.getElementById('pdmap');
+  /* 同一方案再次 render：直接重用同一個地圖畫布，只搬返新 DOM，不再重建／重新載入樣式 */
+  if(pdMapInst && pdMapKey===key){
+    const host=pdMapInst.getContainer();
+    if(host && host.parentNode!==box){
+      box.innerHTML='';
+      if(pdPreviewEl) box.appendChild(pdPreviewEl);
+      if(pdMapMsgEl) box.appendChild(pdMapMsgEl);
+      if(host) box.appendChild(host);
+      if(pdMapAt) box.appendChild(pdMapAt);
+    }
+    try{ pdMapInst.resize(); }catch(e){}
+    return;
+  }
+  if(pdMapInst){ try{ pdMapInst.remove(); }catch(e){} }
+  pdMapInst=null; pdMapReady=false; pdMapAt=null; pdPreviewEl=null; pdMapMsgEl=null; pdPreviewSP=null; pdPreviewEP=null;
+
   const coords=[];
   const P=function(p){ if(p && isFinite(p[0]) && isFinite(p[1])){ coords.push(p); return p; } return null; };
   const segs=[];
@@ -7913,40 +8147,83 @@ function pdMapDraw(){
           if(p){ pts.push(p); stops.push([p[0],p[1],RP.nodeName(n)]); }
         });
       }
-      if(pts.length>=2) segs.push({lines:[pts.map(function(p){ return [p[1],p[0]]; })], col:rpLegColor(l), w:5, dash:false, pending:true, gi:l.gi, leg:l, stops:stops});
+      if(pts.length>=2) segs.push({lines:[pts.map(function(p){ return [p[1],p[0]]; })], col:rpLegColor(l), w:5, dash:false, pending:true, gi:l.gi, leg:l, stops:stops, geoP:null});
     }
   });
   const sP=P(RP.nodePos(pl.start)), eP=P(RP.nodePos(pl.end));
-  if(!coords.length) return;
-  pdSegMemo=segs;
-  const key=(state.rpO||'')+'|'+(state.rpD||'')+'|'+(state.rsSel|0)+'|'+((state.pdVia===null||state.pdVia===undefined)?'':state.pdVia);
-  pdEnsureMap(function(){
-    const box=document.getElementById('pdmap');
-    if(!box || typeof maplibregl==='undefined') return;
-    if(pdMapInst && pdMapInst.getContainer()!==box){ try{ pdMapInst.remove(); }catch(e){} pdMapInst=null; }
+  if(!coords.length){
+    pdMapKey=key;
+    box.innerHTML='<div class="pd-map-msg" style="display:block"><span>正在準備路線地圖…</span></div>';
+    return;
+  }
+  pdSegMemo=segs; pdPreviewCoords=coords; pdPreviewSP=sP; pdPreviewEP=eP;
+  pdMapKey=key;
+
+  /* 先畫即時 SVG 示意（唔等 MapLibre 同底圖），再平行預取官方線形 */
+  pdPreviewEl=document.createElement('div'); pdPreviewEl.className='pd-map-preview';
+  pdPreviewEl.innerHTML=pdPreviewSvg(segs, coords, sP, eP);
+  pdMapMsgEl=document.createElement('div'); pdMapMsgEl.className='pd-map-msg';
+  pdMapAt=document.createElement('div'); pdMapAt.className='pd-map-attr';
+  pdMapAt.textContent='\u00a9 OpenStreetMap \u00b7 OpenFreeMap \u00b7 實線：運輸署 CSDI 官方線形（原樣）· 虛線：步行／官方未提供線形示意';
+  box.innerHTML='';
+  box.appendChild(pdPreviewEl); box.appendChild(pdMapMsgEl); box.appendChild(pdMapAt);
+  pdMapMsg('地圖載入中…');
+  segs.forEach(function(sg,i){
+    if(sg.leg) pdAttachGeo(sg, i, key);
+  });
+
+  let mnLa=90,mxLa=-90,mnLo=999,mxLo=-999;
+  coords.forEach(function(p){
+    if(p[0]<mnLa) mnLa=p[0]; if(p[0]>mxLa) mxLa=p[0];
+    if(p[1]<mnLo) mnLo=p[1]; if(p[1]>mxLo) mxLo=p[1];
+  });
+  pdEnsureMap(function(ok){
+    const cur=document.getElementById('pdmap');
+    if(!cur || pdMapKey!==key) return;
     if(pdMapInst && pdMapKey===key){
+      const host=pdMapInst.getContainer();
+      if(host && host.parentNode!==cur){
+        cur.innerHTML='';
+        if(pdPreviewEl) cur.appendChild(pdPreviewEl);
+        if(pdMapMsgEl) cur.appendChild(pdMapMsgEl);
+        cur.appendChild(host);
+        if(pdMapAt) cur.appendChild(pdMapAt);
+      }
       try{ pdMapInst.resize(); }catch(e){}
-      pdRefine(pdMapInst, key, segs);
       return;
     }
-    if(box.offsetWidth<40 || box.offsetHeight<40) return;
-    if(pdMapInst){ try{ pdMapInst.remove(); }catch(e){} }
-    pdMapInst=null; box.innerHTML='';
-    const at=document.createElement('div'); at.className='pd-map-attr';
-    at.textContent='\u00a9 OpenStreetMap \u00b7 OpenFreeMap \u00b7 實線：運輸署 CSDI 官方線形（原樣）· 虛線：步行／官方未提供線形示意';
-    box.appendChild(at);
-    pdMapKey=key;
-    let mnLa=90,mxLa=-90,mnLo=999,mxLo=-999;
-    coords.forEach(function(p){
-      if(p[0]<mnLa) mnLa=p[0]; if(p[0]>mxLa) mxLa=p[0];
-      if(p[1]<mnLo) mnLo=p[1]; if(p[1]>mxLo) mxLo=p[1];
-    });
-    const map=new maplibregl.Map({container:box, style:pdStyle(),
-      center:[(mnLo+mxLo)/2,(mnLa+mxLa)/2], zoom:12, attributionControl:false,
-      dragRotate:false, pitchWithRotate:false, touchPitch:false,
-      fadeDuration:0});
-    pdMapInst=map;
-    map.on('load', function(){
+    if(!ok || typeof maplibregl==='undefined'){
+      pdMapMsg('地圖元件載入失敗，已顯示官方路線示意');
+      return;
+    }
+    if(cur.offsetWidth<40 || cur.offsetHeight<40){
+      if(pdMapRetryN<18){ pdMapRetryN++; pdMapRetryT=setTimeout(pdMapDraw, 90); }
+      return;
+    }
+    pdMapRetryN=0;
+    const host=document.createElement('div'); host.className='pd-map-host';
+    cur.appendChild(host);
+    let map;
+    try{
+      map=new maplibregl.Map({container:host, style:pdStyle(),
+        center:[(mnLo+mxLo)/2,(mnLa+mxLa)/2], zoom:12, attributionControl:false,
+        dragRotate:false, pitchWithRotate:false, touchPitch:false,
+        fadeDuration:0, antialias:false});
+    }catch(err){
+      try{ if(host.parentNode) host.parentNode.removeChild(host); }catch(e){}
+      pdMapInst=null; pdMapReady=false;
+      pdMapMsg('地圖暫時無法顯示，已顯示官方路線示意');
+      return;
+    }
+    pdMapInst=map; pdMapReady=false;
+    let ready=false;
+    const loadTimer=setTimeout(function(){
+      if(pdMapInst===map && !ready) pdMapMsg('地圖底圖載入較慢，已顯示官方路線示意');
+    }, 10000);
+    const onReady=function(){
+      if(ready || pdMapInst!==map) return;
+      ready=true; clearTimeout(loadTimer); pdMapReady=true;
+      pdMapMsg('');
       try{
         pdAddLayers(map, segs);
         pdStops(map, segs);
@@ -7957,26 +8234,38 @@ function pdMapDraw(){
         } else {
           map.jumpTo({center:[coords[0][1],coords[0][0]], zoom:16});
         }
-        pdRefine(map, key, segs);
       }catch(e){}
-    });
+    };
+    map.on('style.load', onReady);
+    map.on('load', onReady);
   });
 }
 function pdMapLater(){
   clearTimeout(pdMapT);
-  pdMapT=setTimeout(pdMapDraw, 70);
+  pdMapT=setTimeout(pdMapDraw, 50);
 }
-/* 進入 App 後閒時預載地圖庫，點進詳情時即時可用 */
+/* 進入 App 後閒時預載地圖庫與樣式，點進詳情時即時可用 */
 function pdWarmStyle(){
   try{
-    ['liberty','dark'].forEach(function(t){
-      fetch('https://tiles.openfreemap.org/styles/'+t, {mode:'cors', cache:'force-cache'}).catch(function(){});
-    });
+    const t=(document.documentElement.getAttribute('data-theme')==='dark')?'dark':'liberty';
+    fetch('https://tiles.openfreemap.org/styles/'+t, {mode:'cors', cache:'force-cache'}).catch(function(){});
   }catch(e){}
 }
-setTimeout(function(){
-  try{ pdLoadLib().then(function(ok){ if(ok) pdWarmStyle(); }); }catch(e){}
-}, 1400);
+function pdWarmMaps(){
+  if(pdWarmStarted) return;
+  pdWarmStarted=true;
+  try{
+    pdLoadLib().then(function(ok){
+      if(ok) pdWarmStyle();
+      else pdWarmStarted=false;
+    }).catch(function(){ pdWarmStarted=false; });
+  }catch(e){ pdWarmStarted=false; }
+}
+if(window.requestIdleCallback){
+  try{ requestIdleCallback(pdWarmMaps, {timeout: 2200}); }catch(e){ setTimeout(pdWarmMaps, 900); }
+}else{
+  setTimeout(pdWarmMaps, 900);
+}
 
 /* 方案詳情：在標題列／分頁圓點區域左右滑動，快速切到上一個／下一個方案 */
 let pdSW={on:false, x:0, y:0, t:0};
@@ -8128,7 +8417,7 @@ if('serviceWorker' in navigator && !isPreviewHost()
 const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|O,null;NLB.1.1|O,null;KMB.1|I,1001;GMB.1|O,2002337;NLB.1.2|O,1723;NLB.1|I,1723;NLB.1.2|I,1723;NLB.1.3|O,8567;NLB.1.3|I,8567;NLB.1.4|O,8568;NLB.1.4|I,8568;NLB.1.5|O,8569;NLB.1.5|I,8569;NLB.1.6|O,8570;KMB.10|O,1002;GMB.10|O,2006706;GMB.10|I,2006706;CTB.10|O,1000296;CTB.10|I,1000296;KMB.101|I,1482;KMB.101|O,1482;GMB.101M|O,2003240;GMB.101M|I,2003240;KMB.101R|O,null;CTB.101R|O,null;KMB.101X|I,8194;KMB.101X|O,8194;GMB.102|O,2003801;KMB.102|I,1484;KMB.102|O,1484;GMB.102|I,2003801;GMB.102B|O,2003835;KMB.102P|I,1006;KMB.102P|O,1006;KMB.102R|O,null;CTB.102R|O,null;GMB.102S|O,2003900;GMB.102S|I,2003900;KMB.103|O,1008;GMB.103|O,2007134;GMB.103|I,2007134;KMB.103|I,1008;GMB.103M|I,2007201;GMB.103M|O,2007201;GMB.104|O,2007200;KMB.104|O,1745;KMB.104|I,1745;CTB.104R|O,null;GMB.105|I,2006606;GMB.105|O,2006606;GMB.106|I,2002945;GMB.106|O,2002945;KMB.106|I,1010;KMB.106|O,1010;KMB.106A|O,1493;KMB.106P|I,1490;KMB.106P|O,1490;GMB.107|O,2002910;KMB.107|O,1491;KMB.107|I,1491;KMB.107P|I,1492;KMB.107P|O,1492;KMB.108|I,1014;KMB.108|O,1014;GMB.108A|O,2000993;GMB.108A|I,2000993;KMB.109|I,1015;KMB.109|O,1015;GMB.109M|I,2002350;GMB.109M|O,2002350;GMB.10M|I,2007596;GMB.10M|O,2007596;GMB.10P|I,2006739;GMB.10P|O,2006739;CTB.11|O,1000276;CTB.11|I,1000276;GMB.11|I,2004791;GMB.11|O,2004791;KMB.11|I,1000706;NLB.11|O,1000069;NLB.11.1|O,1000069;KMB.11|O,1000706;NLB.11|I,1724;NLB.11.2|I,1724;NLB.11.2|O,1724;NLB.11.3|I,8566;NLB.11.3|O,8566;NLB.11.4|I,8560;NLB.11.4|O,8560;NLB.11.5|I,8561;NLB.11.5|O,8561;NLB.11.6|I,8562;NLB.11.6|O,8562;KMB.110|O,1017;CTB.110|I,null;KMB.111|I,1497;KMB.111|O,1497;GMB.111|O,2003867;GMB.111|I,2003867;KMB.111P|I,1498;KMB.111P|O,1498;KMB.112|I,1019;KMB.112|O,1019;GMB.112A|O,2007366;GMB.112A|I,2007366;GMB.112M|O,2007365;GMB.112M|I,2007365;GMB.112S|O,2007367;GMB.112S|I,2007367;KMB.113|O,1499;KMB.113|I,1499;GMB.113|O,2007368;GMB.114A|O,2005122;GMB.114B|O,2005187;KMB.115|I,1021;GMB.115|I,2002943;KMB.115|O,1021;GMB.115|O,2002943;KMB.115P|O,1022;GMB.116|O,2009609;KMB.116|I,1023;KMB.116|O,1023;GMB.116H|O,2011259;GMB.116M|O,2011127;KMB.117|I,1024;KMB.117|O,1024;GMB.117A|O,2010896;GMB.117A|I,2010896;GMB.117B|O,2011556;GMB.117P|O,2011721;KMB.118|O,1747;KMB.118|I,1747;KMB.118P|I,1505;KMB.118P|O,1505;CTB.118R|O,null;KMB.11A|O,1000722;GMB.11A|I,2004824;GMB.11A|O,2004824;NLB.11A|I,8232;NLB.11A.1|I,8232;NLB.11A|O,8232;NLB.11A.1|O,8232;KMB.11B|I,1027;KMB.11B|O,1027;GMB.11B|O,2004827;GMB.11B|I,2004827;KMB.11C|O,1028;KMB.11C|I,1028;KMB.11D|I,1029;KMB.11D|O,1029;KMB.11K|O,1030;KMB.11K|I,1030;GMB.11M|O,2004825;GMB.11M|I,2004825;GMB.11S|O,2004826;GMB.11S|I,2004826;KMB.11X|I,1031;KMB.11X|O,1031;CTB.12|O,1750;CTB.12|I,1750;KMB.12|O,1032;GMB.12|O,2002285;GMB.12|I,2002329;KMB.12|I,1032;CTB.12A|O,1507;KMB.12A|I,1033;KMB.12A|O,1033;GMB.12A|O,2002331;GMB.12A|I,2002331;GMB.12B|O,2002335;GMB.12B|I,2002333;CTB.12M|O,1508;GMB.12S|O,2002336;KMB.13|O,1000632;CTB.13|O,1509;GMB.13|O,2007629;GMB.13|I,2003571;CTB.13|I,1509;KMB.13|I,1000632;GMB.13A|O,2003604;GMB.13A|I,2003604;KMB.13D|I,1034;KMB.13D|O,8798;KMB.13M|O,1035;GMB.13M|O,2003603;KMB.13P|O,1036;KMB.13X|O,1037;KMB.13X|I,1037;KMB.14|I,1038;KMB.14|O,1038;CTB.14|O,8108;CTB.14|I,8108;GMB.140M|I,2004598;GMB.140M|O,2004598;KMB.14B|I,1039;KMB.14B|O,1039;KMB.14D|I,8092;KMB.14D|O,8092;KMB.14H|O,8553;GMB.14M|O,2000971;KMB.14X|O,1040;CTB.15|O,1000393;KMB.15|I,1041;GMB.15|O,2006609;GMB.15|I,2006609;KMB.15|O,1041;CTB.15|I,8601;GMB.15A|O,2006611;KMB.15A|O,1042;KMB.15A|I,1042;GMB.15A|I,2006611;CTB.15B|I,1000552;CTB.15C|O,1511;CTB.15C|I,1511;GMB.15M|I,2006639;GMB.15M|O,2006639;KMB.15X|I,8130;KMB.15X|O,8130;GMB.16|O,2004629;KMB.16|O,1044;KMB.16|I,1044;GMB.16|I,2006641;GMB.16A|O,2002287;GMB.16A|I,2002287;GMB.16B|O,2004632;GMB.16B|I,2004632;GMB.16M|O,2002289;GMB.16M|I,2002289;KMB.16M|O,1045;KMB.16P|O,1000441;KMB.16P|I,1000441;GMB.16S|O,2004631;KMB.16X|O,8312;KMB.16X|I,8312;GMB.16X|O,2002291;GMB.16X|I,2002291;KMB.17|I,1046;KMB.17|O,1046;GMB.17|I,2006673;GMB.17|O,2006673;KMB.170|O,1047;KMB.170|I,1047;CTB.170|O,null;KMB.171|O,1513;KMB.171|I,1513;KMB.171A|O,1515;KMB.171P|O,1514;KMB.17A|O,1000723;GMB.17A|O,2006674;GMB.17A|I,2006674;GMB.17M|O,2006675;GMB.17M|I,2006675;KMB.17P|O,1000705;KMB.18|O,1050;CTB.18|I,8748;CTB.18|O,8748;KMB.182|I,1051;KMB.182|O,1051;KMB.182X|O,8307;GMB.18M|I,2002317;GMB.18M|O,2002317;CTB.18P|O,1751;CTB.18P|I,1751;CTB.18X|I,8141;CTB.18X|O,8141;KMB.19|O,1000601;KMB.19|I,1000601;GMB.19|O,2002087;GMB.19|I,2002087;GMB.19A|O,2002091;GMB.19M|O,2002092;GMB.19M|I,2002092;CTB.19P|O,8133;GMB.19S|O,2002118;GMB.19S|I,2002118;GMB.1A|O,2006441;GMB.1A|I,2002355;KMB.1A|O,1053;KMB.1A|I,1053;CTB.1M|O,1000230;CTB.1M|I,1000230;CTB.1P|O,8252;NLB.1R|O,8071;NLB.1R.1|O,8071;GMB.1S|O,2002352;GMB.1S|I,2002352;KMB.2|I,1054;GMB.2|O,2006474;CTB.2|I,1519;GMB.2|I,2009246;CTB.2|O,1519;NLB.2|O,1725;NLB.2.1|O,1725;NLB.2|I,1725;NLB.2.1|I,1725;KMB.2|O,1054;CTB.20|I,8576;CTB.20|O,8576;GMB.20|O,2002319;KMB.203C|O,1000334;KMB.203C|I,1000335;KMB.203E|O,1056;KMB.203E|I,1056;KMB.203S|O,8009;KMB.208|O,1057;KMB.208|I,1057;CTB.20A|I,1000405;CTB.20A|O,1000405;GMB.20A|O,2001361;GMB.20B|O,2005484;GMB.20C|I,2001470;GMB.20C|O,2001470;GMB.20E|O,2001473;GMB.20G|O,2009939;GMB.20K|I,2001464;GMB.20K|O,2001464;GMB.20M|O,2002415;GMB.20M|I,2004990;GMB.20P|O,2001461;CTB.20R|O,1000400;GMB.20R|O,2001475;GMB.20R|I,2001475;GMB.20S|O,2001460;GMB.20T|O,2001476;GMB.20T|I,2001476;CTB.20X|I,null;CTB.20X|O,null;GMB.20X|O,2005221;GMB.20X|I,2001392;KMB.21|O,1058;KMB.21|I,1058;NLB.21|I,1726;NLB.21.1|I,1726;NLB.21|O,1726;NLB.21.1|O,1726;KMB.211|O,1059;KMB.211A|O,8605;KMB.213A|O,8689;KMB.213B|O,8696;KMB.213D|O,8357;KMB.213E|O,1000710;KMB.213E|I,1000710;KMB.213M|O,8343;KMB.213S|O,8472;KMB.213X|O,8352;KMB.214|I,8354;KMB.214|O,8354;KMB.214P|O,8738;KMB.215P|O,8115;KMB.215R|O,null;KMB.215X|I,1061;KMB.215X|O,1061;KMB.216M|O,1062;KMB.219X|O,1064;GMB.21A|O,2000967;GMB.21A|I,2001278;GMB.21K|O,2001276;GMB.21M|O,2000968;GMB.22|I,2003045;CTB.22|O,8593;CTB.22|I,8593;GMB.22|O,2003045;KMB.224R|O,null;KMB.224X|O,1066;GMB.22A|O,2005782;CTB.22D|O,1000374;CTB.22D|I,1000374;GMB.22K|I,2001275;GMB.22K|O,2001275;CTB.22M|O,8765;CTB.22M|I,8765;GMB.22M|O,2009048;GMB.22M|I,2009048;CTB.22R|I,null;CTB.22S|O,1000719;CTB.22S|I,1000719;GMB.22S|O,2001004;GMB.22S|I,2000999;CTB.22X|I,null;CTB.22X|O,1000308;GMB.22X|O,2003048;GMB.22X|I,2003048;KMB.23|O,1067;GMB.23|O,2003042;NLB.23|I,1727;NLB.23.1|I,1727;CTB.23|O,1520;CTB.23|I,1520;NLB.23|O,1727;NLB.23.1|O,1727;GMB.23|I,2008322;KMB.230R|O,1000473;KMB.230R|I,1000473;KMB.230X|O,1068;KMB.234A|O,1069;KMB.234A|I,1069;KMB.234B|I,1070;KMB.234B|O,1070;KMB.234C|I,8163;KMB.234C|O,8163;KMB.234D|I,8525;KMB.234D|O,8525;KMB.234P|O,1071;KMB.234X|O,1073;KMB.234X|I,1073;KMB.235|O,1074;KMB.235M|O,1075;KMB.235M|I,1075;KMB.238M|O,1077;KMB.238M|I,1077;KMB.238P|O,1078;KMB.238X|I,1079;KMB.238X|O,1079;CTB.23B|O,1755;GMB.23B|I,2008355;CTB.23B|I,1755;GMB.23B|O,2008355;GMB.23C|O,2008391;GMB.23K|O,2001326;KMB.23M|O,1955;GMB.23M|O,2003043;GMB.23M|I,2003043;GMB.23P|O,2009477;GMB.23P|I,2009477;GMB.23S|O,2008393;GMB.23S|I,2001360;CTB.23X|O,1000272;KMB.24|O,1081;GMB.24|O,2008421;KMB.240X|I,8222;KMB.240X|O,8222;KMB.241X|I,1000368;KMB.241X|O,1000368;KMB.242X|I,8012;KMB.242X|O,8012;KMB.243M|O,1083;KMB.243M|I,1083;KMB.243P|O,1084;KMB.248M|O,1085;KMB.249M|O,1087;KMB.249X|O,1088;KMB.249X|I,1088;GMB.24A|O,2002021;GMB.24M|I,2002052;GMB.24M|O,2002052;GMB.24S|O,2011622;CTB.25|I,null;CTB.25|O,1000275;GMB.25|O,2002020;KMB.251A|O,1854;KMB.251B|O,8208;KMB.251C|O,1000418;KMB.251M|O,1852;KMB.252|O,8595;KMB.252B|O,1089;KMB.252S|O,1000664;KMB.252S|I,1000671;KMB.252X|O,8503;KMB.252X|I,1000292;KMB.253|O,1000721;KMB.258A|O,8557;KMB.258D|I,1091;KMB.258D|O,1091;KMB.258P|O,1090;KMB.258P|I,8558;KMB.258S|O,8099;KMB.258X|I,8376;KMB.258X|O,8376;KMB.259B|O,1092;KMB.259C|O,1093;KMB.259D|I,1094;KMB.259D|O,1094;KMB.259R|O,null;KMB.259S|I,1000666;KMB.259S|O,1000228;KMB.259X|I,8311;KMB.259X|O,8311;CTB.25A|I,null;CTB.25A|O,null;GMB.25A|O,2004070;GMB.25A|I,2006045;GMB.25B|O,2004078;GMB.25B|I,2006078;GMB.25K|O,2004067;GMB.25K|I,2004067;GMB.25M|O,2006079;GMB.25M|I,2006079;GMB.25MS|O,2006112;GMB.26|I,2005253;CTB.26|I,null;CTB.26|O,null;GMB.26|O,2004527;KMB.26|O,1096;KMB.26|I,1096;CTB.260|O,1526;CTB.260|I,1526;KMB.260B|O,1098;KMB.260C|I,1099;KMB.260C|O,1099;KMB.260R|O,null;KMB.260X|I,1101;KMB.260X|O,1101;KMB.261|I,1102;KMB.261|O,1102;KMB.261B|O,1103;KMB.261P|O,1104;KMB.261S|O,1000733;KMB.261X|I,8677;KMB.261X|O,8677;KMB.263|I,1105;KMB.263|O,1105;KMB.263A|I,8552;KMB.263A|O,8552;KMB.263B|I,1000294;KMB.263B|O,1000294;KMB.263C|I,8703;KMB.263C|O,8703;KMB.264X|O,8306;KMB.264X|I,8306;KMB.265B|I,1108;KMB.265B|O,1108;KMB.265M|I,1109;KMB.265M|O,1109;KMB.265P|I,1000545;KMB.265P|O,1000545;KMB.265S|I,1000546;KMB.265S|O,1111;KMB.267X|I,8377;KMB.267X|O,8377;KMB.268|I,1000607;KMB.268|O,1000607;KMB.268A|I,8526;KMB.268A|O,8526;KMB.268B|I,1113;KMB.268B|O,1113;KMB.268C|I,1114;KMB.268C|O,1114;KMB.268M|O,1000563;KMB.268M|I,1000563;KMB.268P|I,8578;KMB.268P|O,8281;KMB.268X|I,8203;KMB.268X|O,8203;KMB.269B|I,1115;KMB.269B|O,1115;KMB.269C|I,1116;KMB.269C|O,1116;KMB.269D|I,1117;KMB.269D|O,1117;KMB.269M|I,1118;KMB.269M|O,1118;KMB.269P|O,8214;KMB.269P|I,8213;KMB.269R|O,null;KMB.269S|I,8365;KMB.269S|O,8365;KMB.269X|I,1000231;KMB.269X|O,1000231;GMB.26A|O,2005222;GMB.26H|O,2002849;KMB.26M|O,1119;GMB.26W|O,2002844;KMB.26X|O,8642;KMB.26X|I,8642;GMB.26X|O,2002850;GMB.27|I,2007498;GMB.27|O,2007498;CTB.27|I,null;CTB.27|O,8655;KMB.27|O,1120;KMB.270|O,1121;KMB.270A|O,1122;KMB.270A|I,1122;KMB.270B|I,8669;KMB.270B|O,8669;KMB.270C|O,8332;KMB.270C|I,8332;KMB.270D|O,8345;KMB.270D|I,1000590;KMB.270E|O,1000647;KMB.270P|O,8097;KMB.270R|O,null;KMB.270S|O,8150;KMB.271|I,1123;KMB.271|O,1123;KMB.271A|O,1000522;KMB.271A|I,1000522;KMB.271B|I,8413;KMB.271B|O,8413;KMB.271P|O,1818;KMB.271R|O,null;KMB.271S|O,8538;KMB.271X|O,8414;KMB.272A|O,8134;KMB.272E|I,8505;KMB.272E|O,8505;KMB.272K|O,1124;KMB.272P|I,1125;KMB.272P|O,1125;KMB.272S|O,1126;KMB.272S|I,1126;KMB.272X|I,1000290;KMB.272X|O,1000290;KMB.273|O,1127;KMB.273A|O,1000676;KMB.273B|O,1129;KMB.273C|O,1130;KMB.273D|O,8202;KMB.273P|O,1131;KMB.273S|O,1132;KMB.273S|I,1000351;KMB.274|O,8628;KMB.274P|I,1133;KMB.274P|O,1133;KMB.274X|O,8209;KMB.275R|O,1135;KMB.275R|I,1135;KMB.275X|I,1000392;KMB.275X|O,null;KMB.276|I,1137;KMB.276|O,1137;KMB.276A|I,1138;KMB.276A|O,1138;KMB.276B|I,1139;KMB.276B|O,1139;KMB.276C|I,8758;KMB.276C|O,8758;KMB.276P|I,1140;KMB.276P|O,1140;KMB.277A|I,8733;KMB.277A|O,8733;KMB.277B|I,1000679;KMB.277B|O,1000679;KMB.277E|I,8155;KMB.277E|O,8155;KMB.277P|I,8156;KMB.277P|O,8156;KMB.277X|O,1142;KMB.277X|I,1142;KMB.278A|O,8480;KMB.278A|I,8480;KMB.278K|O,1143;KMB.278P|O,null;KMB.278X|O,1145;KMB.278X|I,1145;KMB.279A|O,8491;KMB.279B|O,1000203;KMB.279X|O,1146;KMB.279X|I,1146;GMB.27A|O,2007501;GMB.27A|I,2007862;GMB.27B|O,2007895;GMB.27B|I,2007895;GMB.27M|O,2000998;GMB.27M|I,2000998;GMB.27MS|O,2001001;KMB.27X|I,1000467;KMB.27X|O,1000467;GMB.28|O,2006476;GMB.28|I,2006476;KMB.28|O,1147;KMB.28|I,1147;KMB.280X|O,8229;KMB.280X|I,8229;KMB.281|O,1000081;KMB.281A|I,1149;KMB.281A|O,1149;KMB.281B|O,8126;KMB.281E|O,1000220;KMB.281X|O,8127;KMB.282|O,1150;KMB.283|O,1151;KMB.284|O,1152;KMB.285|O,8787;KMB.285A|O,8788;KMB.285A|I,1000420;KMB.286A|O,1000506;KMB.286C|I,8215;KMB.286C|O,8215;KMB.286D|O,1000614;KMB.286D|I,1000614;KMB.286P|O,8262;KMB.286X|O,8128;KMB.287|I,1000678;KMB.287|O,1000678;KMB.287D|O,8781;KMB.287P|O,1000035;KMB.287X|O,8198;KMB.288|O,8251;KMB.288A|O,8359;KMB.288B|I,1000327;KMB.288B|O,8509;KMB.288C|O,8720;KMB.288D|O,1000674;KMB.289K|O,1154;KMB.289R|I,8695;KMB.289R|O,8695;GMB.28A|O,2010401;GMB.28A|I,2010401;KMB.28B|O,8145;KMB.28B|I,8145;GMB.28K|O,2010071;GMB.28M|O,2001003;GMB.28M|I,2001003;GMB.28MS|O,2001005;KMB.28S|O,8146;GMB.28S|O,2010076;GMB.29|O,2007499;GMB.29|I,2001855;KMB.290|O,8244;KMB.290|I,8244;KMB.290A|O,8245;KMB.290A|I,8245;KMB.290E|O,1000315;KMB.290E|I,1000315;KMB.290X|O,8409;KMB.290X|I,8409;KMB.291P|O,8710;KMB.292P|O,1156;KMB.293S|O,8522;KMB.293S|I,8522;KMB.296A|O,1157;KMB.296C|I,1158;KMB.296C|O,1158;KMB.296D|I,1000192;KMB.296D|O,1000192;KMB.296M|I,1160;KMB.296M|O,1160;KMB.296P|I,8512;KMB.296P|O,8512;KMB.297|I,1161;KMB.297|O,1161;KMB.297P|O,8159;KMB.298|O,8319;KMB.298E|O,1162;KMB.298F|O,1000021;KMB.298X|O,1000316;KMB.298X|I,1000316;KMB.299X|I,1163;KMB.299X|O,1163;GMB.29A|O,2007530;GMB.29A|I,2007530;GMB.29B|O,2001007;KMB.29M|O,1164;CTB.2A|I,1528;KMB.2A|O,1165;KMB.2A|I,1165;CTB.2A|O,1528;GMB.2A|O,2009247;GMB.2A|I,2009247;KMB.2B|I,1166;KMB.2B|O,1166;KMB.2D|O,1168;KMB.2D|I,1168;KMB.2E|O,1169;KMB.2E|I,1169;KMB.2F|I,1170;KMB.2F|O,1170;KMB.2P|O,1000352;KMB.2X|O,8309;CTB.2X|I,1529;CTB.2X|O,1529;KMB.2X|I,8309;GMB.3|O,2006510;GMB.3|I,2006276;KMB.30|I,1171;GMB.30|O,2003472;GMB.30|I,2003472;KMB.30|O,1171;GMB.301|O,2001689;GMB.302|O,2001890;KMB.302|O,1531;KMB.302A|O,8165;KMB.307|I,1757;KMB.307|O,1757;KMB.307A|O,1758;KMB.307D|I,1000562;KMB.307D|O,1000562;KMB.307P|I,1760;KMB.307P|O,1760;GMB.308A|O,2001206;GMB.308A|I,2001206;GMB.308M|O,2001201;GMB.30A|O,2000996;GMB.30A|I,2000996;GMB.30B|O,2000995;CTB.30X|I,1890;CTB.30X|O,1890;KMB.30X|O,1176;KMB.30X|I,1176;GMB.31|I,2006738;KMB.31|O,1177;GMB.31|O,2006738;GMB.310M|O,2004594;GMB.312|O,2004263;GMB.312|I,2004263;GMB.313|I,2004296;GMB.313|O,2004296;GMB.313S|O,2011688;GMB.313S|I,2011688;KMB.31A|O,1000215;GMB.31A|O,2006576;KMB.31B|I,1178;KMB.31B|O,1178;KMB.31M|I,1179;KMB.31M|O,1179;KMB.31P|O,8679;GMB.31X|O,2009741;GMB.32|O,2005689;KMB.32|I,1180;GMB.32|I,2005689;KMB.32|O,1180;GMB.32A|O,2005688;KMB.32H|O,8556;KMB.32H|I,8556;KMB.32M|O,1182;GMB.32M|O,2000992;GMB.33|I,2002321;GMB.33|O,2005685;KMB.33|O,8716;KMB.33|I,8716;KMB.331|O,null;KMB.331|I,null;KMB.331S|O,null;KMB.331S|I,null;GMB.33A|I,2001008;GMB.33A|O,2001008;KMB.33A|I,1184;KMB.33A|O,1184;KMB.33B|O,1000085;KMB.33B|I,1000085;GMB.33M|O,2001010;GMB.33M|I,2001010;KMB.33R|I,1000323;KMB.33R|O,1000323;CTB.33X|O,8698;CTB.33X|I,1000413;KMB.33X|O,1000663;KMB.33X|I,1000663;KMB.34|O,1185;NLB.34|I,1728;NLB.34.1|I,1728;KMB.34|I,1185;NLB.34|O,1728;NLB.34.1|O,1728;NLB.34.2|O,8327;NLB.34.2|I,8327;CTB.347|I,null;CTB.347|O,null;GMB.34A|O,2002382;GMB.34A|I,2002382;GMB.34M|O,2005946;KMB.34M|O,1186;GMB.34S|O,2005949;NLB.34S|O,null;NLB.34S.5|O,null;GMB.35|O,2005814;GMB.35|I,2005814;KMB.35A|O,1187;KMB.35A|I,1187;GMB.35M|O,2004092;GMB.35M|I,2004092;KMB.35X|O,8243;KMB.35X|I,8243;NLB.36|I,1729;NLB.36.1|I,1729;KMB.36|O,1189;GMB.36|I,2008622;NLB.36|O,1729;NLB.36.1|O,1729;GMB.36|O,2008622;NLB.36.2|O,1000207;GMB.36A|O,2005914;KMB.36A|O,1000390;GMB.36A|I,2010830;KMB.36B|I,1191;KMB.36B|O,1191;KMB.36M|I,1192;KMB.36M|O,1192;NLB.36M|O,1000591;NLB.36M.5|O,1000591;KMB.36R|O,null;GMB.36X|O,2005290;GMB.36X|I,2005290;KMB.36X|O,8264;NLB.36X|O,1000208;NLB.36X.1|O,1000208;KMB.36X|I,8264;GMB.37|O,2005289;KMB.37|I,1193;KMB.37|O,1193;NLB.37|O,8205;NLB.37.1|O,8205;GMB.37|I,2008632;NLB.37|I,8205;NLB.37.1|I,8205;NLB.37.2|O,1000267;KMB.373|I,1194;KMB.373|O,1194;NLB.37A|O,1000359;NLB.37A.1|O,1000359;CTB.37A|O,1537;GMB.37A|I,2003504;GMB.37A|O,2003504;CTB.37B|O,1538;NLB.37H|O,8290;NLB.37H.1|O,8290;NLB.37H.2|O,1000291;KMB.37M|O,1196;NLB.37M|O,1000358;NLB.37M.1|O,1000358;GMB.37M|O,2003505;NLB.37P|O,1959;NLB.37P.1|O,1959;NLB.37S|O,8424;NLB.37S.1|O,8424;CTB.37X|O,1539;KMB.37X|O,1000532;CTB.38|O,1000304;GMB.38|I,2008652;KMB.38|O,1197;CTB.38|I,1000304;KMB.38|I,1197;NLB.38|O,1731;NLB.38.1|O,1731;GMB.38|O,2008652;CTB.382|O,1000640;CTB.382|I,1000640;CTB.388|O,null;CTB.389|O,null;KMB.38A|I,1198;KMB.38A|O,1198;KMB.38B|I,8537;KMB.38B|O,8537;GMB.38M|O,2004659;GMB.38M|I,2004659;KMB.38P|O,8543;KMB.38P|I,8543;CTB.38S|I,null;NLB.38X|O,1961;NLB.38X.1|O,1961;GMB.39|O,2007532;GMB.39|I,2007532;GMB.39A|O,2007533;KMB.39A|O,1200;GMB.39C|O,2001260;GMB.39M|O,2004660;KMB.39M|O,1201;GMB.39M|I,2001261;NLB.39M|O,8645;NLB.39M.1|O,8645;NLB.39M.2|O,1000451;GMB.3A|O,2006540;CTB.3A|O,1543;GMB.3A|I,2006540;CTB.3A|I,1543;KMB.3B|I,1202;KMB.3B|O,1202;KMB.3C|I,1203;KMB.3C|O,1203;KMB.3D|I,1204;KMB.3D|O,1204;KMB.3M|I,1205;NLB.3M|O,8572;NLB.3M.1|O,8572;KMB.3M|O,1205;NLB.3M.2|O,1732;NLB.3M|I,1732;NLB.3M.2|I,1732;NLB.3M.3|I,8571;KMB.3X|I,1000008;KMB.3X|O,8579;CTB.4|I,1000084;NLB.4|O,8533;NLB.4.1|O,8533;CTB.4|O,1571;GMB.4|O,2009018;NLB.4|I,1733;NLB.4.2|I,1733;GMB.4|I,2009018;CTB.40|I,1762;GMB.40|I,2001262;KMB.40|I,1207;GMB.40|O,2004956;KMB.40|O,1207;CTB.40|O,1762;GMB.401|I,2003273;GMB.401|O,2003273;GMB.402S|O,2003306;GMB.402S|I,2003306;GMB.403|O,2001266;GMB.403A|O,2001270;GMB.403P|O,2001267;GMB.403X|O,2001272;GMB.404M|O,2001887;GMB.405|O,2001635;GMB.406|O,2006837;GMB.407|O,2006870;GMB.407|I,2006870;GMB.407A|O,2006904;GMB.407A|I,2006904;GMB.407B|O,2006907;GMB.409|O,2008653;GMB.409K|O,2008654;GMB.409S|O,2008655;KMB.40A|O,8524;GMB.40A|O,2011787;KMB.40B|O,1000490;KMB.40E|I,1000196;KMB.40E|O,1000196;CTB.40M|O,1546;KMB.40P|I,1953;KMB.40P|O,1953;CTB.40P|O,1585;KMB.40X|I,1208;KMB.40X|O,1208;GMB.40X|O,2001265;GMB.40X|I,2001265;GMB.41|O,2004923;GMB.41|I,2004923;GMB.410|I,2005056;GMB.410|O,2005056;GMB.411|O,2005847;GMB.413|I,2001788;GMB.413|O,2001788;CTB.41A|I,1763;KMB.41A|I,1210;KMB.41A|O,1210;CTB.41A|O,1763;GMB.41A|O,2005687;KMB.41M|O,1211;KMB.41M|I,1211;GMB.41M|O,2005686;KMB.41R|O,null;GMB.42|I,2005690;GMB.42|O,2005690;CTB.42|I,1547;KMB.42|I,1213;KMB.42|O,1213;CTB.42|O,1547;KMB.42A|I,1214;KMB.42A|O,1214;CTB.42C|O,1572;KMB.42C|I,1215;CTB.42C|I,1572;KMB.42C|O,1215;KMB.42M|O,1216;KMB.42M|I,1216;KMB.43|O,1217;KMB.43|I,1217;GMB.43|O,2001741;KMB.43A|I,1218;KMB.43A|O,1218;GMB.43A|I,2001723;GMB.43A|O,2001723;KMB.43B|O,1219;KMB.43B|I,1219;GMB.43B|O,2001740;KMB.43C|I,8380;GMB.43C|I,2001636;KMB.43C|O,1220;GMB.43C|O,2001636;KMB.43D|O,8500;GMB.43M|O,2002250;KMB.43M|O,1221;KMB.43P|I,1222;KMB.43P|O,1222;KMB.43S|I,1000001;KMB.43S|O,1000001;GMB.43S|O,2001656;KMB.43X|I,1223;KMB.43X|O,1223;KMB.44|I,1224;GMB.44|I,2003966;KMB.44|O,1224;GMB.44|O,2003966;GMB.44A|I,2003999;GMB.44A|O,2003999;GMB.44A1|O,2004036;GMB.44B|O,2004164;GMB.44B|I,2004164;GMB.44B1|O,2004197;GMB.44B1|I,2004197;GMB.44M|I,2004593;KMB.44M|I,1225;GMB.44M|O,2004593;KMB.44M|O,1225;GMB.44S|O,2004627;KMB.45|O,1228;KMB.45|I,1228;GMB.45|O,2004032;GMB.45A|O,2005291;GMB.45M|O,2011327;GMB.45M|I,2011327;GMB.45S|O,2005292;GMB.46|O,2005715;KMB.46|O,1229;KMB.46|I,1229;GMB.46|I,2007233;GMB.46A|O,2005749;GMB.46M|O,2007768;KMB.46P|I,1000450;KMB.46P|O,8178;KMB.46R|I,null;KMB.46R|O,null;KMB.46S|O,8771;KMB.46S|I,8771;KMB.46X|O,1232;KMB.46X|I,1232;GMB.46X|O,2005748;GMB.47|O,2010368;GMB.47|I,2010368;KMB.47A|I,8401;KMB.47A|O,8401;GMB.47E|O,2004076;GMB.47M|O,2004068;CTB.47P|O,null;CTB.47P|I,1000693;GMB.47S|I,2008852;GMB.47S|O,2008852;KMB.47X|O,1233;KMB.47X|I,1233;CTB.48|O,1766;CTB.48|I,1766;GMB.48|O,2007267;GMB.481|O,2003209;GMB.481|I,2003209;GMB.481A|O,2003211;GMB.481A|I,2003211;GMB.481B|O,2003214;GMB.481B|I,2003214;GMB.481X|O,2003212;GMB.481X|I,2003212;GMB.482|O,2003207;GMB.482|I,2003207;GMB.48M|O,2003902;GMB.48M|I,2003902;KMB.48P|O,8459;KMB.48P|I,8459;GMB.48S|O,2008851;GMB.48S|I,2008851;KMB.48X|I,1234;KMB.48X|O,1234;KMB.49|O,1000412;GMB.49|O,2007299;KMB.49|I,1000412;KMB.49A|O,1000564;KMB.49A|I,1000564;GMB.49M|O,2000988;KMB.49M|O,1000356;KMB.49P|O,1235;GMB.49S|O,2004033;GMB.49S|I,2004033;CTB.49X|O,8796;KMB.49X|O,1236;KMB.49X|I,1236;GMB.4A|O,2004095;GMB.4A|I,2004095;GMB.4B|O,2004096;GMB.4C|O,2004097;GMB.4C|I,2004097;GMB.4M|O,2004100;GMB.4M|I,2004100;GMB.4S|O,2004099;CTB.4X|I,1891;CTB.4X|O,8257;GMB.5|O,2004081;GMB.5|I,2004081;KMB.5|O,1237;KMB.5|I,1237;CTB.50|I,1000243;CTB.50|O,1000243;GMB.50|O,2008487;GMB.501A|O,2001038;GMB.501C|O,2001095;GMB.501S|O,2001128;GMB.501S|I,2001128;GMB.502|I,2001920;GMB.502|O,2001920;GMB.503|I,2004461;GMB.503|O,2004461;GMB.503K|O,2009576;GMB.503K|I,2009576;GMB.504|I,2004462;GMB.504|O,2004462;GMB.505|I,2009147;GMB.505|O,2009147;GMB.506|O,2009675;MTR.506|I,1862;MTR.506|O,1862;GMB.507|O,2009708;GMB.508|I,2010929;GMB.508|O,2010929;GMB.508X|O,2011820;GMB.508X|I,2011820;GMB.50A|O,2005322;GMB.50A|I,2005322;CTB.50K|I,null;GMB.50K|I,2005323;GMB.50K|O,2005323;CTB.50K|O,null;CTB.50M|O,1000241;CTB.50M|I,1000241;CTB.50R|O,null;KMB.51|O,1238;GMB.51|O,2002813;CTB.511|O,1552;GMB.51A|O,2002812;GMB.51B|O,2005333;GMB.51B|I,2005331;GMB.51K|I,2005325;GMB.51K|O,2005325;GMB.51M|O,2007500;GMB.51S|O,2002811;GMB.52|O,2005220;GMB.52|I,2005220;GMB.52A|O,2006342;GMB.52A|I,2006342;GMB.52B|O,2006573;GMB.52B|I,2006573;GMB.52K|O,2006375;GMB.52K|I,2006375;KMB.52P|O,8546;KMB.52X|I,1239;KMB.52X|O,1239;KMB.53|I,1240;KMB.53|O,1240;GMB.53M|O,2008001;GMB.54|O,2003637;GMB.54|I,2003174;KMB.54|O,1952;GMB.54A|O,2007432;GMB.54A|I,2007432;GMB.54K|O,2007435;GMB.54M|O,2003685;GMB.54M|I,2003685;GMB.54S|O,2003768;CTB.55|O,1000648;CTB.55|I,1000648;GMB.55|O,2003771;GMB.55K|I,2001013;GMB.55K|O,2001013;GMB.55S|O,2010005;GMB.55S|I,2010005;GMB.56|O,2001129;GMB.56|I,2001129;CTB.56|I,1000245;CTB.56|O,1000245;GMB.56A|O,2001020;CTB.56A|I,1000284;GMB.56A|I,2001130;CTB.56A|O,1000284;GMB.56B|O,2001023;GMB.56B|I,2001023;GMB.56C|O,2001025;GMB.56C|I,2001025;GMB.56K|O,2001027;GMB.56K|I,2001027;GMB.57K|I,2010170;GMB.57K|O,2010170;GMB.57M|O,2004463;KMB.57M|I,1242;GMB.57M|I,2004463;KMB.57M|O,1242;GMB.58|O,2002580;GMB.58|I,2002580;CTB.580|O,1000603;CTB.580|I,1000603;CTB.581|I,1000499;CTB.581|O,1000499;CTB.582|I,null;CTB.582|O,null;CTB.586|O,1000654;CTB.586|I,1000654;CTB.587|O,1000655;CTB.587|I,1000655;CTB.589|I,1000656;CTB.589|O,1000656;GMB.58A|O,2002582;GMB.58A|I,2002582;GMB.58K|I,2010203;GMB.58K|O,2010203;KMB.58M|I,1243;KMB.58M|O,1243;GMB.58M|O,2002614;GMB.58M|I,2002614;KMB.58P|O,1244;KMB.58X|I,1245;KMB.58X|O,1245;GMB.59|O,2002712;GMB.59|I,2002712;CTB.592|I,1555;CTB.592|O,1555;CTB.595|I,null;CTB.595|O,null;KMB.59A|I,1246;GMB.59A|O,2009312;KMB.59A|O,1246;GMB.59A|I,2002746;GMB.59B|O,2002714;GMB.59K|I,2006277;GMB.59K|O,2006277;KMB.59M|I,1247;KMB.59M|O,1247;GMB.59M|O,2004398;GMB.59S|I,2009180;GMB.59S|O,2009180;KMB.59X|I,1249;KMB.59X|O,1249;GMB.59X|O,2002745;KMB.5A|O,1250;KMB.5A|I,1250;CTB.5B|O,1557;CTB.5B|I,1557;KMB.5C|I,1251;KMB.5C|O,1251;KMB.5D|O,1252;KMB.5M|O,8144;GMB.5M|O,2003537;GMB.5M|I,2004077;KMB.5P|I,8114;KMB.5P|O,8114;KMB.5R|O,8169;CTB.5X|I,1000345;CTB.5X|O,1561;CTB.6|O,1000708;KMB.6|I,1253;KMB.6|O,1253;CTB.6|I,1000708;GMB.60|O,2006012;KMB.600|O,1000602;KMB.600|I,1000602;KMB.600X|O,1000716;KMB.600X|I,1000716;KMB.601|I,1769;KMB.601|O,1769;GMB.601|I,2008685;GMB.601|O,2008685;GMB.601B|O,2008718;GMB.601C|O,2008719;KMB.601P|O,1565;KMB.601P|I,1566;GMB.602|I,2008751;GMB.602|O,2008751;GMB.602C|O,2008752;KMB.603|I,1256;GMB.603|I,2008753;KMB.603|O,1256;GMB.603|O,2008753;KMB.603A|I,1000077;KMB.603A|O,8534;KMB.603P|O,1257;KMB.603S|O,1258;GMB.604|I,2008754;GMB.604|O,2008754;GMB.605|O,2008784;GMB.605|I,2008784;KMB.606|O,1259;KMB.606|I,1259;KMB.606A|O,8174;KMB.606A|I,8174;GMB.606S|I,2008786;GMB.606S|O,2008786;KMB.606X|O,8175;KMB.606X|I,8175;CTB.608|O,8625;CTB.608|I,8625;GMB.608|O,2001194;CTB.608P|I,1000089;CTB.608P|O,1000089;GMB.608S|O,2010236;GMB.609|O,2001196;GMB.609B|O,2001197;GMB.609S|O,2001208;GMB.60C|O,2011094;GMB.60K|I,2003669;GMB.60K|O,2003669;KMB.60M|I,1261;KMB.60M|O,1261;GMB.60P|O,2003671;GMB.60P|I,2003671;GMB.60R|O,2003673;GMB.60R|I,2003673;KMB.60X|I,1262;KMB.60X|O,1262;GMB.61|O,2004084;GMB.61|I,2004084;GMB.610S|O,2001161;GMB.610S|I,2001161;GMB.611|O,2008595;GMB.611A|O,2008597;GMB.611B|O,2008598;GMB.611P|O,2008603;GMB.611S|O,2008620;KMB.613|O,8435;KMB.613|I,8435;KMB.613A|I,1000063;KMB.613A|O,1000063;GMB.616S|O,2004762;GMB.616S|I,2004762;GMB.618|I,2007438;GMB.618|O,2007438;GMB.618A|O,2009906;GMB.618B|O,2010434;KMB.619|I,1263;KMB.619|O,1263;KMB.619P|O,1264;KMB.619X|I,1271;KMB.619X|O,1271;GMB.61M|I,2003675;KMB.61M|I,1265;KMB.61M|O,1265;GMB.61M|O,2003675;KMB.61P|O,1000239;KMB.61P|I,1000239;CTB.61R|O,null;CTB.61R|I,null;GMB.61S|O,2003681;GMB.61S|I,2003681;KMB.61X|I,1266;KMB.61X|O,1266;GMB.62|O,2004090;GMB.620|I,2008785;GMB.620|O,2008785;KMB.621|I,1267;GMB.621|O,2009774;KMB.621|O,1267;GMB.623|I,2001591;GMB.623|O,2001591;GMB.624|O,2010635;CTB.629|O,1716;CTB.629|I,null;CTB.629M|O,null;GMB.62A|I,2004091;GMB.62A|O,2004091;GMB.62K|O,2003679;GMB.62K|I,2003679;KMB.62P|O,1000206;GMB.62S|O,2004395;GMB.62S|I,2004395;KMB.62X|I,1268;KMB.62X|O,1268;KMB.63|O,1000684;GMB.63|O,2004396;CTB.63|O,1573;GMB.63|I,2003405;CTB.63|I,1573;KMB.63|I,1000684;GMB.63A|O,2003408;GMB.63A|I,2008224;GMB.63B|O,2008225;GMB.63B|I,2008225;GMB.63K|O,2008223;GMB.63K|I,2008223;KMB.63R|I,null;KMB.63R|O,null;GMB.63S|O,2008226;GMB.63S|I,2008226;KMB.63X|I,1269;KMB.63X|O,1269;KMB.641|I,1270;KMB.641|O,1270;GMB.64A|O,2006244;GMB.64K|O,2008227;KMB.64K|I,1850;GMB.64K|I,2008227;KMB.64K|O,1850;KMB.64P|O,8694;KMB.64S|O,8207;KMB.64X|O,1000212;GMB.65|I,2008025;CTB.65|O,1898;GMB.65|O,2008025;CTB.65|I,1898;GMB.65A|O,2008060;GMB.65A|I,2009082;KMB.65K|O,1273;GMB.65K|O,2009081;GMB.65M|O,2009115;GMB.65M|I,2009115;GMB.65S|O,2009116;KMB.65X|O,1000213;GMB.65X|O,2008092;GMB.65X|I,2008092;GMB.66|O,2005293;GMB.66A|O,2005294;GMB.66K|O,2009117;KMB.66M|I,1275;KMB.66M|O,1275;GMB.66S|O,2007433;GMB.66S|I,2007433;KMB.66X|I,1277;KMB.66X|O,1277;KMB.671|I,1278;KMB.671|O,1278;KMB.671X|O,8790;KMB.673|I,8278;KMB.673|O,8278;KMB.673A|I,1000370;KMB.673A|O,1000369;KMB.673P|O,8378;KMB.678|I,8172;KMB.678|O,8172;CTB.679|O,1000216;GMB.67A|O,2009119;GMB.67A|I,2009119;GMB.67K|O,2009118;GMB.67K|I,2009118;KMB.67M|I,1279;KMB.67M|O,1279;KMB.67X|I,1280;KMB.67X|O,1280;GMB.68|O,2011358;KMB.68|O,8652;KMB.680|I,1773;KMB.680|O,1773;KMB.680B|O,8170;KMB.680P|O,1579;KMB.680X|I,1580;KMB.680X|O,1580;KMB.681|O,1284;KMB.681|I,1284;KMB.681P|I,1285;KMB.681P|O,1285;CTB.682|O,8206;CTB.682|I,8206;CTB.682A|I,8276;CTB.682A|O,8168;CTB.682B|I,8182;CTB.682B|O,8490;CTB.682P|O,8181;KMB.68A|O,1286;KMB.68A|I,1286;KMB.68E|I,8136;KMB.68E|O,8136;KMB.68F|O,8348;GMB.68K|I,2007762;GMB.68K|O,2007762;KMB.68M|O,1287;KMB.68M|I,1287;GMB.68S|O,2007764;GMB.68S|I,2007764;KMB.68X|O,1288;KMB.68X|I,1288;GMB.69|O,2000410;GMB.69|I,2006936;KMB.69|O,1000324;KMB.69|I,1000324;KMB.690|I,1289;KMB.690|O,1289;KMB.690P|O,1290;KMB.690S|I,1000355;KMB.690S|O,1000355;CTB.694|O,1589;CTB.694|I,1589;CTB.694S|O,1000354;CTB.694S|I,1000354;GMB.69A|O,2000819;GMB.69A|I,2000819;KMB.69C|I,8282;KMB.69C|O,8282;GMB.69K|O,2007766;GMB.69K|I,2007766;KMB.69M|O,1293;KMB.69M|I,1293;KMB.69P|O,1294;GMB.69X|I,2000511;GMB.69X|O,2000511;KMB.69X|I,1295;KMB.69X|O,1295;CTB.6A|O,1591;KMB.6C|O,1297;KMB.6C|I,1297;KMB.6D|I,1298;KMB.6D|O,1298;KMB.6E|O,1000551;KMB.6E|I,1000551;KMB.6F|I,1299;KMB.6F|O,1299;KMB.6P|O,8353;KMB.6P|I,8353;KMB.6R|O,null;CTB.6X|O,1592;CTB.6X|I,1592;CTB.7|I,1593;GMB.7|I,2002339;KMB.7|I,1300;KMB.7|O,1300;GMB.7|O,2002339;CTB.7|O,1593;CTB.70|I,1594;GMB.70|O,2008850;GMB.70|I,2008850;CTB.70|O,1594;CTB.701|O,null;CTB.701|I,1595;CTB.701A|O,8691;CTB.701A|I,8691;CTB.701S|O,null;CTB.701S|I,1861;CTB.702|O,8116;CTB.702|I,8122;CTB.702A|O,1562;CTB.702A|I,1000692;CTB.702B|I,null;CTB.702B|O,null;CTB.702S|O,1598;CTB.702S|I,1598;GMB.70A|O,2008883;GMB.70A|I,2008883;KMB.70K|O,1302;CTB.70P|I,1956;CTB.70P|O,1956;CTB.71|I,1600;GMB.71|I,2008290;CTB.71|O,1600;GMB.71|O,2008290;GMB.71A|O,2008388;GMB.71A|I,2008388;KMB.71A|O,1304;KMB.71A|I,1304;GMB.71B|I,2008291;GMB.71B|O,2008291;KMB.71B|O,1305;KMB.71K|O,null;KMB.71K|I,1306;CTB.71P|O,1601;KMB.71P|O,null;KMB.71S|O,null;KMB.72|I,1308;CTB.72|I,1602;GMB.72|I,2005880;GMB.72|O,2005880;KMB.72|O,1308;CTB.72|O,1602;CTB.720|I,8142;CTB.720|O,1776;CTB.720A|O,1777;CTB.720P|I,null;CTB.720P|O,1603;CTB.720X|O,8678;CTB.722|I,null;CTB.722|O,8419;CTB.72A|I,1604;CTB.72A|O,1604;KMB.72A|I,1309;KMB.72A|O,1309;KMB.72C|O,8226;KMB.72K|O,1000487;KMB.72X|O,1310;KMB.72X|I,1310;CTB.73|O,1605;KMB.73|O,1311;GMB.73|O,2008916;CTB.73|I,1605;GMB.73|I,2008553;KMB.73|I,1311;KMB.73A|O,1312;KMB.73A|I,1312;GMB.73A|O,2009378;GMB.73A|I,2009378;KMB.73B|O,8668;KMB.73D|I,null;KMB.73D|O,8786;KMB.73F|I,1000453;KMB.73F|O,1000453;KMB.73K|I,1313;KMB.73K|O,1313;CTB.73P|O,1606;KMB.73P|I,8744;KMB.73P|O,8744;KMB.73S|O,null;CTB.73S|O,null;KMB.73S|I,null;KMB.73X|I,null;KMB.73X|O,1314;KMB.74|O,1000519;GMB.74|O,2011424;GMB.74|I,2008554;KMB.74|I,1000519;KMB.74A|I,1315;KMB.74A|O,1315;GMB.74A|I,2008555;GMB.74A|O,2008555;KMB.74B|O,8192;KMB.74B|I,8385;KMB.74C|O,8153;KMB.74D|O,8224;KMB.74D|I,8224;KMB.74E|I,8384;KMB.74E|O,8384;KMB.74F|I,8749;KMB.74F|O,8749;KMB.74K|O,1316;KMB.74P|O,8225;KMB.74P|I,8225;KMB.74R|I,1000322;KMB.74R|O,1000322;KMB.74X|I,1317;KMB.74X|O,1317;CTB.75|I,1607;GMB.75|I,2007398;GMB.75|O,2003372;CTB.75|O,1607;GMB.75A|O,2003373;KMB.75F|I,1000711;KMB.75F|O,1000711;KMB.75K|O,1318;KMB.75K|I,1318;KMB.75P|O,8164;KMB.75X|I,1319;KMB.75X|O,null;GMB.75X|O,2011391;CTB.76|I,null;GMB.76|I,2007464;CTB.76|O,1000277;KMB.76|O,1000606;GMB.76|O,2007464;GMB.76A|O,2010335;KMB.76A|O,1000724;GMB.76B|O,2007002;GMB.76B|I,2007002;KMB.76K|I,1320;KMB.76K|O,1320;KMB.76S|O,null;KMB.76S|I,null;KMB.77|O,1000704;KMB.77|I,1000704;CTB.77|I,1609;CTB.77|O,1609;CTB.770|I,1000700;CTB.770|O,1000700;KMB.77K|O,1851;KMB.77K|I,1851;GMB.77M|O,2003339;CTB.77X|O,8043;GMB.78|O,2011655;GMB.78|I,2011655;KMB.78|O,1000086;CTB.78|I,8389;CTB.78|O,1610;CTB.780|I,1611;CTB.780|O,1611;CTB.780P|O,1612;CTB.788|I,1613;CTB.788|O,1613;CTB.789|I,1614;CTB.789|O,1614;GMB.78A|O,2011656;GMB.78A|I,2011656;KMB.78A|O,1000197;KMB.78B|O,1000273;KMB.78B|I,1000273;CTB.78C|I,1000402;CTB.78C|O,1000402;KMB.78K|I,1322;KMB.78K|O,1322;CTB.78P|O,1000485;KMB.78S|I,1000466;KMB.78S|O,1000466;CTB.78X|O,1000198;CTB.79|O,1000536;CTB.79|I,1000536;CTB.790|O,1000312;CTB.790|I,1000312;CTB.792M|I,1616;CTB.792M|O,1616;CTB.793|I,1000256;CTB.793|O,1000256;CTB.795|I,null;CTB.795|O,null;CTB.795X|O,1000223;CTB.795X|I,1000223;CTB.796P|O,null;CTB.796P|I,8277;CTB.796R|O,null;CTB.796S|I,null;CTB.796S|O,null;CTB.796X|I,null;CTB.796X|O,null;CTB.797|I,null;CTB.797|O,8794;CTB.798|I,1621;CTB.798|O,1621;CTB.798A|I,8299;CTB.798A|O,8299;CTB.798P|I,1000287;CTB.798P|O,1000287;CTB.798X|I,1000662;CTB.798X|O,1000288;KMB.79K|O,1323;GMB.79K|O,2004725;KMB.79K|I,1323;GMB.79M|O,2004759;GMB.79M|I,2004759;CTB.79P|I,1000403;CTB.79P|O,1000403;GMB.79S|I,2007630;GMB.79S|O,2007630;CTB.79X|I,1000199;CTB.79X|O,1000199;KMB.7B|O,1324;KMB.7B|I,1324;KMB.7M|O,1325;NLB.7S|O,null;NLB.7S.5|O,null;GMB.8|O,2004085;CTB.8|I,1622;CTB.8|O,1622;GMB.8|I,2006309;KMB.8|I,1326;KMB.8|O,1326;GMB.80|I,2007999;KMB.80|I,1327;KMB.80|O,1327;GMB.80|O,2007999;GMB.803|O,2010269;GMB.803|I,2010269;GMB.803K|O,2010274;GMB.803K|I,2010274;GMB.804|I,2010275;GMB.804|O,2010275;GMB.805S|O,2010277;GMB.805S|I,2010277;GMB.806A|I,2001821;GMB.806A|O,2001821;GMB.806B|O,2001823;GMB.806B|I,2001823;GMB.806C|O,2001825;GMB.806C|I,2001825;GMB.806M|O,2008256;GMB.806X|O,2011226;GMB.806X|I,2011226;GMB.807A|O,2001230;GMB.807A|I,2001230;GMB.807B|O,2001231;GMB.807C|O,2001232;GMB.807C|I,2001232;GMB.807K|I,2001227;GMB.807K|O,2001227;GMB.807S|O,2001234;GMB.807S|I,2001234;GMB.807X|O,2001233;GMB.808|O,2004758;GMB.808|I,2004758;GMB.808P|O,2004761;GMB.808P|I,2004761;GMB.809K|O,2004692;KMB.80A|O,8498;KMB.80K|O,1330;KMB.80K|I,1330;GMB.80M|O,2001557;KMB.80P|O,1332;KMB.80X|O,1333;KMB.80X|I,1333;KMB.81|I,1334;CTB.81|O,1625;CTB.81|I,1625;GMB.81|I,2005517;GMB.81|O,2005517;KMB.81|O,1334;GMB.810|O,2010279;GMB.810A|O,2010281;GMB.810A|I,2010281;GMB.811|O,2007761;GMB.811|I,2007761;GMB.811A|O,2007763;GMB.811A|I,2007763;GMB.811B|O,2007795;GMB.811K|O,2007827;GMB.811P|O,2007794;GMB.811P|I,2007794;GMB.811S|O,2007830;GMB.812|I,2005326;GMB.812|O,2005326;GMB.812A|O,2005329;GMB.813|I,2005332;GMB.813|O,2005332;GMB.813A|O,2005334;GMB.814|O,2010077;CTB.81A|O,1627;CTB.81A|I,1627;KMB.81C|I,1336;KMB.81C|O,1336;KMB.81K|I,1337;KMB.81K|O,1337;GMB.81K|O,2001755;GMB.81M|I,2005551;GMB.81M|O,2005551;GMB.82|O,2001558;GMB.82|I,2001558;CTB.82|I,1629;CTB.82|O,1629;KMB.82B|O,8185;KMB.82C|I,8197;KMB.82C|O,8197;KMB.82D|O,8747;KMB.82D|I,8747;KMB.82K|O,1341;KMB.82K|I,1341;GMB.82M|I,2005616;GMB.82M|O,2005616;CTB.82S|O,1000425;CTB.82S|I,1000425;CTB.82X|I,1000073;KMB.82X|O,1345;CTB.82X|O,null;GMB.83A|I,2008587;KMB.83A|O,8288;GMB.83A|O,2008587;GMB.83B|O,2010962;GMB.83B|I,2010962;KMB.83K|O,1346;GMB.83M|O,2008817;GMB.83M|I,2008817;KMB.83P|O,8772;KMB.83S|I,1347;KMB.83S|O,1347;KMB.83X|I,8492;KMB.83X|O,8492;GMB.84|O,2000964;GMB.84|I,2000964;KMB.848|O,null;KMB.84M|O,1349;CTB.85|I,1000547;KMB.85|O,1350;GMB.85|I,2008589;KMB.85|I,1350;CTB.85|O,8138;GMB.85|O,2008589;CTB.85A|I,null;KMB.85A|I,1351;KMB.85A|O,1351;CTB.85A|O,8139;KMB.85B|O,1352;KMB.85K|O,1354;KMB.85K|I,1354;KMB.85M|O,1355;CTB.85P|I,8789;KMB.85P|I,1000533;KMB.85P|O,1000533;CTB.85P|O,1553;KMB.85S|O,1356;KMB.85X|I,1357;KMB.85X|O,1357;GMB.86|O,2005319;KMB.86|I,1358;GMB.86|I,2008591;KMB.86|O,1358;KMB.868|I,null;KMB.868|O,null;KMB.869|O,null;KMB.86A|I,1361;KMB.86A|O,1361;GMB.86A|I,2008593;GMB.86A|O,2008593;KMB.86C|I,1363;KMB.86C|O,1363;KMB.86K|O,1364;KMB.86K|I,1364;GMB.86M|I,2008594;GMB.86M|O,2008594;KMB.86S|O,1366;KMB.86S|I,1366;GMB.87|I,2006678;GMB.87|O,2008520;KMB.872|O,null;KMB.872X|O,null;GMB.87A|O,2006680;GMB.87A|I,2006680;KMB.87B|I,1370;KMB.87B|O,1370;KMB.87C|I,1000612;KMB.87C|O,1000612;KMB.87D|I,1371;KMB.87D|O,1371;KMB.87E|O,8318;KMB.87E|I,1000048;GMB.87K|I,2006705;GMB.87K|O,2006705;KMB.87K|O,1372;GMB.87M|I,2006681;GMB.87M|O,2006681;KMB.87P|O,1373;KMB.87R|O,null;KMB.87S|I,8504;KMB.87S|O,1374;GMB.88|O,2004428;GMB.88|I,2005088;KMB.88|O,8473;KMB.88|I,8473;KMB.887|O,null;KMB.888|O,null;KMB.889|O,null;GMB.88A|O,2008596;GMB.88A|I,2008602;GMB.88B|O,2005121;GMB.88B|I,2005121;GMB.88C|O,2008631;GMB.88C|I,2008631;GMB.88D|I,2005979;GMB.88D|O,2005979;GMB.88F|O,2008619;GMB.88F|I,2008604;GMB.88G|O,2008629;GMB.88G|I,2008629;KMB.88K|O,1380;KMB.88K|I,1380;GMB.88M|I,2008624;GMB.88M|O,2008625;CTB.88R|I,null;CTB.88R|O,null;CTB.88X|I,8355;KMB.88X|I,8196;KMB.88X|O,8196;CTB.88X|O,8355;KMB.89|I,1382;KMB.89|O,1382;GMB.89|I,2007959;GMB.89|O,2007959;KMB.891|O,null;KMB.893|O,null;GMB.89A|I,2001031;GMB.89A|O,2001031;KMB.89B|I,1385;GMB.89B|I,2000974;GMB.89B|O,2000974;KMB.89B|O,1385;KMB.89C|O,1386;KMB.89C|I,1386;GMB.89C|O,2001033;GMB.89C|I,2001033;KMB.89D|I,1387;KMB.89D|O,1387;GMB.89M|O,2007995;KMB.89P|O,1388;GMB.89P|O,2007994;KMB.89S|O,8518;KMB.89S|I,8518;GMB.89S|O,2007996;KMB.89X|I,1389;KMB.89X|O,1389;CTB.8H|O,8478;CTB.8H|I,8478;GMB.8M|O,2006318;GMB.8M|I,2006318;CTB.8P|I,1634;KMB.8P|O,1391;CTB.8P|O,1634;GMB.8S|I,2006315;GMB.8S|O,2006315;CTB.8X|I,1636;CTB.8X|O,1636;GMB.8X|O,2004087;GMB.8X|I,2004087;CTB.9|O,8272;CTB.9|I,8272;KMB.9|O,1392;GMB.9|O,2002283;GMB.9|I,2002547;KMB.9|I,1392;CTB.90|O,1000553;CTB.90|I,1000553;KMB.90|O,1000285;KMB.900|O,1000016;KMB.900|I,1000016;KMB.900X|O,1000623;GMB.901|O,2000987;KMB.904|I,1393;KMB.904|O,1393;KMB.905|I,1394;KMB.905|O,1394;KMB.905A|O,8745;KMB.905P|O,8364;KMB.907C|I,8763;KMB.907C|O,8762;GMB.90A|I,2008586;GMB.90A|O,2005650;CTB.90B|I,1641;GMB.90B|I,2008592;GMB.90B|O,2008592;CTB.90B|O,1641;CTB.90C|O,1642;GMB.90M|O,2007770;GMB.90P|O,2005649;GMB.90P|I,2005649;CTB.91|O,1782;KMB.91|O,1395;CTB.91|I,1782;KMB.91|I,1395;GMB.91|O,2005683;GMB.91|I,2005683;KMB.914|I,1396;KMB.914|O,1396;KMB.914P|O,8124;KMB.914X|O,1397;KMB.917|O,null;KMB.917|I,null;KMB.918|O,null;KMB.918|I,null;CTB.91A|O,1785;GMB.91A|I,2005651;GMB.91A|O,2005651;CTB.91A|I,1785;KMB.91B|O,1000469;KMB.91M|I,1398;KMB.91M|O,1398;KMB.91P|O,8093;KMB.91P|I,8426;KMB.91S|O,8363;KMB.92|I,1399;KMB.92|O,1399;GMB.92M|O,2007771;KMB.92R|O,8743;KMB.92R|I,1000739;CTB.93|O,1787;GMB.93|I,2007772;GMB.93|O,2007772;CTB.930|I,8360;CTB.930|O,8667;CTB.930A|I,1000252;CTB.930A|O,1897;CTB.930B|O,1000204;CTB.930X|I,8266;CTB.930X|O,8266;CTB.933|I,1000013;CTB.933|O,1000013;KMB.934|O,1400;KMB.934|I,1400;KMB.934A|O,8291;KMB.934A|I,8291;KMB.935|O,1401;KMB.935|I,1401;KMB.936|I,8521;KMB.936|O,8521;KMB.936A|I,1000385;KMB.936A|O,8637;KMB.93A|I,1402;CTB.93A|O,1647;KMB.93A|O,1402;GMB.93A|O,2007773;GMB.93A|I,2007773;CTB.93C|O,1789;KMB.93K|I,1403;KMB.93K|O,1403;KMB.93M|O,1404;KMB.93P|I,1000265;KMB.93P|O,1000265;GMB.94|I,2004329;KMB.94|I,1405;GMB.94|O,2004329;KMB.94|O,1405;KMB.945|I,null;KMB.945|O,null;KMB.948|I,1790;KMB.948|O,1790;KMB.948A|O,8367;KMB.948B|O,8685;KMB.948E|I,1000010;KMB.948E|O,1000010;KMB.948P|O,1407;KMB.948X|O,1791;GMB.94A|I,2004331;GMB.94A|O,2004331;CTB.94A|I,null;CTB.94A|O,1000343;GMB.94S|O,2004330;GMB.94S|I,2004330;GMB.95|I,2008002;KMB.95|I,1408;KMB.95|O,1408;GMB.95|O,2008002;CTB.950|I,1000283;CTB.950|O,1000283;CTB.952|I,1657;CTB.952|O,1657;CTB.952C|O,8554;CTB.952C|I,8555;CTB.952P|O,1659;CTB.955|I,1000300;CTB.955|O,1000300;GMB.95A|O,2008005;CTB.95C|O,1000493;CTB.95C|I,1000493;GMB.95K|O,2008004;GMB.95K|I,2008004;GMB.95M|I,2008058;GMB.95M|O,2008058;CTB.95P|O,1653;KMB.96|O,1000314;KMB.96|I,1000314;GMB.96|I,2008003;GMB.96|O,2008003;KMB.960|I,1410;KMB.960|O,1410;KMB.960A|O,1411;KMB.960B|O,1951;KMB.960B|I,1951;KMB.960C|I,1000365;KMB.960C|O,8559;KMB.960P|I,1000366;KMB.960P|O,1412;KMB.960S|I,1000367;KMB.960S|O,1413;KMB.960X|O,8100;KMB.960X|I,1000240;KMB.961|O,1414;KMB.961|I,1414;KMB.961P|O,8094;KMB.961S|O,1000075;CTB.962|O,1655;CTB.962|I,1655;CTB.962A|O,1656;CTB.962C|O,1957;CTB.962C|I,1957;CTB.962G|O,8693;CTB.962P|O,1658;CTB.962X|O,1660;CTB.962X|I,1660;CTB.967|I,1661;CTB.967|O,1661;CTB.967X|I,1000053;CTB.967X|O,1795;KMB.968|I,1415;KMB.968|O,1415;KMB.968A|O,8523;KMB.968X|I,8131;KMB.968X|O,8131;CTB.969|I,1796;CTB.969|O,1796;CTB.969B|O,1799;CTB.969B|I,1799;CTB.969C|I,1958;CTB.969C|O,8750;CTB.969N|O,1000055;CTB.969P|O,8686;CTB.969X|O,1663;GMB.96A|O,2008061;GMB.96B|O,2008062;GMB.96C|O,2008093;GMB.96C|I,2008093;GMB.96M|I,2008091;GMB.96M|O,2008091;GMB.96P|O,2008059;KMB.96R|O,1416;KMB.96R|I,1416;CTB.97|I,1000051;KMB.97|I,1000286;CTB.97|O,1664;KMB.97|O,1000286;CTB.970|O,1665;CTB.970|I,1665;CTB.970X|O,1802;CTB.970X|I,1802;CTB.971|O,1000687;CTB.971|I,1000687;CTB.971R|O,null;CTB.973|I,1000236;CTB.973|O,1000236;KMB.978|I,1195;KMB.978|O,1195;KMB.978A|I,8273;KMB.978A|O,8273;KMB.978B|O,8274;CTB.979|I,1000650;CTB.979|O,1000217;GMB.97A|I,2005055;GMB.97A|O,2005055;CTB.98|I,1669;GMB.98|I,2007997;CTB.98|O,1669;KMB.98|O,8791;GMB.98|O,2007997;KMB.980A|O,8535;KMB.980X|I,8403;KMB.980X|O,8402;KMB.981P|I,8405;KMB.981P|O,8404;CTB.982C|O,1000229;KMB.982X|I,8644;KMB.982X|O,8104;KMB.985|I,8697;KMB.985|O,1174;KMB.985A|O,8704;KMB.985B|O,8705;CTB.986|O,1000289;CTB.987|O,1000535;CTB.989|O,null;KMB.98A|O,1417;KMB.98C|O,1418;KMB.98C|I,1418;KMB.98D|O,1419;KMB.98D|I,1419;KMB.98E|O,1000386;KMB.98E|I,1000386;KMB.98P|O,1420;KMB.98P|I,8249;KMB.98R|O,null;KMB.98S|O,1421;KMB.98S|I,1421;KMB.99|O,1422;GMB.99|O,2007266;GMB.99|I,2007266;KMB.99|I,1422;CTB.99|I,1670;CTB.99|O,1670;KMB.99R|I,8189;KMB.99R|O,8189;CTB.99X|O,8102;GMB.9A|O,2002549;GMB.9A|I,2002549;GMB.9M|O,2004362;CTB.A10|I,1671;CTB.A10|O,1671;CTB.A11|I,1672;CTB.A11|O,1672;CTB.A12|I,1805;CTB.A12|O,1805;CTB.A17|I,8755;CTB.A17|O,8755;CTB.A20|I,8427;CTB.A20|O,8427;CTB.A21|O,1673;CTB.A21|I,1673;CTB.A22|I,1807;CTB.A22|O,1807;CTB.A23|I,8751;CTB.A23|O,8751;CTB.A25|I,1000360;CTB.A25|O,1000360;CTB.A25S|O,null;CTB.A26|I,1000459;CTB.A26|O,1000459;CTB.A28|I,1000455;CTB.A28|O,1000455;CTB.A28X|O,1000665;CTB.A29|I,1680;CTB.A29|O,1680;KMB.A30|I,1000383;KMB.A30|O,1000383;KMB.A31|I,1473;KMB.A31|O,1473;KMB.A32|I,8381;KMB.A32|O,8381;KMB.A33|I,8805;KMB.A33|O,8805;KMB.A33X|I,8372;KMB.A33X|O,8372;KMB.A34|I,8803;KMB.A34|O,8803;NLB.A35|O,null;NLB.A35.1|O,null;NLB.A35|I,1734;NLB.A35.2|I,1734;NLB.A35.2|O,1734;NLB.A35.3|I,8574;NLB.A35.3|O,8574;NLB.A35.4|O,8575;KMB.A36|I,8295;KMB.A36|O,8295;KMB.A37|I,8349;KMB.A37|O,8349;KMB.A38|I,8394;KMB.A38|O,8394;KMB.A41|I,1000444;KMB.A41|O,1000444;KMB.A41P|I,1470;KMB.A41P|O,1470;KMB.A42|I,1000447;KMB.A42|O,1000447;KMB.A43|I,1469;KMB.A43|O,1469;KMB.A43P|I,8293;KMB.A43P|O,8293;KMB.A46|I,1000448;KMB.A46|O,1000448;KMB.A47X|I,8361;KMB.A47X|O,8361;MTR.AEL|DT,null;MTR.AEL|UT,null;KMB.B1|I,1855;KMB.B1|O,1855;KMB.B10|I,1000728;KMB.B10|O,1000728;KMB.B11|I,1000726;KMB.B11|O,1000726;NLB.B12|I,1000729;NLB.B12.1|I,1000729;NLB.B12|O,1000729;NLB.B12.1|O,1000729;CTB.B13|O,1000730;CTB.B13|I,1000730;CTB.B14|O,1000731;CTB.B14|I,1000731;CTB.B15|O,1000725;CTB.B15|I,1000725;NLB.B2|I,1735;NLB.B2.1|I,1735;NLB.B2|O,1735;NLB.B2.1|O,1735;NLB.B2P|I,8068;NLB.B2P.1|I,8068;NLB.B2P|O,8068;NLB.B2P.1|O,8068;NLB.B2X|I,8186;NLB.B2X.1|I,8186;NLB.B2X|O,8186;NLB.B2X.1|O,8186;CTB.B3|I,1639;CTB.B3|O,1639;CTB.B3A|O,1690;CTB.B3A|I,1690;CTB.B3M|O,8143;CTB.B3X|I,1640;CTB.B3X|O,1640;NLB.B4|O,8633;NLB.B4.1|O,8633;CTB.B5|O,8636;CTB.B5|I,8636;NLB.B6|I,8635;NLB.B6.1|I,8635;NLB.B6|O,8635;NLB.B6.1|O,8635;NLB.B6S|O,1000568;NLB.B6S.5|O,1000568;CTB.B7|I,1000339;CTB.B7|O,1000339;CTB.B8|I,1000340;CTB.B8|O,1000340;KMB.B9|I,1000341;KMB.B9|O,1000341;KMB.B9A|I,1000505;KMB.B9A|O,1000505;GMB.CX1|O,2009642;MTR.DRL|UT,null;MTR.DRL|DT,null;CTB.E11|I,1674;CTB.E11|O,1674;CTB.E11A|I,8279;CTB.E11A|O,8279;CTB.E11B|O,1000074;CTB.E11B|I,1000074;CTB.E11S|O,8101;CTB.E18|O,1000690;CTB.E21|I,1675;CTB.E21|O,1675;CTB.E21A|O,1676;CTB.E21A|I,1676;CTB.E21B|O,1000261;CTB.E21B|I,1000261;CTB.E21C|I,8358;CTB.E21C|O,8358;CTB.E21D|I,1000262;CTB.E21D|O,1000262;CTB.E21X|O,1677;CTB.E22|O,1678;CTB.E22|I,1678;CTB.E22A|I,1679;CTB.E22A|O,1679;CTB.E22C|I,8287;CTB.E22C|O,8287;CTB.E22P|I,1681;CTB.E22P|O,1681;CTB.E22S|I,1683;CTB.E22S|O,1683;CTB.E22X|I,8236;CTB.E22X|O,8236;CTB.E23|I,1682;CTB.E23|O,1682;CTB.E23A|I,8666;CTB.E23A|O,8666;CTB.E28|O,1000691;KMB.E31|O,1468;KMB.E31|I,1468;KMB.E32|O,1467;KMB.E32|I,1467;KMB.E32A|O,8431;KMB.E32A|I,8431;KMB.E33|I,1466;KMB.E33|O,1466;KMB.E33P|I,1474;KMB.E33P|O,1474;KMB.E36|I,1000025;KMB.E36|O,1000025;KMB.E36A|I,1000026;KMB.E36A|O,1000026;KMB.E36C|I,1000574;KMB.E36C|O,1000574;KMB.E36P|O,1000027;KMB.E36P|I,1000027;KMB.E36S|I,1000065;KMB.E36S|O,1000065;KMB.E37|I,1000028;KMB.E37|O,1000028;KMB.E37C|I,1000209;KMB.E37C|O,1000209;KMB.E41|I,1462;KMB.E41|O,1462;KMB.E42|I,1461;KMB.E42|O,1461;KMB.E42C|I,1000210;KMB.E42C|O,1000210;KMB.E42P|O,1815;KMB.E42P|I,1815;KMB.E43|O,1000022;KMB.E43|I,1000022;MTR.EAL|UT,null;MTR.EAL|LMC-UT,null;MTR.EAL|DT,null;MTR.EAL|LMC-DT,null;CTB.H1|O,1475;CTB.H2|I,8221;CTB.H20|O,null;CTB.H2K|O,1000437;CTB.H2K|I,1000437;CTB.H3|O,1000608;CTB.H4|O,1000609;KMB.HK1|O,1000542;MTR.ISL|DT,null;MTR.ISL|UT,null;MTR.K12|I,null;MTR.K12|O,null;MTR.K14|O,null;MTR.K17|I,null;MTR.K17|O,null;MTR.K18|O,null;MTR.K51|O,1871;MTR.K51|I,1871;MTR.K51A|O,1000268;MTR.K51A|I,1000268;MTR.K52|I,1000472;MTR.K52|O,1000472;MTR.K52A|I,1000076;MTR.K52A|O,1000076;MTR.K52P|O,1000471;MTR.K53|O,1874;MTR.K53S|O,1000540;MTR.K54|O,1000250;MTR.K54A|I,1000573;MTR.K54A|O,1000573;MTR.K58|O,1875;MTR.K58|I,1875;MTR.K65|I,1876;MTR.K65|O,1876;MTR.K65A|I,1000235;MTR.K65A|O,1000235;MTR.K66|O,1877;MTR.K66|I,1877;MTR.K68|O,1878;MTR.K73|O,1879;MTR.K73|I,1879;MTR.K74|O,1881;MTR.K75A|O,8329;MTR.K75P|O,null;MTR.K75S|O,null;MTR.K76|O,1884;MTR.K76|I,1884;MTR.K76S|I,1000066;MTR.K76S|O,1000066;MTR.KTL|DT,null;MTR.KTL|UT,null;NLB.N1|O,1736;NLB.N1.3|O,1736;CTB.N11|I,1688;CTB.N11|O,1688;KMB.N118|O,1689;KMB.N118|I,1689;KMB.N121|O,1430;KMB.N121|I,1430;KMB.N122|O,1431;KMB.N122|I,1431;KMB.N170|O,1432;KMB.N170|I,1432;KMB.N171|I,1433;KMB.N171|O,1433;KMB.N182|I,1434;KMB.N182|O,1434;CTB.N20|O,8784;CTB.N21|I,1695;CTB.N21|O,1695;KMB.N213|O,8736;KMB.N214|O,1000037;KMB.N216|I,1435;KMB.N216|O,1435;CTB.N21A|I,1696;CTB.N21A|O,1696;CTB.N23|O,1697;CTB.N23|I,1697;KMB.N237|O,1436;KMB.N241|O,1437;KMB.N241|I,1437;KMB.N252|O,8699;CTB.N26|I,1698;CTB.N26|O,1698;KMB.N260|I,1438;KMB.N260|O,1438;KMB.N269|I,1439;KMB.N269|O,1439;GMB.N27|O,2007502;KMB.N271|I,1441;KMB.N271|O,1441;KMB.N281|I,1443;KMB.N281|O,1443;KMB.N283|O,8400;KMB.N287|O,8513;CTB.N29|O,1893;CTB.N29|I,1893;KMB.N290|I,8607;KMB.N290|O,8607;KMB.N293|I,1444;KMB.N293|O,1444;KMB.N30|I,1460;KMB.N30|O,1460;KMB.N307|I,1000338;KMB.N307|O,8759;KMB.N31|I,1459;KMB.N31|O,1459;GMB.N31|O,2006772;GMB.N31|I,2006772;NLB.N35|I,1737;NLB.N35.3|I,1737;NLB.N35|O,1737;NLB.N35.3|O,1737;KMB.N36|O,8313;KMB.N368|I,1892;KMB.N368|O,1892;NLB.N37|O,8707;NLB.N37.3|O,8707;KMB.N373|I,8626;KMB.N373|O,8626;NLB.N38|I,1738;NLB.N38.3|I,1738;NLB.N38|O,1738;NLB.N38.3|O,1738;KMB.N39|O,8314;KMB.N3D|O,8627;KMB.N3D|I,8627;GMB.N40|O,2001264;GMB.N40|I,2001264;KMB.N41X|O,8511;KMB.N42|I,1458;KMB.N42|O,1458;KMB.N42A|O,1457;KMB.N42A|I,1457;GMB.N44B|O,2004165;GMB.N44B|I,2004165;GMB.N4A|O,2004086;GMB.N4C|O,2004089;GMB.N4C|I,2004089;GMB.N4M|O,2010995;GMB.N4M|I,2010995;GMB.N4X|O,2004093;CTB.N50|I,1000454;CTB.N50|O,1000454;GMB.N51S|O,2002814;KMB.N619|I,1445;KMB.N619|O,1445;KMB.N64|O,1816;KMB.N680|I,1701;KMB.N680|O,1701;KMB.N691|I,1702;KMB.N691|O,1702;CTB.N72|I,1703;CTB.N72|O,1703;KMB.N78|I,1000200;KMB.N78|O,1000200;CTB.N796|O,8545;CTB.N796|I,8545;CTB.N8|O,1000594;CTB.N8|I,1000594;CTB.N8P|O,1707;CTB.N8P|I,1707;CTB.N8X|I,1708;CTB.N8X|O,1708;CTB.N90|I,1709;CTB.N90|O,1709;CTB.N930|I,8730;CTB.N930|O,8730;CTB.N952|I,8727;CTB.N952|O,8727;KMB.N960|I,1000372;KMB.N960|O,1000372;CTB.N962|O,1710;CTB.N962|I,1710;CTB.N969|I,1711;CTB.N969|O,1711;CTB.NA10|I,1000325;CTB.NA10|O,1000325;CTB.NA11|I,8346;CTB.NA11|O,8346;CTB.NA12|I,1000619;CTB.NA12|O,8474;CTB.NA20|I,8600;CTB.NA20|O,8600;CTB.NA21|O,null;CTB.NA21|I,1000523;CTB.NA29|I,8267;CTB.NA29|O,8267;KMB.NA30|I,1000567;KMB.NA30|O,1000567;KMB.NA31|I,8638;KMB.NA31|O,8638;KMB.NA32|I,8639;KMB.NA32|O,8639;KMB.NA33|O,8302;KMB.NA33|I,8302;KMB.NA36|O,1000029;KMB.NA36|I,1000029;KMB.NA37|I,8764;KMB.NA37|O,8764;KMB.NA40|I,8399;KMB.NA40|O,8399;KMB.NA41|I,8398;KMB.NA41|O,8398;KMB.NA43|O,8397;KMB.NA43|I,8397;KMB.NA47|I,8527;KMB.NA47|O,8527;KMB.NA52|O,1000643;KMB.NA52|I,1000643;NLB.NB2|O,null;NLB.NB2.7|O,null;CTB.NB3|I,null;CTB.NB3|O,null;KMB.NB73|I,1000732;KMB.NB73|O,1000732;KMB.P960|I,1000044;KMB.P960|O,1000044;KMB.P968|I,1000045;KMB.P968|O,1000045;KMB.PB1|O,null;KMB.PB1|I,null;KMB.PB2|O,null;KMB.PB2|I,null;KMB.PB3|O,null;KMB.PB3|I,null;KMB.PB4|O,null;KMB.PB4|I,null;KMB.PB5|I,null;KMB.PB5|O,null;KMB.PN1|O,null;KMB.PN1|I,null;KMB.PN2|I,null;KMB.PN2|O,null;KMB.PN3|O,null;KMB.PN3|I,null;KMB.PN4|I,null;KMB.PN4|O,null;KMB.PN5|I,null;KMB.PN5|O,null;KMB.PN6|I,null;KMB.PN6|O,null;CTB.R11|O,null;CTB.R22|O,null;KMB.R33|O,1000309;KMB.R33|I,1000309;KMB.R42|O,1000311;KMB.R42|I,1000311;KMB.R8|O,1453;KMB.S1|O,1452;CTB.S52|I,1894;CTB.S52|O,1894;CTB.S52A|I,8706;CTB.S52A|O,8706;CTB.S52P|O,1895;CTB.S56|O,8324;KMB.S64|O,1451;KMB.S64C|O,8320;KMB.S64P|O,8347;KMB.S64X|O,8321;MTR.SIL|UT,null;MTR.SIL|DT,null;KMB.SP1|O,null;KMB.SP10|O,null;CTB.SP10|O,null;CTB.SP11|O,null;CTB.SP12|O,null;CTB.SP2|O,null;CTB.SP2A|O,null;KMB.SP3|O,null;KMB.SP5A|O,null;CTB.SP5B|O,null;KMB.SP6|O,null;KMB.SP7|O,null;CTB.SP9|O,null;KMB.T270|O,8199;KMB.T270|I,8199;KMB.T277|I,8200;KMB.T277|O,8200;KMB.T74|I,1000598;KMB.T74|O,8728;KMB.T80|O,1000588;MTR.TCL|UT,null;MTR.TCL|DT,null;MTR.TKL|TKS-DT,null;MTR.TKL|UT,null;MTR.TKL|DT,null;MTR.TKL|TKS-UT,null;MTR.TML|DT,null;MTR.TML|UT,null;MTR.TWL|UT,null;MTR.TWL|DT,null;KMB.W2|O,1000329;KMB.W3|I,8756;KMB.W3|O,8756;KMB.W4|O,1000641;KMB.X1|I,null;CTB.X1|I,null;KMB.X1|O,null;CTB.X1|O,null;NLB.X11R|O,1000442;NLB.X11R.5|O,1000442;NLB.X11R|I,1000442;NLB.X11R.5|I,1000442;CTB.X15|O,8700;CTB.X15|I,8700;KMB.X33|O,null;KMB.X36|O,null;KMB.X40|O,null;KMB.X42C|O,8230;KMB.X42C|I,8230;KMB.X42P|O,8532;KMB.X43|O,null;KMB.X47|O,null;KMB.X6C|I,1000059;KMB.X6C|O,1000059;CTB.X8|O,1000090;KMB.X89D|I,8539;KMB.X89D|O,8539;CTB.X9|I,1000550;CTB.X962|O,1722;CTB.X970|O,8606;NLB.XB2|I,1000620;NLB.XB2.1|I,1000620;NLB.XB2|O,1000620;NLB.XB2.1|O,1000620";
 ;
 /* ===================== 路線地圖（運輸署 CSDI 官方道路線形） =====================
-   依賴：MapLibre GL（CDN）、OFFICIAL_GEO（運輸署 CSDI FeatureServer 官方線形）
+   依賴：MapLibre GL（自托管，CDN 只作後備）、OFFICIAL_GEO（運輸署 CSDI FeatureServer 官方線形）
    路線頁插入地圖區塊；站序列表與地圖雙向連動；右上「全屏」開啟底部彈層地圖。 */
 (function(){
   const IDX = (function(){
@@ -8144,7 +8433,8 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
     return m;
   })();
   const S = {map: null, el: null, key: '', theme: '', data: null, stops: [], marks: [], id: '', b: '',
-             ctr: null, zoom: null, selId: '', sheet: null, smap: null, busy: false};
+             ctr: null, zoom: null, selId: '', sheet: null, smap: null, busy: false,
+             geoP: null, geoDone: false, loading: false};
 
   function themeName(){ return (document.documentElement.getAttribute('data-theme') === 'dark') ? 'dark' : 'light'; }
   function styleUrl(t){ return 'https://tiles.openfreemap.org/styles/' + (t === 'dark' ? 'dark' : 'liberty'); }
@@ -8179,6 +8469,7 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
   /* ---------- 地圖繪製 ---------- */
   function paint(map, d){
     const t = S.theme;
+    const myKey = S.key;
     const stops = [];
     d.stops.forEach(function(s){
       const ll = stopLL(s);
@@ -8186,33 +8477,96 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
     });
     S.stops = stops;
     const color = routeColor(d);
+    if(S.sheet){
+      const sp = S.sheet.querySelector('.rs-bar span');
+      if(sp) sp.textContent = stops.length + ' 站 · ' + (S.data ? '運輸署 CSDI 官方線形' : '車站位置（載入中）');
+    }
 
     const apply = function(gdata){
+      if(S.map !== map || S.key !== myKey) return;
+      S.loading = false; S.geoDone = true; S.geoP = null;
       S.data = gdata || null;
       if(gdata && gdata.lines && gdata.lines.length){
-        map.addSource('rt', {type: 'geojson', data: {type: 'Feature', properties: {},
-          geometry: {type: 'MultiLineString', coordinates: gdata.lines}}});
-        map.addLayer({id: 'rt-case', type: 'line', source: 'rt',
-          layout: {'line-cap': 'round', 'line-join': 'round'},
-          paint: {'line-color': t === 'dark' ? 'rgba(255,255,255,.22)' : 'rgba(16,26,23,.26)',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 14, 10, 17, 15]}});
-        map.addLayer({id: 'rt-line', type: 'line', source: 'rt',
-          layout: {'line-cap': 'round', 'line-join': 'round'},
-          paint: {'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 6, 17, 8.5]}});
+        if(!map.getSource('rt')){
+          map.addSource('rt', {type: 'geojson', data: {type: 'Feature', properties: {},
+            geometry: {type: 'MultiLineString', coordinates: gdata.lines}}});
+        }
+        if(!map.getLayer('rt-case')){
+          map.addLayer({id: 'rt-case', type: 'line', source: 'rt',
+            layout: {'line-cap': 'round', 'line-join': 'round'},
+            paint: {'line-color': t === 'dark' ? 'rgba(255,255,255,.22)' : 'rgba(16,26,23,.26)',
+              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 14, 10, 17, 15]}});
+        }
+        if(!map.getLayer('rt-line')){
+          map.addLayer({id: 'rt-line', type: 'line', source: 'rt',
+            layout: {'line-cap': 'round', 'line-join': 'round'},
+            paint: {'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 6, 17, 8.5]}});
+        }
       }
       addMarkers(map, color);
       fitStops(map, stops, gdata ? gdata.lines : null);
       setLoad(gdata ? '' : '此方向暫無運輸署 CSDI 官方線形，只顯示車站位置');
       if(S.sheet){
         const sp = S.sheet.querySelector('.rs-bar span');
-        if(sp) sp.textContent = S.stops.length + ' 站 · ' + (gdata ? '運輸署 CSDI 官方線形' : '車站位置（無官方線形）');
+        if(sp) sp.textContent = stops.length + ' 站 · ' + (gdata ? '運輸署 CSDI 官方線形' : '車站位置（無官方線形）');
       }
     };
 
     if(typeof maplibregl === 'undefined') return;
-    if(S.data) apply(S.data);
-    else if(d) fetchGeo(d, S.id).then(apply);
-    else apply(null);
+    if(S.data){ apply(S.data); return; }
+    if(!d){ S.loading = false; S.geoDone = true; apply(null); return; }
+    if(!S.geoP){
+      S.geoP = fetchGeo(d, S.id);
+    }
+    S.loading = true;
+    setLoad('路線圖載入中…');
+    S.geoP.then(function(g){ apply(g); }).catch(function(){ apply(null); });
+  }
+
+  /* WebGL／地圖庫失敗時的官方線形 SVG 後備圖，唔會成格空白 */
+  function previewSVG(lines, stops){
+    let mnLa=90,mxLa=-90,mnLo=999,mxLo=-999;
+    const add=function(la,lo){
+      if(!isFinite(la)||!isFinite(lo)) return;
+      if(la<mnLa) mnLa=la; if(la>mxLa) mxLa=la;
+      if(lo<mnLo) mnLo=lo; if(lo>mxLo) mxLo=lo;
+    };
+    (lines||[]).forEach(function(l){ l.forEach(function(c){ add(c[1],c[0]); }); });
+    (stops||[]).forEach(function(s){ if(s.ll) add(s.ll[1],s.ll[0]); });
+    if(!isFinite(mnLa)||!isFinite(mnLo)||mnLa===mxLa||mnLo===mxLo) return '';
+    const padLa=Math.max((mxLa-mnLa)*.08,.0012), padLo=Math.max((mxLo-mnLo)*.08,.0012);
+    mnLa-=padLa; mxLa+=padLa; mnLo-=padLo; mxLo+=padLo;
+    const W=360,H=200;
+    const gx=function(lo){ return ((lo-mnLo)/(mxLo-mnLo)*W).toFixed(2); };
+    const gy=function(la){ return ((mxLa-la)/(mxLa-mnLa)*H).toFixed(2); };
+    let out='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" aria-hidden="true">';
+    (lines||[]).forEach(function(line){
+      if(!line||line.length<2) return;
+      let d='';
+      for(let i=0;i<line.length;i++){ d+=(i?'L':'M')+gx(line[i][0])+' '+gy(line[i][1])+' '; }
+      out+='<path d="'+d+'" fill="none" stroke="'+routeColor({co:S.co,route:S.title})+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+    });
+    (stops||[]).forEach(function(s){
+      if(!s.ll) return;
+      out+='<circle cx="'+gx(s.ll[0])+'" cy="'+gy(s.ll[1])+'" r="2.6" fill="#fff" stroke="#14201C" stroke-width="1.2"/>';
+    });
+    out+='</svg>';
+    return out;
+  }
+  function showStatic(host, msg){
+    if(!host) return;
+    const draw=function(g){
+      if(!host.isConnected && !document.body.contains(host)) return;
+      if(S.data===null && g) S.data=g;
+      const lines=(S.data&&S.data.lines)||[];
+      host.innerHTML='<div class="rmap-preview">'+previewSVG(lines, S.stops)
+        +'<div class="rmap-preview-msg"><span>'+esc(msg||'')+'</span></div></div>';
+    };
+    if(S.data || S.geoDone) draw(S.data);
+    else if(S.d){
+      if(!S.geoP) S.geoP=fetchGeo(S.d, S.id);
+      S.geoP.then(function(g){ S.loading=false; S.geoDone=true; S.geoP=null; if(!S.data) S.data=g||null; draw(S.data); }).catch(function(){ draw(null); });
+    } else draw(null);
   }
 
   /* 地圖載入提示（藥丸樣式；空字串＝隱藏） */
@@ -8351,7 +8705,7 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
   function buildSheetMap(){
     const host = document.getElementById('rsheetIn');
     if(!host || typeof maplibregl === 'undefined') return;
-    if(S.smap){ host.appendChild(S.el ? S.el : host); return; }
+    if(S.smap){ if(S.smapEl) host.appendChild(S.smapEl); try{ S.smap.resize(); }catch(e){} return; }
     const el = document.createElement('div');
     el.className = 'rmap-canvas';
     host.appendChild(el);
@@ -8360,42 +8714,58 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
     try{
       m = new maplibregl.Map({container: el, style: styleUrl(S.theme),
         center: [114.16, 22.33], zoom: 13, attributionControl: false,
-        dragRotate: false, pitchWithRotate: false, touchPitch: false});
+        dragRotate: false, pitchWithRotate: false, touchPitch: false, antialias: false});
     }catch(err){
       if(el.parentNode) el.parentNode.removeChild(el);
       S.smapEl = null;
-      setLoad('地圖暫時無法顯示，路線與站序仍可正常使用');
+      showStatic(host, '地圖暫時無法顯示，已顯示官方路線示意');
       return;
     }
     S.smap = m;
-    m.on('load', function(){      const doPaint = function(){
+    let ready = false;
+    const onReady = function(){
+      if(ready || S.smap !== m) return;
+      ready = true;
+      try{ m.resize(); }catch(e){}
+      const doPaint = function(){
+        if(S.smap !== m) return;
         if(S.data && S.data.lines && S.data.lines.length){
-          m.addSource('rt', {type: 'geojson', data: {type: 'Feature', properties: {},
-            geometry: {type: 'MultiLineString', coordinates: S.data.lines}}});
-          m.addLayer({id: 'rt-case', type: 'line', source: 'rt',
-            layout: {'line-cap': 'round', 'line-join': 'round'},
-            paint: {'line-color': S.theme === 'dark' ? 'rgba(255,255,255,.22)' : 'rgba(16,26,23,.26)',
-              'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 14, 10, 17, 15]}});
-          m.addLayer({id: 'rt-line', type: 'line', source: 'rt',
-            layout: {'line-cap': 'round', 'line-join': 'round'},
-            paint: {'line-color': routeColor({co: S.co}), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 6, 17, 8.5]}});
+          if(!m.getSource('rt')){
+            m.addSource('rt', {type: 'geojson', data: {type: 'Feature', properties: {},
+              geometry: {type: 'MultiLineString', coordinates: S.data.lines}}});
+          }
+          if(!m.getLayer('rt-case')){
+            m.addLayer({id: 'rt-case', type: 'line', source: 'rt',
+              layout: {'line-cap': 'round', 'line-join': 'round'},
+              paint: {'line-color': S.theme === 'dark' ? 'rgba(255,255,255,.22)' : 'rgba(16,26,23,.26)',
+                'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 14, 10, 17, 15]}});
+          }
+          if(!m.getLayer('rt-line')){
+            m.addLayer({id: 'rt-line', type: 'line', source: 'rt',
+              layout: {'line-cap': 'round', 'line-join': 'round'},
+              paint: {'line-color': routeColor({co: S.co}), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3, 14, 6, 17, 8.5]}});
+          }
         }
+        if(S.sMarks){ S.sMarks.forEach(function(mk){ try{ mk.remove(); }catch(e){} }); }
+        S.sMarks = [];
         S.stops.forEach(function(s, i){
           const ll=s.ll;
           const mk = new maplibregl.Marker({element: mkEl(s, i), anchor: 'center'}).setLngLat(ll).addTo(m);
           mk.__sid = s.id;
-          S.sMarks = S.sMarks || [];
           S.sMarks.push(mk);
         });
         fitStops(m, S.stops, S.data ? S.data.lines : null);
         syncList(S.sMarks, m, 12.6);
       };
-      if(S.data || !S.d) doPaint();
-      else fetchGeo(S.d, S.id).then(function(g){
-        if(g) S.data = g;
-        doPaint();
-      });
-    });
+      if(S.data || !S.d || S.geoDone) doPaint();
+      else {
+        if(!S.geoP) S.geoP = fetchGeo(S.d, S.id);
+        S.geoP.then(function(g){ if(S.smap !== m) return; if(g) S.data = g; S.geoDone = true; doPaint(); })
+          .catch(function(){ if(S.smap === m){ S.geoDone = true; doPaint(); } });
+      }
+    };
+    m.on('style.load', onReady);
+    m.on('load', onReady);
     m.on('zoomend', function(){ if(S.smap === m) syncList(S.sMarks, m, 12.6); });
   }
   function mkEl(s, i){
@@ -8415,6 +8785,7 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
     S.marks = [];
     if(S.map){ try{ S.map.remove(); }catch(e){} }
     S.map = null; S.el = null; S.data = null;
+    S.geoP = null; S.geoDone = false; S.loading = false;
   }
 
   /* 地圖高度調節（沿用原型控件，記憶上次選擇；範圍 24–42vh，每次 ±2vh） */
@@ -8448,10 +8819,13 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
     if(libP) return libP;
     libP = new Promise(function(resolve){
       const s = document.createElement('script');
-      s.src = 'https://fastly.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js';
+      s.src = 'maplibre-gl.js?v=5.6.0';
       s.crossOrigin = 'anonymous';
-      s.onload = function(){ resolve(typeof maplibregl !== 'undefined'); };
-      s.onerror = function(){ resolve(false); };
+      let done = false;
+      const fin = function(ok){ if(done) return; done = true; clearTimeout(tid); resolve(ok && typeof maplibregl !== 'undefined'); };
+      const tid = setTimeout(function(){ fin(false); }, 6000);
+      s.onload = function(){ fin(true); };
+      s.onerror = function(){ fin(false); };
       document.head.appendChild(s);
     });
     return libP;
@@ -8471,7 +8845,11 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
       setLoad('地圖載入中…');
       const me = r;
       ensureLib().then(function(ok){
-        if(!ok){ setLoad('地圖元件未載入（可能離線），其餘功能不受影響'); return; }
+        if(!ok){
+          setLoad('地圖元件未載入（可能離線），已顯示官方路線示意');
+          showStatic(host, '地圖元件未載入（可能離線），已顯示官方路線示意');
+          return;
+        }
         afterRender(me);
       });
       return;
@@ -8482,7 +8860,10 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
       host.appendChild(S.el);
       S.map.resize();
       S.d = d;
-      setLoad(S.data ? '' : '此方向暫無運輸署 CSDI 官方線形，只顯示車站位置');
+      if(S.data) setLoad('');
+      else if(S.loading || S.geoP) setLoad('路線圖載入中…');
+      else if(S.geoDone) setLoad('此方向暫無運輸署 CSDI 官方線形，只顯示車站位置');
+      else setLoad('路線圖載入中…');
       return;
     }
     destroy();
@@ -8494,6 +8875,8 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
     S.co = d.co;
     S.title = d.route;
     S.stops = [];
+    S.geoP = fetchGeo(d, S.id);
+    S.loading = true; S.geoDone = false;
     const el = document.createElement('div');
     el.className = 'rmap-canvas';
     host.appendChild(el);
@@ -8502,23 +8885,34 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
     try{
       m = new maplibregl.Map({container: el, style: styleUrl(th),
         center: [114.16, 22.33], zoom: 13, attributionControl: false,
-        dragRotate: false, pitchWithRotate: false, touchPitch: false});
+        dragRotate: false, pitchWithRotate: false, touchPitch: false, antialias: false});
     }catch(err){
       if(el.parentNode) el.parentNode.removeChild(el);
       S.el = null; S.map = null;
       setLoad('地圖暫時無法顯示，路線與站序仍可正常使用');
+      showStatic(host, '地圖暫時無法顯示，已顯示官方路線示意');
       return;
     }
     S.map = m;
     let mapLoaded = false;
     const loadTimer = setTimeout(function(){
-      if(S.map === m && !mapLoaded) setLoad('地圖載入逾時，路線與站序仍可正常使用');
+      if(S.map === m && !mapLoaded){
+        try{ m.remove(); }catch(e){}
+        if(S.map === m){ S.map = null; S.el = null; }
+        setLoad('地圖載入逾時，路線與站序仍可正常使用');
+        showStatic(host, '地圖載入逾時，已顯示官方路線示意');
+      }
     }, 12000);
-    m.on('load', function(){
+    const onReady = function(){
+      if(mapLoaded || S.map !== m) return;
       mapLoaded = true;
       clearTimeout(loadTimer);
+      setLoad('路線圖載入中…');
+      try{ m.resize(); }catch(e){}
       paint(m, d);
-    });
+    };
+    m.on('style.load', onReady);
+    m.on('load', onReady);
     m.on('zoomend', function(){ syncMarks(m); });
     m.on('moveend', function(){ if(S.map === m){ S.ctr = m.getCenter(); S.zoom = m.getZoom(); } });
   }
