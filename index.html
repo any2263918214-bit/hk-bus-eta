@@ -982,7 +982,7 @@ svg{width:20px;height:20px;display:block}
 .pd-row{display:flex;gap:0;padding:6px 0}
 .pd-mark{position:relative;width:30px;flex:0 0 30px}
 .pd-ring{position:absolute;left:6px;width:16px;height:16px;border-radius:50%;border:3.5px solid var(--ink3);background:var(--bg);z-index:2}
-.pd-stem{position:absolute;left:11px;width:6px;border-radius:3px;background:#DDE3E0}
+.pd-stem{position:absolute;left:12px;width:4px;border-radius:2px;background:#DDE3E0}
 .pd-dotsline{position:absolute;left:10px;top:0;bottom:0;width:8px;background-image:radial-gradient(circle,#C9D3CF 1.7px,transparent 2.1px);background-size:8px 8px;background-repeat:repeat-y}
 .pd-body{flex:1;min-width:0;padding-left:2px}
 .pd-nm{font-size:16px;font-weight:800;color:var(--ink);line-height:1.35}
@@ -1010,14 +1010,15 @@ svg{width:20px;height:20px;display:block}
 .addr-near:first-child{border-top:0}
 .addr-near-n{font-size:13px;font-weight:600;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .addr-near-d{margin-left:auto;font-size:11.5px;color:var(--ink3);flex:0 0 auto}
-.pd-sdot{position:absolute;left:8px;top:10px;width:12px;height:12px;border-radius:50%;background:#fff;opacity:.92;z-index:2}
+.pd-sdot{position:absolute;left:8.5px;top:50%;width:11px;height:11px;border-radius:50%;background:var(--bg);border:2px solid #C9D3CF;box-sizing:border-box;transform:translateY(-50%);z-index:2}
 .pd-eta.live{background:rgba(11,138,95,.08)}
 .pd-eta.live svg{color:#0B8A5F}
 .pd-livebadge{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:#0B8A5F;background:rgba(11,138,95,.12);border-radius:999px;padding:3px 8px}
 .pd-livebadge i{width:5px;height:5px;border-radius:50%;background:#12B76A}
 .pd-eta.next b{font-size:16px;font-weight:800;color:var(--ink);margin:0 2px}
 .pd-eta.next span{font-size:11.5px;color:var(--ink3);margin-left:auto}
-.pd-midnm{font-size:15px;color:var(--ink);line-height:1.6;font-weight:600}
+.pd-midnm{font-size:14.5px;color:var(--ink2);line-height:1.5;font-weight:650}
+.pd-midrow{padding:5px 0}
 .rp-favfoot{padding:14px 20px 4px}
 .rp-qbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-size:12.5px;font-weight:700}
 .rp-qbtn svg{width:15px;height:15px}
@@ -7566,7 +7567,7 @@ function pdTimeline(pl){
         + '途經:' + mid.length + '站（' + distTxt + ' · ' + Math.round(l.min) + '分鐘）</button>' : '');
     /* 上車站 */
     out += pdRow(
-      pdMark('<i class="pd-stem" style="top:16px;bottom:0;background:' + col + '"></i>'
+      pdMark('<i class="pd-stem" style="top:16px;bottom:-6px;background:' + col + '"></i>'
         + '<i class="pd-ring" style="top:2px;border-color:' + col + '"></i>'),
       '<div class="pd-nm">' + esc(board) + '<small>上車</small></div>'
       + '<div class="pd-take">' + pdPill(l) + '<span class="pd-dir">方向 ' + esc(tn)
@@ -7578,15 +7579,15 @@ function pdTimeline(pl){
     if(open){
       mid.forEach(function(nd){
         out += pdRow(
-          pdMark('<i class="pd-stem" style="top:0;bottom:0;background:' + col + '"></i>'
-            + '<i class="pd-sdot"></i>'),
+          pdMark('<i class="pd-stem" style="top:-6px;bottom:-6px;background:' + col + '"></i>'
+            + '<i class="pd-sdot" style="border-color:' + col + '"></i>'),
           '<div class="pd-midnm">' + esc(RP.nodeName(nd)) + '</div>', 'pd-seg pd-midrow');
       });
     }
     /* 落車站 */
     const legFare=pdLegFare(l, g);
     out += pdRow(
-      pdMark('<i class="pd-stem" style="top:0;bottom:16px;background:' + col + '"></i>'
+      pdMark('<i class="pd-stem" style="top:-6px;bottom:16px;background:' + col + '"></i>'
         + '<i class="pd-ring" style="top:2px;border-color:' + col + '"></i>'),
       '<div class="pd-nm">' + esc(alight) + '<small>落車 · 車程 ' + n + ' 站 · 約 ' + Math.round(l.min) + ' 分'
         + (legFare? ' · ' + (legFare.seg? '本段 ' + money(legFare.v) + '（全程 ' + money(legFare.full) + '）' : '全程 ' + money(legFare.v)) : '')
