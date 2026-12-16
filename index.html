@@ -1,22 +1,22 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light" data-inspector-id="html:04d217be:0">
-<head data-inspector-id="html:04d217be:1"><meta property="og:title" content="bus-arrival"><meta property="og:image" content="https://lf3-static.bytednsdoc.com/obj/eden-cn/ylcylz_fsph_ryhs/ljhwZthlaukjlkulzlp/feisuda/avatar/1.svg">
-<meta charset="utf-8" data-inspector-id="html:04d217be:2">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" data-inspector-id="html:04d217be:3">
-<meta name="theme-color" content="#F4F5F1" data-inspector-id="html:04d217be:4">
-<meta name="apple-mobile-web-app-capable" content="yes" data-inspector-id="html:04d217be:5">
-<meta name="mobile-web-app-capable" content="yes" data-inspector-id="html:04d217be:6">
-<meta name="apple-mobile-web-app-title" content="到站" data-inspector-id="html:04d217be:7">
-<meta name="apple-mobile-web-app-status-bar-style" content="default" data-inspector-id="html:04d217be:8">
-<link rel="manifest" href="manifest.json" data-inspector-id="html:04d217be:9">
-<link rel="serviceworker" href="sw.js" data-inspector-id="html:04d217be:10">
-<link rel="preload" as="script" href="sw.js" data-inspector-id="html:04d217be:11">
-<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" data-inspector-id="html:04d217be:12">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" data-inspector-id="html:04d217be:13">
+<html lang="zh-CN" data-theme="light" data-inspector-id="html:c8e6abb1:0">
+<head data-inspector-id="html:c8e6abb1:1"><meta property="og:title" content="bus-arrival"><meta property="og:image" content="https://lf3-static.bytednsdoc.com/obj/eden-cn/ylcylz_fsph_ryhs/ljhwZthlaukjlkulzlp/feisuda/avatar/1.svg">
+<meta charset="utf-8" data-inspector-id="html:c8e6abb1:2">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" data-inspector-id="html:c8e6abb1:3">
+<meta name="theme-color" content="#F4F5F1" data-inspector-id="html:c8e6abb1:4">
+<meta name="apple-mobile-web-app-capable" content="yes" data-inspector-id="html:c8e6abb1:5">
+<meta name="mobile-web-app-capable" content="yes" data-inspector-id="html:c8e6abb1:6">
+<meta name="apple-mobile-web-app-title" content="到站" data-inspector-id="html:c8e6abb1:7">
+<meta name="apple-mobile-web-app-status-bar-style" content="default" data-inspector-id="html:c8e6abb1:8">
+<link rel="manifest" href="manifest.json" data-inspector-id="html:c8e6abb1:9">
+<link rel="serviceworker" href="sw.js" data-inspector-id="html:c8e6abb1:10">
+<link rel="preload" as="script" href="sw.js" data-inspector-id="html:c8e6abb1:11">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" data-inspector-id="html:c8e6abb1:12">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" data-inspector-id="html:c8e6abb1:13">
 
 <title>到站 · 实时公交</title>
-<link rel="preconnect" href="https://data.etabus.gov.hk" crossorigin data-inspector-id="html:04d217be:14">
-<link rel="dns-prefetch" href="https://data.etabus.gov.hk" data-inspector-id="html:04d217be:15">
+<link rel="preconnect" href="https://data.etabus.gov.hk" crossorigin data-inspector-id="html:c8e6abb1:14">
+<link rel="dns-prefetch" href="https://data.etabus.gov.hk" data-inspector-id="html:c8e6abb1:15">
 <style>
 /* ===================== 设计变量 ===================== */
 :root{
@@ -997,13 +997,13 @@ svg{width:20px;height:20px;display:block}
 .jp-tag.walk{background:rgba(140,110,60,.12);color:#7A6A50}
 
 </style>
-<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" data-inspector-id="html:04d217be:16">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" data-inspector-id="html:c8e6abb1:16">
 </head>
-<body data-inspector-id="html:04d217be:17">
-<div class="shell" data-inspector-id="html:04d217be:18">
-  <div class="app" data-inspector-id="html:04d217be:19">
-    <main class="screen anim" id="screen" data-inspector-id="html:04d217be:20"></main>
-    <nav class="tabbar" id="tabbar" data-inspector-id="html:04d217be:21"></nav>
+<body data-inspector-id="html:c8e6abb1:17">
+<div class="shell" data-inspector-id="html:c8e6abb1:18">
+  <div class="app" data-inspector-id="html:c8e6abb1:19">
+    <main class="screen anim" id="screen" data-inspector-id="html:c8e6abb1:20"></main>
+    <nav class="tabbar" id="tabbar" data-inspector-id="html:c8e6abb1:21"></nav>
   </div>
 </div>
 <script>/*! pako 2.1.0 https://github.com/nodeca/pako @license (MIT AND Zlib) */
@@ -5071,29 +5071,39 @@ const RP=(function(){
     const list=[];
     G.forEach(function(g,gi){
       if(g.kind!==0) return;                 /* 只枚舉巴士；港鐵由最短路處理 */
-      let p0=-1, bw=0, p1=-1, aw=0;
+      /* 循環線／長途線不可以只取「最近的上車站」：31 號在石籬繞一圈，
+         從最近站上車可能要坐足整個循環；改在昌榮路上車反而更快。
+         因此枚舉起點 700 米內所有上車站 × 終點 700 米內所有落車站，
+         逐個組合計車程＋步行，取最快的一組。 */
+      const bp=[], ap=[];
       for(let p=0;p<g.seq.length;p++){
         const nd=g.seq[p];
-        if(bset[nd]!==undefined && (p0<0 || bset[nd]<bw)){ p0=p; bw=bset[nd]; }
+        if(bset[nd]!==undefined) bp.push({p:p, d:bset[nd]});
+        if(aset[nd]!==undefined) ap.push({p:p, d:aset[nd]});
       }
-      if(p0<0) return;
-      for(let p=p0+1;p<g.seq.length;p++){
-        const nd=g.seq[p];
-        if(aset[nd]!==undefined && (p1<0 || aset[nd]<aw)){ p1=p; aw=aset[nd]; }
-      }
-      if(p1<0) return;
+      if(!bp.length || !ap.length) return;
       const wait=waitMin(g,now);
-      if(svcOK(g,p0,now,day)===false && svcOK(g,p0,now+wait,day)===false) return;
-      let ride=0;
-      for(let p=p0;p<p1;p++) ride+=(g.t[p]||0);
-      const total=walkMin(bw)+wait+ride+walkMin(aw);
-      list.push({g:g, gi:gi, p0:p0, p1:p1, bw:bw, aw:aw, ride:ride, wait:wait, total:total});
+      let best=null;
+      bp.forEach(function(a){
+        ap.forEach(function(b){
+          if(b.p<=a.p) return;
+          if(svcOK(g,a.p,now,day)===false && svcOK(g,a.p,now+wait,day)===false) return;
+          let ride=0;
+          for(let p=a.p;p<b.p;p++) ride+=(g.t[p]||0);
+          if(ride<=0) return;
+          const total=walkMin(a.d)+wait+ride+walkMin(b.d);
+          if(best===null || total<best.total){
+            best={g:g, gi:gi, p0:a.p, p1:b.p, bw:a.d, aw:b.d, ride:ride, wait:wait, total:total};
+          }
+        });
+      });
+      if(best) list.push(best);
     });
     /* 同一線號只留最快的一個站序版本 */
     const by={};
     list.forEach(function(x){ if(!by[x.g.lk] || x.total<by[x.g.lk].total) by[x.g.lk]=x; });
     return Object.keys(by).map(function(k){ return by[k]; })
-      .sort(function(a,b){ return a.total-b.total; }).slice(0,4);
+      .sort(function(a,b){ return a.total-b.total; });
   }
 
   /* 由「上車段」直接組裝方案，用於直達與一轉枚举；
@@ -5370,12 +5380,18 @@ const RP=(function(){
         .sort(function(a,b){ return a.walk-b.walk || a.min-b.min; })[0];
       add(walkPick,'少步行');
     }
-    const MAX=6;
-    const rest=pool.slice().sort(function(a,b){ return a.min-b.min || a.xf-b.xf || a.walk-b.walk; });
+    const MAX=10;
+    const fillScore=function(p){
+      /* 補位排序：時間為主，但一轉加 1.2 分鐘、每 120 米步行折算 1 分鐘，
+         令「19 分 0 米直達」不會排在「18 分但走 356 米」之後。 */
+      return p.min + (p.xf>0?1.2:0) + p.walk/120;
+    };
+    const rest=pool.slice().sort(function(a,b){ return fillScore(a)-fillScore(b) || a.min-b.min; });
     for(let i=0;i<rest.length && pickedSet.length<MAX;i++){
       const k=keyOf(rest[i]);
       if(pickedKeys[k]) continue;
       rest[i]._roles=[];
+      rest[i]._fill=fillScore(rest[i]);
       pickedKeys[k]=1; pickedSet.push(rest[i]);
     }
     const roleRank=function(p){
@@ -5385,7 +5401,7 @@ const RP=(function(){
       if(r.indexOf('少步行')>=0) return 2;
       return 3;
     };
-    pickedSet.sort(function(a,b){ return roleRank(a)-roleRank(b) || a.min-b.min || a.xf-b.xf || a.walk-b.walk; });
+    pickedSet.sort(function(a,b){ return roleRank(a)-roleRank(b) || (a._fill||a.min)-(b._fill||b.min) || a.min-b.min; });
     return pickedSet;
   }
 
