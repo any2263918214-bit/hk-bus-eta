@@ -1027,8 +1027,8 @@ svg{width:20px;height:20px;display:block}
 /* ===================== 附近 / 收藏：大字列表（對齊參考截圖字級） ===================== */
 :root{--eta-blue:#1B5FA8}
 [data-theme="dark"]{--eta-blue:#7FB7FF}
-.route-rows li.nr-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0}
-.nr-row .chip,.fav-row .chip{min-width:45px;height:30px;padding:0 10px;font-size:15.5px;border-radius:9px;letter-spacing:-.015em}
+.route-rows li.nr-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0}
+.nr-row .chip,.fav-row .chip{min-width:45px;height:30px;padding:0 10px;font-size:15.5px;border-radius:9px;letter-spacing:-.015em;justify-self:start}
 .nr-main{display:flex;flex-direction:column;gap:5px;min-width:0}
 .nr-dest{display:flex;align-items:baseline;gap:5px;font-size:21px;line-height:1.14;font-weight:800;letter-spacing:-.015em;color:var(--ink);min-width:0}
 .nr-dest .dir{font-size:11.5px;font-weight:700;color:var(--ink3);letter-spacing:0}
@@ -1040,7 +1040,7 @@ svg{width:20px;height:20px;display:block}
 .nr-eta-soon b{font-size:25px;line-height:1;letter-spacing:-.04em;white-space:nowrap}
 .nr-eta-none{min-width:58px;text-align:center;font-size:11.5px;line-height:1.25;font-weight:700;color:var(--ink3);flex:none}
 
-.fav-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:14px 0}
+.fav-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:14px 0}
 .fav-text{display:flex;flex-direction:column;gap:5px;min-width:0}
 .fav-dest{display:flex;align-items:baseline;gap:5px;font-size:21px;line-height:1.14;font-weight:800;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fav-dest .dir{font-size:11.5px;font-weight:700;color:var(--ink3);letter-spacing:0;flex:none}
@@ -1056,7 +1056,7 @@ svg{width:20px;height:20px;display:block}
 .fav-row .eta-none{min-width:58px;text-align:center;font-size:11.5px}
 .fav-row .row-chev{display:none}
 .fav-row.edit{display:flex;flex-wrap:wrap;row-gap:9px}
-.fav-row.edit .fav-groups{padding-left:60px}
+.fav-row.edit .fav-groups{padding-left:76px}
 </style>
 </head>
 <body>
