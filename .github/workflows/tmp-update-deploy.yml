@@ -1,0 +1,25 @@
+name: tmp-update-deploy
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download, verify and commit
+        run: |
+          set -euo pipefail
+          curl -4 -fL --connect-timeout 20 --max-time 120 --retry 3 --retry-delay 2 -H 'User-Agent: Mozilla/5.0' -o index.html 'https://aka.doubaocdn.com/s/o4xtwdn84n'
+          curl -4 -fL --connect-timeout 20 --max-time 120 --retry 3 --retry-delay 2 -H 'User-Agent: Mozilla/5.0' -o CHANGELOG.md 'https://aka.doubaocdn.com/s/anh57UouM2'
+          echo '439c506fb8f4e9ab7054968664b8b90225a9be18  index.html' | sha1sum -c -
+          echo '1ed3483429d1bb2b294846255135588436aa6206  CHANGELOG.md' | sha1sum -c -
+          python3 scripts/verify_site.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html CHANGELOG.md
+          git commit -m 'feat: remove dark mode toggle and move loc pill to top-right'
+          git push origin HEAD:main
