@@ -1,0 +1,29 @@
+name: tmp-update-deploy
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tmp-update-deploy.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download, verify and commit
+        run: |
+          set -euo pipefail
+          curl -4 -fL --connect-timeout 20 --max-time 120 --retry 3 --retry-delay 2 -H 'User-Agent: Mozilla/5.0' -o index.html 'https://aka.doubaocdn.com/s/VdaYUUAnUv'
+          curl -4 -fL --connect-timeout 20 --max-time 120 --retry 3 --retry-delay 2 -H 'User-Agent: Mozilla/5.0' -o CHANGELOG.md 'https://aka.doubaocdn.com/s/BoIprBM5jT'
+          echo '4be31e537856866f7e5d874e75f606953dff8964  index.html' | sha1sum -c -
+          echo '301127a6c32f6051398bcd3bb06f8b2f5e54ad06  CHANGELOG.md' | sha1sum -c -
+          python3 scripts/verify_site.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html CHANGELOG.md
+          git commit -m 'fix: page-level back navigation without returning through in-page steps'
+          git push origin HEAD:main
