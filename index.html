@@ -1024,6 +1024,36 @@ svg{width:20px;height:20px;display:block}
 .jp-tag.best{background:rgba(30,123,60,.12);color:#1E7B3C;border-color:transparent}
 .jp-tag.walk{background:rgba(140,110,60,.12);color:#7A6A50}
 
+/* ===================== 附近 / 收藏：大字列表（對齊參考截圖字級） ===================== */
+:root{--eta-blue:#1B5FA8}
+[data-theme="dark"]{--eta-blue:#7FB7FF}
+.route-rows li.nr-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0}
+.nr-no,.fav-no-big{font-size:28px;line-height:1;font-weight:800;letter-spacing:-.035em;color:var(--ink);font-variant-numeric:tabular-nums;min-width:42px;text-align:left;flex:none}
+.nr-main{display:flex;flex-direction:column;gap:5px;min-width:0}
+.nr-dest{display:flex;align-items:baseline;gap:5px;font-size:21px;line-height:1.14;font-weight:800;letter-spacing:-.015em;color:var(--ink);min-width:0}
+.nr-dest .dir{font-size:11.5px;font-weight:700;color:var(--ink3);letter-spacing:0}
+.nr-dest .dest-name{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.nr-sub{font-size:13.5px;line-height:1.25;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nr-eta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:50px;flex:none}
+.nr-eta b{font-size:30px;line-height:.95;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--eta-blue)}
+.nr-eta i{font-style:normal;font-size:11.5px;line-height:1;font-weight:700;color:var(--ink2)}
+.nr-soon{min-width:58px;text-align:center;font-size:12.5px;line-height:1.25;font-weight:800;color:var(--eta-blue);flex:none}
+.nr-eta-none{min-width:58px;text-align:center;font-size:11.5px;line-height:1.25;font-weight:700;color:var(--ink3);flex:none}
+
+.fav-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:14px 0}
+.fav-text{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fav-dest{display:flex;align-items:baseline;gap:5px;font-size:21px;line-height:1.14;font-weight:800;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-dest .dir{font-size:11.5px;font-weight:700;color:var(--ink3);letter-spacing:0;flex:none}
+.fav-dest .dest-name{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.fav-sub{font-size:13.5px;line-height:1.25;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-eta{align-items:center;gap:4px;min-width:50px}
+.fav-eta b{font-size:30px;line-height:.95;color:var(--eta-blue)}
+.fav-eta i{font-size:11.5px;font-weight:700;color:var(--ink2)}
+.fav-soon{color:var(--eta-blue);font-size:12.5px;min-width:58px;text-align:center;line-height:1.25}
+.fav-row .eta-none{min-width:58px;text-align:center;font-size:11.5px}
+.fav-row .row-chev{display:none}
+.fav-row.edit{display:flex;flex-wrap:wrap;row-gap:9px}
+.fav-row.edit .fav-groups{padding-left:60px}
 </style>
 </head>
 <body>
@@ -3350,6 +3380,12 @@ function etaCell(m){
 function etaFirst(r){
   return r && r.next ? r.next.m : null;
 }
+/* 附近页 / 收藏页的大字 ETA 单元格（对齐截图：蓝色大数字 + 下方「分鐘」） */
+function bigEtaCell(m){
+  if(m === null || m === undefined) return '<span class="nr-eta-none">沒有預報</span>';
+  if(m <= 0) return '<span class="nr-soon">即將到站</span>';
+  return '<span class="nr-eta"><b>' + m + '</b><i>分鐘</i></span>';
+}
 
 /* 附近车站卡 */
 function cardHTML(g){
@@ -3366,11 +3402,12 @@ function cardHTML(g){
     inner = '<li class="row-empty">' + esc(etaEmptyText(key).txt) + '</li>';
   } else {
     inner = list.map(function(r){
-      return '<li data-act="go" data-href="#/route/' + encodeURIComponent(r.routeKey) + '?b=' + r.dir + '&s=' + encodeURIComponent(g.ids[0]) + '">'
-        + chip(r.route, r.co)
-        + '<span class="dest"><span class="dir">往</span><span class="dest-name">' + esc(r.dest) + '</span></span>'
-        + etaCell(etaFirst(r))
-        + '<span class="row-chev">' + I.chev + '</span></li>';
+      return '<li class="nr-row" data-act="go" data-href="#/route/' + encodeURIComponent(r.routeKey) + '?b=' + r.dir + '&s=' + encodeURIComponent(g.ids[0]) + '">'
+        + '<span class="nr-no">' + esc(r.route) + '</span>'
+        + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name">' + esc(r.dest) + '</span></span>'
+        + '<span class="nr-sub">' + esc(g.name) + '</span></span>'
+        + bigEtaCell(etaFirst(r))
+        + '</li>';
     }).join('');
   }
   const moreBtn = (rest || open) && rows
@@ -3401,11 +3438,13 @@ function histRow(h){
   const c = h.stop ? C.hist[h.r + '|' + h.stop] : null;
   const b = row.bound || 'O';
   const href = '#/route/' + encodeURIComponent(h.r) + '?b=' + b + (h.stop ? '&s=' + encodeURIComponent(h.stop) : '');
-  return '<li data-act="go" data-href="' + href + '">'
-    + chip(rno(h.r), rco(h.r))
-    + '<span class="dest"><span class="dir">往</span><span class="dest-name">' + esc(row.dest || '') + '</span></span>'
-    + (h.stop ? (c ? etaCell(c.m) : '<span class="eta-null">' + I.spin + '<span>讀取中</span></span>') : '<span class="eta-null">—</span>')
-    + '<span class="row-chev">' + I.chev + '</span></li>';
+  const stopName = h.stop && DB.stopMap && DB.stopMap[h.stop] ? (DB.stopMap[h.stop].name || '') : '';
+  return '<li class="nr-row" data-act="go" data-href="' + href + '">'
+    + '<span class="nr-no">' + esc(rno(h.r)) + '</span>'
+    + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name">' + esc(row.dest || '') + '</span></span>'
+    + (stopName ? '<span class="nr-sub">' + esc(stopName) + '</span>' : '') + '</span>'
+    + (h.stop ? (c ? bigEtaCell(c.m) : '<span class="nr-eta-none">' + I.spin + '<span>讀取中</span></span>') : '<span class="nr-eta-none">—</span>')
+    + '</li>';
 }
 function defaultRoutes(n){
   const keys = Object.keys(DB.byRoute || {}).sort(function(a, b){
@@ -3425,10 +3464,10 @@ function histSection(){
   const list = useHist ? items : defaultRoutes(6);
   const inner = list.map(function(h){
     if(useHist) return histRow(h);
-    return '<li data-act="go" data-href="#/route/' + encodeURIComponent(h.r) + '?b=' + h.b + '">'
-      + chip(rno(h.r), rco(h.r))
-      + '<span class="dest"><span class="dir">往</span><span class="dest-name">' + esc(h.dest || '') + '</span></span>'
-      + '<span class="row-chev">' + I.chev + '</span></li>';
+    return '<li class="nr-row" data-act="go" data-href="#/route/' + encodeURIComponent(h.r) + '?b=' + h.b + '">'
+      + '<span class="nr-no">' + esc(rno(h.r)) + '</span>'
+      + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name">' + esc(h.dest || '') + '</span></span></span>'
+      + '<span class="nr-eta-none"></span></li>';
   }).join('');
   return '<section class="section" style="padding-top:14px">'
     + '<div class="section-head"><h2>' + (useHist ? '常打開的路線' : '路線（按編號）') + '</h2>'
@@ -4631,8 +4670,8 @@ function favEtaHTML(x){
   return '<span class="fav-eta"><b>' + x.m + '</b><i>分鐘</i></span>';
 }
 function favRowHTML(x, edit){
-  const body = (x.r ? chip(x.r, x.co) : '<span class="fav-no">—</span>')
-    + '<span class="fav-text"><span class="fav-dest"><span class="dir">往</span> ' + esc(x.dest) + '</span>'
+  const body = '<span class="fav-no-big">' + (x.r ? esc(x.r) : '—') + '</span>'
+    + '<span class="fav-text"><span class="fav-dest"><span class="dir">往</span><span class="dest-name">' + esc(x.dest) + '</span></span>'
     + '<span class="fav-sub">' + esc(x.sub) + '</span></span>'
     + favEtaHTML(x);
   if(edit){
@@ -8018,8 +8057,8 @@ const screen = document.getElementById('screen');
 const tabbar = document.getElementById('tabbar');
 const TABS = [
   {id: 'nearby', label: '附近', icon: 'pin'},
-  {id: 'plan', label: '路線', icon: 'route'},
-  {id: 'saved', label: '收藏', icon: 'star'}
+  {id: 'saved', label: '收藏', icon: 'star'},
+  {id: 'plan', label: '路線', icon: 'route'}
 ];
 
 function renderTab(view){
