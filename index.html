@@ -4658,8 +4658,7 @@ function viewSaved(){
     return '<header class="head"><div class="head-top">'
       + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>收藏</h1></div>'
       + '<div>' + themeBtn + '</div></div></header>'
-      + '<div class="empty">' + I.bookmark + '<span>還沒有收藏<br>在路線點右上角星號收藏整條班次<br>或在車站內收藏車站</span></div>'
-      + '<div class="foot-note">收藏只存在這台手機的瀏覽器<br>每 20 秒自動更新到站時間</div>';
+      + '<div class="empty">' + I.bookmark + '<span>還沒有收藏<br>在路線點右上角星號收藏整條班次<br>或在車站內收藏車站</span></div>';
   }
   const counts = {all: rows.length};
   FAV_GROUPS.forEach(function(o){ counts[o.id] = rows.filter(function(x){ return favGroupOf(x.key) === o.id; }).length; });
@@ -4688,8 +4687,7 @@ function viewSaved(){
   return '<header class="head"><div class="head-top">'
     + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>收藏</h1></div>'
     + '<div>' + themeBtn + '</div></div></header>'
-    + body
-    + '<div class="foot-note">收藏只存在這台手機的瀏覽器<br>每 20 秒自動更新到站時間</div>';
+    + body;
 }
 
 const RNET=__DATA.RNET;;
@@ -6292,8 +6290,7 @@ function viewPlanRes(){
       )
       + '</span></div>';
   } else {
-    body += '<div class="rs-list">' + list.map(rsCard).join('') + '</div>'
-      + '<div class="foot-note" style="padding:4px 20px 0">卡片標籤：最快＝總耗時最短；直達＝全程一程車；少步行＝步行明顯少於已選方案；少換乘＝轉乘次數最少且在 1 公里步行內；最便宜＝只比較可確定的巴士票價，港鐵另計；不坐地鐵＝只顯示純巴士方案。同一組線路只出一張卡，角色會合併。推薦排序＝總耗時＋每次轉乘 3.2 分＋超出 300 米步行每米 0.02 分；總步行優先限 1.2 公里內。可按「現在出發」改選 30 分／1 小時／2 小時後或自訂時間，重新計首末班與分時段班距。計劃時間：巴士車程用運輸署 GTFS 相鄰站中位；港鐵分段按全綫里程估算；候車按運輸署班距（frequencies）分時段取半，未有班距的路線按同類路線中位數；步行按直線距離。巴士已按上車站首末班篩選（' + svcDay + '班次；代表日 ' + (RP.serviceDate()||'—') + '；首末班由 TD GTFS timepoint 插值至各站；公眾假期按假日（星期日）班次），港鐵已按官網逐站首末班（往該目的地）篩選；一次轉乘候選包含同站及 460 米內步行轉乘；轉乘後同樣按該時段班距估算；未計實時延誤及塞車。已接入：九巴、龍運、城巴、嶼巴、專線小巴、港鐵巴士、港鐵重鐵 10 綫。</div>';
+    body += '<div class="rs-list">' + list.map(rsCard).join('') + '</div>';
   }
   body += '</section>';
   return '<header class="rs-head">'
@@ -6705,8 +6702,7 @@ function viewPlanDet(){
       + '<div class="pd-dots">' + list.map(function(p, k){
             return '<button class="pd-dot' + (k===idx?' on':'') + '" data-act="pdDot" data-i="' + k + '" aria-label="方案 ' + (k+1) + '"></button>';
           }).join('') + '</div></div>'
-      + pdTimeline(pl)
-      + '<div class="foot-note" style="padding:10px 20px 0">巴士車程按運輸署 GTFS 相鄰站行車時間；港鐵分段按全綫里程估算；港鐵巴士行車時間及班距為估算、沒有實時到站；詳情頁總耗時已按首程實時到站調整，其餘路段仍為估算；票價：九巴按官方分段收費（上車站至落車站，對不上站序則用全程），其他營辦商為全程收費；港鐵票價未接入、需另計；未計轉乘優惠。巴士首末班按上車站與出發時間篩選（' + rpSvcDayLabel(state.rpDepAt||Date.now()) + '班次；代表日 ' + (RP.serviceDate()||'—') + '；首末班由 TD GTFS timepoint 插值至各站；轉乘後按該時段班距估算），港鐵已按官網逐站首末班（往該目的地）篩選。</div>';
+      + pdTimeline(pl);
   }
   state.pdAnim=0;
   return body;
