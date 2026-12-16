@@ -985,10 +985,10 @@ svg{width:20px;height:20px;display:block}
 .pd-body{flex:1;min-width:0;padding-left:2px}
 .pd-nm{font-size:16px;font-weight:800;color:var(--ink);line-height:1.35}
 .pd-nm small{font-size:11.5px;font-weight:600;color:var(--ink3);margin-left:6px}
-.pd-walk{align-items:center;display:flex;font-size:13.5px;color:var(--ink2);font-weight:600;padding:6px 0}
+.pd-walk{align-items:center;display:flex;flex-wrap:wrap;row-gap:2px;font-size:13.5px;color:var(--ink2);font-weight:600;padding:6px 0}
 .pd-walk b{margin-left:5px;font-weight:700;color:var(--ink)}
 .pd-walk em{font-style:normal;font-size:11.5px;color:var(--ink3);margin-left:6px;font-weight:400}
-.pd-walk svg{margin-left:auto;width:19px;height:19px;color:#9AA7A2}
+.pd-walk svg{margin-left:auto;width:19px;height:19px;color:#9AA7A2;flex:none}
 .pd-take{display:flex;align-items:center;gap:7px;margin-top:7px;flex-wrap:wrap}
 .pd-take .rs-pill{height:30px;font-size:12.5px;border-width:0;color:#fff}
 .pd-take .rs-pill small{color:#fff;opacity:.85}
@@ -4748,7 +4748,7 @@ const RP=(function(){
   const S=RNET.S, RD=RNET.R, MS=MTR_RAIL.S, MCO=Object.keys(MS);
   const SD=RNET.D||{};
   const INF=1e9, MAXB=4;           /* 狀態維度：0..3 程車 */
-  const WALK_R=460, SPEED=78, WALKD=1.25;  /* 步行半徑 460 米、4.7km/h；街區繞行係數 1.25 */
+  const WALK_R=550, SPEED=78, WALKD=1.25;  /* 轉乘步行半徑 550 米、4.7km/h；街區繞行係數 1.25 */
   const N={la:[],lo:[],nm:[],srch:[],kd:[],mc:[]};
   const PLACES=[];                 /* 地址點：[名稱, lat, lon]，只靠步行接駁 */
   let PLACE_BASE=-1;
@@ -4913,7 +4913,7 @@ const RP=(function(){
       if(!arr2){ arr2=[]; wk.set(key,arr2); }
       arr2.push(i);
     }
-    /* 地址／定位點：接最近的 8 個站（1200 米內），不受 460 米步行半徑限制 */
+    /* 地址／定位點：接最近的 12 個站（1200 米內），不受轉乘步行半徑限制 */
     for(let i=0;i<NN;i++){
       if(N.kd[i]!==2) continue;
       const cand=[];
@@ -4925,7 +4925,7 @@ const RP=(function(){
       cand.sort(function(a,b){ return a[1]-b[1]; });
       /* 1.2 公里內沒有站（例如地址落在機場跑道中央）時，退回 2.5 公里內最近的 4 個，
          並照實給步行分鐘，讓用戶自己判斷是否換個更精確的地址 */
-      let pick=cand.slice(0,8);
+      let pick=cand.slice(0,12);
       if(!pick.length){
         const far=[];
         for(let j=0;j<NN;j++){
@@ -5161,6 +5161,30 @@ const RP=(function(){
     return true;
   }
 
+  function recalcTimes(p){
+    let clk=svcMinute(), tot=0, boards=0, waitTot=0, walk=0, ride=0;
+    p.legs.forEach(function(l){
+      if(l.k==='walk'){
+        walk+=(l.dist||0); tot+=(l.min||0); clk+=(l.min||0); return;
+      }
+      boards++;
+      const g=G[l.gi];
+      l.bw=Math.round(clk);
+      const w=waitMin(g,clk)+(boards>1? penMin(g):0);
+      l.bt=Math.round(clk+w);
+      waitTot+=w;
+      ride+=(l.min||0);
+      tot+=w+(l.min||0); clk+=w+(l.min||0);
+    });
+    p.walk=walk; p.ride=ride;
+    p.min=Math.round(tot);
+    p.wait=Math.max(0, Math.round(waitTot));
+    p.arr=Math.round(clk);
+    p.dep=Math.round(svcMinute());
+    p.xf=Math.max(0, boards-1);
+    return p;
+  }
+
   function makePlan(st,o,d){    const p=rebuild(st);
     p.start=o; p.end=d;
     p.legs=p.legs.filter(function(l){ return l.k==='walk' || l.p1!==l.p0; });
@@ -5183,27 +5207,7 @@ const RP=(function(){
       if(dm(N.la[l.from],N.lo[l.from],N.la[to],N.lo[to])<25) return false;
       return true;
     });
-    p.ride=0;
-    let tot=0, boards=0, clk=svcMinute();
-    p.walk=0;
-    p.legs.forEach(function(l){
-      p.ride+=l.min;
-      if(l.k==='walk'){ p.walk+=(l.dist||0); tot+=l.min; clk+=l.min; return; }
-      boards++;
-      const g=G[l.gi];
-      l.bw=Math.round(clk);            /* 到站可上車的時刻（等車前） */
-      const w=waitMin(g,clk)+(boards>1? penMin(g):0);
-      l.bt=Math.round(clk+w);          /* 預計上車時刻（等車後） */
-      tot+=w; clk+=w;
-      tot+=l.min; clk+=l.min;
-    });
-    p.min=Math.round(tot);
-    p.wait=Math.max(0, Math.round(tot-p.ride));
-    p.arr=Math.round(clk);
-    p.dep=Math.round(svcMinute());
-    p.xf=p.legs.filter(function(l){ return l.k!=='walk'; }).length-1;
-    if(p.xf<0) p.xf=0;
-    return p;
+    return recalcTimes(p);
   }
 
   /* 方案去重鍵：按「線路＋實際上下車的站」而不是站序號。
@@ -5288,26 +5292,11 @@ const RP=(function(){
       if(wd>25) legs.push({k:'walk',from:from,to:d,dist:Math.round(wd),min:Math.max(1,Math.round(wd*WALKD/SPEED))});
     }
     const p={start:o,end:d,legs:legs,ride:0,walk:0,min:0,wait:0,xf:0};
-    let clk=svcMinute(), tot=0, boards=0;
-    p.legs.forEach(function(l){
-      if(l.k==='walk'){ p.walk+=(l.dist||0); tot+=l.min; clk+=l.min; return; }
-      boards++;
-      l.bw=Math.round(clk);
-      const w=waitMin(G[l.gi],clk)+(boards>1?penMin(G[l.gi]):0);
-      l.bt=Math.round(clk+w);
-      p.ride+=l.min;
-      tot+=w+l.min; clk+=w+l.min;
-    });
-    p.min=Math.round(tot);
-    p.wait=Math.max(0,Math.round(tot-p.ride));
-    p.arr=Math.round(clk);
-    p.dep=Math.round(svcMinute());
-    p.xf=Math.max(0,boards-1);
-    return p;
+    return recalcTimes(p);
   }
 
   /* 穷举「一轉巴士」：起點 700 米內所有可上路線 × 終點 700 米內所有可達路線。
-     轉乘不再只限「同一站」：先建 B 路線在所有站點的索引，再把 460 米內
+     轉乘不再只限「同一站」：先建 B 路線在所有站點的索引，再把 WALK_R 步行半徑內
      可步行到達的站點反接成轉乘選項，這樣才能找到「落車後走一段再上另一條線」
      的真實組合，而不是只認同一個站名。 */
   function twoRideCands(o,d){
@@ -5390,14 +5379,14 @@ const RP=(function(){
           if(!tl) continue;
           for(let ti=0;ti<tl.length;ti++){
             const t=tl[ti], b=t.b, q=t.q;
-            if(b.g.lk===a.g.lk) continue;
+            if(b.g.lk===a.g.lk || lineKeyOf(b.g)===lineKeyOf(a.g)) continue;
             const ex=b.exit[q];
             if(!ex) continue;
             const transferClock=now+walk1+w1+ride1+t.wm;
             const w2=waitMin(b.g,transferClock)+penMin(b.g);
             if(svcOK(b.g,q,transferClock,day)===false && svcOK(b.g,q,transferClock+w2,day)===false) continue;
             const total=walk1+w1+ride1+t.wm+w2+ex.ride+walkMin(ex.bo.d);
-            const key=a.g.lk+'>'+b.g.lk+'@'+t.node;
+            const key=a.g.lk+'>'+b.g.lk;
             const cand={a:a,g:a.g,b:b,bg:b.g,ao:ao,bo:ex.bo,q:q,p:p,
               ride1:ride1,ride2:ex.ride,w1:w1,w2:w2,walk1:walk1,walkT:t.wm,
               total:total,arrive:now+walk1+w1+ride1,transferNode:t.node};
@@ -5406,11 +5395,11 @@ const RP=(function(){
         }
       });
     });
-    /* 同一組路線＋同一個轉乘站只留最快；再按總時間取前 18 組組裝方案。
-       18 而不是 12，是因為現在多了異站步行轉乘，保留更多候選給後面 Pareto 篩選。 */
+    /* 同一組路線只留最快的一個轉乘站；再按總時間取前 24 組組裝方案，
+       令不同路線組合獲得更多曝光，不會被同一組線在不同轉乘站的組合佔滿。 */
     const planList=[];
     Object.keys(by).map(function(k){return by[k];})
-      .sort(function(x,y){ return x.total-y.total; }).slice(0,18)
+      .sort(function(x,y){ return x.total-y.total; }).slice(0,24)
       .forEach(function(x){
         const p=mkPlan([{gi:x.a.gi,p0:x.ao.p,p1:x.p},{gi:x.b.gi,p0:x.q,p1:x.bo.p}],o,d);
         if(p) planList.push(p);
@@ -5509,6 +5498,7 @@ const RP=(function(){
         take(shortest(o,d,new Set(),{rail:0.72,xp:1.15,w:1.15}));
         take(shortest(o,d,new Set(),{rail:0.85}));
       }
+      take(shortest(o,d,new Set(),{rail:0.82,xp:1.15,w:1.15}));
     }
     if(out.length<2) take(shortest(o,d,new Set(),{xp:1.3,w:1.3}));
     out.sort(function(a,b){ return a.min-b.min || a.xf-b.xf || a.walk-b.walk; });
@@ -5765,7 +5755,7 @@ const RP=(function(){
           colorOf:function(o){ return OPC[o]||'#555'; }, _mtrWin:mtrWin, _mtrSvcOK:mtrSvcOK, _makePlan:makePlan, _lastFail:function(){ return lastFail; },
           _hwOf:hwOf, _waitMin:waitMin, _svcMinute:svcMinute,
           setClockAt:function(ts){ clockAt=(ts===null||ts===undefined)? null : +ts; },
-          getClockAt:function(){ return clockAt; }, _planScore:planScore};
+          getClockAt:function(){ return clockAt; }, _planScore:planScore, _recalc:recalcTimes};
 })();
 
 /* ============ 路線規劃：介面 ============ */
@@ -5803,6 +5793,203 @@ function rpDepLabel(m){
   const h=Math.floor(m/60), r=m%60;
   return (h? h+' 小時' : '') + (r? (h?' ':'')+r+' 分' : '') + '後';
 }
+/* 沿真實道路的步行路線：首選 FOSSGIS OSRM foot；失敗時由地圖退回直線虛線。
+   只快取步行接駁，不影響巴士／小巴的運輸署官方 CSDI 線形。 */
+const WALK_ROUTE=(function(){
+  const API='https://routing.openstreetmap.de/routed-foot/route/v1/foot/';
+  const LS='bt.walkRoad.v1', MAXC=140;
+  const mem={}, pending={};
+  let store=null;
+  function r5(v){ return Math.round((+v)*1e5)/1e5; }
+  function coordKey(a,b){ return r5(a[0])+','+r5(a[1])+';'+r5(b[0])+','+r5(b[1]); }
+  function loadStore(){
+    if(store) return store;
+    try{
+      const raw=localStorage.getItem(LS), obj=raw?JSON.parse(raw):{};
+      store=(obj && typeof obj==='object' && !Array.isArray(obj))?obj:{};
+    }catch(e){ store={}; }
+    return store;
+  }
+  function saveStore(){
+    try{
+      const ks=Object.keys(store);
+      if(ks.length>MAXC){ ks.slice(0,ks.length-MAXC).forEach(function(k){ delete store[k]; }); }
+      localStorage.setItem(LS, JSON.stringify(store));
+    }catch(e){}
+  }
+  function cleanPath(coords,a,b){
+    const path=[];
+    function push(p){
+      if(!p || p.length<2) return;
+      const la=r5(p[0]), lo=r5(p[1]);
+      if(!isFinite(la) || !isFinite(lo) || Math.abs(la)>90 || Math.abs(lo)>180) return;
+      const last=path[path.length-1];
+      if(last && last[0]===la && last[1]===lo) return;
+      path.push([la,lo]);
+    }
+    push(a);
+    (coords||[]).forEach(function(c){ if(c && c.length>=2) push([+c[1],+c[0]]); });
+    push(b);
+    return path;
+  }
+  function viaOf(rt){
+    const out=[], steps=(rt && rt.legs && rt.legs[0] && rt.legs[0].steps)||[];
+    steps.forEach(function(st){
+      let nm=String(st.name||'').trim();
+      if(!nm || (st.distance||0)<25) return;
+      if(nm.length>26) nm=nm.slice(0,25)+'…';
+      if(out.indexOf(nm)<0) out.push(nm);
+    });
+    return out.slice(0,3);
+  }
+  function decodePolyline6(str){
+    const out=[]; let idx=0, lat=0, lng=0;
+    if(typeof str!=='string' || !str.length) return out;
+    while(idx<str.length){
+      let result=0, shift=0, b=0;
+      do{ b=str.charCodeAt(idx++)-63; result|=(b&0x1f)<<shift; shift+=5; }while(b>=0x20 && idx<str.length);
+      lat+=((result&1)? ~(result>>1) : (result>>1));
+      result=0; shift=0;
+      do{ b=str.charCodeAt(idx++)-63; result|=(b&0x1f)<<shift; shift+=5; }while(b>=0x20 && idx<str.length);
+      lng+=((result&1)? ~(result>>1) : (result>>1));
+      out.push([lng/1e6,lat/1e6]);
+    }
+    return out;
+  }
+  function viaOfValhalla(trip){
+    const out=[], ms=(trip && trip.legs && trip.legs[0] && trip.legs[0].maneuvers)||[];
+    ms.forEach(function(m){
+      const sn=m && m.street_names;
+      if(!sn || !sn.length) return;
+      let nm=String(sn[0]||'').trim();
+      if(!nm || (m.length||0)<0.03) return;
+      if(nm.length>26) nm=nm.slice(0,25)+'…';
+      if(out.indexOf(nm)<0) out.push(nm);
+    });
+    return out.slice(0,3);
+  }
+  function fetchOSRM(a,b){
+    const url=API+a[1].toFixed(6)+','+a[0].toFixed(6)+';'+b[1].toFixed(6)+','+b[0].toFixed(6)
+      +'?overview=full&geometries=geojson&steps=true&alternatives=false';
+    const ctrl=(typeof AbortController!=='undefined')? new AbortController():null;
+    const tm=setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} }, 4000);
+    const opts=ctrl? {signal:ctrl.signal}:{};
+    return fetch(url,opts).then(function(r){
+      if(!r || !r.ok) throw new Error('walk route '+ (r? r.status : 'fail'));
+      return r.json();
+    }).then(function(j){
+      if(!j || j.code!=='Ok' || !j.routes || !j.routes[0]) throw new Error('walk route empty');
+      const rt=j.routes[0], geom=rt.geometry && rt.geometry.coordinates;
+      const path=cleanPath(geom,a,b);
+      if(path.length<2) throw new Error('walk path invalid');
+      const dist=(isFinite(+rt.distance) && +rt.distance>0)? Math.round(+rt.distance) : null;
+      if(!dist) throw new Error('walk distance invalid');
+      const min=(isFinite(+rt.duration) && +rt.duration>0)? Math.max(1, Math.round(+rt.duration/60)) : Math.max(1, Math.round(dist/78));
+      return {path:path, dist:dist, min:min, via:viaOf(rt), at:Date.now(), src:'osrm'};
+    }).then(function(res){
+      clearTimeout(tm); return res;
+    }, function(err){
+      clearTimeout(tm); throw err;
+    });
+  }
+  function fetchValhalla(a,b){
+    const req={locations:[{lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]}],costing:'pedestrian',
+      directions_options:{units:'kilometers',language:'zh-HK'}};
+    const url='https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(req));
+    const ctrl=(typeof AbortController!=='undefined')? new AbortController():null;
+    const tm=setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} }, 7000);
+    const opts=ctrl? {signal:ctrl.signal}:{};
+    return fetch(url,opts).then(function(r){
+      if(!r || !r.ok) throw new Error('valhalla '+ (r? r.status : 'fail'));
+      return r.json();
+    }).then(function(j){
+      const trip=j && j.trip, leg=trip && trip.legs && trip.legs[0];
+      if(!trip || (trip.status!==undefined && trip.status!==0) || !leg || !leg.shape) throw new Error('valhalla empty');
+      const path=cleanPath(decodePolyline6(leg.shape),a,b);
+      if(path.length<2) throw new Error('valhalla path invalid');
+      const sum=trip.summary||{};
+      const dist=(isFinite(+sum.length) && +sum.length>0)? Math.round(+sum.length*1000) : null;
+      if(!dist) throw new Error('valhalla distance invalid');
+      const sec=(isFinite(+sum.time) && +sum.time>0)? +sum.time : null;
+      const min=sec? Math.max(1, Math.round(sec/60)) : Math.max(1, Math.round(dist/78));
+      return {path:path, dist:dist, min:min, via:viaOfValhalla(trip), at:Date.now(), src:'valhalla'};
+    }).then(function(res){
+      clearTimeout(tm); return res;
+    }, function(err){
+      clearTimeout(tm); throw err;
+    });
+  }
+  function fetchOne(a,b){
+    return fetchOSRM(a,b).catch(function(){ return fetchValhalla(a,b); });
+  }
+  function get(l){
+    if(!l || l.k!=='walk') return Promise.reject(new Error('not walk'));
+    const a=RP.nodePos(l.from), b=RP.nodePos(l.to);
+    if(!a || !b) return Promise.reject(new Error('no pos'));
+    const key=coordKey(a,b);
+    if(mem[key] && mem[key].path && mem[key].path.length>=2) return Promise.resolve(mem[key]);
+    const st=loadStore();
+    if(st[key] && st[key].path && st[key].path.length>=2){ mem[key]=st[key]; return Promise.resolve(st[key]); }
+    if(pending[key]) return pending[key];
+    pending[key]=fetchOne(a,b).then(function(res){
+      mem[key]=res; store[key]=res; saveStore(); delete pending[key]; return res;
+    }, function(err){
+      delete pending[key]; throw err;
+    });
+    return pending[key];
+  }
+  function applyOne(l,res){
+    if(!l || l.k!=='walk' || !res || !res.path || res.path.length<2) return false;
+    l.path=res.path;
+    l.dist=Math.max(1, Math.round(res.dist||l.dist||0));
+    l.min=Math.max(1, Math.round(res.min||l.min||1));
+    l.via=res.via||[];
+    l.walkRoad=1;
+    return true;
+  }
+  function applyMem(l){
+    const k=l && l._wk;
+    if(k && mem[k]) return applyOne(l,mem[k]);
+    return false;
+  }
+  function enrich(plans,budgetMs){
+    const all=Array.isArray(plans)?plans:[];
+    const tasks=[], seen={};
+    all.forEach(function(p){
+      if(!p || !p.legs) return;
+      p.legs.forEach(function(l){
+        if(l.k!=='walk' || l.path || l._wk) return;
+        const a=RP.nodePos(l.from), b=RP.nodePos(l.to);
+        if(!a || !b) return;
+        if((l.dist||0)<25) return;
+        const key=coordKey(a,b);
+        l._wk=key;
+        if(!seen[key]){ seen[key]=1; tasks.push({key:key,from:l.from,to:l.to}); }
+      });
+    });
+    if(!tasks.length){
+      all.forEach(function(p){ (p.legs||[]).forEach(function(l){ if(l.k==='walk') applyMem(l); }); });
+      return Promise.resolve(plans);
+    }
+    let ai=0;
+    function worker(){
+      if(ai>=tasks.length) return Promise.resolve();
+      const t=tasks[ai++];
+      return get({k:'walk',from:t.from,to:t.to}).catch(function(){}).then(worker);
+    }
+    const jobs=[];
+    for(let i=0;i<6;i++) jobs.push(worker());
+    const allP=Promise.all(jobs);
+    const budget=new Promise(function(res){ setTimeout(res,budgetMs||12000); });
+    return Promise.race([allP,budget]).then(function(){
+      all.forEach(function(p){
+        (p.legs||[]).forEach(function(l){ if(l.k==='walk') applyMem(l); });
+      });
+      return plans;
+    });
+  }
+  return {get:get, enrich:enrich, keyOf:coordKey, ready:function(l){ return !!(l && l.path && l.path.length>=2); }};
+})();
 function rpPlansNow(){
   state.rpO=rpDec(state.rpO); state.rpD=rpDec(state.rpD);
   const o=state.rpO, d=state.rpD;
@@ -5824,9 +6011,29 @@ function rpPlansNow(){
     let pl=[], err='';
     try{ RP.setClockAt(depAt); pl=RP.plans(o,d); }catch(e){ pl=[]; err=(e && (e.message||e))?String(e.message||e):'路線計算失敗'; }
     if(!state.rpAfter || state.rpAfter.key!==key) return;
-    state.rpAfter={key:key, plans:pl, ms:Date.now()-t0, blocked:RP.serviceBlocked(), err:err};
-    const v=parseHash().view;
-    if(v==='plan' || v==='planres' || v==='plandet') render({keepScroll:true});
+    state.rpAfter={key:key, plans:pl, ms:Date.now()-t0, blocked:RP.serviceBlocked(), err:err, walk:0};
+    const v0=parseHash().view;
+    if(v0==='plan' || v0==='planres' || v0==='plandet') render({keepScroll:true});
+    if(!pl.length) return;
+    /* 先出結果，再喺背景用沿路步行距離校正；OSRM 慢或超時都唔會阻塞搜尋 */
+    WALK_ROUTE.enrich(pl, 12000).then(function(){
+      if(!state.rpAfter || state.rpAfter.key!==key) return;
+      try{ pl.forEach(function(p){ RP._recalc(p); }); }catch(e){}
+      try{
+        const fastest=pl.slice().sort(function(a,b){ return a.min-b.min || a.xf-b.xf || a.walk-b.walk; })[0];
+        const best=fastest? fastest.min : 0;
+        const walkPool=pl.filter(function(p){ return !best || p.min<=best*1.7+15; });
+        const walkPick=(walkPool.length?walkPool:pl).slice().sort(function(a,b){ return a.walk-b.walk || a.min-b.min; })[0];
+        const setRole=function(role,pick){
+          pl.forEach(function(p){ if(p._roles){ const k=p._roles.indexOf(role); if(k>=0) p._roles.splice(k,1); } });
+          if(pick){ pick._roles=pick._roles||[]; if(pick._roles.indexOf(role)<0) pick._roles.push(role); }
+        };
+        setRole('最快',fastest); setRole('少步行',walkPick);
+      }catch(e){}
+      state.rpAfter.walk=1;
+      const v=parseHash().view;
+      if(v==='plan' || v==='planres' || v==='plandet') render({keepScroll:true});
+    }, function(){});
   },0);
   return null;
 }
@@ -6550,6 +6757,7 @@ function pdTimeline(pl){
       const dmTxt=d>=1000? (d/1000).toFixed(1)+' 公里' : d+' 米';
       out += pdRow(pdMark('<i class="pd-dotsline"></i>'),
         '<div class="pd-walk"><span>步行</span><b>' + dmTxt + '</b><em>約 ' + Math.round(l.min) + ' 分</em>'
+        + (l.via && l.via.length ? '<em style="margin-left:6px;color:#8D9A94">經 ' + esc(l.via.slice(0,2).join('、')) + '</em>' : '')
         + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.5" r="1.7"/><path d="M12 8l-2.2 4.2 2.5 2.1V20M12 8l3.1 1.4 1.6 3M9.8 12.2 7 14.4"/></svg>'
         + '</div>');
       return;
@@ -6610,10 +6818,10 @@ function rpFullFare(g){
     return (v!==null && v!==undefined && isFinite(+v) && +v>0)? +v : null;
   }catch(e){ return null; }
 }
-/* 九巴分段收費：用該版本實際站序（G.seq）作位置基準，套運輸署 FARE 分段表，
+/* 九巴／龍運分段收費：用該版本實際站序（G.seq）作位置基準，套運輸署 FARE 分段表，
    取「在上車站拍卡」的分段價；該綫沒有分段表就回 null（介面改用全程價）。 */
 function busFareBetween(g, l){
-  if(!g || g.kind || g.op!=='KMB' || !l) return null;
+  if(!g || g.kind || (g.op!=='KMB' && g.op!=='LWB') || !l) return null;
   if(typeof FARE==='undefined' || !g.seq || !g.seq.length) return null;
   const stops=g.seq.map(function(id){ return {name:RP.nodeName(id)}; });
   const hit=fareOf(g.no, '1', stops);
@@ -8080,6 +8288,39 @@ function pdApplySeg(map, i, sg){
   }catch(e){}
 }
 function pdAttachGeo(sg, i, key){
+  if(sg.walk){
+    const wl=sg.walk;
+    if(WALK_ROUTE.ready(wl)) return 0;
+    const wp=sg._walkP || WALK_ROUTE.get(wl);
+    if(!wp || typeof wp.then!=='function') return 0;
+    sg._walkP=wp;
+    wp.then(function(res){
+      if(!res || !res.path || res.path.length<2) return;
+      wl.path=res.path; wl.dist=Math.max(1,Math.round(res.dist||wl.dist||0));
+      wl.min=Math.max(1,Math.round(res.min||wl.min||1)); wl.via=res.via||[]; wl.walkRoad=1;
+      if(pdMapKey!==key) return;
+      sg.pending=false; sg.road=true; sg.lines=[res.path.map(function(p){ return [p[1],p[0]]; })];
+      if(pdPreviewCoords){
+        res.path.forEach(function(p){ if(p && isFinite(p[0]) && isFinite(p[1])) pdPreviewCoords.push(p); });
+      }
+      pdPreviewUpdate();
+      if(pdMapInst && pdMapReady){
+        try{
+          pdApplySeg(pdMapInst,i,sg);
+          if(pdPreviewCoords && pdPreviewCoords.length){
+            let mnLa=90,mxLa=-90,mnLo=999,mxLo=-999;
+            pdPreviewCoords.forEach(function(p){
+              if(!p) return;
+              if(p[0]<mnLa) mnLa=p[0]; if(p[0]>mxLa) mxLa=p[0];
+              if(p[1]<mnLo) mnLo=p[1]; if(p[1]>mxLo) mxLo=p[1];
+            });
+            if(mxLa>mnLa && mxLo>mnLo) pdMapInst.fitBounds([[mnLo,mnLa],[mxLo,mxLa]],{padding:{top:26,bottom:34,left:30,right:30},maxZoom:15,duration:0});
+          }
+        }catch(e){}
+      }
+    }).catch(function(){});
+    return 1;
+  }
   if(!sg.leg) return 0;
   const p=sg.geoP || pdLegWay(sg.leg);
   if(!p || typeof p.then!=='function') return 0;
@@ -8102,7 +8343,9 @@ function pdMapDraw(){
   clearTimeout(pdMapRetryT);
   const pl=pdCurPlan();
   if(!pl || !document.getElementById('pdmap')) return;
-  const key=(state.rpO||'')+'|'+(state.rpD||'')+'|'+(state.rsSel|0)+'|'+((state.pdVia===null||state.pdVia===undefined)?'':state.pdVia)+'|'+(state.theme||'light');
+  const key=(state.rpO||'')+'|'+(state.rpD||'')+'|'+(state.rpTab||'rec')+'|'+(state.rsSel|0)+'|'
+    +((state.rpAfter&&state.rpAfter.key)||'')+'|'+(pl? (pl.min+'/'+pl.walk+'/'+pl.legs.length):'')
+    +'|'+((state.pdVia===null||state.pdVia===undefined)?'':state.pdVia)+'|'+(state.theme||'light');
   const box=document.getElementById('pdmap');
   /* 同一方案再次 render：直接重用同一個地圖畫布，只搬返新 DOM，不再重建／重新載入樣式 */
   if(pdMapInst && pdMapKey===key){
@@ -8126,7 +8369,15 @@ function pdMapDraw(){
   pl.legs.forEach(function(l){
     if(l.k==='walk'){
       const a=P(RP.nodePos(l.from)), b=P(RP.nodePos(l.to));
-      if(a&&b) segs.push({lines:[[[a[1],a[0]],[b[1],b[0]]]], col:'#8D9A94', w:3, dash:true});
+      if(a&&b){
+        if(WALK_ROUTE.ready(l)){
+          l.path.forEach(function(p){ if(p && isFinite(p[0]) && isFinite(p[1])) coords.push(p); });
+          const line=l.path.map(function(p){ return [p[1],p[0]]; });
+          segs.push({lines:[line], col:'#8D9A94', w:3, dash:true, walk:l, road:true});
+        } else {
+          segs.push({lines:[[[a[1],a[0]],[b[1],b[0]]]], col:'#8D9A94', w:3, dash:true, walk:l, pending:true});
+        }
+      }
     } else if(l.nodes && l.nodes.length){
       const pts=[], stops=[];
       let g=null;
@@ -8165,7 +8416,7 @@ function pdMapDraw(){
   box.appendChild(pdPreviewEl); box.appendChild(pdMapMsgEl); box.appendChild(pdMapAt);
   pdMapMsg('地圖載入中…');
   segs.forEach(function(sg,i){
-    if(sg.leg) pdAttachGeo(sg, i, key);
+    if(sg.leg || sg.walk) pdAttachGeo(sg, i, key);
   });
 
   let mnLa=90,mxLa=-90,mnLo=999,mxLo=-999;
