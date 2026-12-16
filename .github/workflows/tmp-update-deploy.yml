@@ -1,0 +1,36 @@
+name: Temp Update Deploy
+
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-update-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download new files
+        run: |
+          set -e
+          curl -4 -fL --connect-timeout 20 --max-time 120 --retry 3 --retry-delay 2 -H 'User-Agent: Mozilla/5.0' 'https://aka.doubaocdn.com/s/BieynAUH18' -o index.html
+          curl -4 -fL --connect-timeout 20 --max-time 120 --retry 3 --retry-delay 2 -H 'User-Agent: Mozilla/5.0' 'https://aka.doubaocdn.com/s/iV3tBV330T' -o CHANGELOG.md
+          echo "index bytes: $(wc -c < index.html)"
+          echo "index sha1: $(sha1sum index.html | cut -d' ' -f1)"
+          test "$(sha1sum index.html | cut -d' ' -f1)" = '33692257c892e1d17c4b73346496176e65359305'
+      - name: Verify
+        run: python3 scripts/verify_site.py
+      - name: Commit files
+        run: |
+          set -e
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html CHANGELOG.md
+          git commit -m 'Update nearby/saved typography and swap tabs' || true
+          git push
