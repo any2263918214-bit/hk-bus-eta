@@ -4763,30 +4763,9 @@ function viewSaved(){
       + '</div></header>'
       + '<div class="empty">' + I.bookmark + '<span>還沒有收藏<br>在路線點右上角星號收藏整條班次<br>或在車站內收藏車站</span></div>';
   }
-  const counts = {all: rows.length};
-  FAV_GROUPS.forEach(function(o){ counts[o.id] = rows.filter(function(x){ return favGroupOf(x.key) === o.id; }).length; });
-  const tab = state.favTab || 'all';
-  const shown = rows.filter(function(x){ return tab === 'all' || favGroupOf(x.key) === tab; });
-  const rRows = shown.filter(function(x){ return x.kind === 'route'; });
-  const sRows = shown.filter(function(x){ return x.kind === 'stop'; });
-  let body = '<section class="section fav-bar">'
-    + '<div class="section-head"><h2>我的收藏</h2>'
-    + '<button class="mini-link" data-act="favEdit">' + (state.favEdit ? '完成' : '分組') + '</button></div>'
-    + favTabsHTML(counts)
-    + (state.favEdit ? '<p class="fav-hint">點下面的「上班／回家／其他」把常去的一組分開，之後一眼就找到</p>' : '')
+  const body = '<section class="section" style="padding-top:14px">'
+    + '<div class="card list-card">' + rows.map(function(x){ return favRowHTML(x, false); }).join('') + '</div>'
     + '</section>';
-  if(rRows.length){
-    body += '<section class="section"><div class="section-head"><h2>班次</h2><span>整條路線 · ' + rRows.length + ' 條</span></div>'
-      + '<div class="card list-card">' + rRows.map(function(x){ return favRowHTML(x, state.favEdit); }).join('') + '</div></section>';
-  }
-  if(sRows.length){
-    body += '<section class="section"><div class="section-head"><h2>車站</h2><span>單一車站 · ' + sRows.length + ' 個</span></div>'
-      + '<div class="card list-card">' + sRows.map(function(x){ return favRowHTML(x, state.favEdit); }).join('') + '</div></section>';
-  }
-  if(!shown.length){
-    const tabLabel = tab === 'all' ? '全部' : (FAV_GROUPS.filter(function(o){ return o.id === tab; })[0] || {label: '其他'}).label;
-    body += '<div class="empty">' + I.bookmark + '<span>「' + tabLabel + '」這一組還沒有收藏<br>點上方「分組」把收藏歸到這一組</span></div>';
-  }
   return '<header class="head"><div class="head-top">'
     + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>收藏</h1></div>'
     + '</div></header>'
