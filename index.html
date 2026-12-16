@@ -1028,12 +1028,12 @@ svg{width:20px;height:20px;display:block}
 :root{--eta-blue:#1B5FA8}
 [data-theme="dark"]{--eta-blue:#7FB7FF}
 .route-rows li.nr-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0}
-.nr-no,.fav-no-big{font-size:28px;line-height:1;font-weight:800;letter-spacing:-.035em;color:var(--ink);font-variant-numeric:tabular-nums;min-width:42px;text-align:left;flex:none}
+.nr-row .chip,.fav-row .chip{min-width:45px;height:30px;padding:0 10px;font-size:15.5px;border-radius:9px;letter-spacing:-.015em}
 .nr-main{display:flex;flex-direction:column;gap:5px;min-width:0}
 .nr-dest{display:flex;align-items:baseline;gap:5px;font-size:21px;line-height:1.14;font-weight:800;letter-spacing:-.015em;color:var(--ink);min-width:0}
 .nr-dest .dir{font-size:11.5px;font-weight:700;color:var(--ink3);letter-spacing:0}
-.nr-dest .dest-name{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-.nr-sub{font-size:13.5px;line-height:1.25;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nr-dest .dest-name{display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden}
+.nr-sub{display:block;font-size:13.5px;line-height:1.25;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden}
 .nr-eta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:50px;flex:none}
 .nr-eta b{font-size:30px;line-height:.95;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--eta-blue)}
 .nr-eta i{font-style:normal;font-size:11.5px;line-height:1;font-weight:700;color:var(--ink2)}
@@ -1044,8 +1044,11 @@ svg{width:20px;height:20px;display:block}
 .fav-text{display:flex;flex-direction:column;gap:5px;min-width:0}
 .fav-dest{display:flex;align-items:baseline;gap:5px;font-size:21px;line-height:1.14;font-weight:800;letter-spacing:-.015em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fav-dest .dir{font-size:11.5px;font-weight:700;color:var(--ink3);letter-spacing:0;flex:none}
-.fav-dest .dest-name{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
-.fav-sub{font-size:13.5px;line-height:1.25;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-dest .dest-name{display:block;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden}
+.fav-sub{display:block;font-size:13.5px;line-height:1.25;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden}
+.scroll-text{display:inline-block;white-space:nowrap;will-change:transform}
+.scrolling .scroll-text{animation:dest-marquee var(--marquee-dur,5s) ease-in-out infinite alternate}
+@keyframes dest-marquee{0%,10%{transform:translateX(0)}90%,100%{transform:translateX(var(--marquee-shift,-100px))}}
 .fav-eta{align-items:center;gap:4px;min-width:50px}
 .fav-eta b{font-size:30px;line-height:.95;color:var(--eta-blue)}
 .fav-eta i{font-size:11.5px;font-weight:700;color:var(--ink2)}
@@ -3403,9 +3406,9 @@ function cardHTML(g){
   } else {
     inner = list.map(function(r){
       return '<li class="nr-row" data-act="go" data-href="#/route/' + encodeURIComponent(r.routeKey) + '?b=' + r.dir + '&s=' + encodeURIComponent(g.ids[0]) + '">'
-        + '<span class="nr-no">' + esc(r.route) + '</span>'
-        + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name">' + esc(r.dest) + '</span></span>'
-        + '<span class="nr-sub">' + esc(g.name) + '</span></span>'
+        + chip(r.route, r.co)
+        + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name"><span class="scroll-text">' + esc(r.dest) + '</span></span></span>'
+        + '<span class="nr-sub"><span class="scroll-text">' + esc(g.name) + '</span></span></span>'
         + bigEtaCell(etaFirst(r))
         + '</li>';
     }).join('');
@@ -3440,9 +3443,9 @@ function histRow(h){
   const href = '#/route/' + encodeURIComponent(h.r) + '?b=' + b + (h.stop ? '&s=' + encodeURIComponent(h.stop) : '');
   const stopName = h.stop && DB.stopMap && DB.stopMap[h.stop] ? (DB.stopMap[h.stop].name || '') : '';
   return '<li class="nr-row" data-act="go" data-href="' + href + '">'
-    + '<span class="nr-no">' + esc(rno(h.r)) + '</span>'
-    + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name">' + esc(row.dest || '') + '</span></span>'
-    + (stopName ? '<span class="nr-sub">' + esc(stopName) + '</span>' : '') + '</span>'
+    + chip(rno(h.r), rco(h.r))
+    + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name"><span class="scroll-text">' + esc(row.dest || '') + '</span></span></span>'
+    + (stopName ? '<span class="nr-sub"><span class="scroll-text">' + esc(stopName) + '</span></span>' : '') + '</span>'
     + (h.stop ? (c ? bigEtaCell(c.m) : '<span class="nr-eta-none">' + I.spin + '<span>讀取中</span></span>') : '<span class="nr-eta-none">—</span>')
     + '</li>';
 }
@@ -3465,8 +3468,8 @@ function histSection(){
   const inner = list.map(function(h){
     if(useHist) return histRow(h);
     return '<li class="nr-row" data-act="go" data-href="#/route/' + encodeURIComponent(h.r) + '?b=' + h.b + '">'
-      + '<span class="nr-no">' + esc(rno(h.r)) + '</span>'
-      + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name">' + esc(h.dest || '') + '</span></span></span>'
+      + chip(rno(h.r), rco(h.r))
+      + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name"><span class="scroll-text">' + esc(h.dest || '') + '</span></span></span></span>'
       + '<span class="nr-eta-none"></span></li>';
   }).join('');
   return '<section class="section" style="padding-top:14px">'
@@ -4670,9 +4673,9 @@ function favEtaHTML(x){
   return '<span class="fav-eta"><b>' + x.m + '</b><i>分鐘</i></span>';
 }
 function favRowHTML(x, edit){
-  const body = '<span class="fav-no-big">' + (x.r ? esc(x.r) : '—') + '</span>'
-    + '<span class="fav-text"><span class="fav-dest"><span class="dir">往</span><span class="dest-name">' + esc(x.dest) + '</span></span>'
-    + '<span class="fav-sub">' + esc(x.sub) + '</span></span>'
+  const body = (x.r ? chip(x.r, x.co) : '<span class="fav-no">—</span>')
+    + '<span class="fav-text"><span class="fav-dest"><span class="dir">往</span><span class="dest-name"><span class="scroll-text">' + esc(x.dest) + '</span></span></span>'
+    + '<span class="fav-sub"><span class="scroll-text">' + esc(x.sub) + '</span></span></span>'
     + favEtaHTML(x);
   if(edit){
     const g = favGroupOf(x.key);
@@ -8122,6 +8125,27 @@ function jumpToStop(){
   }
   return true;
 }
+/* 目的地／副標題過長時，不換行、不截斷：留在第一行自動來回滾動顯示全部文字 */
+function initDestMarquee(root){
+  if(!root) return;
+  root.querySelectorAll('.nr-dest .dest-name, .fav-dest .dest-name, .nr-sub, .fav-sub').forEach(function(box){
+    const text = box.querySelector('.scroll-text');
+    box.classList.remove('scrolling');
+    if(!text) return;
+    text.style.removeProperty('--marquee-shift');
+    text.style.removeProperty('animation-duration');
+    const over = Math.ceil(text.getBoundingClientRect().width - box.getBoundingClientRect().width);
+    if(over > 4){
+      text.style.setProperty('--marquee-shift', '-' + (over + 6) + 'px');
+      const secs = Math.min(14, Math.max(3.4, (over + 60) / 26));
+      text.style.animationDuration = secs.toFixed(2) + 's';
+      box.classList.add('scrolling');
+    }
+  });
+}
+window.addEventListener('resize', function(){
+  if(typeof screen !== 'undefined' && screen) initDestMarquee(screen);
+});
 function render(opts){
   opts = opts || {};
   trackPage();
@@ -8157,6 +8181,7 @@ function render(opts){
   const pqF=(ae0 && ae0.id==='pq')? {v:ae0.value, s:ae0.selectionStart, e:ae0.selectionEnd} : null;
   screen.classList.toggle('anim', !opts.keepScroll);
   screen.innerHTML = html;
+  initDestMarquee(screen);
   screen.classList.toggle('riding', !!(r.view === 'route' &&
     rideFor(r.p1, (r.params.b === 'I' ? 'I' : 'O'))));
   renderTab(r.view);
