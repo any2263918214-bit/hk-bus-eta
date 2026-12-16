@@ -1,0 +1,1 @@
+release trigger for road-following walking routes
