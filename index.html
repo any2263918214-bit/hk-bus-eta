@@ -1057,6 +1057,19 @@ svg{width:20px;height:20px;display:block}
 .fav-row .row-chev{display:none}
 .fav-row.edit{display:flex;flex-wrap:wrap;row-gap:9px}
 .fav-row.edit .fav-groups{padding-left:76px}
+/* 定位狀態：縮成右上角小膠囊，不再佔據整行 */
+.loc-wrap{display:flex;flex-wrap:wrap;justify-content:flex-end;padding:7px 16px 0}
+.locbar{display:inline-flex;align-items:center;gap:6px;min-height:28px;max-width:100%;padding:4px 10px;border-radius:999px;
+  font-size:11px;line-height:1.2;border:1px solid var(--line);background:var(--primary-soft);box-shadow:none}
+.locbar .loc-ico{width:13px;height:13px;flex:none;color:var(--primary)}
+.locbar .loc-ico svg{width:13px;height:13px}
+.locbar .loc-text{flex:none;min-width:0;color:var(--ink3);display:flex;flex-direction:row;align-items:baseline;gap:4px;white-space:nowrap}
+.locbar .loc-text b{color:var(--ink);font-weight:800;font-size:11.5px}
+.locbar .loc-text span{color:var(--ink3);font-weight:600;font-size:10.5px}
+.locbar .loc-btn{flex:none;font-size:11px;font-weight:800;color:var(--primary);padding:3px 0 3px 6px;margin-left:1px;border-left:1px solid rgba(11,107,89,.18)}
+[data-theme="dark"] .locbar .loc-btn{border-left-color:rgba(52,213,172,.22)}
+.loc-wrap .loc-tip{flex:1 0 100%;margin-top:6px;text-align:left}
+
 /* 港鐵站卡沿用巴士站卡的大字列表列高／欄寬 */
 .mtr-station-card .station-top{cursor:pointer;align-items:flex-start}
 .mtr-station-card .station-top:active{opacity:.55}
@@ -3517,29 +3530,29 @@ function histSection(){
 function locBar(){
   const g = state.geo, p = pos();
   if(g.status === 'asking'){
-    return '<div class="locbar"><span class="loc-ico spin">' + I.spin + '</span>'
-      + '<span class="loc-text"><b>正在定位</b>請在系統提示中允許定位</span></div>';
+    return '<div class="locbar" title="請在系統提示中允許定位"><span class="loc-ico spin">' + I.spin + '</span>'
+      + '<span class="loc-text"><b>正在定位…</b></span></div>';
   }
   if(g.status === 'ok'){
-    return '<div class="locbar"><span class="loc-ico">' + I.pin + '</span>'
-      + '<span class="loc-text"><b>已按我的位置排序</b>精度約 ±' + (g.acc || 0) + ' 米 · 每 20 秒更新</span>'
+    return '<div class="locbar" title="已按我的位置排序 · 精度約 ±' + (g.acc || 0) + ' 米 · 每 20 秒更新"><span class="loc-ico">' + I.pin + '</span>'
+      + '<span class="loc-text"><b>已定位</b><span>±' + (g.acc || 0) + ' 米</span></span>'
       + '<button class="loc-btn" data-act="relocate">刷新</button></div>';
   }
   if(p && p.src === 'last'){
-    return '<div class="locbar"><span class="loc-ico">' + I.pin + '</span>'
-      + '<span class="loc-text"><b>使用上次位置</b>' + ago(p.at) + '前定位，開啟定位可即時跟隨</span>'
+    return '<div class="locbar" title="' + ago(p.at) + '前定位，開啟定位可即時跟隨"><span class="loc-ico">' + I.pin + '</span>'
+      + '<span class="loc-text"><b>上次位置</b><span>' + ago(p.at) + '前</span></span>'
       + '<button class="loc-btn" data-act="relocate">開啟定位</button></div>';
   }
   const code = g.err || 1;
   const inApp = /MicroMessenger|Doubao|aweme|Bytedance|FBAN|Instagram/i.test(navigator.userAgent || '');
   if(g.status === 'unsupported'){
-    return '<div class="locbar"><span class="loc-ico">' + I.pin + '</span>'
-      + '<span class="loc-text"><b>這台裝置不支援定位</b>仍可用搜尋查看路線與車站</span></div>';
+    return '<div class="locbar" title="仍可用搜尋查看路線與車站"><span class="loc-ico">' + I.pin + '</span>'
+      + '<span class="loc-text"><b>不支援定位</b></span></div>';
   }
   /* code 1 才是「權限被拒絕」；2 位置不可用、3 逾時，多半是訊號或室內問題，不能混為一談 */
   if(code === 1){
-    return '<div class="locbar"><span class="loc-ico">' + I.pin + '</span>'
-      + '<span class="loc-text"><b>定位權限被拒絕</b>在手機設定中允許定位後即可自動找出最近車站</span>'
+    return '<div class="locbar" title="在手機設定中允許定位後即可自動找出最近車站"><span class="loc-ico">' + I.pin + '</span>'
+      + '<span class="loc-text"><b>定位權限被拒絕</b></span>'
       + '<button class="loc-btn" data-act="relocate">再試一次</button></div>'
       + '<div class="loc-tip">'
       + '<span><b>iPhone</b>：設定 → 隱私與安全性 → 定位服務 → 開啟，並把 ' + (inApp ? '豆包' : 'Safari') + ' 設為「使用 App 期間」</span>'
@@ -3548,9 +3561,9 @@ function locBar(){
       + '</div>';
   }
   const why = code === 3 ? '定位逾時' : '暫時取不到位置';
-  return '<div class="locbar"><span class="loc-ico">' + I.pin + '</span>'
-    + '<span class="loc-text"><b>' + why + '</b>' + (code === 3 ? '室內或訊號弱時較常見，可再試一次'
-      : '請確認手機定位服務已開啟') + '</span>'
+  return '<div class="locbar" title="' + (code === 3 ? '室內或訊號弱時較常見，可再試一次'
+      : '請確認手機定位服務已開啟') + '"><span class="loc-ico">' + I.pin + '</span>'
+    + '<span class="loc-text"><b>' + why + '</b></span>'
     + '<button class="loc-btn" data-act="relocate">再試一次</button></div>';
 }
 
