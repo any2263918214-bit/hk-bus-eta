@@ -3,8 +3,6 @@ name: Deploy to Pages
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "15 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,78 +20,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch latest app build (fallback to committed copy)
+      - name: Apply pending source migration (one-time, idempotent)
         run: |
-          mkdir -p _site
-          if ! curl -fsSL --connect-timeout 15 --max-time 45 "https://4mq8c8r2sw1rs.doubao.link/app/app_17kweamcwu2?v=$(date +%s)" -o _site/index.html; then
-            echo "app fetch failed or timed out; using committed index.html"
-            cp index.html _site/index.html
+          if [ -f scripts/apply_pending_fixes.py ]; then
+            python3 scripts/apply_pending_fixes.py
+            if git diff --quiet -- index.html; then
+              echo "index.html already migrated"
+            else
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add index.html
+              git commit -m "chore: apply pending source migration"
+              git push origin HEAD:main
+            fi
+          else
+            echo "no pending migration"
           fi
-          wc -c _site/index.html
 
-      - name: Make installable web app files
+      - name: Verify source
+        run: python3 scripts/verify_site.py
+
+      - name: Build _site
         run: |
+          rm -rf _site
+          mkdir -p _site
+          cp index.html manifest.json sw.js _site/
           python3 -m pip install --quiet pillow
-          python3 - <<'PY'
-          from PIL import Image, ImageDraw
-          S = 512
-          img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-          d = ImageDraw.Draw(img)
-          d.rounded_rectangle([0, 0, S - 1, S - 1], radius=96, fill=(11, 107, 89, 255))
-          d.rounded_rectangle([132, 118, 380, 348], radius=34, fill=(255, 255, 255, 255))
-          d.rectangle([158, 148, 354, 232], fill=(11, 107, 89, 255))
-          d.rectangle([158, 250, 354, 266], fill=(11, 107, 89, 255))
-          d.rectangle([251, 148, 262, 232], fill=(11, 107, 89, 255))
-          d.ellipse([156, 318, 210, 372], fill=(11, 107, 89, 255))
-          d.ellipse([302, 318, 356, 372], fill=(11, 107, 89, 255))
-          d.ellipse([166, 328, 200, 362], fill=(255, 255, 255, 255))
-          d.ellipse([312, 328, 346, 362], fill=(255, 255, 255, 255))
-          img.save('_site/icon-512.png')
-          img.resize((192, 192), Image.LANCZOS).save('_site/icon-192.png')
-          PY
-          cp manifest.json sw.js _site/
+          python3 scripts/make_icons.py _site
           ls -l _site
 
-      - name: Strip host runtime (keep app script only)
-        run: |
-          python3 - <<'PY'
-          import re
-          p = '_site/index.html'
-          s = open(p, encoding='utf-8').read()
-          s = re.sub(r'<base\b[^>]*>', '', s, flags=re.I)
-          blocks = list(re.finditer(r'<script\b[^>]*>.*?</script>', s, re.S))
-          keep = None
-          for m in blocks:
-              if 'const API' in m.group(0):
-                  keep = m
-                  break
-          if keep is not None and len(blocks) > 1:
-              out, cur = [], 0
-              for m in blocks:
-                  if m is keep:
-                      continue
-                  out.append(s[cur:m.start()])
-                  cur = m.end()
-              out.append(s[cur:])
-              s = ''.join(out)
-          open(p, 'w', encoding='utf-8').write(s)
-          print('scripts left:', len(re.findall(r'<script', s)))
-          PY
-          wc -c _site/index.html
-
-      - name: Keep app source in repo
-        run: |
-          if [ -f _site/index.html ]; then
-            cp _site/index.html ./index.html
-            git config user.name "pages-bot"
-            git config user.email "pages-bot@users.noreply.github.com"
-            git add index.html
-            git commit -m "Sync app source [skip ci]" || true
-            git push || true
-          fi
+      - name: Verify built site
+        run: python3 scripts/verify_site.py _site
 
       - name: Configure Pages
-        continue-on-error: true
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
