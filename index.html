@@ -835,8 +835,9 @@ svg{width:20px;height:20px;display:block}
 .me-arrow{position:absolute;left:50%;top:3px;margin-left:-7px;width:14px;height:13px;background:#1A73E8;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
 /* 步行終點：車站小圖標（以實際車站座標為中心，覆蓋原本的站序數字圓點） */
 .rmark[data-dest="1"]{display:none!important}
-.me-dest{width:32px;height:32px;pointer-events:none;z-index:5}
-.me-dest-ico{width:32px;height:32px;box-sizing:border-box;border-radius:9px;background:#1769C2;border:2px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(23,105,194,.35),0 3px 10px rgba(0,0,0,.38)}
+.me-dest{width:18px;height:18px;pointer-events:none;z-index:5}
+.me-dest-ico{width:18px;height:18px;box-sizing:border-box;border-radius:5px;background:#1769C2;border:1.5px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px rgba(23,105,194,.3),0 1px 4px rgba(0,0,0,.32)}
+.me-dest-ico svg{width:11px!important;height:11px!important;display:block;flex:none}
 [data-theme="dark"] .rmap-loc{background:rgba(20,27,25,.92);color:#F0F4F2}
 .rmap-attr{position:absolute;right:6px;bottom:5px;z-index:6;font-size:9px;font-weight:500;color:#4C5754;background:rgba(255,255,255,.8);padding:2px 5px;border-radius:4px}
 .rmap-load{position:absolute;left:0;right:0;bottom:30px;z-index:6;text-align:center;font-size:11px;font-weight:600;color:#3A4744;pointer-events:none}
@@ -10091,7 +10092,7 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
         var el = document.createElement('div');
         el.className = 'me-dest';
         el.setAttribute('role', 'img');
-        el.innerHTML = '<span class="me-dest-ico"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">'
+        el.innerHTML = '<span class="me-dest-ico"><svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true">'
           + '<path fill="currentColor" d="M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z"/></svg></span>';
         mk = new maplibregl.Marker({element: el, anchor: 'center'})
           .setLngLat([ME.target.lo, ME.target.la]).addTo(map);
