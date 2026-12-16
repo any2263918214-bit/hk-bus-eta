@@ -110,6 +110,8 @@ svg{width:20px;height:20px;display:block}
 .icon-btn:active{transform:scale(.93)}
 .icon-btn svg{width:19px;height:19px}
 .head-acts{display:flex;align-items:center;gap:8px;flex:none}
+.head-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none;max-width:62%}
+.head-side .loc-wrap{padding:0;max-width:100%}
 .install-btn{display:inline-flex;align-items:center;gap:5px;height:40px;padding:0 13px;border-radius:14px;
   background:var(--primary);color:#fff;border:1px solid transparent;font-size:12px;font-weight:800;letter-spacing:.02em;
   box-shadow:0 10px 22px -14px rgba(11,107,89,.9);flex:none;transition:transform .16s ease}
@@ -1069,6 +1071,8 @@ svg{width:20px;height:20px;display:block}
 .locbar .loc-btn{flex:none;font-size:11px;font-weight:800;color:var(--primary);padding:3px 0 3px 6px;margin-left:1px;border-left:1px solid rgba(11,107,89,.18)}
 [data-theme="dark"] .locbar .loc-btn{border-left-color:rgba(52,213,172,.22)}
 .loc-wrap .loc-tip{flex:1 0 100%;margin-top:6px;text-align:left}
+.loc-help{padding:2px 20px 0}
+.loc-help .loc-tip{margin:0;padding:9px 11px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--line)}
 
 /* 港鐵站卡沿用巴士站卡的大字列表列高／欄寬 */
 .mtr-station-card .station-top{cursor:pointer;align-items:flex-start}
@@ -2636,7 +2640,7 @@ function histTop(n){
 
 /* ===================== 状态 ===================== */
 const state = {
-  theme: readStore('bt.theme', (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'),
+  theme: 'light',
   saved: readStore('bt.saved2', []).map(normRouteKey).filter(Boolean),
   savedStops: readStore('bt.savedStops2', []).map(stopEntry),
   search: '',
@@ -3553,18 +3557,25 @@ function locBar(){
   if(code === 1){
     return '<div class="locbar" title="在手機設定中允許定位後即可自動找出最近車站"><span class="loc-ico">' + I.pin + '</span>'
       + '<span class="loc-text"><b>定位權限被拒絕</b></span>'
-      + '<button class="loc-btn" data-act="relocate">再試一次</button></div>'
-      + '<div class="loc-tip">'
-      + '<span><b>iPhone</b>：設定 → 隱私與安全性 → 定位服務 → 開啟，並把 ' + (inApp ? '豆包' : 'Safari') + ' 設為「使用 App 期間」</span>'
-      + (inApp ? '<span><b>或</b>：用 Safari 直接打開這個網址，App 內瀏覽器有時不給定位權限</span>' : '')
-      + '<span><b>Android</b>：設定 → 應用程式 → 瀏覽器 → 權限 → 位置 → 允許</span>'
-      + '</div>';
+      + '<button class="loc-btn" data-act="relocate">再試一次</button></div>';
   }
   const why = code === 3 ? '定位逾時' : '暫時取不到位置';
   return '<div class="locbar" title="' + (code === 3 ? '室內或訊號弱時較常見，可再試一次'
       : '請確認手機定位服務已開啟') + '"><span class="loc-ico">' + I.pin + '</span>'
     + '<span class="loc-text"><b>' + why + '</b></span>'
     + '<button class="loc-btn" data-act="relocate">再試一次</button></div>';
+}
+function locTipHTML(){
+  const g = state.geo, p = pos();
+  if(g.status === 'asking' || g.status === 'ok' || g.status === 'unsupported') return '';
+  if(p && p.src === 'last') return '';
+  if((g.err || 1) !== 1) return '';
+  const inApp = /MicroMessenger|Doubao|aweme|Bytedance|FBAN|Instagram/i.test(navigator.userAgent || '');
+  return '<div class="loc-tip">'
+    + '<span><b>iPhone</b>：設定 → 隱私與安全性 → 定位服務 → 開啟，並把 ' + (inApp ? '豆包' : 'Safari') + ' 設為「使用 App 期間」</span>'
+    + (inApp ? '<span><b>或</b>：用 Safari 直接打開這個網址，App 內瀏覽器有時不給定位權限</span>' : '')
+    + '<span><b>Android</b>：設定 → 應用程式 → 瀏覽器 → 權限 → 位置 → 允許</span>'
+    + '</div>';
 }
 
 /* ===================== 附近 ===================== */
@@ -3655,7 +3666,6 @@ function showInstallHelp(){
 }
 
 function viewNearby(){
-  const themeBtn = '<button class="icon-btn" data-act="theme" aria-label="切換主題">' + (state.theme === 'dark' ? I.sun : I.moon) + '</button>';
   const p = pos();
   const eyebrow = dateLabel() + (p ? ' · ' + (p.src === 'live' ? '我的位置' : '上次位置') : '');
 
@@ -3676,8 +3686,7 @@ function viewNearby(){
             : '<div class="err-card" style="margin:0"><b>附近 3 公里內沒有港鐵站</b>可改用搜尋查看其他車站</div>')
         + '</section>';
     }
-    body = (p0 ? '<div class="loc-wrap">' + locBar() + '</div>' : '')
-      + mtrQueryCard()
+    body = mtrQueryCard()
       + mtrPlansHTML()
       + nearBlock;
   } else if(STATIC_ERR === 'routes' && !DB.hasStops){
@@ -3690,17 +3699,16 @@ function viewNearby(){
       + '<div class="load-note">' + I.spin + '<span>正在載入全港九巴・龍運・城巴・新大嶼山巴士車站資料…</span></div>'
       + '</section>';
   } else if(!DB.hasStops){
-    body = '<section class="section">' + locBar()
-      + '<div class="err-card" style="margin:12px 0 0"><b>車站資料暫時取不到</b>官方接口繁忙時會暫時限制，稍後再試即可；路線搜尋仍可正常使用'
+    body = '<section class="section">'
+      + '<div class="err-card" style="margin:0"><b>車站資料暫時取不到</b>官方接口繁忙時會暫時限制，稍後再試即可；路線搜尋仍可正常使用'
       + '<div><button class="err-btn" data-act="reload">重新載入</button>'
       + '<button class="err-btn ghost" data-act="go" data-href="#/search">搜尋路線</button></div></div></section>';
   } else if(state.geo.status !== 'ok' || !p){
     /* 未開定位：不顯示「不知道你在哪裡」，改為常用路線 */
-    body = '<div class="loc-wrap">' + locBar() + '</div>' + histSection();
+    body = histSection();
   } else {
     const list = state.near || [];
-    body = '<div class="loc-wrap">' + locBar() + '</div>'
-      + '<section class="section" style="padding-top:14px">'
+    body = '<section class="section" style="padding-top:14px">'
       + '<div class="section-head"><h2>' + (list.length ? '最近的 ' + list.length + ' 個車站' : '附近車站') + '</h2>'
       + '<span class="live-badge"><i></i>實時</span></div>'
       + (list.length ? list.map(cardHTML).join('')
@@ -3710,10 +3718,15 @@ function viewNearby(){
       + '</section>';
   }
 
+  const installBtn = installBtnHTML();
+  const locHelp = locTipHTML();
   return '<header class="head">'
     + '<div class="head-top">'
     +   '<div><span class="eyebrow">' + eyebrow + '</span><h1>附近車站</h1></div>'
-    +   '<div class="head-acts">' + installBtnHTML() + themeBtn + '</div>'
+    +   '<div class="head-side">'
+    +     '<div class="loc-wrap">' + locBar() + '</div>'
+    +     (installBtn ? '<div class="head-acts">' + installBtn + '</div>' : '')
+    +   '</div>'
     + '</div>'
     + '<button class="searchbar" data-act="go" data-href="#/search">' + I.search
     +   '<span>輸入路線號或車站名</span><span class="sb-hint">LIVE</span></button>'
@@ -3723,6 +3736,7 @@ function viewNearby(){
     + '</div>'
     + '</header>'
     + rideNoticeHTML()
+    + (locHelp ? '<div class="loc-help">' + locHelp + '</div>' : '')
     + body
     + (state.nearTab === 'mtr'
         ? '<div class="foot-note">班次來源：港鐵「下一班列車」開放數據<br>每 15 秒自動更新 · 只顯示官方回傳的班次</div>'
@@ -4742,12 +4756,11 @@ function favTabsHTML(counts){
   }).join('') + '</div>';
 }
 function viewSaved(){
-  const themeBtn = '<button class="icon-btn" data-act="theme" aria-label="切換主題">' + (state.theme === 'dark' ? I.sun : I.moon) + '</button>';
   const rows = favRows();
   if(!rows.length){
     return '<header class="head"><div class="head-top">'
       + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>收藏</h1></div>'
-      + '<div>' + themeBtn + '</div></div></header>'
+      + '</div></header>'
       + '<div class="empty">' + I.bookmark + '<span>還沒有收藏<br>在路線點右上角星號收藏整條班次<br>或在車站內收藏車站</span></div>';
   }
   const counts = {all: rows.length};
@@ -4776,7 +4789,7 @@ function viewSaved(){
   }
   return '<header class="head"><div class="head-top">'
     + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>收藏</h1></div>'
-    + '<div>' + themeBtn + '</div></div></header>'
+    + '</div></header>'
     + body;
 }
 
@@ -7134,7 +7147,6 @@ function rpHistHTML(){
     + '</div><div class="hist-card">' + rows + '</div>';
 }
 function viewPlan(){
-  const themeBtn = '<button class="icon-btn" data-act="theme" aria-label="切換主題">' + (state.theme === 'dark' ? I.sun : I.moon) + '</button>';
   const body='<section class="section" style="padding-top:14px">'
     + '<div class="section-head"><h2>路線規劃</h2><span>巴士 ＋ 港鐵</span></div>'
     + '<div class="jq-card">'
@@ -7151,7 +7163,7 @@ function viewPlan(){
     + '<section class="section" style="padding-top:0">' + rpHistHTML() + '</section>';
   return '<header class="head"><div class="head-top">'
     + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>路線</h1></div>'
-    + '<div>' + themeBtn + '</div></div></header>'
+    + '</div></header>'
     + body;
 }
 
@@ -8339,13 +8351,11 @@ function goTab(hash){
   if(location.hash === hash) render();
   else location.hash = hash;
 }
-function setTheme(t){
-  state.theme = t;
-  document.documentElement.setAttribute('data-theme', t);
-  writeStore('bt.theme', t);
+function setTheme(){
+  state.theme = 'light';
+  document.documentElement.setAttribute('data-theme', 'light');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if(meta) meta.setAttribute('content', t === 'dark' ? '#0A0E0D' : '#F4F5F1');
-  render({keepScroll: true});
+  if(meta) meta.setAttribute('content', '#F4F5F1');
 }
 
 document.addEventListener('click', function(e){
@@ -8369,10 +8379,6 @@ document.addEventListener('click', function(e){
       location.hash = pv;
     }
     else{ goTab('#/nearby'); }
-  }
-  else if(act === 'theme'){
-    setTheme(state.theme === 'dark' ? 'light' : 'dark');
-    try{ if(typeof pdMapInst!=='undefined' && pdMapInst){ pdMapInst.remove(); pdMapInst=null; pdMapKey=''; } }catch(e){}
   }
   else if(act === 'install'){
     if(isPreviewHost()){ showInstallHelp(); }
@@ -9535,9 +9541,10 @@ function toast(msg){
 }
 
 /* ===================== 启动 ===================== */
-document.documentElement.setAttribute('data-theme', state.theme);
+state.theme = 'light';
+document.documentElement.setAttribute('data-theme', 'light');
 const metaTheme = document.querySelector('meta[name="theme-color"]');
-if(metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#0A0E0D' : '#F4F5F1');
+if(metaTheme) metaTheme.setAttribute('content', '#F4F5F1');
 
 /* PWA 安裝：可安裝時記下瀏覽器給的延後事件，按「安裝」直接彈系統對話框 */
 window.addEventListener('beforeinstallprompt', function(e){
