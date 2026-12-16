@@ -10,6 +10,7 @@
 - 外部依赖：MapLibre CSS / JS 全部加 SRI（sha384）与 `crossorigin`，CSS 与 JS 都保留备用 CDN；全屏地图复用同一套加载器
 - 地图健壮性：MapLibre 构造失败（如 WebGL 不可用）或 12 秒未触发 load 时，只在地图区提示「地圖暫時無法顯示／地圖載入逾時」，路线与站序照常可用
 - 新增 MIT LICENSE；README 更新为「仓库即发布源」的部署流程
+- 修复 MapLibre 备用 CDN 切换时 SRI 校验沿用旧哈希导致备用样式被拦截的问题（改为先设 integrity 再切 href），已用无头 Chrome 复现并验证备用样式可正常加载
 
 ## 2026-12-14 · 路線頁地圖（C+D 疊加）
 
