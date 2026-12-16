@@ -22,7 +22,7 @@ jobs:
 
       - name: Apply planner search upgrade patch
         run: |
-          python3 scripts/apply_planner_upgrade.py
+          python3 scripts/apply_planner_upgrade_fix.py
           if git diff --quiet -- index.html CHANGELOG.md; then
             echo "index.html already up to date"
           else
