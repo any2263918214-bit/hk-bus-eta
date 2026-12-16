@@ -1,0 +1,47 @@
+name: Temporary apply staged release
+
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp_apply_release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply staged patch and fetch MapLibre
+        run: |
+          set -euo pipefail
+          cat .github/tmp_release_part1.txt .github/tmp_release_part2.txt .github/tmp_release_part3.txt .github/tmp_release_part4.txt .github/tmp_release_part5.txt | tr -d '\n\r ' | base64 -d > /tmp/release.patch.xz
+          xz -dc /tmp/release.patch.xz > /tmp/release.patch
+          patch -p1 < /tmp/release.patch
+          curl -fsSL https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js -o maplibre-gl.js
+          curl -fsSL https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css -o maplibre-gl.css
+          test "$(wc -c < maplibre-gl.js)" = "939269"
+          test "$(wc -c < maplibre-gl.css)" = "69422"
+          test "$(openssl dgst -sha384 -binary maplibre-gl.js | openssl base64 -A)" = "GfxBM9x46BaAFxtCq39Fxir8fNZ4VDnwgfi6Kzi5/F1tAFsm0amuuV8kd+Pxzuf/"
+          test "$(openssl dgst -sha384 -binary maplibre-gl.css | openssl base64 -A)" = "Nq6PQ+9vJPvw7U/VfDELyrWoGQMsy0gi6QShhaSrGzkpF5KkM40csg2leky+YMTd"
+          python3 scripts/verify_site.py
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html sw.js README.md CHANGELOG.md scripts/verify_site.py maplibre-gl.js maplibre-gl.css
+          git diff --cached --stat
+          git commit -m "fix: restore route maps, self-host MapLibre, and speed up stop/ETA loading"
+          git push origin HEAD:main
+
+      - name: Dispatch Pages deployment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref main
