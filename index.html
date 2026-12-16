@@ -2600,6 +2600,7 @@ const state = {
   rpAfter: null,
   rpDepAt: null,
   rpDepOpen: false,
+  rpTimeMode: 'depart',   /* depart=出發時間；arrive=到達時間 */
   rpKey: '',
   stack: [],
   trail: [],
@@ -4749,7 +4750,8 @@ const RP=(function(){
   const S=RNET.S, RD=RNET.R, MS=MTR_RAIL.S, MCO=Object.keys(MS);
   const SD=RNET.D||{};
   const INF=1e9, MAXB=4;           /* 狀態維度：0..3 程車 */
-  const WALK_R=550, SPEED=78, WALKD=1.25;  /* 轉乘步行半徑 550 米、4.7km/h；街區繞行係數 1.25 */
+  const WALK_R=550, SPEED=75, WALKD=1.25;  /* 轉乘步行半徑 550 米、4.5km/h；街區繞行係數 1.25 */
+  function walkMinFor(dist){ return Math.max(1, Math.round(dist*WALKD/SPEED)); }
   const N={la:[],lo:[],nm:[],srch:[],kd:[],mc:[]};
   const PLACES=[];                 /* 地址點：[名稱, lat, lon]，只靠步行接駁 */
   let PLACE_BASE=-1;
@@ -4890,12 +4892,13 @@ const RP=(function(){
           const d=dm(N.la[i],N.lo[i],N.la[j],N.lo[j]);
           const rlim=(N.kd[i]===2 || N.kd[j]===2)? 780 : WALK_R;
           if(d<=rlim && !(N.kd[i]===2 && N.kd[j]===2)){
-            let wm=Math.max(1, Math.round(d*WALKD/(d>=600? 70 : SPEED)));
+            let wm=walkMinFor(d);
             if(N.kd[i]===1 && N.kd[j]===1) wm=Math.max(5, wm);
+            const dmRound=Math.max(1, Math.round(d));
             if(!walkAdj[i]) walkAdj[i]=[];
-            walkAdj[i].push([j, wm]);
+            walkAdj[i].push([j, wm, dmRound]);
             if(!walkAdj[j]) walkAdj[j]=[];
-            walkAdj[j].push([i, wm]);
+            walkAdj[j].push([i, wm, dmRound]);
           }
         }
       }
@@ -4927,11 +4930,12 @@ const RP=(function(){
         pick=far.slice(0,4);
       }
       pick.forEach(function(x){
-        const wm=Math.max(1, Math.round(x[1]*WALKD/(x[1]>=600? 70 : SPEED)));
+        const wm=walkMinFor(x[1]);
+        const dmRound=Math.max(1, Math.round(x[1]));
         if(!walkAdj[i]) walkAdj[i]=[];
-        walkAdj[i].push([x[0],wm]);
+        walkAdj[i].push([x[0],wm,dmRound]);
         if(!walkAdj[x[0]]) walkAdj[x[0]]=[];
-        walkAdj[x[0]].push([i,wm]);
+        walkAdj[x[0]].push([i,wm,dmRound]);
       });
     }
     TN=NN+oR.length;
@@ -4944,6 +4948,26 @@ const RP=(function(){
   function mtrWait(line){
     const hw=MTR_HW[line]||4;
     return Math.max(1, hw/2);
+  }
+  /* 港鐵官方逐站首末班（MTRSVC）＋班距估算：回傳由 readyMin 起計的候車分鐘。
+     不在服務時間或錯過尾班返回 null；頭班前列車按官方首班時間等車。 */
+  function mtrWaitPair(line,fromC,toC,readyMin){
+    if(!fromC||!toC||fromC===toC) return null;
+    const hw=MTR_HW[line]||4;
+    const half=Math.max(1, hw/2);
+    const w=mtrWin(line,fromC,toC);
+    if(!w) return half;
+    let a=w[0], b=w[1];
+    if(b<a) b+=1440;
+    let best=null;
+    for(let day=-1; day<=2; day++){
+      const s=a+day*1440, e=b+day*1440;
+      if(e < readyMin-0.01) continue;
+      const wait=(readyMin < s)? (s-readyMin) : half;
+      if(wait>MAX_WAIT_MIN+0.01) continue;
+      if(best===null || wait<best) best=wait;
+    }
+    return best;
   }
   /* 官方 GTFS 服務日：0=星期一 … 5=星期六、6=星期日、7=公眾假期。
      每條走線 tt[cls] = [offs, wf, exact]：
@@ -4960,7 +4984,9 @@ const RP=(function(){
   function clockNow(){ return clockAt===null? Date.now() : clockAt; }
   function svcDay(){ return dayClsOfTs(clockNow()); }
   function svcPrevDay(){ return dayClsOfTs(clockNow()-86400000); }
+  function svcNextDay(){ return dayClsOfTs(clockNow()+86400000); }
   function svcMinute(){ const p=hkParts(clockNow()); return p.h*60+p.m; }
+  function svcCtx(){ return {d0:svcDay(), dp:svcPrevDay(), dn:svcNextDay()}; }
   function nextFromSched(sc, target){
     const wf=sc[1], ex=sc[2];
     let best=INF;
@@ -4979,25 +5005,70 @@ const RP=(function(){
     }
     return best<INF? best : null;
   }
-  function nextDepWait(g,p0,minute,day){
+  /* 反向查詢：給定到達某站的最遲時間，找同一個官方班次表內最遲的一班。 */
+  function prevFromSched(sc, target){
+    if(!sc) return null;
+    const wf=sc[1], ex=sc[2];
+    let best=-INF;
+    if(ex && ex.length){
+      let lo=0, hi=ex.length;
+      while(lo<hi){ const mid=(lo+hi)>>1; if(ex[mid] <= target+0.0001) lo=mid+1; else hi=mid; }
+      if(lo>0 && ex[lo-1]>best) best=ex[lo-1];
+    }
+    if(wf && wf.length){
+      for(let i=0;i+2<wf.length;i+=3){
+        const s0=wf[i], e0=wf[i+1], h=wf[i+2];
+        if(!(h>0) || target < s0-0.0001) continue;
+        let cand;
+        if(target >= e0-0.0001){
+          cand=s0 + Math.floor((e0-s0-0.0001)/h)*h;
+        }else{
+          cand=s0 + Math.floor((target-s0+0.0001)/h)*h;
+          if(cand > e0-0.0001) cand-=h;
+        }
+        if(cand >= s0-0.0001 && cand < e0-0.0001 && cand>best) best=cand;
+      }
+    }
+    return best>-INF/2? best : null;
+  }
+  /* 下一班到達上車站 p 的官方班次：同時檢查查詢日、前一日跨午夜班次與
+     後一日凌晨班次（GTFS 的 service day 與時鐘日不同）。分鐘是相對查詢日
+     午夜的絕對分鐘（可超過 1440）。 */
+  function nextArrivalAtStop(g,p0,readyMin,ctx){
     const tt=g && g.tt;
     if(!tt || !tt.length) return null;
     const p=(p0>=0 && p0<g.seq.length)? p0 : 0;
-    const dh=(day===undefined || day===null)? svcDay() : day;
+    ctx=ctx||svcCtx();
     let best=null;
-    function evalCls(cls, qmin, refMin){
+    function evalCls(cls, shift){
+      if(cls===undefined || cls===null) return;
       const sc=tt[cls]; if(!sc) return;
-      const offs=sc[0], off=(offs && offs[p]!==undefined)? +offs[p] : 0;
-      const dep=nextFromSched(sc, qmin - off);
+      const offs=sc[0]||[];
+      const off=+offs[p]||0;
+      /* sc 時間是該 service day 由午夜起計的分鐘；shift 把整條時間表移到
+         查詢日座標（前一日 -1440，後一日 +1440）。 */
+      const dep=nextFromSched(sc, readyMin - shift - off);
       if(dep===null) return;
-      const wait=dep + off - refMin;
-      if(wait < -0.01) return;
-      if(best===null || wait<best) best=Math.max(0, wait);
+      const arr=dep + off + shift;
+      const wait=arr - readyMin;
+      if(wait < -0.001) return;
+      if(best===null || arr < best.arr-0.001 || (Math.abs(arr-best.arr)<=0.001 && wait<best.wait)){
+        best={arr:arr, dep:dep+shift, wait:Math.max(0,wait), offs:offs, cls:cls};
+      }
     }
-    evalCls(dh, minute, minute);
-    evalCls(svcPrevDay(), minute+1440, minute);
-    if(best===null || best>MAX_WAIT_MIN) return null;
+    evalCls(ctx.d0, 0);
+    evalCls(ctx.dp, -1440);
+    evalCls(ctx.dn, 1440);
+    if(!best || best.wait > MAX_WAIT_MIN + 0.01) return null;
     return best;
+  }
+  function nextDepWait(g,p0,minute,day){
+    if(!g || !g.tt || !g.tt.length) return null;
+    let ctx;
+    if(day!==undefined && day!==null && day===svcDay()) ctx=svcCtx();
+    else ctx={d0:(day===undefined||day===null)?svcDay():day, dp:svcPrevDay(), dn:svcNextDay()};
+    const r=nextArrivalAtStop(g,p0,minute,ctx);
+    return r? r.wait : null;
   }
   /* 分時段班距：只作介面／舊有顯示用途，數值同樣取自官方 frequencies 窗或真實定班班距。 */
   function hwOf(g, minute){
@@ -5016,7 +5087,8 @@ const RP=(function(){
     if(g.kind) return mtrWait(g.line);
     return nextDepWait(g, p0||0, minute, day);
   }
-  /* 罰分＝找月台／找站牌的固定損失；用於轉乘時可用的最小銜接時間，也是路線偏好權重。 */
+  /* 轉乘預留：轉車時找月台／站牌及步行的最小銜接時間。只在轉乘
+     （第二程起）套用，並會真實在總耗時反映；不是把時間表班次推遲。 */
   function penMin(g){ return g.kind ? 2.5 : 2; }
   /* 站序累計時間：直達與轉乘枚舉共用，避免每次由頭累加而重複計算。 */
   function cumOf(g){
@@ -5160,11 +5232,16 @@ const RP=(function(){
       const l=p.legs[i];
       if(l.k==='walk'){ t+=l.min||0; continue; }
       const g=G[l.gi];
-      let w, pen=0;
+      const pen=boards>0? penMin(g) : 0;
+      let w;
       if(l.k==='mtr'){
-        w=mtrWait(g.line);
+        const c0=N.mc[l.nodes[0]], c1=N.mc[l.nodes[l.nodes.length-1]];
+        w=mtrWaitPair(g.line,c0,c1,t+pen);
+        if(w===null){
+          lastFail={k:l.k, op:g.op, no:g.no, line:g.line, fc:'', tc:'', t:Math.round(t), w:0};
+          return false;
+        }
       } else {
-        pen=boards>0? penMin(g) : 0;
         w=waitMin(g, t+pen, l.p0, day);
         if(w===null){
           lastFail={k:l.k, op:g.op, no:g.no, line:g.line, fc:'', tc:'', t:Math.round(t), w:0};
@@ -5177,34 +5254,55 @@ const RP=(function(){
     return true;
   }
 
-  function recalcTimes(p){
-    let clk=svcMinute(), tot=0, boards=0, waitTot=0, walk=0, ride=0, fail=false;
+  function recalcTimes(p, startMin){
+    const base=(startMin!==undefined && startMin!==null)? +startMin
+      : ((p._base!==undefined && p._base!==null)? +p._base : svcMinute());
+    if(startMin!==undefined && startMin!==null) p._base=base;
+    let clk=base, tot=0, boards=0, waitTot=0, walk=0, ride=0, fail=false;
     const day=svcDay();
     p.legs.forEach(function(l){
       if(l.k==='walk'){
         walk+=(l.dist||0); tot+=(l.min||0); clk+=(l.min||0); return;
       }
       const g=G[l.gi];
+      let rm=(l.exactMin!==undefined && l.exactMin!==null)? l.exactMin : (l.min||0);
       const pen=boards>0? penMin(g) : 0;
-      l.bw=Math.round(clk);
+      l.bw=Math.round(clk+pen);
       let w0;
-      if(l.k==='mtr') w0=mtrWait(g.line);
-      else {
-        w0=waitMin(g, clk+pen, l.p0, day);
-        if(w0===null){ fail=true; w0=0; }
+      if(l.k==='mtr'){
+        const c0=N.mc[l.nodes[0]], c1=N.mc[l.nodes[l.nodes.length-1]];
+        w0=mtrWaitPair(g.line,c0,c1,clk+pen);
+        if(w0===null){ fail=true; w0=mtrWait(g.line); }
+      } else {
+        /* 巴士按官方班次表的站序 offset 取實際到站／開車時刻，
+           車程亦用同一班次的 offset 差，避免 g.t 平均段速與班表不一致。 */
+        const trip=nextArrivalAtStop(g, l.p0, clk+pen, svcCtx());
+        if(trip){
+          w0=trip.wait;
+          const o0=+trip.offs[l.p0]||0, o1=+trip.offs[l.p1]||0;
+          if(o1-o0 > 0.001) rm=o1-o0;
+          l.offsCls=trip.cls;
+          l.bt=Math.round(trip.arr);
+        }else{
+          fail=true; w0=0; l.bt=Math.round(clk+pen);
+        }
       }
       const w=pen+w0;
-      l.bt=Math.round(clk+w);
+      if(l.k==='mtr') l.bt=Math.round(clk+w);
+      l.min=Math.round(rm);
+      l.exactMin=rm;
       waitTot+=w;
-      ride+=(l.min||0);
-      tot+=w+(l.min||0); clk+=w+(l.min||0);
+      ride+=rm;
+      tot+=w+rm; clk+=w+rm;
       boards++;
     });
     p.walk=walk; p.ride=ride;
     p.min=Math.round(tot);
     p.wait=Math.max(0, Math.round(waitTot));
     p.arr=Math.round(clk);
-    p.dep=Math.round(svcMinute());
+    p.arrExact=clk;
+    p.dep=Math.round(base);
+    p.depExact=base;
     p.xf=Math.max(0, boards-1);
     p.svcFail=fail?1:0;
     return p;
@@ -5222,7 +5320,7 @@ const RP=(function(){
         l.to=to;
         const dist=dm(N.la[l.from],N.lo[l.from],N.la[to],N.lo[to]);
         l.dist=Math.round(dist);
-        l.min=Math.max(1, Math.round(dist*WALKD/SPEED));
+        l.min=walkMinFor(dist);
       } else if(l.k==='mtr'){ l.line=G[l.gi].line; }
     }
     /* 去掉 25 米以內、或與上一段重疊的步行（同一處兩個站點，無需顯示） */
@@ -5276,14 +5374,20 @@ const RP=(function(){
       if(!bp.length || !ap.length) return;
       let best=null;
       bp.forEach(function(a){
-        const wait=waitMin(g,now,a.p,day);
-        if(wait===null) return;
+        const accMin=walkMinFor(a.d);
+        let ctx;
+        if(day!==undefined && day!==null && day===svcDay()) ctx=svcCtx();
+        else ctx={d0:(day===undefined||day===null)?svcDay():day, dp:svcPrevDay(), dn:svcNextDay()};
+        const trip=nextArrivalAtStop(g,a.p,now+accMin,ctx);
+        if(!trip) return;
+        const wait=trip.wait;
+        const o0=+trip.offs[a.p]||0;
         ap.forEach(function(b){
           if(b.p<=a.p) return;
-          let ride=0;
-          for(let p=a.p;p<b.p;p++) ride+=(g.t[p]||0);
+          const o1=+trip.offs[b.p]||0;
+          const ride=o1-o0;
           if(ride<=0) return;
-          const total=walkMin(a.d)+wait+ride+walkMin(b.d);
+          const total=accMin+wait+ride+walkMinFor(b.d);
           if(best===null || total<best.total){
             best={g:g, gi:gi, p0:a.p, p1:b.p, bw:a.d, aw:b.d, ride:ride, wait:wait, total:total};
           }
@@ -5298,26 +5402,39 @@ const RP=(function(){
       .sort(function(a,b){ return a.total-b.total; });
   }
 
-  /* 由「上車段」直接組裝方案，用於直達與一轉枚举；
-     所有時間仍按同一套班距、步行速度、轉乘罰時計算，不另造數字。 */
-  function mkPlan(rides,o,d){
+  /* 還原步行段時，沿用建圖時真正用過的步行邊（包含港鐵站內轉乘最少 5 分鐘
+     與街區繞行係數），不要另用直線距離重算出另一組時間。 */
+  function walkLegData(a,b){
+    if(a===b) return {dist:0,min:0};
+    const wa=walkAdj[a];
+    if(wa) for(let i=0;i<wa.length;i++){ if(wa[i][0]===b) return {dist:wa[i][2]||0,min:wa[i][1]||0}; }
+    const wb=walkAdj[b];
+    if(wb) for(let i=0;i<wb.length;i++){ if(wb[i][0]===a) return {dist:wb[i][2]||0,min:wb[i][1]||0}; }
+    const wd=dm(N.la[a],N.lo[a],N.la[b],N.lo[b]);
+    return {dist:Math.round(wd),min:walkMinFor(wd)};
+  }
+  /* 由「上車段」直接組裝方案，用於直達、轉乘與到達時間反推；
+     所有時間仍按同一套官方班次、港鐵首末班與步行邊計算，不另造數字。
+     startMin 可指定由哪一刻起行（到達時間搜尋會傳入最遲出發時刻）。 */
+  function mkPlan(rides,o,d,startMin){
     const legs=[]; let from=o;
     rides.forEach(function(r){
       const g=G[r.gi], nodes=g.seq.slice(r.p0,r.p1+1);
-      let wd=0;
-      if(from!==nodes[0]) wd=dm(N.la[from],N.lo[from],N.la[nodes[0]],N.lo[nodes[0]]);
-      if(wd>25) legs.push({k:'walk',from:from,to:nodes[0],dist:Math.round(wd),min:Math.max(1,Math.round(wd*WALKD/SPEED))});
+      if(from!==nodes[0]){
+        const wl=walkLegData(from,nodes[0]);
+        if(wl.dist>0) legs.push({k:'walk',from:from,to:nodes[0],dist:wl.dist,min:wl.min});
+      }
       let ride=0;
       for(let p=r.p0;p<r.p1;p++) ride+=(g.t[p]||0);
-      legs.push({k:(g.kind? 'mtr':'bus'),gi:r.gi,line:g.line,p0:r.p0,p1:r.p1,min:Math.round(ride),nodes:nodes});
+      legs.push({k:(g.kind? 'mtr':'bus'),gi:r.gi,line:g.line,p0:r.p0,p1:r.p1,min:Math.round(ride),exactMin:ride,nodes:nodes});
       from=nodes[nodes.length-1];
     });
     if(from!==d){
-      const wd=dm(N.la[from],N.lo[from],N.la[d],N.lo[d]);
-      if(wd>25) legs.push({k:'walk',from:from,to:d,dist:Math.round(wd),min:Math.max(1,Math.round(wd*WALKD/SPEED))});
+      const wl=walkLegData(from,d);
+      if(wl.dist>0) legs.push({k:'walk',from:from,to:d,dist:wl.dist,min:wl.min});
     }
     const p={start:o,end:d,legs:legs,ride:0,walk:0,min:0,wait:0,xf:0};
-    return recalcTimes(p);
+    return recalcTimes(p,startMin);
   }
 
   /* 穷举「一轉巴士」：起點 700 米內所有可上路線 × 終點 700 米內所有可達路線。
@@ -5357,7 +5474,7 @@ const RP=(function(){
             if(bo.p<=q) return;
             const ride=bb.cum[bo.p]-bb.cum[q];
             if(ride<=0) return;
-            const total=ride+walkMin(bo.d);
+            const total=ride+walkMinFor(bo.d);
             if(!ex || total<ex.total) ex={bo:bo,ride:ride,total:total};
           });
           bb.exit[q]=ex;
@@ -5394,7 +5511,8 @@ const RP=(function(){
     const by={};
     A.forEach(function(a){
       a.opts.forEach(function(ao){
-        const w1=waitMin(a.g,now,ao.p,day), walk1=walkMin(ao.d);
+        const walk1=walkMinFor(ao.d);
+        const w1=waitMin(a.g,now+walk1,ao.p,day);
         if(w1===null) return;
         for(let p=ao.p+1;p<a.g.seq.length;p++){
           const nd=a.g.seq[p];
@@ -5408,11 +5526,10 @@ const RP=(function(){
             const ex=b.exit[q];
             if(!ex) continue;
             const transferClock=now+walk1+w1+ride1+t.wm;
-            const pen2=penMin(b.g);
-            const w2raw=waitMin(b.g,transferClock+pen2,q,day);
+            const w2raw=waitMin(b.g,transferClock,q,day);
             if(w2raw===null) continue;
-            const w2=pen2+w2raw;
-            const total=walk1+w1+ride1+t.wm+w2+ex.ride+walkMin(ex.bo.d);
+            const w2=w2raw;
+            const total=walk1+w1+ride1+t.wm+w2+ex.ride+walkMinFor(ex.bo.d);
             const key=a.g.lk+'>'+b.g.lk;
             const cand={a:a,g:a.g,b:b,bg:b.g,ao:ao,bo:ex.bo,q:q,p:p,
               ride1:ride1,ride2:ex.ride,w1:w1,w2:w2,walk1:walk1,walkT:t.wm,
@@ -5435,109 +5552,261 @@ const RP=(function(){
   }
 
   /* 推薦綜合分：總耗時 ＋ 轉乘每次 3.2 分 ＋ 超出 300 米步行的額外不適（0.02 分/米）。
-     即高德／百度式「時間為主、換乘與步行懲罰為輔」的綜合排序；
-     最快／直達／少步行／少換乘／最便宜五個標籤仍各自獨立挑選。 */
+     排序邏輯對齊主流地圖「時間為主、換乘與步行懲罰為輔」的綜合推薦。 */
   function planScore(p){
     return p.min + (p.xf||0)*3.2 + Math.max(0, (p.walk||0)-300)*0.02;
   }
   function lineKeyOf(g){ return g.op+'.'+g.no; }
 
-  function plans(o,d){
+  /* ================= RAPTOR 多目標公交搜尋內核 =================
+     參考公開的 Round-Based Public Transit Routing（RAPTOR）方法：
+       - 以「班次」為單位沿路線站序掃描，確保同一程車的時間一致；
+       - 每一輪代表最多 k 程車，轉乘在輪與輪之間以步行接駁；
+       - 每個站保留 (到達時間, 總步行距離) 的 Pareto 前緣，不讓單一最快
+         路徑遮蓋少步行或不同轉乘次數的合理方案。
+     所有班次、首末班與服務日都只讀官方 RNET.T（巴士/小巴）或港鐵
+     官方首末班＋班距估算，不用加權時間當作真實時鐘。 */
+  function labelFrontAdd(front, stop, lab){
+    const wt=lab.walk||0;
+    if(wt>4000) return false;
+    let arr=front[stop];
+    if(!arr){ front[stop]=[lab]; return true; }
+    for(let i=0;i<arr.length;i++){
+      const e=arr[i];
+      if(e.arr <= lab.arr+0.001 && e.walk <= lab.walk+0.5) return false;
+    }
+    for(let i=arr.length-1;i>=0;i--){
+      const e=arr[i];
+      if(lab.arr <= e.arr+0.001 && lab.walk <= e.walk+0.5) arr.splice(i,1);
+    }
+    arr.push(lab);
+    if(arr.length>8){
+      arr.sort(function(a,b){ return a.arr-b.arr || a.walk-b.walk; });
+      front[stop]=arr.slice(0,4).concat(arr.slice(-4));
+    }
+    return true;
+  }
+  let _routeMark=new Int32Array(0), _routeStamp=0;
+  function plans(o,d,opts){
     build();
     if(o===d) return [];
+    opts=opts||{};
+    const allowMtr=!(opts.allowMtr===false);
     svcBlocked=0;
-    const out=[], seen={};
-    const take=function(x){
-      let p;
-      if(typeof x==='number'){ if(x<0) return null; p=makePlan(x,o,d); }
-      else if(x){ p=x; }
-      else return null;
-      if(!planServiceOK(p)){ svcBlocked++; return null; }
-      const s=sig(p);
-      if(seen[s]) return null;
-      seen[s]=1; out.push(p); return p;
-    };
-    const base=take(shortest(o,d,new Set()));
-    /* 一程直達（可含步行）單獨計一次，避免被更快的轉乘方案完全擠走。
-       再把已找到的直達線禁用、再找 2 次，讓「較慢但少步行」的直達線
-       （例如荃灣往機場的 A31）也有機會進入列表，而不是只留一條最快直達。 */
-    let dp=take(shortest(o,d,new Set(),{direct:true,w:3}));
-    for(let k=0;k<3 && dp;k++){
-      /* 按「線路鍵」封鎖整條直達線的所有站序版本，否則同一條線的另一個
-         站序版本會再次當選，佔滿所有直達名額。 */
-      const lks={};
-      dp.legs.forEach(function(l){ if(l.k!=='walk') lks[G[l.gi].lk]=1; });
-      const bset=new Set();
-      G.forEach(function(g,i){ if(lks[g.lk]) bset.add(i); });
-      dp=take(shortest(o,d,new Set(),{direct:true,w:3,bn:bset}));
+    const ctx=svcCtx();
+    const depMin=svcMinute();
+    const maxR=4;
+    const fronts=[];
+    for(let i=0;i<=maxR;i++) fronts.push(new Array(NN));
+    if(_routeMark.length!==G.length) _routeMark=new Int32Array(G.length);
+
+    /* 起點步行接駁：起點本身是車站時可直接上車，也保留步行到鄰站的
+       替代上車點；起點是地址時經 walkAdj 接最近車站。 */
+    function addOrigin(stop,arr,walk){
+      labelFrontAdd(fronts[0],stop,{arr:arr,walk:walk,stop:stop,prev:null,origin:1});
     }
-    /* 再按「起點 700 米內上車、終點 700 米內落車」逐條線枚舉，
-       補回最短路因步行權重而看不到的直達線。 */
-    directCands(o,d).forEach(function(c){
-      take(mkPlan([{gi:c.gi,p0:c.p0,p1:c.p1}],o,d));
+    if(N.kd[o]!==2) addOrigin(o,depMin,0);
+    (walkAdj[o]||[]).forEach(function(e){
+      const v=e[0];
+      if(N.kd[v]===2) return;
+      addOrigin(v,depMin+e[1],e[2]||Math.round(dm(N.la[o],N.lo[o],N.la[v],N.lo[v])));
     });
-    /* 一轉巴士全枚舉（起點／終點各 700 米內所有路線兩兩配對，
-       只接受共同停靠站轉乘），補回多權重最短路找不到的跨營辦商組合。 */
-    twoRideCands(o,d).forEach(function(p){ take(p); });
-    /* K 條替代：同一權重下用「封鎖上一條方案全部線路」的方式連續找下一條，
-       避免只取到最短路附近的一兩條。 */
-    const harvest=function(opt,rounds){
-      let p=take(shortest(o,d,new Set(),opt));
-      for(let k=0;k<rounds && p;k++){
-        const lks={};
-        p.legs.forEach(function(l){ if(l.k!=='walk') lks[G[l.gi].lk]=1; });
-        const bset=new Set();
-        G.forEach(function(g,i){ if(lks[g.lk]) bset.add(i); });
-        const o2={}; for(const kk in opt) o2[kk]=opt[kk]; o2.bn=bset;
-        p=take(shortest(o,d,new Set(),o2));
-      }
-    };
-    harvest({},2);                                   /* 最快＋次快 */
-    harvest({w:2.6},2);                              /* 少步行替代 */
-    harvest({xp:2.4},2);                             /* 少轉乘替代 */
-    harvest({xp:1.4,w:1.4},2);                       /* 均衡替代 */
-    take(shortest(o,d,new Set(),{xp:2.2}));          /* 少轉乘 */
-    take(shortest(o,d,new Set(),{w:2.2}));           /* 少步行 */
-    if(base){
-      const bans=new Set();
-      base.legs.forEach(function(l){ if(l.k!=='walk') bans.add(l.gi); });
-      take(shortest(o,d,bans));
-      take(shortest(o,d,bans,{xp:1.6,w:1.3}));
-      /* 逐條線禁用：只禁整條路徑容易困在最短路附近，逐條禁可以找到
-         「換一條主線／改在另一個站上車」的真正替代方案，避免結果不是最優。 */
-      const rides0=base.legs.filter(function(l){ return l.k!=='walk'; }).slice(0,2);
-      rides0.forEach(function(l){
-        const b1=new Set([l.gi]);
-        take(shortest(o,d,b1));
-        take(shortest(o,d,b1,{xp:1.4,w:1.25}));
-      });
-      const bn=new Set();
-      base.legs.forEach(function(l,i){
-        if(l.k!=='walk' && i>0){
-          const nd=l.nodes[0];
-          if(nd!==o && nd!==d) bn.add(nd);
+
+    function scanBus(g,gi,ready,nextFront,k){
+      const tt=g.tt;
+      if(!tt||!tt.length) return 0;
+      const seq=g.seq, L=seq.length;
+      if(L<2) return 0;
+      const pen=(k>1)?penMin(g):0;
+      const frontier=[];
+      let added=0;
+      function addFront(en){
+        for(let i=0;i<frontier.length;i++){
+          const e=frontier[i];
+          if(e.cls===en.cls && e.dep <= en.dep+0.001 && e.walk <= en.walk+0.5) return;
         }
-      });
-      if(bn.size) take(shortest(o,d,new Set(),{bnNode:bn,xp:1.25}));
-      /* 主方案完全沒有港鐵時，再試「港鐵優先」：把鐵路車上時間打折，
-         讓市區跨區行程有「地鐵 vs 巴士」的真正比較；耗時仍按真實值重算。 */
-      if(!base.legs.some(function(l){ return l.k==='mtr'; })){
-        take(shortest(o,d,new Set(),{rail:0.72,xp:1.15,w:1.15}));
-        take(shortest(o,d,new Set(),{rail:0.85}));
+        for(let i=frontier.length-1;i>=0;i--){
+          const e=frontier[i];
+          if(e.cls===en.cls && en.dep <= e.dep+0.001 && en.walk <= e.walk+0.5) frontier.splice(i,1);
+        }
+        frontier.push(en);
       }
-      take(shortest(o,d,new Set(),{rail:0.82,xp:1.15,w:1.15}));
+      for(let p=0;p<L;p++){
+        const stop=seq[p];
+        if(p<L-1){
+          const rl=ready[stop];
+          if(rl&&rl.length){
+            for(let i=0;i<rl.length;i++){
+              const r=rl[i];
+              const trip=nextArrivalAtStop(g,p,r.arr+pen,ctx);
+              if(!trip) continue;
+              addFront({dep:trip.dep, cls:trip.cls, offs:trip.offs, walk:r.walk, ready:r, p0:p});
+            }
+          }
+        }
+        if(p>0 && frontier.length){
+          for(let i=0;i<frontier.length;i++){
+            const en=frontier[i];
+            if(en.p0>=p) continue;
+            const arr=en.dep + (+en.offs[p]||0);
+            const lab={arr:arr, walk:en.walk, stop:stop, prev:en.ready.prev, gi:gi, p0:en.p0, p1:p, round:k};
+            if(labelFrontAdd(nextFront,stop,lab)) added++;
+          }
+        }
+      }
+      return added;
     }
-    if(out.length<2) take(shortest(o,d,new Set(),{xp:1.3,w:1.3}));
-    out.sort(function(a,b){ return a.min-b.min || a.xf-b.xf || a.walk-b.walk; });
-    if(!out.length) return out;
-    const best=out[0].min;
-    /* 候選池：保留真正直達，也保留時間稍長但步行明顯較少的方案；
-       先不再用 1.35 倍門檻把慢一點的直達／少步行方案切走。 */
-    const near=out.filter(function(p){ return p.min<=best*1.8+15 || p.xf===0; });
+
+    function scanMtr(g,gi,ready,nextFront,k){
+      const seq=g.seq, L=seq.length;
+      if(L<2) return 0;
+      const line=g.line;
+      const cum=cumOf(g);
+      const pen=(k>1)?penMin(g):0;
+      let added=0;
+      for(let p=0;p<L-1;p++){
+        const c0=N.mc[seq[p]];
+        if(!c0) continue;
+        const rl=ready[seq[p]];
+        if(!rl||!rl.length) continue;
+        for(let ri=0;ri<rl.length;ri++){
+          const r=rl[ri];
+          for(let q=p+1;q<L;q++){
+            const c1=N.mc[seq[q]];
+            if(!c1) continue;
+            const wait=mtrWaitPair(line,c0,c1,r.arr+pen);
+            if(wait===null) continue;
+            /* 港鐵重鐵未有逐班 GTFS：用官方首末班＋官方班距的一半作
+               明確估算，與整個軟件的標示一致，不冒充實時班次。 */
+            const arr=r.arr+pen+wait+(cum[q]-cum[p]);
+            const lab={arr:arr, walk:r.walk, stop:seq[q], prev:r.prev, gi:gi, p0:p, p1:q, round:k};
+            if(labelFrontAdd(nextFront,seq[q],lab)) added++;
+          }
+        }
+      }
+      return added;
+    }
+
+    for(let k=1;k<=maxR;k++){
+      const prev=fronts[k-1];
+      const ready=new Array(NN);
+      let anyPrev=false;
+      for(let u=0;u<NN;u++){
+        const labs=prev[u];
+        if(!labs||!labs.length) continue;
+        anyPrev=true;
+        for(let li=0;li<labs.length;li++){
+          const L=labs[li];
+          /* 同一站上車：不加步行，但要記住 prev 為上一程落車標籤 */
+          labelFrontAdd(ready,u,{arr:L.arr,walk:L.walk,prev:L,stop:u});
+          const wa=walkAdj[u];
+          if(!wa||!wa.length) continue;
+          for(let wi=0;wi<wa.length;wi++){
+            const e=wa[wi], v=e[0];
+            if(N.kd[v]===2) continue;
+            const ed=e[2]||Math.round(dm(N.la[u],N.lo[u],N.la[v],N.lo[v]));
+            labelFrontAdd(ready,v,{arr:L.arr+e[1],walk:L.walk+ed,prev:L,stop:v});
+          }
+        }
+      }
+      if(!anyPrev) break;
+
+      _routeStamp++;
+      if(_routeStamp>2000000000){ _routeMark.fill(0); _routeStamp=1; }
+      const active=[];
+      for(let s=0;s<NN;s++){
+        const rl=ready[s];
+        if(!rl||!rl.length) continue;
+        const occ=stopOcc[s];
+        if(!occ||!occ.length) continue;
+        for(let oi=0;oi<occ.length;oi++){
+          const gi=oR[occ[oi]];
+          if(_routeMark[gi]!==_routeStamp){ _routeMark[gi]=_routeStamp; active.push(gi); }
+        }
+      }
+      let added=0;
+      for(let ai=0;ai<active.length;ai++){
+        const gi=active[ai], g=G[gi];
+        if(g.kind===1){
+          if(allowMtr) added+=scanMtr(g,gi,ready,fronts[k],k);
+        }else{
+          added+=scanBus(g,gi,ready,fronts[k],k);
+        }
+      }
+      if(!added) break;
+    }
+
+    /* 終點步行接駁：目的地本身或 walkAdj 內任何車站 */
+    const egress=new Array(NN);
+    if(N.kd[d]!==2) egress[d]={wm:0,dist:0};
+    (walkAdj[d]||[]).forEach(function(e){
+      const v=e[0];
+      if(N.kd[v]===2) return;
+      const ed=e[2]||Math.round(dm(N.la[d],N.lo[d],N.la[v],N.lo[v]));
+      const cur=egress[v];
+      if(!cur || e[1]<cur.wm || (e[1]===cur.wm && ed<cur.dist)) egress[v]={wm:e[1],dist:ed};
+    });
+    const finals=[];
+    for(let k=1;k<=maxR;k++){
+      const fr=fronts[k];
+      for(let u=0;u<NN;u++){
+        const eg=egress[u];
+        if(!eg) continue;
+        const labs=fr[u];
+        if(!labs||!labs.length) continue;
+        for(let li=0;li<labs.length;li++){
+          const L=labs[li];
+          const walk=(L.walk||0)+eg.dist;
+          if(walk>2200) continue;
+          finals.push({lab:L,u:u,arr:L.arr+eg.wm,walk:walk,rides:k,eg:eg});
+        }
+      }
+    }
+    if(!finals.length) return [];
+
+    function reconstruct(c){
+      const rides=[];
+      let L=c.lab;
+      while(L && L.gi!==undefined && L.gi!==null){
+        rides.push({gi:L.gi,p0:L.p0,p1:L.p1});
+        L=L.prev;
+      }
+      if(!rides.length) return null;
+      rides.reverse();
+      return mkPlan(rides,o,d);
+    }
+
+    finals.sort(function(a,b){ return a.arr-b.arr || a.walk-b.walk || a.rides-b.rides; });
+    const raw=[], seenSig={};
+    for(let i=0;i<finals.length && raw.length<260;i++){
+      const p=reconstruct(finals[i]);
+      if(!p || p.svcFail) continue;
+      if(!p.legs.some(function(l){ return l.k!=='walk'; })) continue;
+      const s=sig(p);
+      if(seenSig[s]) continue;
+      seenSig[s]=1;
+      raw.push(p);
+    }
+    if(!raw.length) return [];
+
+    /* 直接巴士線獨立枚舉，補回被更快轉乘方案支配的直達選項。 */
+    if(typeof directCands==='function'){
+      try{
+        directCands(o,d).forEach(function(c){
+          const p=mkPlan([{gi:c.gi,p0:c.p0,p1:c.p1}],o,d);
+          if(!p||p.svcFail) return;
+          if(!p.legs.some(function(l){ return l.k!=='walk'; })) return;
+          const s=sig(p);
+          if(seenSig[s]) return;
+          seenSig[s]=1; raw.push(p);
+        });
+      }catch(e){}
+    }
+
+    const best=raw.reduce(function(m,p){ return Math.min(m,p.min); }, INF);
+    const near=raw.filter(function(p){ return p.min<=best*1.8+15 || p.xf===0; });
     const uniq=[], ch={};
     near.forEach(function(p){
-      /* 用線路鍵（同線不同走線版本視為同一條線）＋上／落車站名去重，
-         避免同一條線的不同站序版本在列表裡出現兩張一樣的方案卡 */
       const rides=p.legs.filter(function(l){ return l.k!=='walk'; });
       const nm0=rides.length? nodeName(rides[0].nodes[0]) : '';
       const nm1=rides.length? nodeName(rides[rides.length-1].nodes[rides[rides.length-1].nodes.length-1]) : '';
@@ -5545,45 +5814,57 @@ const RP=(function(){
       if(ch[c]) return;
       ch[c]=1; uniq.push(p);
     });
-    /* 步行約束：優先只留總步行 ≤1.2 公里；真的沒有方案才放寬到 1.8 公里。 */
     const walkHard=uniq.filter(function(p){ return p.walk<=1200; });
     const walkOk=walkHard.length? walkHard : uniq.filter(function(p){ return p.walk<=1800; });
     const src=walkOk.length? walkOk : uniq;
-    /* 全程步行只保留 800m 內（直線距離對山坡/繞路誤差太大） */
     const mixed=src.filter(function(p){
       return p.legs.some(function(l){ return l.k!=='walk'; }) || p.walk<=800;
     });
-    /* 同一條線重複上車＝繞路方案，丟棄。
-       注意：同一線號在 TD 有多個站序變體（gi 不同），必須按「營辦商＋線號」判重。 */
     const clean=mixed.filter(function(p){
       const u={};
       for(let i=0;i<p.legs.length;i++){
         const l=p.legs[i];
         if(l.k==='walk') continue;
         const g=G[l.gi];
-        const uk=lineKeyOf(g);            /* 同一營辦商＋線號，不分方向／走線版本 */
+        const uk=lineKeyOf(g);
         if(u[uk]) return false;
         u[uk]=1;
       }
       return true;
     });
-    const pool=(clean.length? clean : mixed);
-    if(!pool.length) return [];
+    const basePool=(clean.length? clean : mixed);
+    if(!basePool.length) return [];
     const ridesOf=function(p){ return p.legs.filter(function(l){ return l.k!=='walk'; }); };
     const isDirect=function(p){ return ridesOf(p).length===1; };
-    /* 只比較「可確定」的巴士票價；港鐵票價未接入，混程方案不冒充最便宜。 */
-    const cheapVal=function(p){ return planFareValue(p); };
-    /* 不用嚴格 Pareto 硬過濾：18 分 0 米會把 24 分 208 米的 31 號線直接支配掉，
-       與「多結果、不要漏直達線」相反。角色卡＋加權補位已保留多目標差異。 */
-    const fillPool=pool;
-    /* 五個目標各自獨立挑一張，最後再補足其他可行方案，而不是只按時間排序。 */
-    const fastest=pool.slice().sort(function(a,b){ return a.min-b.min || a.xf-b.xf || a.walk-b.walk; })[0];
-    const directPool=pool.filter(function(p){ return isDirect(p) && p.walk<=1000 && p.min<=best*2.2+20; });
+    const fareCache=new Map();
+    const cheapVal=function(p){
+      if(fareCache.has(p)) return fareCache.get(p);
+      const v=planFareValue(p);
+      fareCache.set(p,v);
+      return v;
+    };
+    /* 真正的多目標支配過濾：若另一方案在時間、步行、轉乘次數與已確定車費
+       全部不差且至少一項更好，就不應再列出（避免 3 次轉乘只快 1 分鐘等雜訊）。 */
+    const pool=basePool.filter(function(p, i){
+      for(let j=0;j<basePool.length;j++){
+        if(i===j) continue;
+        const q=basePool[j];
+        if(q.min<=p.min+0.001 && q.walk<=p.walk+0.5 && q.xf<=p.xf && cheapVal(q)<=cheapVal(p)+0.01){
+          const strict=(q.min<p.min-0.001) || (q.walk<p.walk-0.5) || (q.xf<p.xf) || (cheapVal(q)<cheapVal(p)-0.01);
+          if(strict || j<i) return false;
+        }
+      }
+      return true;
+    });
+    const workPool=(pool.length? pool : basePool);
+    const fillPool=workPool;
+    const fastest=workPool.slice().sort(function(a,b){ return a.min-b.min || a.xf-b.xf || a.walk-b.walk; })[0];
+    const directPool=workPool.filter(function(p){ return isDirect(p) && p.walk<=1000 && p.min<=best*2.2+20; });
     const direct=directPool.sort(function(a,b){ return a.min-b.min || a.walk-b.walk; })[0] || null;
-    const walkPool=pool.filter(function(p){ return p.min<=best*1.7+15; });
-    const xfPick=pool.filter(function(p){ return p.min<=best*1.6+15 && p.walk<=1000 && ridesOf(p).length>0; })
+    const walkPool=workPool.filter(function(p){ return p.min<=best*1.7+15; });
+    const xfPick=workPool.filter(function(p){ return p.min<=best*1.6+15 && p.walk<=1000 && ridesOf(p).length>0; })
       .sort(function(a,b){ return a.xf-b.xf || a.min-b.min || a.walk-b.walk; })[0] || null;
-    const cheapPick=pool.filter(function(p){ return isFinite(cheapVal(p)); })
+    const cheapPick=workPool.filter(function(p){ return isFinite(cheapVal(p)); })
       .sort(function(a,b){ return cheapVal(a)-cheapVal(b) || a.min-b.min; })[0] || null;
     const pickedSet=[], pickedKeys={};
     const keyOf=function(p){ return ridesOf(p).map(function(l){ return G[l.gi].lk; }).join('>'); };
@@ -5592,9 +5873,6 @@ const RP=(function(){
       const k=keyOf(p);
       const ex=pickedSet.filter(function(q){ return keyOf(q)===k; })[0];
       if(ex){
-        /* 同一組線路只保留一張卡；角色合併到已有卡上，避免同一條 A31
-           以「直達」和「少步行」出現兩次。但若另一個上車站真的少走
-           超過 60 米，就不能把「少步行」硬貼在走較多的卡上。 */
         if(role==='少步行' && ex.walk>p.walk+60) return ex;
         if(!ex._roles) ex._roles=[];
         if(ex._roles.indexOf(role)<0) ex._roles.push(role);
@@ -5606,34 +5884,360 @@ const RP=(function(){
     };
     add(fastest,'最快');
     add(direct,'直達');
-    /* 「少步行」必須真的比已選方案少走一段，否則不該硬湊一張卡。
-       差距小於 60 米時，直接把角色併到直達／最快那張，避免重複線路。 */
-    const minWalk=Math.min.apply(null,pool.map(function(p){ return p.walk; }));
+    const minWalk=Math.min.apply(null,workPool.map(function(p){ return p.walk; }));
     const bestSel=direct || fastest;
     if(bestSel && bestSel.walk<=minWalk+60){
       add(bestSel,'少步行');
     }else{
-      const freeWalk=(walkPool.length? walkPool:pool).filter(function(p){ return !pickedKeys[keyOf(p)]; });
-      const walkPick=(freeWalk.length? freeWalk:(walkPool.length?walkPool:pool)).slice()
+      const freeWalk=(walkPool.length? walkPool:workPool).filter(function(p){ return !pickedKeys[keyOf(p)]; });
+      const walkPick=(freeWalk.length? freeWalk:(walkPool.length?walkPool:workPool)).slice()
         .sort(function(a,b){ return a.walk-b.walk || a.min-b.min; })[0];
       add(walkPick,'少步行');
     }
     add(xfPick,'少換乘');
     add(cheapPick,'最便宜');
     const MAX=10;
-    const fillScore=planScore;
-    const rest=fillPool.slice().sort(function(a,b){ return fillScore(a)-fillScore(b) || a.min-b.min; });
+    const rest=fillPool.slice().sort(function(a,b){ return planScore(a)-planScore(b) || a.min-b.min; });
     for(let i=0;i<rest.length && pickedSet.length<MAX;i++){
       const k=keyOf(rest[i]);
       if(pickedKeys[k]) continue;
       rest[i]._roles=[];
-      rest[i]._fill=fillScore(rest[i]);
+      rest[i]._fill=planScore(rest[i]);
       pickedKeys[k]=1; pickedSet.push(rest[i]);
     }
-    /* 推薦順序＝綜合分，而不是把「最快」永遠排第一：
-       1 分鐘的優勢不應該壓過多一次轉乘或多走 500 米。角色標籤只作亮點提示。 */
     pickedSet.sort(function(a,b){ return planScore(a)-planScore(b) || a.min-b.min || a.xf-b.xf || a.walk-b.walk; });
     return pickedSet;
+  }
+
+
+  /* ================= 到達時間搜尋（反向 RAPTOR） =================
+     與出發時間搜尋對稱：由目的地在指定到達時間之前，沿官方班次表反推
+     「最遲可到達各站／上車站」的時間，轉乘步行用同一套 walkAdj 反向扣減。
+     仍然保留 (最遲時刻, 總步行) 的 Pareto 前緣，並按港鐵官方首末班＋
+     班距估算（同一 mtrWaitPair）處理港鐵。所有結果最後用真實班次由
+     最遲出發時刻正向重算一次，確保顯示時間不是反推近似值。 */
+  function backFrontAdd(front, stop, lab){
+    const wt=lab.walk||0;
+    if(wt>4500) return false;
+    let arr=front[stop];
+    if(!arr){ front[stop]=[lab]; return true; }
+    for(let i=0;i<arr.length;i++){
+      const e=arr[i];
+      if(e.latest >= lab.latest-0.01 && e.walk <= lab.walk+0.5) return false;
+    }
+    for(let i=arr.length-1;i>=0;i--){
+      const e=arr[i];
+      if(lab.latest >= e.latest-0.01 && lab.walk <= e.walk+0.5) arr.splice(i,1);
+    }
+    arr.push(lab);
+    if(arr.length>8){
+      arr.sort(function(a,b){ return b.latest-a.latest || a.walk-b.walk; });
+      front[stop]=arr.slice(0,4).concat(arr.slice(-4));
+    }
+    return true;
+  }
+  function readyFrontAdd(front, stop, lab){
+    return backFrontAdd(front, stop, lab);
+  }
+  function hkMidnightTs(ts){
+    const p=hkParts(ts);
+    return Date.UTC(p.y, p.mo, p.d) - 8*3600000;
+  }
+  function plansArriveBy(o,d,arriveMin,opts){
+    build();
+    if(o===d) return [];
+    opts=opts||{};
+    const allowMtr=!(opts.allowMtr===false);
+    const ctx=svcCtx();
+    const maxR=4;
+    const backs=[];
+    for(let i=0;i<=maxR;i++) backs.push(new Array(NN));
+    /* back[0]：由落車站步行去終點（或本身已在終點） */
+    if(N.kd[d]!==2) backFrontAdd(backs[0],d,{latest:arriveMin, walk:0, stop:d, gi:null, p0:null, p1:null, next:null});
+    const waD=walkAdj[d]||[];
+    for(let i=0;i<waD.length;i++){
+      const e=waD[i], v=e[0];
+      if(N.kd[v]===2) continue;
+      const ed=e[2]||Math.round(dm(N.la[d],N.lo[d],N.la[v],N.lo[v]));
+      backFrontAdd(backs[0],v,{latest:arriveMin-e[1], walk:ed, stop:v, gi:null, p0:null, p1:null, next:null});
+    }
+    const routeClasses=[[ctx.d0,0],[ctx.dp,-1440],[ctx.dn,1440]];
+    function scanBusRev(g,gi,ready,outFront,k){
+      const tt=g.tt;
+      if(!tt||!tt.length) return 0;
+      const seq=g.seq, L=seq.length;
+      if(L<2) return 0;
+      let frontier=[], added=0;
+      function addFront(en){
+        for(let i=0;i<frontier.length;i++){
+          const e=frontier[i];
+          if(e.absStart>=en.absStart-0.001 && e.walk<=en.walk+0.5) return;
+        }
+        for(let i=frontier.length-1;i>=0;i--){
+          const e=frontier[i];
+          if(en.absStart>=e.absStart-0.001 && en.walk<=e.walk+0.5) frontier.splice(i,1);
+        }
+        frontier.push(en);
+        if(frontier.length>24){
+          frontier.sort(function(a,b){ return b.absStart-a.absStart || a.walk-b.walk; });
+          frontier=frontier.slice(0,24);
+        }
+      }
+      for(let p=L-1;p>=0;p--){
+        const stop=seq[p];
+        if(p<L-1 && frontier.length){
+          for(let i=0;i<frontier.length;i++){
+            const en=frontier[i];
+            const off=+en.offs[p]||0;
+            const lab={latest:en.absStart+off, walk:en.walk, stop:stop, gi:gi, p0:p, p1:en.q, round:k, next:en.cont};
+            if(backFrontAdd(outFront,stop,lab)) added++;
+          }
+        }
+        if(p===0) continue;
+        const rl=ready[stop];
+        if(!rl||!rl.length) continue;
+        for(let ri=0;ri<rl.length;ri++){
+          const R=rl[ri];
+          for(let ci=0;ci<routeClasses.length;ci++){
+            const cls=routeClasses[ci][0], shift=routeClasses[ci][1];
+            if(cls===undefined || cls===null) continue;
+            const sc=tt[cls];
+            if(!sc) continue;
+            const offs=sc[0]||[];
+            const off=+offs[p]||0;
+            const s=prevFromSched(sc, R.latest-off-shift);
+            if(s===null) continue;
+            const absStart=s+shift;
+            const arr=absStart+off;
+            if(arr > R.latest+0.01) continue;
+            addFront({absStart:absStart, offs:offs, walk:R.walk, cont:R, q:p});
+          }
+        }
+      }
+      return added;
+    }
+    function scanMtrRev(g,gi,ready,outFront,k){
+      const seq=g.seq, L=seq.length;
+      if(L<2) return 0;
+      const line=g.line, cum=cumOf(g);
+      const half=Math.max(1, (MTR_HW[line]||4)/2);
+      let added=0;
+      for(let p=0;p<L-1;p++){
+        const c0=N.mc[seq[p]];
+        if(!c0) continue;
+        for(let q=L-1;q>p;q--){
+          const c1=N.mc[seq[q]];
+          if(!c1) continue;
+          const rl=ready[seq[q]];
+          if(!rl||!rl.length) continue;
+          const ride=cum[q]-cum[p];
+          for(let ri=0;ri<rl.length;ri++){
+            const R=rl[ri];
+            const t=R.latest-ride-half;
+            const w=mtrWaitPair(line,c0,c1,t);
+            if(w===null || Math.abs(w-half)>0.01) continue;
+            if(t+w+ride > R.latest+0.01) continue;
+            const lab={latest:t, walk:R.walk, stop:seq[p], gi:gi, p0:p, p1:q, round:k, next:R};
+            if(backFrontAdd(outFront,seq[p],lab)) added++;
+          }
+        }
+      }
+      return added;
+    }
+    let _revMark=new Int32Array(0), _revStamp=0;
+    if(_revMark.length!==G.length) _revMark=new Int32Array(G.length);
+    for(let k=1;k<=maxR;k++){
+      const ready=new Array(NN);
+      let anyReady=false;
+      if(k===1){
+        for(let u=0;u<NN;u++){
+          const labs=backs[0][u];
+          if(!labs||!labs.length) continue;
+          for(let li=0;li<labs.length;li++){
+            const L=labs[li];
+            if(readyFrontAdd(ready,u,{latest:L.latest, walk:L.walk, stop:u, prev:null})){ anyReady=true; }
+          }
+        }
+      }else{
+        for(let u=0;u<NN;u++){
+          const labs=backs[k-1][u];
+          if(!labs||!labs.length) continue;
+          for(let li=0;li<labs.length;li++){
+            const L=labs[li];
+            const pen=(L.gi!==undefined && L.gi!==null)? penMin(G[L.gi]) : 0;
+            const latestReady=L.latest-pen;
+            if(readyFrontAdd(ready,u,{latest:latestReady, walk:L.walk, stop:u, prev:L})) anyReady=true;
+            const wa=walkAdj[u];
+            if(!wa||!wa.length) continue;
+            for(let wi=0;wi<wa.length;wi++){
+              const e=wa[wi], v=e[0];
+              if(N.kd[v]===2) continue;
+              const ed=e[2]||Math.round(dm(N.la[u],N.lo[u],N.la[v],N.lo[v]));
+              if(readyFrontAdd(ready,v,{latest:latestReady-e[1], walk:L.walk+ed, stop:v, prev:L})) anyReady=true;
+            }
+          }
+        }
+      }
+      if(!anyReady) break;
+      _revStamp++;
+      const active=[];
+      for(let u=0;u<NN;u++){
+        const rl=ready[u];
+        if(!rl||!rl.length) continue;
+        const occ=stopOcc[u];
+        if(!occ||!occ.length) continue;
+        for(let oi=0;oi<occ.length;oi++){
+          const gi=oR[occ[oi]];
+          if(_revMark[gi]!==_revStamp){ _revMark[gi]=_revStamp; active.push(gi); }
+        }
+      }
+      let added=0;
+      for(let ai=0;ai<active.length;ai++){
+        const gi=active[ai], g=G[gi];
+        if(g.kind===1){
+          if(allowMtr) added+=scanMtrRev(g,gi,ready,backs[k],k);
+        }else{
+          added+=scanBusRev(g,gi,ready,backs[k],k);
+        }
+      }
+      if(!added) break;
+    }
+    const access=[];
+    if(N.kd[o]!==2) access.push({stop:o, wm:0, dist:0});
+    const wo=walkAdj[o]||[];
+    for(let i=0;i<wo.length;i++){
+      const e=wo[i], v=e[0];
+      if(v===o || N.kd[v]===2) continue;
+      const ed=e[2]||Math.round(dm(N.la[o],N.lo[o],N.la[v],N.lo[v]));
+      access.push({stop:v, wm:e[1], dist:ed});
+    }
+    const targetMidnight=hkMidnightTs(clockNow());
+    const nowTs=(opts.nowTs!==undefined && opts.nowTs!==null)? +opts.nowTs : Date.now();
+    const earliest=(nowTs-targetMidnight)/60000;
+    function collectRides(lab){
+      const rawRides=[];
+      let L=lab, guard=0;
+      while(L && L.gi!==undefined && L.gi!==null && guard++<8){
+        rawRides.push({gi:L.gi, p0:L.p0, p1:L.p1});
+        L=L.next ? L.next.prev : null;
+      }
+      /* 反向掃描可能把同一程車在不同站分拆成兩輪標籤；同一走線相鄰且
+         站序連續就合併回一程，同一線號重複出現（非相鄰）則不採用。 */
+      const out=[];
+      for(let i=0;i<rawRides.length;i++){
+        const r=rawRides[i], last=out[out.length-1];
+        if(last && last.gi===r.gi && last.p1===r.p0){
+          last.p1=r.p1;
+          continue;
+        }
+        const lk=lineKeyOf(G[r.gi]);
+        let dup=false;
+        for(let j=0;j<out.length;j++){ if(lineKeyOf(G[out[j].gi])===lk){ dup=true; break; } }
+        if(dup) return [];
+        out.push({gi:r.gi, p0:r.p0, p1:r.p1});
+      }
+      return out;
+    }
+    const raw=[], seen={};
+    for(let k=1;k<=maxR;k++){
+      const fr=backs[k];
+      for(let ai=0;ai<access.length;ai++){
+        const ac=access[ai];
+        const labs=fr[ac.stop];
+        if(!labs||!labs.length) continue;
+        for(let li=0;li<labs.length;li++){
+          const Lab=labs[li];
+          const latestOrigin=Lab.latest-ac.wm;
+          if(latestOrigin < earliest-0.01) continue;
+          if(latestOrigin > arriveMin+0.01) continue;
+          const walkTotal=(Lab.walk||0)+ac.dist;
+          if(walkTotal>2400) continue;
+          const rides=collectRides(Lab);
+          if(!rides.length) continue;
+          let p;
+          try{ p=mkPlan(rides,o,d,latestOrigin); }catch(e){ p=null; }
+          if(!p || p.svcFail) continue;
+          if(!p.legs.some(function(l){ return l.k!=='walk'; })) continue;
+          if(p.arrExact > arriveMin+0.05) continue;
+          if(p.depExact < earliest-0.01) continue;
+          const s=sig(p);
+          if(seen[s]) continue;
+          seen[s]=1;
+          p._arrive=1; p._target=arriveMin;
+          raw.push(p);
+        }
+      }
+    }
+    if(!raw.length) return [];
+    let bestMin=INF, bestDep=-INF;
+    raw.forEach(function(p){ if(p.min<bestMin) bestMin=p.min; if(p.depExact>bestDep) bestDep=p.depExact; });
+    const near=raw.filter(function(p){
+      return (p.depExact >= bestDep-120) && (p.min <= bestMin*1.8+20);
+    });
+    const basePlans=(near.length? near : raw);
+    const ridesOf=function(p){ return p.legs.filter(function(l){ return l.k!=='walk'; }); };
+    const isDirect=function(p){ return ridesOf(p).length===1; };
+    const fareCache=new Map();
+    const cheapVal=function(p){
+      if(fareCache.has(p)) return fareCache.get(p);
+      const v=planFareValue(p);
+      fareCache.set(p,v); return v;
+    };
+    /* 到達時間模式下支配關係：出發更遲、到達更早、步行更少、轉乘更少、
+       已確定車費更低（全部不差且至少一項更好）才可把另一方案隱藏。 */
+    const pool=basePlans.filter(function(p,i){
+      for(let j=0;j<basePlans.length;j++){
+        if(i===j) continue;
+        const q=basePlans[j];
+        if(q.depExact>=p.depExact-0.01 && q.arrExact<=p.arrExact+0.01 &&
+           q.walk<=p.walk+0.5 && q.xf<=p.xf && cheapVal(q)<=cheapVal(p)+0.01){
+          const strict=(q.depExact>p.depExact+0.01) || (q.arrExact<p.arrExact-0.01) ||
+            (q.walk<p.walk-0.5) || (q.xf<p.xf) || (cheapVal(q)<cheapVal(p)-0.01);
+          if(strict || j<i) return false;
+        }
+      }
+      return true;
+    });
+    const work=(pool.length? pool : basePlans);
+    const fastest=work.slice().sort(function(a,b){ return a.min-b.min || b.depExact-a.depExact; })[0] || null;
+    const directPool=work.filter(function(p){ return isDirect(p) && p.walk<=1000 && p.min<=bestMin*2.2+20; });
+    const direct=directPool.sort(function(a,b){ return a.min-b.min || b.depExact-a.depExact; })[0] || null;
+    const walkPool=work.filter(function(p){ return p.min<=bestMin*1.7+20; });
+    const walkPick=(walkPool.length?walkPool:work).slice().sort(function(a,b){ return a.walk-b.walk || b.depExact-a.depExact || a.min-b.min; })[0] || null;
+    const xfPick=work.filter(function(p){ return p.min<=bestMin*1.6+20 && p.walk<=1000; })
+      .sort(function(a,b){ return a.xf-b.xf || b.depExact-a.depExact || a.min-b.min; })[0] || null;
+    const cheapPick=work.filter(function(p){ return isFinite(cheapVal(p)); })
+      .sort(function(a,b){ return cheapVal(a)-cheapVal(b) || b.depExact-a.depExact; })[0] || null;
+    const picked=[], pickedK={};
+    const keyOf=function(p){ return ridesOf(p).map(function(l){ return G[l.gi].lk; }).join('>'); };
+    const add=function(p,role){
+      if(!p) return null;
+      const k=keyOf(p);
+      const ex=picked.filter(function(q){ return keyOf(q)===k; })[0];
+      if(ex){
+        if(!ex._roles) ex._roles=[];
+        if(ex._roles.indexOf(role)<0) ex._roles.push(role);
+        return ex;
+      }
+      p._roles=p._roles||[];
+      if(p._roles.indexOf(role)<0) p._roles.push(role);
+      pickedK[k]=1; picked.push(p); return p;
+    };
+    add(fastest,'最快');
+    add(direct,'直達');
+    if(fastest && fastest.walk<=walkPick.walk+60) add(fastest,'少步行'); else add(walkPick,'少步行');
+    add(xfPick,'少換乘');
+    add(cheapPick,'最便宜');
+    const MAX=10;
+    const rest=work.slice().sort(function(a,b){ return b.depExact-a.depExact || a.min-b.min || a.walk-b.walk; });
+    for(let i=0;i<rest.length && picked.length<MAX;i++){
+      const k=keyOf(rest[i]);
+      if(pickedK[k]) continue;
+      rest[i]._roles=[];
+      pickedK[k]=1; picked.push(rest[i]);
+    }
+    picked.sort(function(a,b){ return b.depExact-a.depExact || a.min-b.min || a.xf-b.xf || a.walk-b.walk; });
+    return picked;
   }
 
   function addPlace(nm,la,lo){
@@ -5745,14 +6349,17 @@ const RP=(function(){
     if(!d) return null;
     const tag=(d>0)?'*F':'*R';
     for(let i=0;i<rows.length;i++){ if(rows[i][2]===tag) return [hhmm(rows[i][3]), hhmm(rows[i][4])]; }
-    /* 同方向其他目的地：首班取最早、尾班取最遲 */
+    /* 同方向其他目的地：首班取最早、尾班取最遲；尾班若過了午夜要加 1440，
+       否則 00:33 會被 23:10 錯誤壓過，尾班前被當成已收車。 */
     let f=1440, l=-1, got=false;
     for(let i=0;i<rows.length;i++){
       const r=rows[i];
       if(r[2]==='*F'||r[2]==='*R') continue;
       if(mtrDirOf(line,fromC,r[2])!==d) continue;
       got=true;
-      const a=hhmm(r[3]), b=hhmm(r[4]);
+      const a=hhmm(r[3]);
+      let b=hhmm(r[4]);
+      if(b<a) b+=1440;
       if(a<f) f=a;
       if(b>l) l=b;
     }
@@ -5768,13 +6375,13 @@ const RP=(function(){
     return false;
   }
 
-  return {build:build, plans:plans, nodeName:nodeName, nodeKind:nodeKind, mtrCodeOf:mtrCodeOf, suggest:suggest,
+  return {build:build, plans:plans, plansArriveBy:plansArriveBy, nodeName:nodeName, nodeKind:nodeKind, mtrCodeOf:mtrCodeOf, suggest:suggest,
           addPlace:addPlace, placeId:placeId, addPlaceId:addPlaceId, nodePos:nodePos,
           routesAt:routesAt, G:function(){ return G; }, _shortest:shortest, _D:function(){ return D; }, _directCands:directCands, _twoRideCands:twoRideCands, _mkPlan:mkPlan, _meta:function(){ return {TN:TN, NN:NN, OCC:oR.length}; }, opOf:function(o){ return OP[o]||o; },
           serviceBlocked:function(){ return svcBlocked; },
           serviceDate:function(){ return hkParts(clockNow()).key; }, _svcDay:svcDay,
           colorOf:function(o){ return OPC[o]||'#555'; }, _mtrWin:mtrWin, _mtrSvcOK:mtrSvcOK, _makePlan:makePlan, _lastFail:function(){ return lastFail; },
-          _hwOf:hwOf, _waitMin:waitMin, _svcMinute:svcMinute,
+          _hwOf:hwOf, _waitMin:waitMin, _svcMinute:svcMinute, _mtrWaitPair:mtrWaitPair, _nextArrival:nextArrivalAtStop,
           setClockAt:function(ts){ clockAt=(ts===null||ts===undefined)? null : +ts; },
           getClockAt:function(){ return clockAt; }, _planScore:planScore, _recalc:recalcTimes};
 })();
@@ -5941,7 +6548,19 @@ const WALK_ROUTE=(function(){
     });
   }
   function fetchOne(a,b){
-    return fetchOSRM(a,b).catch(function(){ return fetchValhalla(a,b); });
+    /* 兩個獨立的 OpenStreetMap 步行路由服務並行，先成功者採用；
+       避免單一伺服器超時令整段步行退回直線。 */
+    return new Promise(function(resolve,reject){
+      let done=false, fails=0, lastErr=null;
+      function ok(res){ if(!done){ done=true; resolve(res); } }
+      function fail(err){
+        if(done) return;
+        fails++; lastErr=err||lastErr;
+        if(fails>=2){ done=true; reject(lastErr||new Error('walk route fail')); }
+      }
+      try{ fetchOSRM(a,b).then(ok,fail); }catch(e){ fail(e); }
+      try{ fetchValhalla(a,b).then(ok,fail); }catch(e){ fail(e); }
+    });
   }
   function get(l){
     if(!l || l.k!=='walk') return Promise.reject(new Error('not walk'));
@@ -6021,8 +6640,12 @@ function rpPlansNow(){
   if(state.rpDepAt && state.rpDepAt<=nowMs+15000) state.rpDepAt=null;
   const depAt=state.rpDepAt||null;
   const n=hkParts(nowMs);
-  /* 首末班随日期/时间变化，缓存必须带服务日、5 分钟时段与指定出发时间 */
-  const key=o+'>'+d+'@'+n.key+':'+(depAt? ('at'+Math.round(depAt/60000)) : Math.floor((n.h*60+n.m)/5));
+  const mode=(state.rpTimeMode==='arrive')? 'arrive' : 'depart';
+  const busOnly=((state.rpTab||'rec')==='bus');
+  const whenTs=(mode==='arrive')? (depAt || (nowMs+60*60000)) : depAt;
+  /* 首末班随日期/时间变化，缓存必须带服务日、5 分钟时段、出發/到達模式、是否纯巴士及指定时间 */
+  const key=o+'>'+d+'@'+n.key+':'+mode+':'+(busOnly?'bus':'all')+':'
+    +(whenTs? ('at'+Math.round(whenTs/60000)) : Math.floor((n.h*60+n.m)/5));
   if(state.rpAfter && state.rpAfter.key===key) return state.rpAfter.plans;
   state.rpAfter={key:key, plans:null};
   setTimeout(function(){
@@ -6030,9 +6653,17 @@ function rpPlansNow(){
     if(!state.rpAfter || state.rpAfter.key!==key) return;
     const t0=Date.now();
     let pl=[], err='';
-    try{ RP.setClockAt(depAt); pl=RP.plans(o,d); }catch(e){ pl=[]; err=(e && (e.message||e))?String(e.message||e):'路線計算失敗'; }
+    try{
+      RP.setClockAt(whenTs);
+      if(mode==='arrive'){
+        const tp=hkParts(whenTs);
+        pl=RP.plansArriveBy(o, d, tp.h*60+tp.m, {allowMtr:!busOnly, nowTs:nowMs});
+      }else{
+        pl=RP.plans(o, d, {allowMtr:!busOnly});
+      }
+    }catch(e){ pl=[]; err=(e && (e.message||e))?String(e.message||e):'路線計算失敗'; }
     if(!state.rpAfter || state.rpAfter.key!==key) return;
-    state.rpAfter={key:key, plans:pl, ms:Date.now()-t0, blocked:RP.serviceBlocked(), err:err, walk:0};
+    state.rpAfter={key:key, plans:pl, ms:Date.now()-t0, blocked:RP.serviceBlocked(), err:err, walk:0, mode:mode, busOnly:busOnly, whenTs:whenTs};
     const v0=parseHash().view;
     if(v0==='plan' || v0==='planres' || v0==='plandet') render({keepScroll:true});
     if(!pl.length) return;
@@ -6388,7 +7019,9 @@ function rpApplyDepInputs(){
   const todayKey=hkParts().key;
   let ts=Date.UTC(+md[1], +md[2]-1, +md[3], +mt[1]-8, +mt[2]);
   if(!isFinite(ts)){ toast('請選擇有效日期和時間'); return; }
-  if(ts <= Date.now()+15000){
+  if(state.rpTimeMode==='arrive'){
+    if(ts <= Date.now()+15000){ toast('到達時間需晚於現在'); return; }
+  } else if(ts <= Date.now()+15000){
     if(dEl.value === todayKey){
       ts += 86400000;   /* 今日已過的時間＝翌日同一時間，與原本自訂時間行為一致 */
     }else{
@@ -6473,7 +7106,11 @@ function rsCard(pl,i){
     + '<div class="rs-headline"><i>總耗時</i><b>約 ' + pl.min + '</b><em>分鐘</em>'
     +   '<span class="rs-walk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.5" r="1.6"/><path d="M12 8l-2.2 4.2 2.5 2.1V20M12 8l3.1 1.4 1.6 3M9.8 12.2 7 14.4"/></svg>約 ' + Math.round(pl.walk||0) + ' 米</span>'
     + '</div>'
-    + '<div class="rs-meta">' + meta + (pl.wait>=1? ' · 候車約 ' + pl.wait + ' 分' : '') + (pl.arr!=null? ' · 約 ' + planClock(pl.arr) + ' 到達' : '') + pdFareTxt(pl) + '</div>'
+    + '<div class="rs-meta">' + meta + (pl.wait>=1? ' · 候車約 ' + pl.wait + ' 分' : '')
+    + (pl._arrive
+        ? (pl.dep!=null? ' · 約 ' + planClock(pl.dep) + ' 出發' : '') + (pl.arr!=null? ' · 約 ' + planClock(pl.arr) + ' 到達' : '')
+        : (pl.arr!=null? ' · 約 ' + planClock(pl.arr) + ' 到達' : ''))
+    + pdFareTxt(pl) + '</div>'
     + '<div class="rs-chips">' + chips + '</div>'
     + '</article>';
 }
@@ -6482,13 +7119,16 @@ function rsList(pl,tab){
   let L=pl.slice();
   const rides=function(p){ return p.legs.filter(function(l){ return l.k!=='walk'; }); };
   if(tab==='direct') L=L.filter(function(p){ return rides(p).length===1; });
-  if(tab==='cheap') L=L.filter(function(p){ return isFinite(planBusFare(p)); });
   if(tab==='bus') L=L.filter(function(p){ return !p.legs.some(function(l){ return l.k==='mtr'; }); });
   if(tab==='fast') L.sort(function(a,b){ return a.min-b.min || a.xf-b.xf || (a.walk||0)-(b.walk||0); });
   else if(tab==='direct') L.sort(function(a,b){ return a.min-b.min || (a.walk||0)-(b.walk||0) || a.xf-b.xf; });
   else if(tab==='walk') L.sort(function(a,b){ return (a.walk||0)-(b.walk||0) || a.min-b.min; });
   else if(tab==='xf') L.sort(function(a,b){ return a.xf-b.xf || a.min-b.min; });
-  else if(tab==='cheap') L.sort(function(a,b){ return planBusFare(a)-planBusFare(b) || a.min-b.min || a.xf-b.xf; });
+  else if(tab==='cheap') L.sort(function(a,b){
+    const fa=planBusFare(a), fb=planBusFare(b);
+    if(fa!==fb){ if(!isFinite(fa)) return 1; if(!isFinite(fb)) return -1; return fa-fb; }
+    return a.min-b.min || a.xf-b.xf;
+  });
   else if(tab==='bus') L.sort(function(a,b){ return a.min-b.min || a.xf-b.xf || (a.walk||0)-(b.walk||0); });
   return L;
 }
@@ -6501,12 +7141,15 @@ function viewPlanRes(){
   const TABS=[['rec','推薦'],['fast','時間短'],['direct','直達'],['walk','少步行'],['xf','少換乘'],['cheap','最便宜'],['bus','不坐地鐵']];
   const list=rsList(pl,tab);
   const nowMs=Date.now();
-  if(state.rpDepAt && state.rpDepAt<=nowMs+15000) state.rpDepAt=null;
+  const timeMode=(state.rpTimeMode==='arrive')? 'arrive' : 'depart';
+  if(timeMode==='depart' && state.rpDepAt && state.rpDepAt<=nowMs+15000) state.rpDepAt=null;
+  if(timeMode==='arrive' && (!state.rpDepAt || state.rpDepAt<=nowMs+15000)) state.rpDepAt=nowMs+60*60000;
   const depAt=state.rpDepAt||null;
+  const targetTs=depAt || (timeMode==='arrive'? nowMs+60*60000 : nowMs);
   const depOff=depAt? Math.max(1, Math.round((depAt-nowMs)/60000)) : 0;
-  const when=rpWhenFull(depAt||nowMs);
-  const svcDay=rpSvcDayLabel(depAt||nowMs);
-  const depParts=hkParts(depAt||nowMs);
+  const when=rpWhenFull(targetTs);
+  const svcDay=rpSvcDayLabel(targetTs);
+  const depParts=hkParts(targetTs);
   const depDateVal=depParts.key;
   const depTimeVal=pad(depParts.h)+':'+pad(depParts.m);
   const blocked=!!(state.rpAfter && state.rpAfter.blocked);
@@ -6519,19 +7162,29 @@ function viewPlanRes(){
     +     '</button></div>'
     + '</div>'
     + '<div class="rs-tabs"><button class="rs-when" data-act="rpDepToggle" aria-expanded="' + (state.rpDepOpen?'true':'false') + '">'
-    +   (depAt? ('預計 ' + when + ' 出發（' + rpDepLabel(depOff) + '）') : ('現在出發 ' + when))
+    +   (timeMode==='arrive'
+          ? ('預計 ' + when + ' 到達（' + rpDepLabel(depOff) + '）')
+          : (depAt? ('預計 ' + when + ' 出發（' + rpDepLabel(depOff) + '）') : ('現在出發 ' + when)))
     +   ' · ' + svcDay + ' <span class="rs-when-v">▾</span></button>'
     +   TABS.map(function(t){ return '<button class="rs-tab' + (tab===t[0]?' on':'') + '" data-act="rpTab" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('')
     + '</div>'
     + (state.rpDepOpen? '<div class="rs-dep">'
-        + [['0','現在'],['30','30 分後'],['60','1 小時後'],['120','2 小時後']].map(function(x){
+        + '<div style="flex:1 0 100%;display:flex;gap:6px">'
+        +   '<button class="rs-dep-b' + (timeMode==='depart'?' on':'') + '" data-act="rpTimeMode" data-mode="depart">出發時間</button>'
+        +   '<button class="rs-dep-b' + (timeMode==='arrive'?' on':'') + '" data-act="rpTimeMode" data-mode="arrive">到達時間</button>'
+        + '</div>'
+        + (timeMode==='arrive'? [['30','30 分後到達'],['60','1 小時後到達'],['120','2 小時後到達']] : [['0','現在'],['30','30 分後'],['60','1 小時後'],['120','2 小時後']]).map(function(x){
             const on=depAt? (Math.abs(depOff-(+x[0]))<=1) : (+x[0]===0);
             return '<button class="rs-dep-b' + (on?' on':'') + '" data-act="rpDep" data-min="' + x[0] + '">' + x[1] + '</button>';
           }).join('')
         + '<label class="rs-dep-t">日期 <input type="date" id="rpDepDate" min="' + hkParts(nowMs).key + '" value="' + depDateVal + '"></label>'
         + '<label class="rs-dep-t">時間 <input type="time" id="rpDepTime" value="' + depTimeVal + '"></label>'
         + '<button class="rs-dep-b" data-act="rpDepApply">套用</button>'
-        + '<span class="rs-dep-h">以香港時間計；選好日期與時間後按「套用」，今日已過的時間會當作翌日。首末班與班次按官方服務日曆重算。</span>'
+        + '<span class="rs-dep-h">'
+        +   (timeMode==='arrive'
+              ? '以香港時間計；選好日期、到達時間後按「套用」，系統會倒推最遲可出發時間並按官方首末班與班次重算。'
+              : '以香港時間計；選好日期與時間後按「套用」，今日已過的時間會當作翌日。首末班與班次按官方服務日曆重算。')
+        + '</span>'
         + '</div>' : '')
     + (list.length
       ? '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 22px 0;font-size:11px;color:var(--ink3)">'
@@ -7015,6 +7668,7 @@ function planFareValue(p){
   }catch(e){ return Infinity; }
 }
 function pdLiveMin(pl){
+  if(state.rpTimeMode==='arrive') return null;
   if(state.rpDepAt && state.rpDepAt>Date.now()+15000) return null;
   let first=-1;
   for(let i=0;i<pl.legs.length;i++){ if(pl.legs[i].k==='bus'){ first=i; break; } }
@@ -7052,7 +7706,9 @@ function viewPlanDet(){
       + '<div class="pd-swipe' + (state.pdAnim? (state.pdAnim>0? ' pd-anim-l':' pd-anim-r') : '') + '">'
       + '<div class="pd-chips">' + chips + '</div>'
       + '<div class="pd-sum">車程 ' + rpRideCount(pl) + ' 站 · 約 ' + pl.min + ' 分鐘'
-      + (pl.arr!=null? '（約 ' + planClock(pl.arr) + ' 到達）' : '')
+      + (pl._arrive
+          ? ((pl.dep!=null? '（約 ' + planClock(pl.dep) + ' 出發' : '') + (pl.arr!=null? (pl.dep!=null?' · ':'（') + planClock(pl.arr) + ' 到達）' : ''))
+          : (pl.arr!=null? '（約 ' + planClock(pl.arr) + ' 到達）' : ''))
       + (lv? '（首程實時候車 ' + lv.wait + ' 分；按班距 ' + (pl.wait||0) + ' 分）' : '')
       + ' · 步行約 ' + Math.round(pl.walk||0) + ' 米'
       +   (pl.xf? ' · 轉乘 ' + pl.xf + ' 次' : ' · 直達')
@@ -7836,7 +8492,7 @@ document.addEventListener('click', function(e){
     rpODFix();
     rpHistPush();
     state.rpTab = 'rec'; state.rsOpen = -1; state.rpOpen = -1;
-    state.rpDepAt = null; state.rpDepOpen = false;
+    state.rpDepAt = null; state.rpDepOpen = false; state.rpTimeMode = 'depart'; state.rpAfter = null;
     location.hash = '#/planres';
   }
   else if(act === 'rpTab'){
@@ -7848,9 +8504,24 @@ document.addEventListener('click', function(e){
     state.rpDepOpen = !state.rpDepOpen;
     render({keepScroll:true});
   }
+  else if(act === 'rpTimeMode'){
+    const md = (el.dataset.mode === 'arrive')? 'arrive' : 'depart';
+    state.rpTimeMode = md;
+    if(md === 'arrive'){
+      if(!state.rpDepAt || state.rpDepAt <= Date.now()+15000) state.rpDepAt = Date.now()+60*60000;
+    } else if(state.rpDepAt && state.rpDepAt <= Date.now()+15000){
+      state.rpDepAt = null;
+    }
+    state.rpAfter = null;
+    render({keepScroll:true});
+  }
   else if(act === 'rpDep'){
     const dm = +el.dataset.min || 0;
-    state.rpDepAt = dm>0? (Date.now() + dm*60000) : null;
+    if(state.rpTimeMode === 'arrive'){
+      state.rpDepAt = Date.now() + Math.max(1,dm)*60000;
+    } else {
+      state.rpDepAt = dm>0? (Date.now() + dm*60000) : null;
+    }
     state.rpDepOpen = false;
     state.rpAfter = null;
     render({keepScroll:true});
@@ -7894,7 +8565,7 @@ document.addEventListener('click', function(e){
     if(!x) return;
     const oo = rpDec(x.o), dd = rpDec(x.d);
     state.rpO = oo; state.rpD = dd; state.rpAfter = null;
-    state.rpTab = 'rec'; state.rsOpen = -1; state.rpDepAt = null; state.rpDepOpen = false;
+    state.rpTab = 'rec'; state.rsOpen = -1; state.rpDepAt = null; state.rpDepOpen = false; state.rpTimeMode = 'depart';
     saveRpOD();
     rpHistPush();
     location.hash = '#/planres';
@@ -8474,7 +9145,7 @@ function pdAttachGeo(sg, i, key){
       wl.path=res.path; wl.dist=Math.max(1,Math.round(res.dist||wl.dist||0));
       wl.min=Math.max(1,Math.round(res.min||wl.min||1)); wl.via=res.via||[]; wl.walkRoad=1;
       if(pdMapKey!==key) return;
-      sg.pending=false; sg.road=true; sg.lines=[res.path.map(function(p){ return [p[1],p[0]]; })];
+      sg.pending=false; sg.road=true; sg.dash=false; sg.official=true; sg.lines=[res.path.map(function(p){ return [p[1],p[0]]; })];
       if(pdPreviewCoords){
         res.path.forEach(function(p){ if(p && isFinite(p[0]) && isFinite(p[1])) pdPreviewCoords.push(p); });
       }
@@ -8493,7 +9164,10 @@ function pdAttachGeo(sg, i, key){
           }
         }catch(e){}
       }
-    }).catch(function(){});
+    }).catch(function(){
+      sg.pending=false; sg.failed=true;
+      if(pdMapKey===key) pdMapMsg('部分步行路線暫時未能載入，未以直線代替');
+    });
     return 1;
   }
   if(!sg.leg) return 0;
@@ -8550,7 +9224,8 @@ function pdMapDraw(){
           const line=l.path.map(function(p){ return [p[1],p[0]]; });
           segs.push({lines:[line], col:'#8D9A94', w:3, dash:true, walk:l, road:true});
         } else {
-          segs.push({lines:[[[a[1],a[0]],[b[1],b[0]]]], col:'#8D9A94', w:3, dash:true, walk:l, pending:true});
+          /* 未取得沿路步行路徑前，只保留起訖點，不以直線冒充步行路線。 */
+          segs.push({lines:[], col:'#8D9A94', w:3, dash:true, walk:l, pending:true});
         }
       }
     } else if(l.nodes && l.nodes.length){
@@ -8586,7 +9261,7 @@ function pdMapDraw(){
   pdPreviewEl.innerHTML=pdPreviewSvg(segs, coords, sP, eP);
   pdMapMsgEl=document.createElement('div'); pdMapMsgEl.className='pd-map-msg';
   pdMapAt=document.createElement('div'); pdMapAt.className='pd-map-attr';
-  pdMapAt.textContent='\u00a9 OpenStreetMap \u00b7 OpenFreeMap \u00b7 實線：運輸署 CSDI 官方線形（原樣）· 虛線：步行／官方未提供線形示意';
+  pdMapAt.textContent='\u00a9 OpenStreetMap \u00b7 OpenFreeMap \u00b7 實線：運輸署 CSDI 官方線形（原樣）；步行：OpenStreetMap 沿路步行路徑';
   box.innerHTML='';
   box.appendChild(pdPreviewEl); box.appendChild(pdMapMsgEl); box.appendChild(pdMapAt);
   pdMapMsg('地圖載入中…');
