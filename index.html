@@ -1057,6 +1057,17 @@ svg{width:20px;height:20px;display:block}
 .fav-row .row-chev{display:none}
 .fav-row.edit{display:flex;flex-wrap:wrap;row-gap:9px}
 .fav-row.edit .fav-groups{padding-left:76px}
+/* 港鐵站卡沿用巴士站卡的大字列表列高／欄寬 */
+.mtr-station-card .station-top{cursor:pointer;align-items:flex-start}
+.mtr-station-card .station-top:active{opacity:.55}
+.mtr-station-card .station-name h3{gap:0}
+.mtr-station-card .station-name h3 .live-dot{margin-right:8px}
+.mtr-zhan{font-style:normal;font-size:11px;font-weight:600;color:var(--ink3);margin-left:1px;letter-spacing:0}
+.mtr-station-card .mc-delay{margin-left:8px}
+.mtr-station-card .mc-go{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--ink3);margin-top:3px}
+.mtr-station-card .mc-go svg{width:16px;height:16px}
+.nr-row .ml-chip{height:30px;min-width:45px;padding:0 4px;border-radius:9px;font-size:14px;font-weight:800;letter-spacing:0;justify-self:start;justify-content:center;white-space:nowrap}
+.mtr-station-card .route-rows{padding-bottom:2px}
 </style>
 </head>
 <body>
@@ -2903,35 +2914,57 @@ function mtrInk(hex){
 function mtrLineChip(l){
   return '<span class="ml-chip" style="--c:' + mtrLineColor(l) + ';--tc:' + mtrInk(mtrLineColor(l)) + '">' + esc(mtrLineName(l)) + '</span>';
 }
-/* 附近車站頁的港鐵卡：站名＋距離＋每綫每個方向的最早一班 */
+/* 附近車站頁的港鐵卡：採用與巴士站卡相同的大字列表排版，每綫每個方向一行 */
 function mtrNearCard(o){
   const s = o.s;
   const walk = walkMin(o.d);
   const near = o.d <= 2000;
   const packs = mtrStationPacks(s.code);
+  const href = '#/mtr/' + encodeURIComponent(s.code);
+  const stopSub = esc(s.zh + '站');
+  let dirCount = 0;
   const rows = packs.map(function(x){
-    const gs = mtrGroups(x.pack);
+    const gs = x.pack ? mtrGroups(x.pack) : [];
+    dirCount += gs.length;
+    const lineChip = mtrLineChip(x.line);
     if(!x.pack){
-      return '<div class="mtr-row"><span class="mr-line">' + mtrLineChip(x.line) + '</span>'
-        + '<span class="mr-dirs"><span class="mr-none">' + I.spin + '讀取中…</span></span></div>';
+      return '<li class="nr-row" data-act="go" data-href="' + href + '">'
+        + lineChip
+        + '<span class="nr-main"><span class="nr-dest"><span class="dest-name"><span class="scroll-text">讀取中…</span></span></span>'
+        + '<span class="nr-sub"><span class="scroll-text">' + stopSub + '</span></span></span>'
+        + '<span class="nr-eta-none">' + I.spin + '</span></li>';
     }
     if(!gs.length){
-      return '<div class="mtr-row"><span class="mr-line">' + mtrLineChip(x.line) + '</span>'
-        + '<span class="mr-dirs"><span class="mr-none">' + (x.pack.err ? '暫時無法取得' : '暫無班次') + '</span></span></div>';
+      return '<li class="nr-row" data-act="go" data-href="' + href + '">'
+        + lineChip
+        + '<span class="nr-main"><span class="nr-dest"><span class="dest-name"><span class="scroll-text">' + (x.pack.err ? '暫時無法取得' : '暫無班次') + '</span></span></span>'
+        + '<span class="nr-sub"><span class="scroll-text">' + stopSub + '</span></span></span>'
+        + '<span class="nr-eta-none">—</span></li>';
     }
-    return '<div class="mtr-row"><span class="mr-line">' + mtrLineChip(x.line) + '</span>'
-      + '<span class="mr-dirs">' + gs.slice(0, 3).map(function(g){
-          return '<span class="mr-dir"><i>往' + esc(mtrDirName(g.dest)) + '</i><b>' + mtrMinText(g.arr[0].m) + '</b></span>';
-        }).join('') + '</span></div>';
+    return gs.slice(0, 3).map(function(g){
+      return '<li class="nr-row" data-act="go" data-href="' + href + '">'
+        + lineChip
+        + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name"><span class="scroll-text">' + esc(mtrDirName(g.dest)) + '</span></span></span>'
+        + '<span class="nr-sub"><span class="scroll-text">' + stopSub + '</span></span></span>'
+        + bigEtaCell(g.arr[0].m)
+        + '</li>';
+    }).join('');
   }).join('');
   const delay = packs.some(function(x){ return x.pack && x.pack.delay; });
-  return '<button class="mtr-card" data-act="go" data-href="#/mtr/' + s.code + '">'
-    + '<span class="mc-top"><span class="mc-name">' + esc(s.zh) + '<i>站</i></span>'
-    +   '<span class="mc-meta">' + fmtDist(o.d) + (near ? ' · 步行 ' + walk + ' 分' : '') + '</span>'
-    +   (delay ? '<span class="mc-delay">列車延誤</span>' : '')
-    +   '<span class="mc-go">' + I.chev + '</span></span>'
-    + '<span class="mc-body">' + rows + '</span>'
-    + '</button>';
+  const meta = '距你 ' + fmtDist(o.d)
+    + (near ? ' · 步行 ' + walk + ' 分鐘' : '')
+    + (dirCount ? ' · ' + dirCount + ' 個方向' : '');
+  return '<article class="card station-card mtr-station-card">'
+    + '<div class="station-top" data-act="go" data-href="' + href + '">'
+    +   '<div class="station-name">'
+    +     '<h3><i class="live-dot"></i><span>' + esc(s.zh) + '</span><i class="mtr-zhan">站</i>'
+    +       (delay ? '<span class="mc-delay">列車延誤</span>' : '') + '</h3>'
+    +     '<span class="dist">' + esc(meta) + '</span>'
+    +   '</div>'
+    +   '<span class="mc-go">' + I.chev + '</span>'
+    + '</div>'
+    + '<ul class="route-rows">' + rows + '</ul>'
+    + '</article>';
 }
 /* ============ 港鐵路線查詢：只用官方站序做圖，行程／轉乘／站數皆為精確值 ============ */
 /* 每綫平均「相鄰兩站」行車時間（分鐘，含停站），用於估算車程；站數與轉乘次數不經估算 */
