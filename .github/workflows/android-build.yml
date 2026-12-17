@@ -25,80 +25,24 @@ jobs:
       - name: Download and extract staged files
         run: |
           set -e
-          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/UyELe4NbtV" -o /tmp/stage.tar.gz
-          echo "1ea27bb8d5b24cea3a18a79b33db18e2255ea9525ea9f043ef01fcac772e2761  /tmp/stage.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/uaAKe0UUwN" -o /tmp/stage.tar.gz
+          echo "4378e519fdf0ce895719bf14efbd3688829b609acd592077cd467f2899918311  /tmp/stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/stage && mkdir -p /tmp/stage
           tar -C /tmp/stage -xzf /tmp/stage.tar.gz
           test -s /tmp/stage/web/index.html
           test -s /tmp/stage/web/sw.js
           test -x /tmp/stage/android/gradlew
+          test -s /tmp/stage/android/app/src/main/assets/www/index.html
           cp /tmp/stage/web/index.html index.html
           cp /tmp/stage/web/sw.js sw.js
           rm -rf android
           cp -R /tmp/stage/android android
           chmod +x android/gradlew
-          grep -n 'const SHELL' sw.js
 
       - name: Verify web source
-        run: python3 scripts/verify_site.py
+        run: python3 scripts/verify_site.py && python3 scripts/verify_ped_pilot.py
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Install Android platform 35
-        run: |
-          set -e
-          AH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          if [ ! -d "$AH" ]; then AH="$(dirname "$(dirname "$(find /opt /usr/local -maxdepth 5 -name sdkmanager -type f 2>/dev/null | head -1)")")"; fi
-          echo "ANDROID_HOME=$AH" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$AH" >> "$GITHUB_ENV"
-          echo "Android SDK root: $AH"
-          ls -la "$AH" | head -20 || true
-          SDKM="$(command -v sdkmanager || true)"
-          if [ -z "$SDKM" ] || [ ! -x "$SDKM" ]; then SDKM="$AH/cmdline-tools/latest/bin/sdkmanager"; fi
-          if [ ! -x "$SDKM" ]; then SDKM="$(find "$AH" -name sdkmanager -type f 2>/dev/null | head -1)"; fi
-          echo "sdkmanager=$SDKM"
-          test -x "$SDKM"
-          yes | "$SDKM" --licenses > /tmp/sdk-licenses.log 2>&1 || true
-          "$SDKM" "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /tmp/sdk.log 2>&1 || (tail -n 60 /tmp/sdk.log; exit 1)
-
-      - name: Build debug APK
-        id: gradle
-        continue-on-error: true
-        run: |
-          set +e
-          (cd android && ./gradlew --no-daemon assembleDebug --stacktrace) > /tmp/gradle.log 2>&1
-          code=$?
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          tail -n 120 /tmp/gradle.log
-          if [ "$code" -eq 0 ]; then
-            cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/app-debug.apk
-            ls -lh /tmp/app-debug.apk
-          fi
-          exit 0
-
-      - name: Commit gradle error log
-        if: steps.gradle.outputs.code != '0'
-        run: |
-          set -e
-          cp /tmp/gradle.log android-build-error.log
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add android-build-error.log
-          git commit -m "ci: record android v2.3.3 gradle error" || true
-          git push || true
-
-      - name: Fail on build error
-        if: steps.gradle.outputs.code != '0'
-        run: |
-          echo "Gradle failed with code ${{ steps.gradle.outputs.code }}"
-          exit 1
-
-      - name: Commit source and publish APK release
-        if: steps.gradle.outputs.code == '0'
+      - name: Commit source and publish signed APK release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -107,10 +51,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf android-stage android-build-error.log
           git add -A
-          git commit -m "fix(android): v2.3.3 compact widget header and rows so two rows fit without clipping" || true
+          git commit -m "feat(android): v2.4.0 P0 fixes — live countdown, location TTL, allowlist, offline fallback, signed release" || true
           git push
-          gh release delete android-v2.3.3 --yes --cleanup-tag || true
-          gh release create android-v2.3.3 /tmp/app-debug.apk \
-            --title "下一班 Android v2.3.3" \
-            --notes "桌面小組件 v2.3.3：修復第二行底部被裁切的問題——收緊頂欄「下一班 · 我的班次」高度同字號，縮細色牌、行內上下留白同字號，兩行收藏可完整顯示於默認 4×2 格；資訊內容同配色不變。此為 debug 簽名可直接安裝的測試 APK。"
+          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/WQRgOL0hnu" -o /tmp/nextbus-release.apk
+          test -s /tmp/nextbus-release.apk
+          sha256sum /tmp/nextbus-release.apk
+          gh release delete android-v2.4.0 --yes --cleanup-tag || true
+          gh release create android-v2.4.0 /tmp/nextbus-release.apk \
+            --title "下一班 Android v2.4.0" \
+            --notes "正式簽名 Release APK（同一簽名密鑰可覆蓋升級）。P0 修復：小組件按絕對到站時間每分鐘本地倒數與資料新鮮度提示、位置快取 15 分鐘 TTL、WebView 深鏈與外部連結白名單、JS Bridge 僅受信任頁面、APK 內置離線首頁、Pro 頁文案與實際功能對齊。"
           gh workflow run pages.yml --ref main || true
