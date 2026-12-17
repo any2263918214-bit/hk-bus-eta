@@ -1,5 +1,6 @@
 name: Deploy to Pages
 # Deploy updated 下一班 brand and icon metadata
+# Rebuild PWA icons from the selected blue bus master
 
 on:
   push:
