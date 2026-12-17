@@ -2,12 +2,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:paddingLeft="11dp"
+    android:paddingLeft="10dp"
     android:paddingTop="7dp"
-    android:paddingRight="11dp"
+    android:paddingRight="10dp"
     android:paddingBottom="7dp">
 
     <LinearLayout
@@ -16,42 +16,39 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/widget_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="@string/widget_title"
+            android:textColor="@color/widget_ink"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/widget_title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:text="@string/widget_title"
-                android:textColor="@color/widget_ink"
-                android:textSize="13.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_status"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_waiting"
-                android:textColor="@color/widget_sub"
-                android:textSize="9sp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/widget_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_waiting"
+            android:textColor="@color/widget_sub"
+            android:textSize="9sp" />
 
         <ImageButton
             android:id="@+id/widget_refresh"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginLeft="2dp"
             android:background="@android:color/transparent"
             android:contentDescription="@string/widget_refresh"
-            android:padding="6dp"
+            android:padding="5dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_refresh" />
     </LinearLayout>
@@ -64,10 +61,10 @@
         android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="9dp"
-        android:paddingTop="3dp"
-        android:paddingRight="9dp"
-        android:paddingBottom="3dp">
+        android:paddingLeft="11dp"
+        android:paddingTop="5dp"
+        android:paddingRight="11dp"
+        android:paddingBottom="5dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -83,49 +80,31 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_ink"
-                android:textSize="12.5sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/verdict1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/verdict1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/badge_muted"
-                    android:includeFontPadding="false"
-                    android:paddingLeft="6dp"
-                    android:paddingTop="2dp"
-                    android:paddingRight="6dp"
-                    android:paddingBottom="2dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/walk1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_sub"
-                    android:textSize="9sp" />
-            </LinearLayout>
+                android:background="@drawable/badge_muted"
+                android:includeFontPadding="false"
+                android:paddingLeft="6dp"
+                android:paddingTop="2dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="2dp"
+                android:text="更新中"
+                android:textColor="@color/badge_muted_text"
+                android:textSize="10sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/eta_block1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
+            android:layout_marginLeft="8dp"
             android:gravity="end"
             android:orientation="vertical">
 
@@ -136,7 +115,7 @@
                 android:includeFontPadding="false"
                 android:text="…"
                 android:textColor="@color/widget_primary"
-                android:textSize="19sp"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -147,7 +126,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="9.5sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -160,10 +139,10 @@
         android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="9dp"
-        android:paddingTop="3dp"
-        android:paddingRight="9dp"
-        android:paddingBottom="3dp"
+        android:paddingLeft="11dp"
+        android:paddingTop="5dp"
+        android:paddingRight="11dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -180,49 +159,31 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_ink"
-                android:textSize="12.5sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/verdict2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/verdict2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/badge_muted"
-                    android:includeFontPadding="false"
-                    android:paddingLeft="6dp"
-                    android:paddingTop="2dp"
-                    android:paddingRight="6dp"
-                    android:paddingBottom="2dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/walk2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_sub"
-                    android:textSize="9sp" />
-            </LinearLayout>
+                android:background="@drawable/badge_muted"
+                android:includeFontPadding="false"
+                android:paddingLeft="6dp"
+                android:paddingTop="2dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="2dp"
+                android:text="更新中"
+                android:textColor="@color/badge_muted_text"
+                android:textSize="10sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/eta_block2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
+            android:layout_marginLeft="8dp"
             android:gravity="end"
             android:orientation="vertical">
 
@@ -233,7 +194,7 @@
                 android:includeFontPadding="false"
                 android:text="…"
                 android:textColor="@color/widget_primary"
-                android:textSize="19sp"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -244,7 +205,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="9.5sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -257,10 +218,10 @@
         android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="9dp"
-        android:paddingTop="3dp"
-        android:paddingRight="9dp"
-        android:paddingBottom="3dp"
+        android:paddingLeft="11dp"
+        android:paddingTop="5dp"
+        android:paddingRight="11dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -277,49 +238,31 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_ink"
-                android:textSize="12.5sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/verdict3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/verdict3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/badge_muted"
-                    android:includeFontPadding="false"
-                    android:paddingLeft="6dp"
-                    android:paddingTop="2dp"
-                    android:paddingRight="6dp"
-                    android:paddingBottom="2dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/walk3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_sub"
-                    android:textSize="9sp" />
-            </LinearLayout>
+                android:background="@drawable/badge_muted"
+                android:includeFontPadding="false"
+                android:paddingLeft="6dp"
+                android:paddingTop="2dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="2dp"
+                android:text="更新中"
+                android:textColor="@color/badge_muted_text"
+                android:textSize="10sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/eta_block3"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
+            android:layout_marginLeft="8dp"
             android:gravity="end"
             android:orientation="vertical">
 
@@ -330,7 +273,7 @@
                 android:includeFontPadding="false"
                 android:text="…"
                 android:textColor="@color/widget_primary"
-                android:textSize="19sp"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -341,7 +284,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="9.5sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -354,10 +297,10 @@
         android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="9dp"
-        android:paddingTop="3dp"
-        android:paddingRight="9dp"
-        android:paddingBottom="3dp"
+        android:paddingLeft="11dp"
+        android:paddingTop="5dp"
+        android:paddingRight="11dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -374,49 +317,31 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_ink"
-                android:textSize="12.5sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/verdict4"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/verdict4"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/badge_muted"
-                    android:includeFontPadding="false"
-                    android:paddingLeft="6dp"
-                    android:paddingTop="2dp"
-                    android:paddingRight="6dp"
-                    android:paddingBottom="2dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/walk4"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_sub"
-                    android:textSize="9sp" />
-            </LinearLayout>
+                android:background="@drawable/badge_muted"
+                android:includeFontPadding="false"
+                android:paddingLeft="6dp"
+                android:paddingTop="2dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="2dp"
+                android:text="更新中"
+                android:textColor="@color/badge_muted_text"
+                android:textSize="10sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/eta_block4"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
+            android:layout_marginLeft="8dp"
             android:gravity="end"
             android:orientation="vertical">
 
@@ -427,7 +352,7 @@
                 android:includeFontPadding="false"
                 android:text="…"
                 android:textColor="@color/widget_primary"
-                android:textSize="19sp"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -438,7 +363,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="9.5sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
@@ -451,10 +376,10 @@
         android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="9dp"
-        android:paddingTop="3dp"
-        android:paddingRight="9dp"
-        android:paddingBottom="3dp"
+        android:paddingLeft="11dp"
+        android:paddingTop="5dp"
+        android:paddingRight="11dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -471,49 +396,31 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_ink"
-                android:textSize="12.5sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/verdict5"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/verdict5"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/badge_muted"
-                    android:includeFontPadding="false"
-                    android:paddingLeft="6dp"
-                    android:paddingTop="2dp"
-                    android:paddingRight="6dp"
-                    android:paddingBottom="2dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/walk5"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="5dp"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_sub"
-                    android:textSize="9sp" />
-            </LinearLayout>
+                android:background="@drawable/badge_muted"
+                android:includeFontPadding="false"
+                android:paddingLeft="6dp"
+                android:paddingTop="2dp"
+                android:paddingRight="6dp"
+                android:paddingBottom="2dp"
+                android:text="更新中"
+                android:textColor="@color/badge_muted_text"
+                android:textSize="10sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/eta_block5"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="6dp"
+            android:layout_marginLeft="8dp"
             android:gravity="end"
             android:orientation="vertical">
 
@@ -524,7 +431,7 @@
                 android:includeFontPadding="false"
                 android:text="…"
                 android:textColor="@color/widget_primary"
-                android:textSize="19sp"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -535,7 +442,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="9.5sp"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>

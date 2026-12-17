@@ -10,10 +10,6 @@
     <string name="widget_minutes_short">%1$d 分</string>
     <string name="widget_next_short">下班 %1$d 分</string>
     <string name="widget_next_with_verdict">下班 %1$d 分 · %2$s</string>
-    <string name="widget_walk_m">步行 %1$dm · %2$d 分</string>
-    <string name="widget_walk_km">步行 %1$s km · %2$d 分</string>
-    <string name="widget_walk_min">步行 %1$d 分</string>
-    <string name="widget_walk_unknown">步行時間未更新</string>
     <string name="widget_more">仲有 %1$d 個收藏 · 打開 App 查看</string>
     <string name="widget_updated_at">更新於 %1$s</string>
     <string name="widget_updated_stale">更新於 %1$s · 稍舊</string>

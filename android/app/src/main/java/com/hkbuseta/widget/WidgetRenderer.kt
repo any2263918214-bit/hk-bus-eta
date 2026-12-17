@@ -16,7 +16,7 @@ import java.util.Locale
 
 /**
  * 把收藏同小工具快照畫成 RemoteViews。
- * v2：每個小工具獨立揀收藏、按高度自適應 1–5 行、顯示更新時間，並支援空狀態／配置失效提示。
+ * v2.2：移除步行距離文字、放大主體班次資訊、壓縮頂欄，並確保自動模式最少顯示 2 行收藏。
  */
 object WidgetRenderer {
     private const val MAX_ROWS = 5
@@ -31,9 +31,6 @@ object WidgetRenderer {
     )
     private val VERDICT_IDS = intArrayOf(
         R.id.verdict1, R.id.verdict2, R.id.verdict3, R.id.verdict4, R.id.verdict5
-    )
-    private val WALK_IDS = intArrayOf(
-        R.id.walk1, R.id.walk2, R.id.walk3, R.id.walk4, R.id.walk5
     )
     private val ETA2_IDS = intArrayOf(
         R.id.eta2v1, R.id.eta2v2, R.id.eta2v3, R.id.eta2v4, R.id.eta2v5
@@ -86,7 +83,8 @@ object WidgetRenderer {
             null
         }
         val config = WidgetStore.getConfig(context, appWidgetId)
-        val maxRows = rowsForWidget(config, options)
+        val autoRows = config == null || config.maxRows == 0
+        var maxRows = rowsForWidget(config, options)
 
         val titleView = views
         titleView.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
@@ -111,6 +109,10 @@ object WidgetRenderer {
         } else {
             val selected = config.selectedKeys.toSet()
             if (selected.isEmpty()) favorites else favorites.filter { it.key in selected }
+        }
+        // 自動行數模式下，只要有 2 個收藏就至少顯示 2 行，唔好因高度估算過低而只顯示 1 個
+        if (autoRows && pool.size >= 2) {
+            maxRows = maxOf(maxRows, 2)
         }
         val shown = pool.take(maxRows)
         val unfilled = MAX_ROWS - shown.size
@@ -156,7 +158,6 @@ object WidgetRenderer {
         views.setViewVisibility(ETA2_IDS[0], View.GONE)
         views.setTextViewText(VERDICT_IDS[0], "")
         views.setViewVisibility(VERDICT_IDS[0], View.GONE)
-        views.setTextViewText(WALK_IDS[0], "")
         views.setOnClickPendingIntent(ROW_IDS[0], openAppIntent(context))
         // 訊息行唔需要預留太多高度，其他行隱藏
         for (i in 1 until MAX_ROWS) {
@@ -199,17 +200,6 @@ object WidgetRenderer {
             views.setTextColor(ETA_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
         }
 
-        // 步行距離／時間（由 App 前台定位計好後同步過嚟，Widget 唔會自己開 GPS）
-        val walkMin = fav.walkMin
-        val walkDist = fav.walkDist
-        val walkText = when {
-            walkMin == null -> context.getString(R.string.widget_walk_unknown)
-            walkDist != null && walkDist > 0 -> formatWalk(context, walkDist, walkMin)
-            else -> context.getString(R.string.widget_walk_min, walkMin)
-        }
-        views.setTextViewText(WALK_IDS[index], walkText)
-        views.setTextColor(WALK_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
-
         val eta2 = disp?.eta2
         if (eta2 != null) {
             views.setViewVisibility(ETA2_IDS[index], View.VISIBLE)
@@ -245,15 +235,6 @@ object WidgetRenderer {
         views.setOnClickPendingIntent(rowId, openRouteIntent(context, fav))
     }
 
-    private fun formatWalk(context: Context, distMeters: Int, walkMin: Int): String {
-        return if (distMeters >= 1000) {
-            val km = String.format(Locale.US, "%.1f", distMeters / 1000.0)
-            context.getString(R.string.widget_walk_km, km, walkMin)
-        } else {
-            context.getString(R.string.widget_walk_m, distMeters, walkMin)
-        }
-    }
-
     private fun verdictUi(context: Context, verdict: String): Pair<String, Int> {
         return when (verdict) {
             "ok" -> context.getString(R.string.widget_verdict_ok) to R.color.badge_ok_text
@@ -274,10 +255,10 @@ object WidgetRenderer {
             val h = if (minH > 0) minH else maxH
             if (h > 0) {
                 val byHeight = when {
-                    h < 120 -> 1
-                    h < 160 -> 2
-                    h < 220 -> 3
-                    h < 280 -> 4
+                    h < 95 -> 1
+                    h < 200 -> 2
+                    h < 260 -> 3
+                    h < 320 -> 4
                     else -> 5
                 }
                 val limit = config?.maxRows ?: 0
