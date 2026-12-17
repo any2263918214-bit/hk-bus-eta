@@ -1,0 +1,35 @@
+name: tmp-icon-update
+
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-icon.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch icon and verify
+        run: |
+          set -euo pipefail
+          curl -4 -fL --retry 3 -H 'User-Agent: Mozilla/5.0' -o app-icon.png 'https://aka.doubaocdn.com/s/kcRe9O5BA9'
+          echo '30312d8a158fae584f7419e20562efcb8e7f6b35  app-icon.png' | sha1sum -c -
+          python3 -m pip install --quiet pillow
+          python3 scripts/verify_site.py
+
+      - name: Commit icon and remove workflow
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app-icon.png
+          git rm .github/workflows/tmp-icon.yml
+          git commit -m 'Update app icon master to blue bus'
+          git push origin HEAD:main
