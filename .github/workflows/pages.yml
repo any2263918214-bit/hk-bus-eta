@@ -30,7 +30,7 @@ jobs:
           test "$(wc -c < maplibre-gl.css)" -ge 20000
 
       - name: Verify source
-        run: python3 scripts/verify_site.py && python3 scripts/verify_ped_pilot.py
+        run: python3 scripts/verify_site.py && python3 scripts/verify_ped_pilot.py && python3 scripts/verify_p1.py
 
       - name: Build _site
         run: |
@@ -43,7 +43,7 @@ jobs:
           ls -l _site
 
       - name: Verify built site
-        run: python3 scripts/verify_site.py _site && python3 scripts/verify_ped_pilot.py _site
+        run: python3 scripts/verify_site.py _site && python3 scripts/verify_ped_pilot.py _site && python3 scripts/verify_p1.py _site
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
