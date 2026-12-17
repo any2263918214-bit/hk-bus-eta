@@ -55,3 +55,6 @@
 
 - 方案 2 Phase 2（已接入主 App）：`WALK_ROUTE` 自動載入 `ped-router.js` 及覆蓋起終點的 `ped-tiles/` 圖塊，與 OSRM、Valhalla 並行計算三源最短；路線詳情步行導航、候選站 `tableBest`、路線方案 leg 與桌面小組件步行分鐘全部生效，範圍外自動退回原 OSRM／Valhalla；實測 22.3655,114.136 → 九巴 31「葵涌屏麗徑」採用政府路網約 259 米／3 分鐘
 - 方案 2 Phase 1 試點頁：`ped-pilot.html` 保留作政府路網與 OSRM 對照（`ped-tiles/` 6 個 1km 圖塊 + `ped-router.js` A*），驗證截圖位置可經寶星廣場／葵星中心捷徑（253 米 vs 337 米）
+
+- 方案 2 Phase 3（全港覆蓋）：`ped-tiles/` 已由 CSDI 全港 465,892 項原始要素完整生成 **1,048** 個 1km 圖塊（387,147 nodes／476,504 edges／69.3 MB），無幾何／空線段／缺 ID 均為 0；26 條 Enabled=2 邊保留但不參與路由。全港任何位置步行導航先選政府路網，與 OSRM／Valhalla 三源取最短
+- 全港校驗：`python3 scripts/verify_ped_pilot.py` 會核對 1,048 圖塊、服務端與抓取特徵總數、葵涌捷徑、中環跨圖塊路線及 22 個分區／離島取樣點

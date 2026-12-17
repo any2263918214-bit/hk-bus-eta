@@ -6840,9 +6840,19 @@ const WALK_ROUTE=(function(){
     const minLat=Math.min(+a[0],+b[0]), maxLat=Math.max(+a[0],+b[0]);
     const minLon=Math.min(+a[1],+b[1]), maxLon=Math.max(+a[1],+b[1]);
     if(!isFinite(minLat)||!isFinite(minLon)||!isFinite(maxLat)||!isFinite(maxLon)) return null;
-    const ids=P.tileIdsForBBox(minLat,minLon,maxLat,maxLon,0.00005);
-    for(let i=0;i<ids.length;i++){ if(!pedTileMap[ids[i]]) return null; }
-    return ids;
+    const ta=P.tileIdFor(+a[0],+a[1]), tb=P.tileIdFor(+b[0],+b[1]);
+    if(!pedTileMap[ta] || !pedTileMap[tb]) return null;
+    /* 全港圖塊已收錄：起終點所在圖塊必須存在；邊界附近額外帶入已存在的相鄰圖塊，
+       令跨圖塊、天橋或繞入隔鄰街區的路線都可以連通。 */
+    const ids=P.tileIdsForBBox(minLat,minLon,maxLat,maxLon,0.0006);
+    const out=[];
+    for(let i=0;i<ids.length;i++){
+      const id=ids[i];
+      if(pedTileMap[id] && out.indexOf(id)<0) out.push(id);
+    }
+    if(out.indexOf(ta)<0) out.push(ta);
+    if(out.indexOf(tb)<0) out.push(tb);
+    return out;
   }
   function pedGraphFor(ids,P){
     const key=ids.slice().sort().join('|');

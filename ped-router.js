@@ -95,7 +95,7 @@
         edges.set(e.e, {
           id: e.e, a: local[e.a], b: local[e.b], l: e.l || 0,
           ft: e.f || 0, wp: e.w || 0, dir: e.d || 0,
-          wa: e.c || 0, loc: e.o || 0,
+          wa: e.c || 0, loc: e.o || 0, x: e.x || 0,
           name: (e.n !== undefined && names[e.n]) ? names[e.n] : '',
           p: e.p || null
         });
@@ -104,6 +104,7 @@
     const adj = new Map();
     function addAdj(u, v, e){ let a = adj.get(u); if (!a){ a = []; adj.set(u, a); } a.push([v, e.l, e.id]); }
     edges.forEach(function(e){
+      if (e.x) return;
       if (e.dir === 1) addAdj(e.a, e.b, e);
       else if (e.dir === -1) addAdj(e.b, e.a, e);
       else { addAdj(e.a, e.b, e); addAdj(e.b, e.a, e); }
@@ -127,6 +128,7 @@
     const p = toXY(lat, lon);
     let best = null;
     g.edges.forEach(function(e){
+      if (e.x) return;
       if (!opts.allowPaid && e.loc === 3) return;
       const a = nodeXY(g, e.a), b = nodeXY(g, e.b);
       const sp = segProj(p, a, b);
