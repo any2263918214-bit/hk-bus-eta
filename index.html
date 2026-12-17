@@ -11266,12 +11266,13 @@ function widgetSyncSoon(force){
   if(__wdTimer) clearTimeout(__wdTimer);
   __wdTimer = setTimeout(function(){ __wdTimer = 0; widgetSyncNow(); }, force ? 80 : 500);
 }
-function widgetFallbackWalkM(la, lo, la2, lo2){
+function widgetFallbackWalk(la, lo, la2, lo2){
   const rad = function(x){ return x*Math.PI/180; };
   const dlat = rad(la2 - la), dlon = rad(lo2 - lo);
   const q = Math.sin(dlat/2)*Math.sin(dlat/2) + Math.cos(rad(la))*Math.cos(rad(la2))*Math.sin(dlon/2)*Math.sin(dlon/2);
   const d = 6371000 * 2 * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q));
-  return Math.max(1, Math.round(d * 1.28 / 78));
+  const dist = Math.max(1, Math.round(d * 1.28));
+  return {dist: dist, min: Math.max(1, Math.round(dist / 78))};
 }
 async function widgetSyncNow(){
   const bridge = widgetBridge();
@@ -11300,8 +11301,11 @@ async function widgetSyncNow(){
         key: k, routeKey: rKey, co: rco(rKey) || '', routeNo: rno(rKey) || '', bound: bound,
         stopKey: e.id, stopId: sid, stopName: s.name || s.nameTc || s.nameEn || '',
         dest: row.dest || row.destTc || row.destEn || '',
+        destEn: row.destEn || '',
+        routeId: row.routeId || '',
+        routeSeq: row.gseq ? +row.gseq : 0,
         href: '#/route/' + encodeURIComponent(rKey) + '?b=' + bound + '&s=' + encodeURIComponent(e.id),
-        walkMin: null, webEta: webEta, webEtaAt: webEta !== null ? c.t : 0
+        walkMin: null, walkDist: null, webEta: webEta, webEtaAt: webEta !== null ? c.t : 0
       });
     });
     __wdLastSig = widgetSig();
@@ -11315,7 +11319,12 @@ async function widgetSyncNow(){
       const cacheKey = p.la.toFixed(4) + ',' + p.lo.toFixed(4) + '|' + items.map(function(it){ return it.stopKey; }).join(',');
       if(__wdCacheKey === cacheKey && Date.now() - __wdCacheAt < 180000){
         let ok = true;
-        items.forEach(function(it){ if(__wdCache[it.stopKey] === undefined) ok = false; else it.walkMin = __wdCache[it.stopKey]; });
+        items.forEach(function(it){
+          const c0 = __wdCache[it.stopKey];
+          if(!c0 || typeof c0 !== 'object'){ ok = false; return; }
+          it.walkMin = c0.min;
+          it.walkDist = c0.dist;
+        });
         if(ok) computed = true;
       }
       if(!computed && coords.every(function(c){ return !!c; }) && WALK_ROUTE && typeof WALK_ROUTE.table === 'function'){
@@ -11328,22 +11337,29 @@ async function widgetSyncNow(){
             const cache = {};
             items.forEach(function(it, i){
               const r0 = tbl[i];
-              it.walkMin = (r0 && isFinite(+r0.dist) && +r0.dist > 0) ? Math.max(1, Math.round(+r0.dist / 78)) : null;
-              if(it.walkMin !== null) cache[it.stopKey] = it.walkMin;
+              const d0 = (r0 && isFinite(+r0.dist) && +r0.dist > 0) ? Math.round(+r0.dist) : null;
+              const m0 = d0 !== null ? Math.max(1, Math.round(d0 / 78)) : null;
+              it.walkDist = d0;
+              it.walkMin = m0;
+              if(m0 !== null) cache[it.stopKey] = {min: m0, dist: d0};
             });
             __wdCache = cache; __wdCacheKey = cacheKey; __wdCacheAt = Date.now();
           }
         }catch(err){}
       }
       items.forEach(function(it){
-        if(it.walkMin === null){
+        if(it.walkMin === null || it.walkDist === null){
           const s = DB.stopMap[it.stopKey];
-          if(s && isFinite(+s.la) && isFinite(+s.lo)) it.walkMin = widgetFallbackWalkM(p.la, p.lo, +s.la, +s.lo);
+          if(s && isFinite(+s.la) && isFinite(+s.lo)){
+            const fb = widgetFallbackWalk(p.la, p.lo, +s.la, +s.lo);
+            if(it.walkMin === null) it.walkMin = fb.min;
+            if(it.walkDist === null) it.walkDist = fb.dist;
+          }
         }
       });
     }
-    const payload = {version: 1, updatedAt: Date.now(), pro: true, hasLocation: !!p,
-      location: p ? {lat: p.la, lng: p.lo} : null, favorites: items.slice(0, 8)};
+    const payload = {version: 3, updatedAt: Date.now(), pro: true, hasLocation: !!p,
+      location: p ? {lat: p.la, lng: p.lo} : null, favorites: items};
     try{ bridge.sync(JSON.stringify(payload)); }catch(err){}
   } finally {
     __wdBusy = false;

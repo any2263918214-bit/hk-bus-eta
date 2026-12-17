@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">下一班</string>
+    <string name="widget_name">下一班 · 我的班次</string>
+    <string name="widget_desc">顯示收藏班次的到站時間同趕車判斷，可每個小工具獨立揀班次</string>
+    <string name="widget_title">我的班次</string>
+    <string name="widget_empty">打開「下一班」App 收藏班次\n返到桌面就會自動顯示</string>
+    <string name="widget_selection_missing">所揀嘅收藏已經唔存在\n請打開 App 重新收藏</string>
+    <string name="widget_refresh">重新整理班次</string>
+    <string name="widget_minutes_short">%1$d 分</string>
+    <string name="widget_next_short">下班 %1$d 分</string>
+    <string name="widget_next_with_verdict">下班 %1$d 分 · %2$s</string>
+    <string name="widget_walk_m">步行 %1$dm · %2$d 分</string>
+    <string name="widget_walk_km">步行 %1$s km · %2$d 分</string>
+    <string name="widget_walk_min">步行 %1$d 分</string>
+    <string name="widget_walk_unknown">步行時間未更新</string>
+    <string name="widget_more">仲有 %1$d 個收藏 · 打開 App 查看</string>
+    <string name="widget_updated_at">更新於 %1$s</string>
+    <string name="widget_updated_stale">更新於 %1$s · 稍舊</string>
+    <string name="widget_updating">更新中…</string>
+    <string name="widget_waiting">等待第一次更新…</string>
+    <string name="widget_verdict_ok">趕得上</string>
+    <string name="widget_verdict_tight">偏緊</string>
+    <string name="widget_verdict_miss">趕唔切</string>
+    <string name="widget_verdict_noloc">先開 App 定位</string>
+    <string name="widget_verdict_error">未能更新</string>
+    <string name="widget_verdict_unsupported">未支援</string>
+    <string name="widget_verdict_wait">更新中</string>
+
+    <string name="widget_config_title">設定小工具</string>
+    <string name="widget_config_hint">揀呢個小工具要顯示嘅收藏班次（可多選）</string>
+    <string name="widget_config_hint_empty">唔揀 = 顯示全部收藏</string>
+    <string name="widget_config_rows">顯示行數</string>
+    <string name="widget_config_auto">跟小工具高度自動</string>
+    <string name="widget_config_rows_n">最多 %1$d 行</string>
+    <string name="widget_config_save">完成</string>
+    <string name="widget_config_need_fav">請先打開「下一班」App 收藏班次，再返嚟設定小工具。</string>
+    <string name="widget_config_open_app">打開「下一班」</string>
+
+    <string name="splash_subtitle">香港實時到站</string>
+    <string name="splash_tagline">下一班幾時到，一眼知趕唔趕得上。</string>
+    <string name="splash_loading">正在連接實時到站資料…</string>
+</resources>

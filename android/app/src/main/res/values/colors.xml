@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#F4F5F1</color>
+    <color name="splash_bg">#2463EB</color>
+    <color name="splash_bg_top">#2F6FF0</color>
+    <color name="splash_bg_bottom">#1D53D6</color>
+    <color name="splash_live">#10B981</color>
+    <color name="ic_launcher_background">#2463EB</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_row">#F4F8F5</color>
+    <color name="widget_stroke">#E1E9E3</color>
+    <color name="widget_ink">#101A17</color>
+    <color name="widget_sub">#68756F</color>
+    <color name="widget_primary">#0B6B59</color>
+    <color name="widget_primary_soft">#E6F1ED</color>
+
+    <color name="badge_ok_bg">#E1F4EC</color>
+    <color name="badge_ok_text">#0A6B4F</color>
+    <color name="badge_tight_bg">#FFF1D6</color>
+    <color name="badge_tight_text">#985900</color>
+    <color name="badge_miss_bg">#FDE7E4</color>
+    <color name="badge_miss_text">#B3261E</color>
+    <color name="badge_muted_bg">#EEF1EF</color>
+    <color name="badge_muted_text">#66716C</color>
+</resources>

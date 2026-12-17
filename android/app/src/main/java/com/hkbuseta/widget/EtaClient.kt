@@ -1,0 +1,286 @@
+package com.hkbuseta.widget
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.io.BufferedReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+
+/**
+ * 原生直接向運輸署／九巴／小巴開放數據取實時 ETA。
+ * 支援：KMB、LWB、CTB、NLB、GMB（綠色專線小巴）、MTR Bus（港鐵巴士）。
+ * 所有公司都先統一成「最早兩班嘅到站 epoch 毫秒」，再按同網頁一致嘅分鐘規則輸出。
+ */
+object EtaClient {
+    private const val KMB_STOP_ETA = "https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/"
+    private const val CTB_BATCH_ETA = "https://rt.data.gov.hk/v1/transport/batch/stop-eta/ctb/"
+    private const val NLB_BATCH_ETA = "https://rt.data.gov.hk/v1/transport/batch/stop-eta/nlb/"
+    private const val GMB_STOP_ETA = "https://data.etagmb.gov.hk/eta/stop/"
+    private const val MTR_BUS_SCHEDULE = "https://rt.data.gov.hk/v1/transport/mtr/bus/getSchedule"
+
+    fun supports(co: String): Boolean {
+        return co.trim().uppercase() in setOf("KMB", "LWB", "CTB", "NLB", "GMB", "MTR")
+    }
+
+    /**
+     * 回傳 [第一班分鐘, 第二班分鐘]；網絡／接口錯誤回傳 null。
+     * 冇班次回傳 Pair(null, null)，等 widget 顯示「暫無班次」而唔係「未能更新」。
+     */
+    fun fetch(fav: WidgetFavorite): Pair<Int?, Int?>? {
+        val co = fav.co.trim().uppercase()
+        if (!supports(co)) return null
+        val stopId = fav.stopId.trim()
+        if (stopId.isBlank()) return null
+
+        val now = System.currentTimeMillis()
+        val times: List<Long> = when (co) {
+            "KMB", "LWB" -> fetchKmb(fav, now)
+            "CTB" -> fetchCtb(fav, now)
+            "NLB" -> fetchNlb(fav, now)
+            "GMB" -> fetchGmb(fav, now)
+            "MTR" -> fetchMtrBus(fav, now)
+            else -> return null
+        } ?: return null
+
+        if (times.isEmpty()) return Pair(null, null)
+        val mins = times.sorted().take(2).map { t ->
+            val m = ((t - now) / 60_000L).toInt()
+            if (m < 0) 0 else m
+        }
+        return Pair(mins.getOrNull(0), mins.getOrNull(1))
+    }
+
+    private fun fetchKmb(fav: WidgetFavorite, now: Long): List<Long>? {
+        val raw = getJson(KMB_STOP_ETA + URLEncoder.encode(fav.stopId.trim(), "UTF-8")) ?: return null
+        val arr = extractArray(raw)
+        val out = ArrayList<Long>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optString("route").trim() != fav.routeNo.trim()) continue
+            val dir = normalizeDir(o.optString("dir"))
+            if (dir.isNotBlank() && fav.bound.isNotBlank() && dir != fav.bound) continue
+            val t = parseEtaField(o) ?: continue
+            if (t >= now - 60_000L) out.add(t)
+        }
+        return out
+    }
+
+    private fun fetchCtb(fav: WidgetFavorite, now: Long): List<Long>? {
+        val raw = getJson(CTB_BATCH_ETA + URLEncoder.encode(fav.stopId.trim(), "UTF-8")) ?: return null
+        val arr = extractArray(raw)
+        val out = ArrayList<Long>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optString("route").trim() != fav.routeNo.trim()) continue
+            val dir = normalizeDir(o.optString("dir"))
+            if (dir.isNotBlank() && fav.bound.isNotBlank() && dir != fav.bound) continue
+            val t = parseEtaField(o) ?: continue
+            if (t >= now - 60_000L) out.add(t)
+        }
+        return out
+    }
+
+    private fun fetchNlb(fav: WidgetFavorite, now: Long): List<Long>? {
+        val raw = getJson(NLB_BATCH_ETA + URLEncoder.encode(fav.stopId.trim(), "UTF-8")) ?: return null
+        val arr = extractArray(raw)
+        val out = ArrayList<Long>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optString("route").trim() != fav.routeNo.trim()) continue
+            // NLB 冇 dir 欄位；用英文終點分辨同一路線號唔同走法（例如經沙咀懲教所）
+            if (fav.destEn.isNotBlank() && !destNameLike(fav.destEn, o.optString("dest"))) continue
+            val t = parseEtaField(o) ?: continue
+            if (t >= now - 60_000L) out.add(t)
+        }
+        return out
+    }
+
+    private fun fetchGmb(fav: WidgetFavorite, now: Long): List<Long>? {
+        val routeId = fav.routeId.trim()
+        if (routeId.isBlank()) return null
+        val raw = getJson(GMB_STOP_ETA + URLEncoder.encode(fav.stopId.trim(), "UTF-8")) ?: return null
+        val arr = extractArray(raw)
+        val out = ArrayList<Long>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optString("route_id").trim() != routeId) continue
+            val seq = o.optInt("route_seq", 0)
+            if (fav.routeSeq > 0 && seq > 0 && seq != fav.routeSeq) continue
+            if (o.has("enabled") && !o.optBoolean("enabled", true)) continue
+            val etas = o.optJSONArray("eta") ?: continue
+            for (j in 0 until etas.length()) {
+                val x = etas.optJSONObject(j) ?: continue
+                val t = parseTime(x.optString("timestamp").trim()) ?: continue
+                if (t >= now - 60_000L) out.add(t)
+            }
+        }
+        return out
+    }
+
+    private fun fetchMtrBus(fav: WidgetFavorite, now: Long): List<Long>? {
+        val routeNo = fav.routeNo.trim()
+        if (routeNo.isBlank()) return null
+        val body = JSONObject()
+            .put("language", "zh")
+            .put("routeName", routeNo)
+            .toString()
+        val raw = postJson(MTR_BUS_SCHEDULE, body) ?: return null
+        val root = raw as? JSONObject ?: return null
+        val stops = root.optJSONArray("busStop") ?: return emptyList()
+        var target: JSONObject? = null
+        for (i in 0 until stops.length()) {
+            val s = stops.optJSONObject(i) ?: continue
+            if (s.optString("busStopId").trim() == fav.stopId.trim()) {
+                target = s
+                break
+            }
+        }
+        if (target == null) return emptyList()
+        val secs = ArrayList<Long>()
+        val buses = target.optJSONArray("bus") ?: return emptyList()
+        for (i in 0 until buses.length()) {
+            val b = buses.optJSONObject(i) ?: continue
+            val a = parseLong(b.opt("arrivalTimeInSecond"))
+            val d = parseLong(b.opt("departureTimeInSecond"))
+            var sec: Long? = null
+            if (a != null && a in 1..107_999L) sec = a
+            if (d != null && d in 1..107_999L && (sec == null || d < sec)) sec = d
+            if (sec != null) secs.add(sec)
+        }
+        // 官方 arrivalTimeInSecond 係「由收到資料起計嘅秒數」；同網頁一樣換算成絕對時間
+        val out = ArrayList<Long>()
+        val base = now
+        for (sec in secs) out.add(base + sec * 1000L)
+        return out
+    }
+
+    private fun parseEtaField(o: JSONObject): Long? {
+        val s = o.optString("eta").trim()
+        if (s.isBlank()) return null
+        return parseTime(s)
+    }
+
+    private fun parseTime(s: String): Long? {
+        if (s.isBlank()) return null
+        return try {
+            OffsetDateTime.parse(s, DateTimeFormatter.ISO_OFFSET_DATE_TIME).toInstant().toEpochMilli()
+        } catch (e: Exception) {
+            try {
+                Instant.parse(s).toEpochMilli()
+            } catch (e2: Exception) {
+                null
+            }
+        }
+    }
+
+    private fun normalizeDir(raw: String): String {
+        return when (raw.trim().lowercase()) {
+            "i", "inbound" -> "I"
+            "o", "outbound" -> "O"
+            "" -> ""
+            else -> raw.trim().uppercase()
+        }
+    }
+
+    private fun normName(s: String): String {
+        return s.lowercase().replace(Regex("[\\s,，、.。()（）\\-–—_·・/]"), "")
+    }
+
+    private fun destNameLike(a: String, b: String): Boolean {
+        val x = normName(a)
+        val y = normName(b)
+        if (x.isBlank() || y.isBlank()) return false
+        if (x == y) return true
+        val short = if (x.length <= y.length) x else y
+        if (short.length < 4) return false
+        return if (x.length <= y.length) y.startsWith(x) else x.startsWith(y)
+    }
+
+    private fun parseLong(v: Any?): Long? {
+        return when (v) {
+            null -> null
+            is Number -> v.toLong()
+            is String -> v.trim().toLongOrNull()
+            else -> null
+        }
+    }
+
+    private fun extractArray(value: Any?): JSONArray {
+        if (value is JSONArray) return value
+        if (value is JSONObject) {
+            val data = value.opt("data")
+            if (data is JSONArray) return data
+            if (data is JSONObject) {
+                val keys = data.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val v = data.opt(k)
+                    if (v is JSONArray) return v
+                }
+            }
+            val stops = value.optJSONArray("stops")
+            if (stops != null) return stops
+            val stop = value.optJSONArray("stop")
+            if (stop != null) return stop
+        }
+        return JSONArray()
+    }
+
+    private fun getJson(urlText: String): Any? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val connection = URL(urlText).openConnection() as HttpURLConnection
+            conn = connection
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 6000
+            connection.readTimeout = 7000
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("User-Agent", "HKNextBusWidget/2.0 (Android)")
+            connection.useCaches = false
+            if (connection.responseCode !in 200..299) return null
+            val body = BufferedReader(connection.inputStream.bufferedReader(Charsets.UTF_8)).use { it.readText() }
+            if (body.isBlank()) null else JSONTokener(body).nextValue()
+        } catch (e: Exception) {
+            null
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (e: Exception) {
+                // ignore
+            }
+        }
+    }
+
+    private fun postJson(urlText: String, body: String): Any? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val connection = URL(urlText).openConnection() as HttpURLConnection
+            conn = connection
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 6000
+            connection.readTimeout = 7000
+            connection.doOutput = true
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            connection.setRequestProperty("User-Agent", "HKNextBusWidget/2.0 (Android)")
+            connection.useCaches = false
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            if (connection.responseCode !in 200..299) return null
+            val text = BufferedReader(connection.inputStream.bufferedReader(Charsets.UTF_8)).use { it.readText() }
+            if (text.isBlank()) null else JSONTokener(text).nextValue()
+        } catch (e: Exception) {
+            null
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (e: Exception) {
+                // ignore
+            }
+        }
+    }
+}

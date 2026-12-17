@@ -1,0 +1,150 @@
+package com.hkbuseta.widget
+
+import android.appwidget.AppWidgetManager
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.os.Bundle
+import android.util.TypedValue
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ArrayAdapter
+import android.widget.CheckBox
+import android.widget.LinearLayout
+import android.widget.Spinner
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
+
+/**
+ * 新增小工具時（Android 會自動打開）或者長按小工具揀「編輯」時打開。
+ * 每個小工具用自己嘅 appWidgetId 儲存：揀邊幾個收藏、最多顯示幾行。
+ */
+class WidgetConfigActivity : AppCompatActivity() {
+    private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var favorites: List<WidgetFavorite> = emptyList()
+    private val selectedKeys = HashSet<String>()
+    private lateinit var rowsSpinner: Spinner
+    private lateinit var optionsContainer: LinearLayout
+    private lateinit var emptyView: View
+    private lateinit var openButton: View
+    private lateinit var hintEmpty: View
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        setResult(RESULT_CANCELED)
+        super.onCreate(savedInstanceState)
+
+        appWidgetId = intent?.getIntExtra(
+            AppWidgetManager.EXTRA_APPWIDGET_ID,
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            finish()
+            return
+        }
+
+        setContentView(R.layout.activity_widget_config)
+        try {
+            window.statusBarColor = ContextCompat.getColor(this, R.color.bg)
+            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = true
+        } catch (e: Exception) {
+            // ignore
+        }
+
+        optionsContainer = findViewById(R.id.widget_config_options)
+        emptyView = findViewById(R.id.widget_config_empty)
+        openButton = findViewById(R.id.widget_config_open)
+        rowsSpinner = findViewById(R.id.widget_config_rows_spinner)
+        hintEmpty = findViewById(R.id.widget_config_hint_empty)
+
+        val existing = WidgetStore.getConfig(this, appWidgetId)
+        favorites = WidgetStore.getFavorites(this)
+
+        // 已有設定：只揀仍然存在嘅收藏；未設定過就預設全部（空集合）
+        if (existing != null) {
+            val valid = favorites.map { it.key }.toSet()
+            selectedKeys.addAll(existing.selectedKeys.filter { it in valid })
+        }
+
+        buildOptions()
+        buildRowsSpinner(existing?.maxRows ?: 0)
+
+        findViewById<View>(R.id.widget_config_save).setOnClickListener { saveAndFinish() }
+        openButton.setOnClickListener {
+            try {
+                startActivity(Intent(this, MainActivity::class.java))
+            } catch (e: Exception) {
+                // ignore
+            }
+        }
+    }
+
+    private fun buildOptions() {
+        optionsContainer.removeAllViews()
+        if (favorites.isEmpty()) {
+            emptyView.visibility = View.VISIBLE
+            openButton.visibility = View.VISIBLE
+            optionsContainer.visibility = View.GONE
+            hintEmpty.visibility = View.GONE
+            return
+        }
+        emptyView.visibility = View.GONE
+        openButton.visibility = View.GONE
+        optionsContainer.visibility = View.VISIBLE
+
+        val density = resources.displayMetrics.density
+        for (fav in favorites) {
+            val cb = CheckBox(this)
+            val label = listOf(fav.routeNo, fav.stopName)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+                .ifBlank { fav.key }
+            cb.text = label
+            cb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+            cb.setTextColor(ContextCompat.getColor(this, R.color.widget_ink))
+            cb.isChecked = selectedKeys.contains(fav.key)
+            cb.buttonTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.widget_primary))
+            cb.setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
+            val lp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            lp.topMargin = (2 * density).toInt()
+            cb.layoutParams = lp
+            cb.setOnCheckedChangeListener { _, checked ->
+                if (checked) selectedKeys.add(fav.key) else selectedKeys.remove(fav.key)
+            }
+            optionsContainer.addView(cb)
+        }
+    }
+
+    private fun buildRowsSpinner(currentMaxRows: Int) {
+        val labels = ArrayList<String>()
+        labels.add(getString(R.string.widget_config_auto))
+        for (i in 1..5) labels.add(getString(R.string.widget_config_rows_n, i))
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, labels)
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        rowsSpinner.adapter = adapter
+        val index = currentMaxRows.coerceIn(0, 5)
+        rowsSpinner.setSelection(index, false)
+    }
+
+    private fun saveAndFinish() {
+        val rows = rowsSpinner.selectedItemPosition.coerceIn(0, 5)
+        val chosen = favorites.filter { selectedKeys.contains(it.key) }.map { it.key }
+        // 全選等同「全部收藏」，將來新增收藏都會自動顯示
+        val stored = if (chosen.isEmpty() || chosen.size == favorites.size) emptyList() else chosen
+        WidgetStore.saveConfig(this, appWidgetId, WidgetConfig(stored, rows))
+
+        try {
+            WidgetRenderer.renderWidget(this, appWidgetId)
+        } catch (e: Exception) {
+            // ignore
+        }
+        WidgetRefreshScheduler.ensurePeriodic(this)
+        WidgetRefreshScheduler.scheduleImmediate(this)
+
+        val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+        setResult(RESULT_OK, result)
+        finish()
+    }
+}
