@@ -54,6 +54,12 @@ def main():
     router_js = open(os.path.join(ROOT, "ped-router.js"), encoding="utf-8").read()
     if "ped-tiles/" not in router_js:
         fail("ped-router.js missing ped-tiles/ default path")
+    index_html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    for needle in ("PED_SCRIPT='ped-router.js'", "function fetchGov", "function govTable",
+                   "return {get:get, route:route, best:best, table:table, tableBest:tableBest",
+                   "destinations='+destIdx.join(';')"):
+        if needle not in index_html:
+            fail("index.html missing Phase 2 integration marker: " + needle)
 
     js = r'''
 const fs = require('fs');

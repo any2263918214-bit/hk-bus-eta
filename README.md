@@ -24,7 +24,7 @@
 - 左上返回键为页面级退回：由路线页内的某站（`?s=`）返回时直接回到进入路线页之前的那一页；按键 42px
 - 可作为 Web App 安装：自带 `manifest.json`（standalone 全屏）、192／512 PNG 图标与最小 `sw.js`；首页右上角有「安裝」按钮，点击直接调起浏览器安装弹窗（iOS 则弹出「加入主畫面」步骤）
 - 提供 `splash.html` 开屏预览页：巴士素材内嵌在页面中，图片下方显示连接状态与进度条，构建时会随站点一起部署
-- 方案 2 Phase 1（葵青／荃湾试点）：新增 `ped-pilot.html`，对照地政总署 3D 行人道路网（`ped-tiles/` 6 个 1km 图块 + `ped-router.js` A*）与 OSRM 步行路线，验证截图位置可经宝星广场／葵星中心捷径（253 米 vs 337 米）；目前为独立试点页，尚未替换主 App 的步行路由
+- 方案 2 Phase 1（葵青／荃湾试点）：新增 `ped-pilot.html`，对照地政总署 3D 行人道路网（`ped-tiles/` 6 个 1km 图块 + `ped-router.js` A*）与 OSRM 步行路线，验证截图位置可经宝星广场／葵星中心捷径（253 米 vs 337 米）；现已接入主 App（见 Phase 2）
 - 到站时间每 20 秒自动刷新，分钟数向下取整
 - 定位提示区分权限被拒（代码 1）与信号不可用/超时（代码 2/3），并给出 iPhone/Android 开启步骤
 
@@ -52,3 +52,6 @@
 - 构建：复制 `index.html`、`splash.html`、`ped-pilot.html`、`ped-router.js`、`ped-tiles/`、`manifest.json`、`sw.js` 与自托管地图库到 `_site/`，`python3 scripts/make_icons.py _site`（需要 Pillow）生成 192 / 512 图标，再 `python3 scripts/verify_site.py _site`
 - `.github/workflows/pages.yml`：push `main` / `workflow_dispatch` → 校验源码 → 生成 `_site` → 校验构建产物 → 部署 GitHub Pages
 - 地图依赖：MapLibre GL 的 CSS 与 JS 自托管在同源仓库根目录（`maplibre-gl.css` / `maplibre-gl.js`，带 `?v=5.6.0` 与 SRI），加载失败时才退回 CDN；Service Worker 对同源地图库使用 cache-first，对 OpenFreeMap 样式／图块与运输署 CSDI 官方线形使用 stale-while-revalidate（ETA 接口不缓存）；地图元件加载失败、WebGL 不可用或底图逾时时显示官方线形 SVG 后备与提示，路线与站序照常可用
+
+- 方案 2 Phase 2（已接入主 App）：`WALK_ROUTE` 自動載入 `ped-router.js` 及覆蓋起終點的 `ped-tiles/` 圖塊，與 OSRM、Valhalla 並行計算三源最短；路線詳情步行導航、候選站 `tableBest`、路線方案 leg 與桌面小組件步行分鐘全部生效，範圍外自動退回原 OSRM／Valhalla；實測 22.3655,114.136 → 九巴 31「葵涌屏麗徑」採用政府路網約 259 米／3 分鐘
+- 方案 2 Phase 1 試點頁：`ped-pilot.html` 保留作政府路網與 OSRM 對照（`ped-tiles/` 6 個 1km 圖塊 + `ped-router.js` A*），驗證截圖位置可經寶星廣場／葵星中心捷徑（253 米 vs 337 米）

@@ -6644,7 +6644,7 @@ function rpDepLabel(m){
    只快取步行接駁，不影響巴士／小巴的運輸署官方 CSDI 線形。 */
 const WALK_ROUTE=(function(){
   const API='https://routing.openstreetmap.de/routed-foot/route/v1/foot/';
-  const LS='bt.walkRoad.v1', MAXC=140;
+  const LS='bt.walkRoad.v2', MAXC=140;
   const mem={}, pending={}, memBest={}, pendingBest={};
   let store=null;
   function r5(v){ return Math.round((+v)*1e5)/1e5; }
@@ -6790,6 +6790,141 @@ const WALK_ROUTE=(function(){
       try{ fetchValhalla(a,b).then(ok,fail); }catch(e){ fail(e); }
     });
   }
+  /* ── 方案 2 Phase 2：地政總署 3D 行人道路網（政府路網） ──────────────
+     只覆蓋已收錄圖塊（現時：葵青／荃灣 6 個 1km 圖塊）；範圍外會快速回傳 null，
+     由 OSRM／Valhalla 照常處理，不影響其他地區。 */
+  const PED_SCRIPT='ped-router.js', PED_TILES='ped-tiles/';
+  let pedLibP=null, pedManifestP=null, pedTileMap=null;
+  const pedGraphs={};
+  function pedBase(rel){
+    try{ return new URL(rel, document.baseURI).href; }catch(e){ return rel; }
+  }
+  function withTimeout(p, ms){
+    return new Promise(function(resolve){
+      let done=false;
+      const tm=setTimeout(function(){ if(!done){ done=true; resolve(null); } }, ms);
+      p.then(function(v){ if(!done){ done=true; clearTimeout(tm); resolve(v); } },
+        function(){ if(!done){ done=true; clearTimeout(tm); resolve(null); } });
+    });
+  }
+  function ensurePedLib(){
+    if(window.PedRouter) return Promise.resolve(window.PedRouter);
+    if(!pedLibP){
+      pedLibP=new Promise(function(resolve,reject){
+        const sc=document.createElement('script');
+        sc.src=pedBase(PED_SCRIPT); sc.async=true;
+        sc.onload=function(){ window.PedRouter? resolve(window.PedRouter) : reject(new Error('ped lib empty')); };
+        sc.onerror=function(){ reject(new Error('ped lib fail')); };
+        document.head.appendChild(sc);
+      }).catch(function(err){ pedLibP=null; throw err; });
+    }
+    return pedLibP;
+  }
+  function ensurePedManifest(){
+    if(pedTileMap) return Promise.resolve(pedTileMap);
+    if(!pedManifestP){
+      pedManifestP=fetch(pedBase(PED_TILES+'index.json'),{cache:'force-cache'}).then(function(r){
+        if(!r || !r.ok) throw new Error('ped manifest '+ (r? r.status : 'fail'));
+        return r.json();
+      }).then(function(j){
+        const map={};
+        ((j && j.tiles)||[]).forEach(function(t){ if(t && t.id) map[t.id]=t; });
+        pedTileMap=map;
+        return map;
+      }).catch(function(err){ pedManifestP=null; throw err; });
+    }
+    return pedManifestP;
+  }
+  function pedTileIdsCover(a,b,P){
+    if(!a || !b) return null;
+    const minLat=Math.min(+a[0],+b[0]), maxLat=Math.max(+a[0],+b[0]);
+    const minLon=Math.min(+a[1],+b[1]), maxLon=Math.max(+a[1],+b[1]);
+    if(!isFinite(minLat)||!isFinite(minLon)||!isFinite(maxLat)||!isFinite(maxLon)) return null;
+    const ids=P.tileIdsForBBox(minLat,minLon,maxLat,maxLon,0.00005);
+    for(let i=0;i<ids.length;i++){ if(!pedTileMap[ids[i]]) return null; }
+    return ids;
+  }
+  function pedGraphFor(ids,P){
+    const key=ids.slice().sort().join('|');
+    if(pedGraphs[key]) return pedGraphs[key];
+    const base=pedBase(PED_TILES);
+    pedGraphs[key]=Promise.all(ids.map(function(id){ return P.loadTile(id, base); })).then(function(tiles){
+      return P.buildGraph(tiles);
+    }).catch(function(err){ delete pedGraphs[key]; throw err; });
+    return pedGraphs[key];
+  }
+  function govFromResult(r,a,b){
+    if(!r || !r.path || r.path.length<2 || !(r.dist>0)) return null;
+    let snapd=0;
+    if(r.snap){
+      const sd=(r.snap.start && isFinite(+r.snap.start.dist))? +r.snap.start.dist : 0;
+      const ed=(r.snap.end && isFinite(+r.snap.end.dist))? +r.snap.end.dist : 0;
+      /* 起終點離行人道太遠（例如室內深處）就不要用，交返 OSRM／Valhalla */
+      if(sd>160 || ed>160) return null;
+      snapd=sd+ed;
+    }
+    const coords=[];
+    for(let i=0;i<r.path.length;i++){
+      const q=r.path[i];
+      if(!q || q.length<2) continue;
+      coords.push([q[1],q[0]]);
+    }
+    const path=cleanPath(coords,a,b);
+    if(path.length<2) return null;
+    const dist=Math.max(1, Math.round((+r.dist||0)+snapd));
+    const via=[];
+    (r.via||[]).forEach(function(nm){
+      nm=String(nm||'').trim();
+      if(!nm) return;
+      if(nm.length>26) nm=nm.slice(0,25)+'…';
+      if(via.indexOf(nm)<0) via.push(nm);
+    });
+    return {path:path, dist:dist, min:Math.max(1, Math.round(dist/75)), via:via.slice(0,3), at:Date.now(), src:'gov'};
+  }
+  function fetchGov(a,b){
+    if(!a || !b) return Promise.resolve(null);
+    const work=Promise.all([ensurePedLib(), ensurePedManifest()]).then(function(rs){
+      const P=rs[0];
+      const ids=pedTileIdsCover(a,b,P);
+      if(!ids) return null;
+      return pedGraphFor(ids,P).then(function(g){
+        const r=P.route(g,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false});
+        return govFromResult(r,a,b);
+      });
+    }).catch(function(){ return null; });
+    return withTimeout(work, 4000);
+  }
+  /* 政府路網：一次過計算同一點到多個站的最短沿路距離（只限已收錄圖塊） */
+  function govTable(a,dests){
+    if(!a || !dests || !dests.length) return Promise.resolve(null);
+    const work=Promise.all([ensurePedLib(), ensurePedManifest()]).then(function(rs){
+      const P=rs[0];
+      if(!pedTileIdsCover(a,a,P)) return null;
+      const out=new Array(dests.length).fill(null), groups={};
+      dests.forEach(function(b,i){
+        if(!b || !isFinite(+b[0]) || !isFinite(+b[1])) return;
+        const ids=pedTileIdsCover(a,b,P);
+        if(!ids) return;
+        const key=ids.slice().sort().join('|');
+        (groups[key] || (groups[key]=[])).push({ids:ids, i:i, b:b});
+      });
+      const keys=Object.keys(groups);
+      if(!keys.length) return out;
+      return Promise.all(keys.map(function(key){
+        const g=groups[key];
+        return pedGraphFor(g[0].ids,P).then(function(graph){
+          g.forEach(function(it){
+            try{
+              const r=P.route(graph,{lat:+a[0],lon:+a[1]},{lat:+it.b[0],lon:+it.b[1]},{allowPaid:false});
+              const res=govFromResult(r,a,it.b);
+              if(res) out[it.i]={dist:res.dist, dur:null};
+            }catch(e){}
+          });
+        }).catch(function(){});
+      })).then(function(){ return out; });
+    }).catch(function(){ return null; });
+    return withTimeout(work, 3500);
+  }
   function get(l){
     if(!l || l.k!=='walk') return Promise.reject(new Error('not walk'));
     const a=RP.nodePos(l.from), b=RP.nodePos(l.to);
@@ -6799,7 +6934,7 @@ const WALK_ROUTE=(function(){
     const st=loadStore();
     if(st[key] && st[key].path && st[key].path.length>=2){ mem[key]=st[key]; return Promise.resolve(st[key]); }
     if(pending[key]) return pending[key];
-    pending[key]=fetchOne(a,b).then(function(res){
+    pending[key]=best(a,b).then(function(res){
       mem[key]=res; store[key]=res; saveStore(); delete pending[key]; return res;
     }, function(err){
       delete pending[key]; throw err;
@@ -6856,18 +6991,10 @@ const WALK_ROUTE=(function(){
       return plans;
     });
   }
-  /* 由任意座標（例如即時定位）走到某站：與路線規劃共用同一個沿路步行服務 */
+  /* 由任意座標（例如即時定位）走到某站：與路線詳情共用同一個三源最短服務 */
   function route(a,b){
     if(!a || !b) return Promise.reject(new Error('no walk pos'));
-    const key=coordKey(a,b);
-    if(mem[key] && mem[key].path && mem[key].path.length>=2) return Promise.resolve(mem[key]);
-    if(pending[key]) return pending[key];
-    pending[key]=fetchOne(a,b).then(function(res){
-      mem[key]=res; delete pending[key]; return res;
-    }, function(err){
-      delete pending[key]; throw err;
-    });
-    return pending[key];
+    return best(a,b);
   }
   /* 一次過計算由同一出發點步行到多個車站的最短沿路距離（OSRM table），用嚟比較所有候選車站 */
   function table(a,dests){
@@ -6877,11 +7004,13 @@ const WALK_ROUTE=(function(){
       if(!b || !isFinite(+b[0]) || !isFinite(+b[1])){ coords.push(a[1].toFixed(6)+','+a[0].toFixed(6)); return; }
       coords.push((+b[1]).toFixed(6)+','+(+b[0]).toFixed(6));
     });
-    const url=API.replace('/route/v1/','/table/v1/')+coords.join(';')+'?sources=0&annotations=duration,distance';
+    const destIdx=[];
+    for(let i=0;i<dests.length;i++) destIdx.push(i+1);
+    const url=API.replace('/route/v1/','/table/v1/')+coords.join(';')+'?sources=0&destinations='+destIdx.join(';')+'&annotations=duration,distance';
     const ctrl=(typeof AbortController!=='undefined')? new AbortController():null;
     const tm=setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} }, 5000);
     const opts=ctrl? {signal:ctrl.signal}:{};
-    return fetch(url,opts).then(function(r){
+    const osrmP=fetch(url,opts).then(function(r){
       if(!r || !r.ok) throw new Error('walk table '+ (r? r.status : 'fail'));
       return r.json();
     }).then(function(j){
@@ -6901,40 +7030,69 @@ const WALK_ROUTE=(function(){
       }
       return out;
     }, function(err){ clearTimeout(tm); throw err; });
+    return Promise.all([
+      osrmP.catch(function(err){ return {__err:err}; }),
+      govTable(a,dests).catch(function(){ return null; })
+    ]).then(function(rs){
+      const o=rs[0], g=rs[1];
+      const okO=Array.isArray(o);
+      if(!okO && !g) throw (o && o.__err ? o.__err : new Error('walk table fail'));
+      const out=[];
+      for(let i=0;i<dests.length;i++){
+        let one=null;
+        if(okO && o[i] && o[i].dist!==null && o[i].dist!==undefined && isFinite(+o[i].dist)){
+          one={dist:Math.round(+o[i].dist), dur:o[i].dur};
+        }
+        if(g && g[i] && g[i].dist!==null && g[i].dist!==undefined && isFinite(+g[i].dist)){
+          const gd=Math.round(+g[i].dist);
+          if(!one || gd < one.dist) one={dist:gd, dur:null};
+        }
+        out.push(one);
+      }
+      return out;
+    });
   }
-  /* 同時向兩個步行路由服務取路，等待雙方或 4.5 秒後採用較短嘅一條（較長者不會用） */
+  /* 同時向政府路網、OSRM、Valhalla 三個步行來源取路，等三方或 4.5 秒後採用最短嘅一條 */
   function best(a,b){
     if(!a || !b) return Promise.reject(new Error('no walk pos'));
     const key=coordKey(a,b);
     if(memBest[key] && memBest[key].path && memBest[key].path.length>=2) return Promise.resolve(memBest[key]);
     if(pendingBest[key]) return pendingBest[key];
     pendingBest[key]=new Promise(function(resolve,reject){
-      let done=false, settled=0, oks=[], lastErr=null;
+      let done=false, settled=0, oks=[], lastErr=null, tm=null;
       function pick(){
         if(done) return;
         if(!oks.length){
-          if(settled>=2){ done=true; clearTimeout(tm); reject(lastErr||new Error('walk route fail')); }
+          if(settled>=3){ done=true; clearTimeout(tm); reject(lastErr||new Error('walk route fail')); }
           return;
         }
-        if(settled>=2 || oks.length>=2){
+        if(settled>=3){
           done=true; clearTimeout(tm);
           oks.sort(function(x,y){ return ((x.dist||0)-(y.dist||0)) || ((x.min||0)-(y.min||0)); });
           resolve(oks[0]);
         }
       }
-      const tm=setTimeout(function(){
+      tm=setTimeout(function(){
         if(done || !oks.length) return;
         done=true;
         oks.sort(function(x,y){ return ((x.dist||0)-(y.dist||0)) || ((x.min||0)-(y.min||0)); });
         resolve(oks[0]);
       }, 4500);
       function one(p){
-        p.then(function(res){ if(done) return; oks.push(res); settled++; pick(); },
-          function(err){ if(done) return; lastErr=err||lastErr; settled++; pick(); });
+        p.then(function(res){
+          if(done) return;
+          if(res && res.path && res.path.length>=2) oks.push(res);
+          settled++; pick();
+        }, function(err){
+          if(done) return;
+          lastErr=err||lastErr; settled++; pick();
+        });
       }
       try{ one(Promise.resolve().then(function(){ return fetchOSRM(a,b); })); }
       catch(e){ lastErr=e; settled++; pick(); }
       try{ one(Promise.resolve().then(function(){ return fetchValhalla(a,b); })); }
+      catch(e){ lastErr=e; settled++; pick(); }
+      try{ one(Promise.resolve().then(function(){ return fetchGov(a,b); })); }
       catch(e){ lastErr=e; settled++; pick(); }
       pick();
     }).then(function(res){ memBest[key]=res; delete pendingBest[key]; return res; },
@@ -7001,7 +7159,7 @@ const WALK_ROUTE=(function(){
       return all;
     });
   }
-  return {get:get, route:route, best:best, table:table, tableBest:tableBest, enrich:enrich, keyOf:coordKey, ready:function(l){ return !!(l && l.path && l.path.length>=2); }};
+  return {get:get, route:route, best:best, table:table, tableBest:tableBest, enrich:enrich, keyOf:coordKey, gov:fetchGov, govTable:govTable, ready:function(l){ return !!(l && l.path && l.path.length>=2); }};
 })();
 function rpPlansNow(){
   state.rpO=rpDec(state.rpO); state.rpD=rpDec(state.rpD);
@@ -10759,7 +10917,7 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
       + '<div class="rmap-tag">' + esc(d.route) + ' · ' + d.stops.length + ' 站</div>'
       + '<button class="rmap-fs" data-rfs="1">全屏 ⤢</button>'
       + '<button class="rmap-loc" type="button" data-rme="recenter" aria-label="回到我的位置">◎ 定位</button>'
-      + '<div class="rmap-attr">© OpenStreetMap · 線形：運輸署 CSDI；步行：OSRM</div>'
+      + '<div class="rmap-attr">© OpenStreetMap · 線形：運輸署 CSDI；步行：地政總署 3D 行人路網／OSRM</div>'
       + '<div class="rmap-load" id="rmapLoad"><span>路線圖載入中…</span></div>'
       + '</div>'
       + '<div class="rmap-me" id="rmapMe"><div class="rme-row"><span class="rme-main">正在讀取你的位置…</span></div></div>';
@@ -10781,7 +10939,7 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
         + '<span>' + S.stops.length + ' 站 · ' + (S.data ? '運輸署 CSDI 官方線形' : '車站位置') + '</span></div>'
         + '<button data-rclose="1">收起</button></div>'
         + '<div class="rmap rsheet-map"><div class="rsheet-in" id="rsheetIn"></div>'
-        + '<div class="rmap-attr">© OpenStreetMap · 線形：運輸署 CSDI；步行：OSRM</div></div>'
+        + '<div class="rmap-attr">© OpenStreetMap · 線形：運輸署 CSDI；步行：地政總署 3D 行人路網／OSRM</div></div>'
         + '<div class="rs-foot"><button data-rme="recenter">我的位置</button>'
         + '<button data-rfit="1">全程</button>'
         + '<button class="pri" data-rclose="1">收起地圖</button></div>';
