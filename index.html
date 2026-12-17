@@ -7,7 +7,8 @@
 <meta property="og:title" content="下一班">
 <meta property="og:description" content="香港巴士、專線小巴、港鐵巴士及港鐵重鐵實時到站、路線規劃與下車提醒">
 <meta property="og:type" content="website">
-<meta property="og:image" content="icon-512.png">
+<meta property="og:url" content="https://any2263918214-bit.github.io/hk-bus-eta/">
+<meta property="og:image" content="https://any2263918214-bit.github.io/hk-bus-eta/icon-512.png">
 <meta name="theme-color" content="#F4F5F1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -61,7 +62,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0;padding:0;height:100%;-webkit-text-size-adjust:100%}
 body{
-  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","MiSans","Source Han Sans SC","Noto Sans CJK SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","PingFang TC","Noto Sans HK","Noto Sans TC","HarmonyOS Sans TC","MiSans","Source Han Sans HK","Source Han Sans TC","Microsoft JhengHei UI","Microsoft JhengHei",sans-serif;
   background:var(--bg);color:var(--ink);
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
   overscroll-behavior:none;
@@ -83,7 +84,6 @@ svg{width:20px;height:20px;display:block}
 /* 只有安装到桌面（全屏）时才让开刘海，浏览器内已有原生状态栏，不再重复留白 */
 @media (display-mode:standalone), (display-mode:fullscreen){
   .app{padding-top:env(safe-area-inset-top)}
-}
 }
 @media (min-width:720px){
   body{background:#DDE2DB}
@@ -370,6 +370,7 @@ svg{width:20px;height:20px;display:block}
 .tl-eta{font-size:13px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .tl-item.current .nm,.tl-item.current .tl-eta{color:var(--primary)}
 .tl-eta.soon{color:var(--live)}
+.tl-eta.err{color:#B42318;font-size:11px;font-weight:700}
 
 /* ===================== 站点牌 ===================== */
 .board-hero{margin:4px 20px 0;background:var(--hero);border-radius:22px;padding:16px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;overflow:hidden}
@@ -1881,15 +1882,16 @@ function jany(url, ms){
 }
 function stopEtaList(key, force){
   const c = C.stop[key];
-  if(!force && c && Date.now() - c.t < CACHE_TTL) return Promise.resolve(c.d);
+  /* force 只绕过 25 秒的普通快取；8 秒內同一站已更新過就不再重覆打官方接口（自動刷新／連按重試都受益） */
+  if(c && (force ? Date.now() - c.t < 8000 : Date.now() - c.t < CACHE_TTL)) return Promise.resolve(c.d);
   const pk = 'stop:' + key;
   if(C.pend[pk]) return C.pend[pk];
   if(force) delete C.stop[key];
   const k = parseSkey(key), co = k.co, id = k.id;
   let p;
-  /* 小巴与港铁巴士的返回结构完全不同，已经在各自函数里统一成同一格式 */
-  if(co === 'GMB') p = gmbStopEta(id, force).catch(function(){ return []; });
-  else if(co === 'MTR') p = mtrStopEta(id, force).catch(function(){ return []; });
+  /* 小巴与港铁巴士的返回结构完全不同，已经在各自函数里统一成同一格式；失敗要向上傳，不能當成「無班次」 */
+  if(co === 'GMB') p = gmbStopEta(id, force);
+  else if(co === 'MTR') p = mtrStopEta(id, force);
   else{
     const req = co === 'KMB'
       ? jget(API + '/stop-eta/' + encodeURIComponent(id))
@@ -2082,6 +2084,7 @@ function mtrRouteEtas(d){
                 eta: new Date(Date.now() + sec * 1000).toISOString()};
       });
     });
+    delete d.etaErr;
     d.etas = [];
     Object.keys(d.byStop).forEach(function(id){ d.etas = d.etas.concat(d.byStop[id]); });
     noteRouteEtas(d);
@@ -2089,7 +2092,7 @@ function mtrRouteEtas(d){
     if(onScreen('route')) renderCoalesced('route', null, 80);
   }).catch(function(){
     if(!d) return;
-    if(state.rData && state.rData.key === d.key) d.err = 'on';
+    if(state.rData && state.rData.key === d.key) d.etaErr = 1;
     if(onScreen('route')) renderCoalesced('route', null, 80);
   });
 }
@@ -2149,6 +2152,11 @@ function locate(){
   navigator.geolocation.getCurrentPosition(onPos, onPosErr, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
   /* watchPosition 等第一次定位成功后再开，iOS 上同时发两个请求容易被第二次自动拒绝 */
 }
+function startGeoWatch(){
+  if(geoWatch === null && navigator.geolocation && navigator.geolocation.watchPosition){
+    geoWatch = navigator.geolocation.watchPosition(onPos, function(){}, {enableHighAccuracy: true, maximumAge: 60000});
+  }
+}
 function onPos(p){
   const g = state.geo;
   const la = p.coords.latitude, lo = p.coords.longitude;
@@ -2160,9 +2168,7 @@ function onPos(p){
     try{ window.GeoRoute.onPos({la: la, lo: lo, acc: Math.round(p.coords.accuracy || 0), at: Date.now(),
       heading: p.coords.heading, speed: p.coords.speed}); }catch(e){}
   }
-  if(geoWatch === null && navigator.geolocation.watchPosition){
-    geoWatch = navigator.geolocation.watchPosition(onPos, function(){}, {enableHighAccuracy: true, maximumAge: 60000});
-  }
+  startGeoWatch();
   if(moved){
     state.nearAt = 0;
     render({keepScroll: true});
@@ -2241,7 +2247,8 @@ function reloadNearby(force){
     let ok = 0, fail = 0;
     return Promise.all(g.ids.map(function(id, idx){
       return delay(gi * 18 + Math.min(idx, 6) * 30).then(function(){
-        return stopEtaList(id, force);
+        /* 自動刷新只強制最近 4 組；其餘組別沿用 25 秒快取，避免每 20 秒一次打幾十個站 */
+        return stopEtaList(id, force && gi < 4);
       }).then(function(list){
         ok++;
         if(list && list.length){ flat.push.apply(flat, list); }
@@ -2333,9 +2340,8 @@ function ensureStop(key, force){
   if(!s) return;
   if(!force && state.rows[key] && state.rowsAt[key] && Date.now() - state.rowsAt[key] < CACHE_TTL) return;
   if(state.pending['stop:' + key]) return;
-  if(force) delete C.stop[key];
   state.pending['stop:' + key] = 1;
-  stopEtaList(key).then(function(list){
+  stopEtaList(key, force).then(function(list){
     state.rows[key] = groupEta(list);
     state.rowsAt[key] = Date.now();
     delete state.rowsStale[key];
@@ -2384,6 +2390,19 @@ function ensureRoute(rKey, bound, force){
     /* 城巴 / 新大屿山 / 专线小巴：站点表实时取，再逐站补到站（分节流，边拿边显示） */
     const row = rowOfKey(rKey, bound) || rows[0];
     const boundUse = row.bound || bound;
+    /* 自動刷新時沿用已載入的站序同 byStop，只按視窗刷新部分站點；
+       否則每 20 秒重建一次 rData，等於整條線 70 站全部重打一次官方接口 */
+    if(state.rData && state.rData.key === key && state.rData.co === co && state.rData.stops && state.rData.stops.length){
+      const cur = state.rData;
+      delete state.pending['route:' + key];
+      if(cur._loading){ if(onScreen('route')) render({keepScroll: true}); return; }
+      cur.at = Date.now();
+      cur.err = '';
+      if(co === 'MTR') mtrRouteEtas(cur);
+      else fillCoRouteEtas(cur, true);
+      if(onScreen('route')) render({keepScroll: true});
+      return;
+    }
     if(co === 'MTR'){
       const seqList = (DB.mtrSeq[row.route + '|' + boundUse] || []).slice();
       const stops = seqList.map(function(id, i){
@@ -2478,28 +2497,68 @@ function ensureRoute(rKey, bound, force){
   });
 }
 
-/* 城巴 / NLB / 小巴：每批 6 站並發取到站，逐批合併重繪（節流），取多少顯示多少 */
+/* 城巴 / NLB / 小巴：首次載入逐批（4 站並發）取全部站；之後每 20 秒刷新只取一個 12 站視窗
+   （打開中的站、GPS 最近站優先，其餘按站序輪轉），令 70 站路線由每 20 秒 70 個請求降到 12 個，
+   同時保留上一輪數據；個別站失敗不再靜默清空，記錄在 stopErr 讓 UI 顯示「未能更新」。 */
 function fillCoRouteEtas(d, force){
-  if(!d || !d.stops.length) return;
-  const todo = d.stops.slice();
-  let i = 0;
-  const step = function(){
-    if(!state.rData || state.rData.key !== d.key) return;
-    if(i >= todo.length){ snapSave(d); return; }
-    const chunk = todo.slice(i, i + 6);
-    i += 6;
+  if(!d || !d.stops.length || d._loading) return;
+  const W=12;
+  let todo;
+  if(force && d._loadedOnce){
+    const picked={};
+    if(state.openStop) picked[state.openStop]=1;
+    const p=pos();
+    if(p){
+      d.stops.map(function(s){ return {s:s, d:distM(p,s)}; })
+        .sort(function(a,b){ return a.d-b.d; }).slice(0,4)
+        .forEach(function(x){ picked[x.s.id]=1; });
+    }
+    const start=(d._coCursor||0)%d.stops.length;
+    for(let k=0;k<W;k++){ picked[d.stops[(start+k)%d.stops.length].id]=1; }
+    d._coCursor=start+W;
+    todo=d.stops.filter(function(s){ return picked[s.id]; });
+  }else{
+    todo=d.stops.slice();
+  }
+  if(!todo.length) return;
+  const runId=(d._coRun||0)+1; d._coRun=runId;
+  d.stopErr=d.stopErr||{};
+  let i=0;
+  d._loading=true;
+  const finish=function(){
+    d._loading=false;
+    d.etas=[];
+    Object.keys(d.byStop).forEach(function(k){ d.etas=d.etas.concat(d.byStop[k]); });
+    noteRouteEtas(d);
+    d.refreshedAt=Date.now();
+    if(Object.keys(d.stopErr).length) d.partialErr=1; else delete d.partialErr;
+    d._loadedOnce=true;
+    if(state.rData && state.rData.key===d.key){
+      snapSave(d);
+      if(onScreen('route')) renderCoalesced('route', null, 120);
+    }
+  };
+  const step=function(){
+    if(!state.rData || state.rData.key !== d.key || d._coRun !== runId){ d._loading=false; return; }
+    if(i >= todo.length){ finish(); return; }
+    const chunk=todo.slice(i, i+4); i+=4;
     Promise.all(chunk.map(function(s){
-      if(d.byStop[s.id]) return Promise.resolve();
-      return stopEtaList(s.key, force).then(function(list){
+      return stopEtaList(s.key, true).then(function(list){
         /* 同一路線同一方向才收：城巴兩個方向共用一個 key，新大嶼山同終點有多個 routeId */
-        const mine = (list || []).filter(function(e){
+        const mine=(list || []).filter(function(e){
           return d.dirKey ? e.dirKey === d.dirKey : (e.routeKey === d.rKey && e.dir === d.bound);
         });
-        if(mine.length){ d.byStop[s.id] = mine; d.etas = d.etas.concat(mine); }
-      }).catch(function(){});
+        d.byStop[s.id]=mine;
+        delete d.stopErr[s.id];
+      }).catch(function(){
+        d.stopErr[s.id]=1;
+      });
     })).then(function(){
+      /* 首輪也邊取邊畫，讓用戶不用等全部站完成 */
+      d.etas=[];
+      Object.keys(d.byStop).forEach(function(k){ d.etas=d.etas.concat(d.byStop[k]); });
       noteRouteEtas(d);
-      if(state.rData && state.rData.key === d.key && onScreen('route')) renderCoalesced('route', null, 150);
+      if(state.rData && state.rData.key===d.key && onScreen('route')) renderCoalesced('route', null, 150);
       delay(35).then(step);
     });
   };
@@ -4061,8 +4120,9 @@ function viewRoute(rKey, params){
   const m2 = fEtas.length > 1 ? fEtas[1] : null;
   const m3 = fEtas.length > 2 ? fEtas[2] : null;
 
+  const focusErr = focus && d.stopErr && d.stopErr[focus.id] && m1 === null;
   const bigTxt = d.offline ? '離線'
-    : (m1 === null ? '暫無預報' : (m1 <= 0 ? '即將到站' : null));
+    : (m1 === null ? (focusErr ? '暫時失敗' : '暫無預報') : (m1 <= 0 ? '即將到站' : null));
   const heroCard = '<div class="eta-bar">'
     + '<div class="eb-left"><div class="eb-lab"><i></i><span>下一班</span>'
     +   '<span class="eb-stop">' + esc(focus ? focus.name : '沿線車站載入中') + '</span></div>'
@@ -4093,8 +4153,8 @@ function viewRoute(rKey, params){
       + '<span class="tl-dot"></span>'
       + '<span class="tl-name"><span class="nm">' + esc(s.name) + '</span>'
       +   (isDest ? '<span class="dest-tag">下車</span>' : '') + (here ? '<span class="here-tag">你在此</span>' : '') + '</span>'
-      + '<span class="tl-eta' + (et.length && et[0] <= 1 ? ' soon' : '') + '">'
-      +   (et.length ? (et[0] <= 0 ? '即將到站' : et[0] + ' 分') : '—') + '</span>'
+      + '<span class="tl-eta' + (et.length && et[0] <= 1 ? ' soon' : '') + (d.stopErr && d.stopErr[s.id] && !et.length ? ' err' : '') + '">'
+      +   (et.length ? (et[0] <= 0 ? '即將到站' : et[0] + ' 分') : (d.stopErr && d.stopErr[s.id] ? '未能更新' : '—')) + '</span>'
       + '<span class="tl-chev' + (open ? ' up' : '') + '">' + I.chev + '</span>'
       + '</li>';
     if(open){
@@ -4108,6 +4168,10 @@ function viewRoute(rKey, params){
     + (window.GeoRoute ? window.GeoRoute.block(d, focus) : '')
     + (d.offline ? '<div class="offline-bar">' + I.wifi + '<span>離線 · 以下是 ' + hkClock(d.snapAt)
         + ' 的站序，班次時間需連線更新</span><button class="ob-btn" data-act="reload">重試</button></div>' : '')
+    + ((!d.offline && (d.etaErr || d.partialErr)) ? '<div class="offline-bar">' + I.wifi + '<span>'
+        + (d.etaErr ? '官方到站時間暫時未能更新' : '部分站點未能更新')
+        + (d.refreshedAt ? ' · 其餘為 ' + hkClock(d.refreshedAt) + ' 數據' : '')
+        + '</span><button class="ob-btn" data-act="reload">重試</button></div>' : '')
     + '<div class="section" style="padding-bottom:0">'
     +   '<div class="section-head"><h2>沿線各站</h2>'
     +   (window.GeoRoute ? window.GeoRoute.hbar()
@@ -7938,8 +8002,12 @@ function rpEtaEnsure(li){
     state.rpEta[k]={mins:r.mins, at:Date.now()};
     if(parseHash().view==='plandet') renderCoalesced('plandet', null, 120);
   }).catch(function(){
-    state.rpEta[k]={err:1, at:Date.now()};
+    /* 失敗時保留上一次成功數據（標記 stale），唔好將已有預報變成空白 */
+    state.rpEta[k]=(old && old.mins && old.mins.length)
+      ? {mins:old.mins, at:old.at, err:1, stale:1}
+      : {err:1, at:Date.now()};
     if(parseHash().view==='plandet') renderCoalesced('plandet', null, 120);
+    setTimeout(function(){ if(parseHash().view==='plandet') rpEtaEnsure(li); }, 22000);
   });
 }
 function pdEtaHTML(l, li){
@@ -7959,7 +8027,10 @@ function pdEtaHTML(l, li){
   if(!e || (e.loading && (!e.mins || !e.mins.length))){
     return '<div class="pd-eta">' + clock + '查詢實時到站…<small>官方數據</small></div>';
   }
-  if(e.err || !e.mins || !e.mins.length){
+  if(e.err && (!e.mins || !e.mins.length)){
+    return '<div class="pd-eta">' + clock + '暫時未能更新實時到站<small>網絡或官方接口問題，稍後自動重試 · ' + hnote + ' ' + est + '</small></div>';
+  }
+  if(!e.mins || !e.mins.length){
     return '<div class="pd-eta">' + clock + '暫無實時預報<small>' + hnote + ' ' + est + '</small></div>';
   }
   const m0=e.mins[0];
@@ -7967,7 +8038,7 @@ function pdEtaHTML(l, li){
   const txt=(m0<=0? '即將到站' : '下一班 <b>' + m0 + '</b> 分到站');
   const next=(e.mins.length>1 && e.mins[1]>m0)? '<span>次班 ' + e.mins[1] + ' 分</span>' : '';
   return '<div class="pd-eta live next">' + clock + txt + next
-    + '<span class="pd-livebadge"><i></i>實時 ' + hhmm + '</span></div>';
+    + '<span class="pd-livebadge"><i></i>' + (e.err? '未能更新 · 上次 ' : '實時 ') + hhmm + '</span></div>';
 }
 function pdPill(l){
   const col=rpLegColor(l);
@@ -8208,18 +8279,32 @@ function planFareValue(p){
     return f.total;
   }catch(e){ return Infinity; }
 }
-function pdLiveMin(pl){
+function pdStaticWait(l){
+  const g=RP.G()[l.gi];
+  const w0=RP._waitMin? RP._waitMin(g, l.bw, l.p0, RP._svcDay?RP._svcDay():undefined) : null;
+  return (w0===null || w0===undefined)? Math.max(1.5,(g.h||8)/2) : w0;
+}
+/* 把每段巴士的實時候車（官方 ETA 首班）取代班距估算，計出總時間：
+   全部巴士段都有實時 → 實時總時間；只有部分 → 局部調整並標示「部分實時」。 */
+function pdLiveSummary(pl){
   if(state.rpTimeMode==='arrive') return null;
   if(state.rpDepAt && state.rpDepAt>Date.now()+15000) return null;
-  let first=-1;
-  for(let i=0;i<pl.legs.length;i++){ if(pl.legs[i].k==='bus'){ first=i; break; } }
-  if(first<0) return null;
-  const e=state.rpEta && state.rpEta[pdEtaKey(first)];
-  if(!e || e.err || !e.mins || !e.mins.length) return null;
-  const g=RP.G()[pl.legs[first].gi];
-  const w0=RP._waitMin? RP._waitMin(g, pl.legs[first].bw, pl.legs[first].p0, RP._svcDay?RP._svcDay():undefined) : null;
-  const w=(w0===null || w0===undefined)? Math.max(1.5,(g.h||8)/2) : w0;
-  return {min: Math.max(1, Math.round(pl.min - w + e.mins[0])), wait: e.mins[0], est: Math.round(pl.min)};
+  const legs=[];
+  pl.legs.forEach(function(l,i){ if(l.k==='bus') legs.push({l:l, i:i}); });
+  if(!legs.length) return null;
+  let known=0, delta=0, latestAt=0, stale=0;
+  legs.forEach(function(x){
+    const e=state.rpEta && state.rpEta[pdEtaKey(x.i)];
+    if(e && e.mins && e.mins.length && (!e.err || e.stale)){
+      known++;
+      delta += Math.max(0, Math.min(180, e.mins[0])) - pdStaticWait(x.l);
+      if(e.at) latestAt=Math.max(latestAt, e.at);
+      if(e.err) stale++;
+    }
+  });
+  if(!known) return null;
+  return {min: Math.max(1, Math.round(pl.min + delta)), known: known, total: legs.length,
+          partial: known<legs.length, stale: stale>0, at: latestAt};
 }
 function viewPlanDet(){
   const o=state.rpO, d=state.rpD;
@@ -8242,15 +8327,18 @@ function viewPlanDet(){
   } else {
     const rides=pl.legs.filter(function(l){ return l.k!=='walk'; });
     const chips=rides.map(rsChip).join('<span class="rs-arrow">›</span>');
-    const lv=pdLiveMin(pl);
+    const lv=pdLiveSummary(pl);
+    const liveMin=lv? lv.min : pl.min;
+    const arrLive=(lv && pl.arr!=null && !pl._arrive)? pl.arr + (liveMin - pl.min) : pl.arr;
+    const liveTag=lv? ((lv.partial? ' · 部分實時' : ' · 實時') + (lv.stale? '（部分數據未更新）' : '')) : '';
     body += '<div class="pd-map" id="pdmap"></div>'
       + '<div class="pd-swipe' + (state.pdAnim? (state.pdAnim>0? ' pd-anim-l':' pd-anim-r') : '') + '">'
       + '<div class="pd-chips">' + chips + '</div>'
-      + '<div class="pd-sum">車程 ' + rpRideCount(pl) + ' 站 · 約 ' + pl.min + ' 分鐘'
+      + '<div class="pd-sum">車程 ' + rpRideCount(pl) + ' 站 · 約 ' + liveMin + ' 分鐘' + liveTag
       + (pl._arrive
           ? ((pl.dep!=null? '（約 ' + planClock(pl.dep) + ' 出發' : '') + (pl.arr!=null? (pl.dep!=null?' · ':'（') + planClock(pl.arr) + ' 到達）' : ''))
-          : (pl.arr!=null? '（約 ' + planClock(pl.arr) + ' 到達）' : ''))
-      + (lv? '（首程實時候車 ' + lv.wait + ' 分；按班距 ' + (pl.wait||0) + ' 分）' : '')
+          : (arrLive!=null? '（約 ' + planClock(arrLive) + ' 到達）' : ''))
+      + (lv? '（巴士實時候車已計入）' : '')
       + ' · 步行約 ' + Math.round(pl.walk||0) + ' 米'
       +   (pl.xf? ' · 轉乘 ' + pl.xf + ' 次' : ' · 直達')
       +   pdFareTxt(pl) + '</div>'
@@ -10050,6 +10138,11 @@ locate();
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'hidden'){
     state.bgAt = Date.now();
+    /* 沒有進行中的下車提醒時，背景不保留 GPS 高頻監聽，省電亦減少背景定位 */
+    if(geoWatch !== null && !state.rides.length){
+      try{ navigator.geolocation.clearWatch(geoWatch); }catch(e){}
+      geoWatch = null;
+    }
     return;
   }
   /* 回到前台：背景太久（>45 秒）提醒可能已被系統暫停，明確告知並立刻補一次定位 */
@@ -10060,6 +10153,7 @@ document.addEventListener('visibilitychange', function(){
     toast('剛才在背景 ' + mins + ' 分鐘，提醒可能已中斷，已重新定位');
   }
   if(state.geo.status !== 'ok') locate();
+  else if(geoWatch === null) startGeoWatch();
   if(state.rides.length){ wakeOn(); rideTick(); }
 });
 
