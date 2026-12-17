@@ -25,8 +25,8 @@ jobs:
       - name: Download and extract staged files
         run: |
           set -e
-          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/UWHgCfixAn" -o /tmp/stage.tar.gz
-          echo "6b9bfece1d54ab58531accfbac71dfd9e96ff2362fae3d51e42bd7601601246a  /tmp/stage.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/UyELe4NbtV" -o /tmp/stage.tar.gz
+          echo "1ea27bb8d5b24cea3a18a79b33db18e2255ea9525ea9f043ef01fcac772e2761  /tmp/stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/stage && mkdir -p /tmp/stage
           tar -C /tmp/stage -xzf /tmp/stage.tar.gz
           test -s /tmp/stage/web/index.html
@@ -88,7 +88,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add android-build-error.log
-          git commit -m "ci: record android v2.3.2 gradle error" || true
+          git commit -m "ci: record android v2.3.3 gradle error" || true
           git push || true
 
       - name: Fail on build error
@@ -107,10 +107,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf android-stage android-build-error.log
           git add -A
-          git commit -m "fix(android): v2.3.2 wrap widget card to content height instead of filling cell" || true
+          git commit -m "fix(android): v2.3.3 compact widget header and rows so two rows fit without clipping" || true
           git push
-          gh release delete android-v2.3.2 --yes --cleanup-tag || true
-          gh release create android-v2.3.2 /tmp/app-debug.apk \
-            --title "下一班 Android v2.3.2" \
-            --notes "桌面小組件 v2.3.2：修復底部大片空白——小工具根佈局改為透明，白色卡片高度改為 wrap_content 跟隨實際行數；2 個收藏時卡片只包住兩行，1 個收藏只包住一行。此為 debug 簽名可直接安裝的測試 APK。"
+          gh release delete android-v2.3.3 --yes --cleanup-tag || true
+          gh release create android-v2.3.3 /tmp/app-debug.apk \
+            --title "下一班 Android v2.3.3" \
+            --notes "桌面小組件 v2.3.3：修復第二行底部被裁切的問題——收緊頂欄「下一班 · 我的班次」高度同字號，縮細色牌、行內上下留白同字號，兩行收藏可完整顯示於默認 4×2 格；資訊內容同配色不變。此為 debug 簽名可直接安裝的測試 APK。"
           gh workflow run pages.yml --ref main || true
