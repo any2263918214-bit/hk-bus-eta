@@ -39,13 +39,21 @@ jobs:
           test "$ok" -eq 1
           echo "f9caff7a8f4e788d5f76bfaabb3ded80d42f778076fbc7202c7c33f603a2448e  /tmp/nextbus-android-project.zip" | sha256sum -c -
 
-      - name: Create release and upload assets
+      - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.5.0 >/dev/null 2>&1 || gh release create android-v2.5.0 \
+          gh release view android-v2.5.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.5.0 -R "$GITHUB_REPOSITORY" \
             --title "下一班 Android v2.5.0" \
-            --notes "v2.5.0：同步 Web P1/P2 修正（路線規劃實時總時間、路線頁請求風暴、錯誤降級、P2 無障礙樣式）；新增 WidgetLogic 純計算單元測試 9 項及小工具 logcat 錯誤記錄；修正 duplicate buildToolsVersion；正式簽名與 v2.4.0 相同證書。"
-          gh release upload android-v2.5.0 /tmp/nextbus-release-v2.5.0.apk#nextbus-release.apk --clobber
-          gh release upload android-v2.5.0 /tmp/nextbus-android-project.zip#nextbus-android-project-v2.5.0.zip --clobber
+            --notes "v2.5.0 syncs Web P1/P2 fixes (live route plan totals, route refresh window, error fallback, P2 accessibility styles), adds WidgetLogic JVM unit tests (9), widget logcat error logging, and fixes duplicate buildToolsVersion. Signed with the same release certificate as v2.4.0."
+
+      - name: Upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload android-v2.5.0 /tmp/nextbus-release-v2.5.0.apk -R "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload Android project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload android-v2.5.0 /tmp/nextbus-android-project.zip -R "$GITHUB_REPOSITORY" --clobber
