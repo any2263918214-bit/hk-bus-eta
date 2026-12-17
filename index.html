@@ -1113,6 +1113,48 @@ svg{width:20px;height:20px;display:block}
 .mtr-station-card .mc-go svg{width:16px;height:16px}
 .nr-row .ml-chip{height:30px;min-width:45px;padding:0 4px;border-radius:9px;font-size:14px;font-weight:800;letter-spacing:0;justify-self:start;justify-content:center;white-space:nowrap}
 .mtr-station-card .route-rows{padding-bottom:2px}
+
+/* ===================== Pro 體驗版入口（現階段與免費版合併，全部開放） ===================== */
+.pro-btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 11px;border-radius:14px;
+  background:var(--hero);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.08em;flex:none;box-shadow:var(--shadow-sm);transition:transform .16s ease}
+.pro-btn:active{transform:scale(.94)}
+.pro-hero{margin:8px 20px 0;border-radius:26px;padding:22px 20px 20px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#0E2320 0%,#0C3F36 62%,#0B6B59 130%);box-shadow:0 20px 40px -26px rgba(11,47,40,.9)}
+.pro-hero::after{content:"";position:absolute;right:-36px;top:-46px;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.18),rgba(255,255,255,0) 70%)}
+.pro-kicker{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.1em;
+  padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.14);color:#DFF5ED}
+.pro-hero h2{font-size:27px;line-height:1.16;letter-spacing:-.03em;font-weight:800;margin:14px 0 8px;position:relative;z-index:1}
+.pro-hero p{font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.75);position:relative;z-index:1}
+.pro-open{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:8px 12px;border-radius:12px;
+  background:rgba(255,255,255,.12);font-size:11.5px;font-weight:700;color:#EAF9F3;position:relative;z-index:1}
+.pro-open i{width:7px;height:7px;border-radius:50%;background:#5BE3B4;box-shadow:0 0 0 4px rgba(91,227,180,.18)}
+.pro-list{margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.pro-item{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.pro-item:last-child{border-bottom:0}
+.pro-ico{width:36px;height:36px;border-radius:12px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.pro-ico svg{width:18px;height:18px}
+.pro-item-main{flex:1;min-width:0}
+.pro-item-main b{display:block;font-size:14.5px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.pro-item-main span{display:block;font-size:12px;line-height:1.6;color:var(--ink3);margin-top:3px}
+.pro-tag{flex:none;font-size:10px;font-weight:800;padding:4px 7px;border-radius:7px;background:var(--primary-soft);color:var(--primary);letter-spacing:.02em;margin-top:2px}
+.pro-tag.soon{background:rgba(107,121,116,.1);color:var(--ink3)}
+.pro-steps{counter-reset:prostep;display:flex;flex-direction:column;gap:10px}
+.pro-step{display:flex;gap:11px;align-items:flex-start;font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.pro-step::before{counter-increment:prostep;content:counter(prostep);width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;
+  font-size:11px;font-weight:800;display:grid;place-items:center;flex:none;margin-top:1px}
+.pro-price{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pro-plan{border:1px solid var(--line);border-radius:18px;padding:14px 13px;background:var(--surface)}
+.pro-plan.rec{border-color:var(--primary);background:var(--primary-soft)}
+.pro-plan small{display:block;font-size:10.5px;font-weight:700;color:var(--ink3);letter-spacing:.03em}
+.pro-plan b{display:block;font-size:21px;font-weight:800;letter-spacing:-.03em;color:var(--ink);margin-top:6px}
+.pro-plan b em{font-style:normal;font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:0}
+.pro-plan span{display:block;font-size:11px;color:var(--ink3);margin-top:4px}
+.pro-cta{width:100%;height:48px;border-radius:16px;background:var(--primary);color:#fff;font-size:14px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;box-shadow:0 14px 28px -18px rgba(11,107,89,.9)}
+.pro-cta.ghost{background:var(--surface);color:var(--primary);border:1px solid var(--line);box-shadow:none;margin-top:10px}
+.pro-note{font-size:11px;line-height:1.7;color:var(--ink3);padding:14px 20px 4px}
+.saved-pro{display:inline-flex}
 </style>
 </head>
 <body>
@@ -2112,6 +2154,7 @@ function onPos(p){
   const moved = g.status !== 'ok' || distM({la: g.la, lo: g.lo}, {la: la, lo: lo}) > 25;
   state.geo = {status: 'ok', la: la, lo: lo, acc: Math.round(p.coords.accuracy || 0), at: Date.now()};
   writeStore('bt.lastPos', {la: la, lo: lo, at: Date.now()});
+  if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
   if(window.GeoRoute && window.GeoRoute.onPos){
     try{ window.GeoRoute.onPos({la: la, lo: lo, acc: Math.round(p.coords.accuracy || 0), at: Date.now(),
       heading: p.coords.heading, speed: p.coords.speed}); }catch(e){}
@@ -3760,7 +3803,7 @@ function viewNearby(){
     +   '<div><span class="eyebrow">' + eyebrow + '</span><h1>附近車站</h1></div>'
     +   '<div class="head-side">'
     +     '<div class="loc-wrap">' + locBar() + '</div>'
-    +     (installBtn ? '<div class="head-acts">' + installBtn + '</div>' : '')
+    +     '<div class="head-acts"><button class="pro-btn" data-act="go" data-href="#/pro" aria-label="Pro 體驗版">PRO</button>' + installBtn + '</div>'
     +   '</div>'
     + '</div>'
     + '<button class="searchbar" data-act="go" data-href="#/search">' + I.search
@@ -4795,6 +4838,7 @@ function viewSaved(){
   if(!rows.length){
     return '<header class="head"><div class="head-top">'
       + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>收藏</h1></div>'
+      + '<div class="head-side"><button class="pro-btn" data-act="go" data-href="#/pro" aria-label="Pro 體驗版">PRO</button></div>'
       + '</div></header>'
       + '<div class="empty">' + I.bookmark + '<span>還沒有收藏<br>在路線點右上角星號收藏整條班次<br>或在車站內收藏車站</span></div>';
   }
@@ -4803,8 +4847,68 @@ function viewSaved(){
     + '</section>';
   return '<header class="head"><div class="head-top">'
     + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>收藏</h1></div>'
+    + '<div class="head-side"><button class="pro-btn" data-act="go" data-href="#/pro" aria-label="Pro 體驗版">PRO</button></div>'
     + '</div></header>'
     + body;
+}
+
+function viewPro(){
+  const feats = [
+    ['widget', I.star, 'Android 桌面小組件', '收藏班次到站時間放右邊，同時顯示「趕得上／偏緊／趕不上」，唔使開 App 都知幾時出門。', '已開放', ''],
+    ['next', I.route, '下一班備選', '錯過第一班仲有幾耐？同一站一次看清下一班，趕車更穩陣。', '已開放', ''],
+    ['walk', I.pin, '步行時間判斷', '用你而家位置計步行時間，再對照實時班次，直接話你知趕唔趕得切。', '已開放', ''],
+    ['group', I.bookmark, '收藏分組', '返工、回家、其他分開整理，常用站點同路線一撳就到。', '已開放', ''],
+    ['offline', I.search, '離線暫存班次', '網絡唔穩定時保留最後一次到站資料，入隧道前都睇到。', '規劃中', 'soon'],
+    ['leave', I.pin, '智能出門提醒', '按步行時間同班次自動震動提示「而家好出門」，唔使成日盯住電話。', '規劃中', 'soon']
+  ];
+  const icon = function(k){
+    if(k === 'widget') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21h8M12 18v3"/></svg>';
+    if(k === 'next') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    if(k === 'walk') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+    if(k === 'group') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5h14v14H5zM5 10h14M10 5v14"/></svg>';
+    if(k === 'offline') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7.5A8.5 8.5 0 0 1 20 7.5M7 11a5 5 0 0 1 10 0M10 14.5a2 2 0 0 1 4 0M12 18h.01"/></svg>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
+  };
+  const listHtml = feats.map(function(f){
+    return '<div class="pro-item">'
+      + '<div class="pro-ico">' + icon(f[0]) + '</div>'
+      + '<div class="pro-item-main"><b>' + f[2] + '</b><span>' + f[3] + '</span></div>'
+      + '<span class="pro-tag ' + f[5] + '">' + f[4] + '</span>'
+      + '</div>';
+  }).join('');
+  return '<header class="topbar">'
+    + '<button class="back-btn" data-act="back">' + I.back + '</button>'
+    + '<div class="t-title"><strong>Pro 體驗版</strong><span>目前與免費版合併，全部功能已開放</span></div>'
+    + '</header>'
+    + '<section class="pro-hero">'
+    +   '<span class="pro-kicker">EARLY ACCESS · 早鳥體驗</span>'
+    +   '<h2>Pro 功能<br>而家全部免費開放</h2>'
+    +   '<p>呢個版本將免費同 Pro 功能放埋一齊，暫時唔需要分開，亦唔會鎖住任何功能。你可以先試用，正式付費方案上線前再決定。</p>'
+    +   '<span class="pro-open"><i></i>全部功能 · 已解鎖</span>'
+    + '</section>'
+    + '<section class="section">'
+    +   '<div class="section-head"><h2>已包含功能</h2><span>現階段全部開放</span></div>'
+    +   '<div class="card pro-list">' + listHtml + '</div>'
+    + '</section>'
+    + '<section class="section">'
+    +   '<div class="section-head"><h2>Android 桌面小組件</h2><span>體驗版</span></div>'
+    +   '<div class="card pro-steps">'
+    +     '<div class="pro-step">用 Android 手機打開「到站」App，登入後喺「收藏」或者路線詳情收藏你想追蹤嘅班次或站點。</div>'
+    +     '<div class="pro-step">返回手機桌面，長按空白位置 →「小工具」→ 搵「到站」。</div>'
+    +     '<div class="pro-step">將「到站 · 我的班次」拖到桌面，大小建議 4×3（最多可睇 3 個收藏）；放到桌面後會自動讀取已同步嘅收藏。</div>'
+    +     '<div class="pro-step">點小組件右上角「↻」即時重新整理班次；點某一班車會直接打開對應路線詳情。</div>'
+    +   '</div>'
+    +   '<button class="pro-cta" data-act="go" data-href="#/saved">前往我的收藏</button>'
+    + '</section>'
+    + '<section class="section">'
+    +   '<div class="section-head"><h2>正式版付費預告</h2><span>未開始收費</span></div>'
+    +   '<div class="pro-price">'
+    +     '<div class="pro-plan"><small>月費</small><b>HK$18</b><span>隨時取消</span></div>'
+    +     '<div class="pro-plan rec"><small>年費 · 推薦</small><b>HK$128<em> /年</em></b><span>平均約 HK$10.7/月</span></div>'
+    +   '</div>'
+    +   '<button class="pro-cta ghost" data-act="go" data-href="#/nearby">返回附近車站</button>'
+    + '</section>'
+    + '<div class="pro-note">現時未接入付款，畫面只係 Pro 入口預覽；所有已列出嘅「已開放」功能都可以直接用。正式收費前會再清楚通知。</div>';
 }
 
 const RNET=__DATA.RNET;;
@@ -8394,6 +8498,7 @@ function render(opts){
   else if(r.view === 'stop'){ html = viewStop(r.p1); showTab = false; }
   else if(r.view === 'mtr'){ html = viewMtr(r.p1); showTab = false; }
   else if(r.view === 'mtrpick'){ html = viewMtrPick(r.params.f); showTab = false; }
+  else if(r.view === 'pro'){ html = viewPro(); showTab = false; }
   else { html = viewNearby(); }
 
   /* 從附近車站／站牌點某一班次進入詳情頁時，自動把該站滾到列表頂部 */
@@ -8443,6 +8548,7 @@ function render(opts){
   /* 按当前视图补齐数据（已有则直接返回，不会重复请求） */
   const hv = parseHash();
   if(DB.ready || DB.stopsReady || hv.view === 'mtr' || state.nearTab === 'mtr') ensureVisible(false);
+  if(window.__widgetSyncSoon) window.__widgetSyncSoon(false);
 }
 /* 把高頻率到站更新合併成一次重繪，避免每站／每批請求都整屏重畫造成卡頓 */
 let __rcTimer = 0, __rcLast = 0, __rcView = '', __rcP1 = '';
@@ -8639,6 +8745,7 @@ document.addEventListener('click', function(e){
     if(k > -1){ state.saved.splice(k, 1); delete state.favG['r:' + rKey]; writeStore('bt.favG', state.favG); }
     else state.saved.push(rKey);
     writeStore('bt.saved2', state.saved);
+    if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
     toast(k > -1 ? '已取消收藏 ' + rno(rKey) : '已收藏 ' + rno(rKey));
     render({keepScroll: true});
   }
@@ -8659,6 +8766,7 @@ document.addEventListener('click', function(e){
       state.savedStops.push(Object.assign({id: id}, ctx));
     }
     writeStore('bt.savedStops2', state.savedStops);
+    if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
     toast(k > -1 ? '已取消收藏車站' : '已收藏車站');
     render({keepScroll: true});
   }
@@ -10973,6 +11081,110 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;NLB.1|
   window.GeoRoute = {afterRender: afterRender, block: block, openSheet: openSheet, hbar: hbar,
     onPos: meOnPos, onPosErr: meOnPosErr};
 })();
+
+/* ===================== Android 桌面小組件同步橋 ===================== */
+let __wdTimer = 0, __wdLast = 0, __wdBusy = false, __wdPending = false, __wdCacheKey = '', __wdCacheAt = 0, __wdCache = {}, __wdLastSig = '';
+function widgetBridge(){ return window.HKWidgetBridge || null; }
+function widgetSig(){
+  return state.savedStops.length + ':' + (DB.stopsReady ? 1 : 0) + ':' + savedStopList().length;
+}
+function widgetSyncSoon(force){
+  if(!widgetBridge()) return;
+  const now = Date.now();
+  const sig = widgetSig();
+  if(sig !== __wdLastSig) force = true;
+  if(!force && __wdTimer) return;
+  if(!force && now - __wdLast < 12000) return;
+  if(__wdTimer) clearTimeout(__wdTimer);
+  __wdTimer = setTimeout(function(){ __wdTimer = 0; widgetSyncNow(); }, force ? 80 : 500);
+}
+function widgetFallbackWalkM(la, lo, la2, lo2){
+  const rad = function(x){ return x*Math.PI/180; };
+  const dlat = rad(la2 - la), dlon = rad(lo2 - lo);
+  const q = Math.sin(dlat/2)*Math.sin(dlat/2) + Math.cos(rad(la))*Math.cos(rad(la2))*Math.sin(dlon/2)*Math.sin(dlon/2);
+  const d = 6371000 * 2 * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q));
+  return Math.max(1, Math.round(d * 1.28 / 78));
+}
+async function widgetSyncNow(){
+  const bridge = widgetBridge();
+  if(!bridge || typeof bridge.sync !== 'function') return;
+  if(__wdBusy){ __wdPending = true; return; }
+  __wdBusy = true; __wdLast = Date.now();
+  try{
+    const items = [];
+    savedStopList().forEach(function(e){
+      const s = DB.stopMap[e.id] || {};
+      let rKey = e.r, bound = e.b || 'O', row = null;
+      if(rKey){
+        row = (DB.byRoute[rKey] || []).filter(function(x){ return x.bound === bound; })[0] || (DB.byRoute[rKey] || [])[0] || {};
+      } else {
+        const g = state.rows[e.id];
+        const first = g && g.length ? g[0] : null;
+        if(!first || !first.routeKey) return;
+        rKey = first.routeKey; bound = first.dir === 'I' ? 'I' : 'O';
+        row = (DB.byRoute[rKey] || []).filter(function(x){ return x.bound === bound; })[0] || {};
+      }
+      const k = rKey + '|' + bound + '|' + e.id;
+      const c = C.hist[k];
+      const webEta = (c && c.m !== undefined && c.m !== null && c.t && Date.now() - c.t < 15*60000) ? c.m : null;
+      const sid = e.id.indexOf('|') > -1 ? e.id.slice(e.id.indexOf('|') + 1) : e.id;
+      items.push({
+        key: k, routeKey: rKey, co: rco(rKey) || '', routeNo: rno(rKey) || '', bound: bound,
+        stopKey: e.id, stopId: sid, stopName: s.name || s.nameTc || s.nameEn || '',
+        dest: row.dest || row.destTc || row.destEn || '',
+        href: '#/route/' + encodeURIComponent(rKey) + '?b=' + bound + '&s=' + encodeURIComponent(e.id),
+        walkMin: null, webEta: webEta, webEtaAt: webEta !== null ? c.t : 0
+      });
+    });
+    __wdLastSig = widgetSig();
+    const p = pos();
+    if(p && items.length){
+      let computed = false;
+      const coords = items.map(function(it){
+        const s = DB.stopMap[it.stopKey];
+        return s && isFinite(+s.la) && isFinite(+s.lo) ? [+s.la, +s.lo] : null;
+      });
+      const cacheKey = p.la.toFixed(4) + ',' + p.lo.toFixed(4) + '|' + items.map(function(it){ return it.stopKey; }).join(',');
+      if(__wdCacheKey === cacheKey && Date.now() - __wdCacheAt < 180000){
+        let ok = true;
+        items.forEach(function(it){ if(__wdCache[it.stopKey] === undefined) ok = false; else it.walkMin = __wdCache[it.stopKey]; });
+        if(ok) computed = true;
+      }
+      if(!computed && coords.every(function(c){ return !!c; }) && WALK_ROUTE && typeof WALK_ROUTE.table === 'function'){
+        try{
+          const tbl = await Promise.race([
+            WALK_ROUTE.table([p.la, p.lo], coords),
+            new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('walk table timeout')); }, 4200); })
+          ]);
+          if(tbl && tbl.length === items.length){
+            const cache = {};
+            items.forEach(function(it, i){
+              const r0 = tbl[i];
+              it.walkMin = (r0 && isFinite(+r0.dist) && +r0.dist > 0) ? Math.max(1, Math.round(+r0.dist / 78)) : null;
+              if(it.walkMin !== null) cache[it.stopKey] = it.walkMin;
+            });
+            __wdCache = cache; __wdCacheKey = cacheKey; __wdCacheAt = Date.now();
+          }
+        }catch(err){}
+      }
+      items.forEach(function(it){
+        if(it.walkMin === null){
+          const s = DB.stopMap[it.stopKey];
+          if(s && isFinite(+s.la) && isFinite(+s.lo)) it.walkMin = widgetFallbackWalkM(p.la, p.lo, +s.la, +s.lo);
+        }
+      });
+    }
+    const payload = {version: 1, updatedAt: Date.now(), pro: true, hasLocation: !!p,
+      location: p ? {lat: p.la, lng: p.lo} : null, favorites: items.slice(0, 8)};
+    try{ bridge.sync(JSON.stringify(payload)); }catch(err){}
+  } finally {
+    __wdBusy = false;
+    if(__wdPending){ __wdPending = false; setTimeout(function(){ widgetSyncNow(); }, 600); }
+  }
+}
+window.__widgetSyncSoon = widgetSyncSoon;
+setTimeout(function(){ widgetSyncSoon(true); }, 1200);
+setTimeout(function(){ widgetSyncSoon(true); }, 6000);
 
 /* 非同步解壓、資料解析與全部初始化完成 */
 })();
