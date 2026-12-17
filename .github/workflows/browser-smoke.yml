@@ -1,0 +1,37 @@
+name: Automated browser smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'privacy.html'
+      - 'scripts/verify_site.py'
+      - 'scripts/verify_p1.py'
+      - 'scripts/rebuild_static_pack.py'
+      - 'tests/browser_smoke.py'
+      - '.github/workflows/browser-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Playwright + Chromium
+        run: |
+          python3 -m pip install --quiet playwright pillow
+          python3 -m playwright install --with-deps chromium
+      - name: Static verification
+        run: python3 scripts/verify_site.py && python3 scripts/verify_p1.py && python3 -m py_compile scripts/rebuild_static_pack.py tests/browser_smoke.py
+      - name: Run deterministic mobile browser fixtures
+        run: python3 tests/browser_smoke.py
