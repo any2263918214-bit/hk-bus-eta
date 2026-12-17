@@ -10,6 +10,11 @@
     <string name="widget_minutes_short">%1$d 分</string>
     <string name="widget_next_short">下班 %1$d 分</string>
     <string name="widget_next_with_verdict">下班 %1$d 分 · %2$s</string>
+    <string name="widget_to">往</string>
+    <string name="widget_realtime">實時</string>
+    <string name="widget_eta_unit">分</string>
+    <string name="widget_eta_imminent">即將</string>
+    <string name="widget_arrive_label">到站</string>
     <string name="widget_more">仲有 %1$d 個收藏 · 打開 App 查看</string>
     <string name="widget_updated_at">更新於 %1$s</string>
     <string name="widget_updated_stale">更新於 %1$s · 稍舊</string>

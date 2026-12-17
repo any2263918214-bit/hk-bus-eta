@@ -16,24 +16,37 @@ import java.util.Locale
 
 /**
  * 把收藏同小工具快照畫成 RemoteViews。
- * v2.2：移除步行距離文字、放大主體班次資訊、壓縮頂欄，並確保自動模式最少顯示 2 行收藏。
+ * v2.3：按參考排版重整——大號路線公司色牌、粗體方向、藍色到站狀態、狀態膠囊；
+ * 保留「下班」下一班判斷與更新時間，唔再顯示步行距離文字。
  */
 object WidgetRenderer {
     private const val MAX_ROWS = 5
     private val ROW_IDS = intArrayOf(
         R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5
     )
-    private val ROUTE_IDS = intArrayOf(
-        R.id.route1, R.id.route2, R.id.route3, R.id.route4, R.id.route5
+    private val CHIP_IDS = intArrayOf(
+        R.id.chip1, R.id.chip2, R.id.chip3, R.id.chip4, R.id.chip5
     )
-    private val ETA_IDS = intArrayOf(
-        R.id.eta1, R.id.eta2, R.id.eta3, R.id.eta4, R.id.eta5
+    private val DEST_IDS = intArrayOf(
+        R.id.dest1, R.id.dest2, R.id.dest3, R.id.dest4, R.id.dest5
+    )
+    private val STOP_IDS = intArrayOf(
+        R.id.stop1, R.id.stop2, R.id.stop3, R.id.stop4, R.id.stop5
     )
     private val VERDICT_IDS = intArrayOf(
         R.id.verdict1, R.id.verdict2, R.id.verdict3, R.id.verdict4, R.id.verdict5
     )
-    private val ETA2_IDS = intArrayOf(
-        R.id.eta2v1, R.id.eta2v2, R.id.eta2v3, R.id.eta2v4, R.id.eta2v5
+    private val ETA_NUM_IDS = intArrayOf(
+        R.id.eta_num1, R.id.eta_num2, R.id.eta_num3, R.id.eta_num4, R.id.eta_num5
+    )
+    private val ETA_UNIT_IDS = intArrayOf(
+        R.id.eta_unit1, R.id.eta_unit2, R.id.eta_unit3, R.id.eta_unit4, R.id.eta_unit5
+    )
+    private val ETA_NEXT_IDS = intArrayOf(
+        R.id.eta_next1, R.id.eta_next2, R.id.eta_next3, R.id.eta_next4, R.id.eta_next5
+    )
+    private val DIVIDER_IDS = intArrayOf(
+        R.id.divider1, R.id.divider2, R.id.divider3, R.id.divider4
     )
 
     fun renderAll(context: Context, refreshing: Boolean = false) {
@@ -86,8 +99,7 @@ object WidgetRenderer {
         val autoRows = config == null || config.maxRows == 0
         var maxRows = rowsForWidget(config, options)
 
-        val titleView = views
-        titleView.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
+        views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
 
         val statusText = when {
             refreshing -> context.getString(R.string.widget_updating)
@@ -110,23 +122,29 @@ object WidgetRenderer {
             val selected = config.selectedKeys.toSet()
             if (selected.isEmpty()) favorites else favorites.filter { it.key in selected }
         }
-        // 自動行數模式下，只要有 2 個收藏就至少顯示 2 行，唔好因高度估算過低而只顯示 1 個
+        // 自動行數模式下，只要有 2 個收藏就至少顯示 2 行，避免高度估算過低只顯示 1 個
         if (autoRows && pool.size >= 2) {
             maxRows = maxOf(maxRows, 2)
         }
         val shown = pool.take(maxRows)
-        val unfilled = MAX_ROWS - shown.size
 
         if (favorites.isEmpty()) {
-            showMessage(context, views, context.getString(R.string.widget_empty), unfilled)
+            showMessage(context, views, context.getString(R.string.widget_empty))
         } else if (pool.isEmpty()) {
-            showMessage(context, views, context.getString(R.string.widget_selection_missing), unfilled)
+            showMessage(context, views, context.getString(R.string.widget_selection_missing))
         } else {
+            views.setViewVisibility(R.id.widget_empty, View.GONE)
             for (i in 0 until MAX_ROWS) {
                 if (i < shown.size) {
                     bindRow(context, views, i, shown[i], snapshots[shown[i].key])
                 } else {
                     views.setViewVisibility(ROW_IDS[i], View.GONE)
+                }
+                if (i < DIVIDER_IDS.size) {
+                    views.setViewVisibility(
+                        DIVIDER_IDS[i],
+                        if (i < shown.size - 1) View.VISIBLE else View.GONE
+                    )
                 }
             }
         }
@@ -149,23 +167,12 @@ object WidgetRenderer {
         return views
     }
 
-    /** 無收藏／配置失效時，用第一行顯示提示，其餘行隱藏。 */
-    private fun showMessage(context: Context, views: RemoteViews, message: String, unfilledRows: Int) {
-        views.setViewVisibility(ROW_IDS[0], View.VISIBLE)
-        views.setTextViewText(ROUTE_IDS[0], message)
-        views.setTextColor(ROUTE_IDS[0], ContextCompat.getColor(context, R.color.widget_sub))
-        views.setTextViewText(ETA_IDS[0], "")
-        views.setViewVisibility(ETA2_IDS[0], View.GONE)
-        views.setTextViewText(VERDICT_IDS[0], "")
-        views.setViewVisibility(VERDICT_IDS[0], View.GONE)
-        views.setOnClickPendingIntent(ROW_IDS[0], openAppIntent(context))
-        // 訊息行唔需要預留太多高度，其他行隱藏
-        for (i in 1 until MAX_ROWS) {
-            views.setViewVisibility(ROW_IDS[i], View.GONE)
-        }
-        if (unfilledRows > 0) {
-            // 保持版面唔會跳動：如果小工具好高，訊息仍然只佔第一行
-        }
+    /** 無收藏／配置失效時，用居中提示，其餘行隱藏。 */
+    private fun showMessage(context: Context, views: RemoteViews, message: String) {
+        views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
+        views.setTextViewText(R.id.widget_empty, message)
+        for (row in ROW_IDS) views.setViewVisibility(row, View.GONE)
+        for (divider in DIVIDER_IDS) views.setViewVisibility(divider, View.GONE)
     }
 
     private fun bindRow(
@@ -177,74 +184,99 @@ object WidgetRenderer {
     ) {
         val rowId = ROW_IDS[index]
         views.setViewVisibility(rowId, View.VISIBLE)
-        views.setTextColor(ROUTE_IDS[index], ContextCompat.getColor(context, R.color.widget_ink))
 
-        val label = listOf(fav.routeNo, fav.stopName)
-            .filter { it.isNotBlank() }
-            .joinToString(" · ")
-            .ifBlank { "—" }
-        views.setTextViewText(ROUTE_IDS[index], label)
+        // 路線公司色牌：小巴綠、九巴紅、城巴黃、龍運橙、嶼巴青、港鐵巴士酒紅
+        val chipId = CHIP_IDS[index]
+        views.setTextViewText(chipId, fav.routeNo.ifBlank { "—" })
+        val (chipDrawable, chipTextColor) = chipStyle(fav.co)
+        views.setInt(chipId, "setBackgroundResource", chipDrawable)
+        views.setTextColor(chipId, ContextCompat.getColor(context, chipTextColor))
 
+        // 大號粗體方向＋灰色站名
+        val dest = fav.dest.ifBlank { fav.destEn }.ifBlank { "—" }
+        views.setTextViewText(DEST_IDS[index], dest)
+        views.setTextViewText(STOP_IDS[index], fav.stopName.ifBlank { "—" })
+
+        // 右側到站：即將／X 分 + 到站
         val eta1 = disp?.eta1
         if (eta1 != null) {
-            views.setTextViewText(ETA_IDS[index], context.getString(R.string.widget_minutes_short, eta1))
-            views.setTextColor(ETA_IDS[index], ContextCompat.getColor(context, R.color.widget_ink))
-        } else {
-            val placeholder = when {
-                disp == null -> "…"
-                disp.verdict == "error" -> "—"
-                disp.verdict == "unsupported" -> "—"
-                else -> "—"
+            if (eta1 <= 1) {
+                views.setTextViewText(ETA_NUM_IDS[index], context.getString(R.string.widget_eta_imminent))
+                views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
+            } else {
+                views.setTextViewText(ETA_NUM_IDS[index], eta1.toString())
+                views.setViewVisibility(ETA_UNIT_IDS[index], View.VISIBLE)
             }
-            views.setTextViewText(ETA_IDS[index], placeholder)
-            views.setTextColor(ETA_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
+            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_arrive))
+        } else {
+            views.setTextViewText(ETA_NUM_IDS[index], if (disp == null) "…" else "—")
+            views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
+            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
         }
 
+        // 下一班資訊（第一班趕唔切時尤其有用）
         val eta2 = disp?.eta2
         if (eta2 != null) {
-            views.setViewVisibility(ETA2_IDS[index], View.VISIBLE)
-            val secondVerdict = disp?.verdict2 ?: ""
-            val (secondLabel, secondColor) = verdictUi(context, secondVerdict)
+            views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
+            val secondVerdict = disp.verdict2
+            val (secondLabel, secondColor, _) = verdictUi(context, secondVerdict)
             if (secondLabel.isNotBlank()) {
                 views.setTextViewText(
-                    ETA2_IDS[index],
+                    ETA_NEXT_IDS[index],
                     context.getString(R.string.widget_next_with_verdict, eta2, secondLabel)
                 )
-                views.setTextColor(ETA2_IDS[index], ContextCompat.getColor(context, secondColor))
+                views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, secondColor))
             } else {
-                views.setTextViewText(ETA2_IDS[index], context.getString(R.string.widget_next_short, eta2))
-                views.setTextColor(ETA2_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
+                views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, eta2))
+                views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
             }
         } else {
-            views.setViewVisibility(ETA2_IDS[index], View.GONE)
+            views.setViewVisibility(ETA_NEXT_IDS[index], View.GONE)
         }
 
+        // 趕得上／偏緊／趕唔切 膠囊
+        val verdictId = VERDICT_IDS[index]
         if (disp == null) {
-            views.setTextViewText(VERDICT_IDS[index], context.getString(R.string.widget_verdict_wait))
-            views.setTextColor(VERDICT_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
+            views.setViewVisibility(verdictId, View.VISIBLE)
+            views.setTextViewText(verdictId, context.getString(R.string.widget_verdict_wait))
+            views.setTextColor(verdictId, ContextCompat.getColor(context, R.color.badge_muted_text))
+            views.setInt(verdictId, "setBackgroundResource", R.drawable.badge_muted)
         } else {
-            val (resText, colorRes) = verdictUi(context, disp.verdict)
+            val (resText, colorRes, bgRes) = verdictUi(context, disp.verdict)
             if (resText.isBlank()) {
-                views.setTextViewText(VERDICT_IDS[index], "")
+                views.setViewVisibility(verdictId, View.GONE)
             } else {
-                views.setTextViewText(VERDICT_IDS[index], resText)
-                views.setTextColor(VERDICT_IDS[index], ContextCompat.getColor(context, colorRes))
+                views.setViewVisibility(verdictId, View.VISIBLE)
+                views.setTextViewText(verdictId, resText)
+                views.setTextColor(verdictId, ContextCompat.getColor(context, colorRes))
+                views.setInt(verdictId, "setBackgroundResource", bgRes)
             }
         }
 
         views.setOnClickPendingIntent(rowId, openRouteIntent(context, fav))
     }
 
-    private fun verdictUi(context: Context, verdict: String): Pair<String, Int> {
+    private fun chipStyle(co: String): Pair<Int, Int> {
+        return when (co.uppercase(Locale.US)) {
+            "KMB" -> R.drawable.chip_kmb to android.R.color.white
+            "CTB" -> R.drawable.chip_ctb to R.color.widget_chip_dark
+            "LWB" -> R.drawable.chip_lwb to android.R.color.white
+            "NLB" -> R.drawable.chip_nlb to android.R.color.white
+            "GMB" -> R.drawable.chip_gmb to android.R.color.white
+            "MTR" -> R.drawable.chip_mtr to android.R.color.white
+            else -> R.drawable.chip_default to android.R.color.white
+        }
+    }
+
+    private fun verdictUi(context: Context, verdict: String): Triple<String, Int, Int> {
         return when (verdict) {
-            "ok" -> context.getString(R.string.widget_verdict_ok) to R.color.badge_ok_text
-            "tight" -> context.getString(R.string.widget_verdict_tight) to R.color.badge_tight_text
-            "miss" -> context.getString(R.string.widget_verdict_miss) to R.color.badge_miss_text
-            "noloc" -> context.getString(R.string.widget_verdict_noloc) to R.color.widget_sub
-            "error" -> context.getString(R.string.widget_verdict_error) to R.color.badge_miss_text
-            "unsupported" -> context.getString(R.string.widget_verdict_unsupported) to R.color.widget_sub
-            "none" -> "" to R.color.widget_sub
-            else -> "" to R.color.widget_sub
+            "ok" -> Triple(context.getString(R.string.widget_verdict_ok), R.color.badge_ok_text, R.drawable.badge_ok)
+            "tight" -> Triple(context.getString(R.string.widget_verdict_tight), R.color.badge_tight_text, R.drawable.badge_tight)
+            "miss" -> Triple(context.getString(R.string.widget_verdict_miss), R.color.badge_miss_text, R.drawable.badge_miss)
+            "noloc" -> Triple(context.getString(R.string.widget_verdict_noloc), R.color.widget_sub, R.drawable.badge_muted)
+            "error" -> Triple(context.getString(R.string.widget_verdict_error), R.color.badge_miss_text, R.drawable.badge_miss)
+            "unsupported" -> Triple(context.getString(R.string.widget_verdict_unsupported), R.color.widget_sub, R.drawable.badge_muted)
+            else -> Triple("", R.color.widget_sub, R.drawable.badge_muted)
         }
     }
 
@@ -255,10 +287,10 @@ object WidgetRenderer {
             val h = if (minH > 0) minH else maxH
             if (h > 0) {
                 val byHeight = when {
-                    h < 95 -> 1
-                    h < 200 -> 2
-                    h < 260 -> 3
-                    h < 320 -> 4
+                    h < 100 -> 1
+                    h < 250 -> 2
+                    h < 320 -> 3
+                    h < 390 -> 4
                     else -> 5
                 }
                 val limit = config?.maxRows ?: 0
