@@ -1,0 +1,80 @@
+name: Temporary brand rename deploy
+
+on:
+  push:
+    paths:
+      - .github/workflows/tmp-deploy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download updated files and verify
+        env:
+          URL_INDEX: https://aka.doubaocdn.com/s/z6nakmdPxY
+          URL_MANIFEST: https://aka.doubaocdn.com/s/6NCGGvUdBq
+          URL_SW: https://aka.doubaocdn.com/s/oXEFcazSrf
+          URL_CHANGELOG: https://aka.doubaocdn.com/s/GnwBNaBBnt
+          URL_README: https://aka.doubaocdn.com/s/uS4HhL8VOV
+        run: |
+          set -euo pipefail
+          curl -fsSL "$URL_INDEX" -o index.html
+          curl -fsSL "$URL_MANIFEST" -o manifest.json
+          curl -fsSL "$URL_SW" -o sw.js
+          curl -fsSL "$URL_CHANGELOG" -o CHANGELOG.md
+          curl -fsSL "$URL_README" -o README.md
+          cat <<'EOF' | sha1sum -c -
+          5f7578322285306c63d9039146fd5291cc5308bb  index.html
+          4c91dfdabbbcac5155774ab53f5bf5c05d358900  manifest.json
+          143be96b23ed87e7dbed8f6ac2c4710ce29a86dc  sw.js
+          3a145759f01afac219c859226cb35a798da757e2  CHANGELOG.md
+          c2c84e2478f22aed6f4f3c98ee6e0321c68aec0f  README.md
+          EOF
+          python3 -m pip install --quiet pillow
+          python3 scripts/verify_site.py
+
+      - name: Build and verify _site
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          cp index.html manifest.json sw.js maplibre-gl.js maplibre-gl.css _site/
+          python3 scripts/make_icons.py _site
+          python3 scripts/verify_site.py _site
+
+      - name: Commit files and remove temporary workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html manifest.json sw.js CHANGELOG.md README.md
+          git rm .github/workflows/tmp-deploy.yml
+          git commit -m "Rename brand to 下一班"
+          git push origin HEAD:main
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
