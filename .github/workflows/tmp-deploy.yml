@@ -1,4 +1,4 @@
-name: Temporary brand rename deploy
+name: tmp-rename-deploy
 
 on:
   push:
@@ -8,19 +8,10 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,15 +42,6 @@ jobs:
           python3 -m pip install --quiet pillow
           python3 scripts/verify_site.py
 
-      - name: Build and verify _site
-        run: |
-          set -euo pipefail
-          rm -rf _site
-          mkdir -p _site
-          cp index.html manifest.json sw.js maplibre-gl.js maplibre-gl.css _site/
-          python3 scripts/make_icons.py _site
-          python3 scripts/verify_site.py _site
-
       - name: Commit files and remove temporary workflow
         run: |
           set -euo pipefail
@@ -69,15 +51,3 @@ jobs:
           git rm .github/workflows/tmp-deploy.yml
           git commit -m 'Rename brand to 下一班'
           git push origin HEAD:main
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
