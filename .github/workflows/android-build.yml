@@ -25,8 +25,8 @@ jobs:
       - name: Download and extract staged files
         run: |
           set -e
-          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/NaANcUQN9l" -o /tmp/stage.tar.gz
-          echo "d0fb9826ba8c459383cfb8980643cc02bbeec3ee8dc43a4a1efe6e530f7669e4  /tmp/stage.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/5glY5bQO3c" -o /tmp/stage.tar.gz
+          echo "fc1b767f83cc7a41f7e1bafade33f37c2f69c3641274ca1faf74167ba45efbae  /tmp/stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/stage && mkdir -p /tmp/stage
           tar -C /tmp/stage -xzf /tmp/stage.tar.gz
           test -s /tmp/stage/web/index.html
@@ -88,7 +88,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add android-build-error.log
-          git commit -m "ci: record android v2.3.1 gradle error" || true
+          git commit -m "ci: record android v2.3.2 gradle error" || true
           git push || true
 
       - name: Fail on build error
@@ -107,10 +107,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf android-stage android-build-error.log
           git add -A
-          git commit -m "fix(android): v2.3.1 replace unsupported View tags with TextView in widget layout" || true
+          git commit -m "fix(android): v2.3.2 shrink default widget to 2 cells to remove blank space" || true
           git push
-          gh release delete android-v2.3.1 --yes --cleanup-tag || true
-          gh release create android-v2.3.1 /tmp/app-debug.apk \
-            --title "下一班 Android v2.3.1" \
-            --notes "桌面小組件 v2.3.1：修復部分桌面（vivo/OriginOS 等）顯示「載入窗口小部件時出現問題」——將 RemoteViews 不支援嘅 <View> 標籤全部改成 TextView；保留 v2.3 新排版：路線公司色牌、粗體方向、藍色到站狀態、彩色趕車膠囊。此為 debug 簽名可直接安裝的測試 APK。"
+          gh release delete android-v2.3.2 --yes --cleanup-tag || true
+          gh release create android-v2.3.2 /tmp/app-debug.apk \
+            --title "下一班 Android v2.3.2" \
+            --notes "桌面小組件 v2.3.2：默認改為 4×2 格（targetCellHeight=2、minHeight=110dp），兩班收藏時卡片高度貼合內容、消除底部大片空白；行數閾值按實際行高重新調整（2 格=2 行、3 格=3 行、4 格=4 行、5 格=5 行），可繼續上下拉伸顯示更多收藏。此為 debug 簽名可直接安裝的測試 APK。"
           gh workflow run pages.yml --ref main || true
