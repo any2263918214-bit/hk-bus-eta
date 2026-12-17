@@ -2154,7 +2154,7 @@ function onPos(p){
   const moved = g.status !== 'ok' || distM({la: g.la, lo: g.lo}, {la: la, lo: lo}) > 25;
   state.geo = {status: 'ok', la: la, lo: lo, acc: Math.round(p.coords.accuracy || 0), at: Date.now()};
   writeStore('bt.lastPos', {la: la, lo: lo, at: Date.now()});
-  if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
+  if(window.__widgetSyncSoon) window.__widgetSyncSoon(false);
   if(window.GeoRoute && window.GeoRoute.onPos){
     try{ window.GeoRoute.onPos({la: la, lo: lo, acc: Math.round(p.coords.accuracy || 0), at: Date.now(),
       heading: p.coords.heading, speed: p.coords.speed}); }catch(e){}
