@@ -25,12 +25,12 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/rSICK5452n" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/3FjxOzJSxD" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "e4a8de1f5206ecb76308f567f25ed4603218ac1a66ac8fbafb99777fdab3ab9e  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "b8e863cf30b5570254a6c2cd2cfea043f7cab0302108a6e4cc68aa7a76172bc8  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
@@ -54,5 +54,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf web-stage
           git add -A
-          git commit -m "feat(web): P1/P2 — live plan totals, route refresh window, error fallback, PWA/location cleanup" || true
+          git commit -m "feat(web): P2 accessibility focus/reduced-motion styles + verify guard" || true
           git push
