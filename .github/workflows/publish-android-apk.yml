@@ -1,0 +1,51 @@
+name: Publish Android APK
+
+on:
+  push:
+    paths:
+      - 'release-stage/READY'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-android-apk
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK
+        run: |
+          set -e
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/6HjVWEUX3a" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            echo "apk attempt $i failed"; sleep 5
+          done
+          test "$ok" -eq 1
+          echo "332dcc786aef6be4231a876e87392d19c6fbc1cbadeb2acc9e4e12d51fb20aef  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.5.0.apk
+
+      - name: Download Android project zip
+        run: |
+          set -e
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/8IElUBAGWW" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            echo "zip attempt $i failed"; sleep 5
+          done
+          test "$ok" -eq 1
+          echo "f9caff7a8f4e788d5f76bfaabb3ded80d42f778076fbc7202c7c33f603a2448e  /tmp/nextbus-android-project.zip" | sha256sum -c -
+
+      - name: Create release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release view android-v2.5.0 >/dev/null 2>&1 || gh release create android-v2.5.0 \
+            --title "下一班 Android v2.5.0" \
+            --notes "v2.5.0：同步 Web P1/P2 修正（路線規劃實時總時間、路線頁請求風暴、錯誤降級、P2 無障礙樣式）；新增 WidgetLogic 純計算單元測試 9 項及小工具 logcat 錯誤記錄；修正 duplicate buildToolsVersion；正式簽名與 v2.4.0 相同證書。"
+          gh release upload android-v2.5.0 /tmp/nextbus-release-v2.5.0.apk#nextbus-release.apk --clobber
+          gh release upload android-v2.5.0 /tmp/nextbus-android-project.zip#nextbus-android-project-v2.5.0.zip --clobber
