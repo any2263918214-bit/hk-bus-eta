@@ -383,6 +383,10 @@ def main():
             fail("index.html: map failure fallback missing")
         if "maplibre-gl.js" not in html or "maplibre-gl.css" not in html:
             fail("index.html: local MapLibre assets not referenced")
+        if "privacy.html" not in html:
+            fail("index.html: privacy policy link missing")
+        if "NextBusDiag" not in html or "backupCollect" not in html:
+            fail("index.html: diagnostics/backup hooks missing")
 
         scripts = re.findall(r"<script\b[^>]*>", html, re.I)
         closes = re.findall(r"</script>", html, re.I)
@@ -411,6 +415,15 @@ def main():
         icons = {i.get("sizes"): i.get("src") for i in man.get("icons", []) if isinstance(i, dict)}
         if "192x192" not in icons or "512x512" not in icons:
             fail("manifest: 192/512 icons missing")
+        any_icons = {i.get("sizes"): i.get("src") for i in man.get("icons", []) if isinstance(i, dict) and i.get("purpose") == "any"}
+        mask_icons = {i.get("sizes"): i.get("src") for i in man.get("icons", []) if isinstance(i, dict) and i.get("purpose") == "maskable"}
+        for sz in ("192x192", "512x512"):
+            if sz not in any_icons or sz not in mask_icons:
+                fail("manifest: %s any/maskable declaration missing" % sz)
+            elif any_icons[sz] == mask_icons[sz]:
+                fail("manifest: maskable %s must use a dedicated safe-zone icon" % sz)
+            elif "maskable" not in str(mask_icons[sz]):
+                fail("manifest: maskable %s filename should identify safe-zone artwork" % sz)
         if not man.get("start_url"):
             fail("manifest: start_url missing")
 
@@ -433,6 +446,10 @@ def main():
                 fail("site: %s missing" % asset)
         check_png(os.path.join(root, "icon-192.png"), 192)
         check_png(os.path.join(root, "icon-512.png"), 512)
+        check_png(os.path.join(root, "icon-maskable-192.png"), 192)
+        check_png(os.path.join(root, "icon-maskable-512.png"), 512)
+        if not os.path.isfile(os.path.join(root, "privacy.html")):
+            fail("site: privacy.html missing")
 
     print("\n".join("  - " + n for n in NOTES))
     if ERRORS:

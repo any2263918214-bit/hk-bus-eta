@@ -19,6 +19,16 @@ def main():
         img = img.resize((512, 512), Image.LANCZOS)
     img.save(os.path.join(out, "icon-512.png"), optimize=True)
     img.resize((192, 192), Image.LANCZOS).save(os.path.join(out, "icon-192.png"), optimize=True)
+
+    # Maskable icon: flat brand-blue canvas with the whole artwork scaled to 75%
+    # and centred, keeping every piece inside the 80% safe-zone circle required
+    # by Android adaptive / PWA masks.  (Standard icon keeps its original crop.)
+    bg_rgb = img.getpixel((256, 2))[:3]
+    canvas = Image.new("RGB", (512, 512), bg_rgb)
+    inner = img.resize((384, 384), Image.LANCZOS)
+    canvas.paste(inner, (64, 64), inner)
+    canvas.save(os.path.join(out, "icon-maskable-512.png"), optimize=True)
+    canvas.resize((192, 192), Image.LANCZOS).save(os.path.join(out, "icon-maskable-192.png"), optimize=True)
     print("icons written to", out)
 
 

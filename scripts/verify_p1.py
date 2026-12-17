@@ -47,7 +47,8 @@ need('property="og:image" content="https://any2263918214-bit.github.io/hk-bus-et
 need("PingFang HK" in html, "字體棧未優先香港繁體字形")
 need("\n}\n}\n@media (min-width:720px)" not in html, "存在多餘 CSS 右括號")
 need("function startGeoWatch" in html and "clearWatch(geoWatch)" in html, "watchPosition 生命週期缺失")
-need("shell-v7" in sw, "Service Worker 快取版本未升級")
+m_shell = re.search(r"const SHELL\s*=\s*'shell-v(\d+)'", sw)
+need(bool(m_shell) and int(m_shell.group(1)) >= 8, "Service Worker 快取版本未升級")
 need("prefers-reduced-motion" in html and ":focus-visible" in html, "缺少全域 reduced-motion 或鍵盤焦點樣式")
 
 # 5) 內聯 JS 語法（有 node 時）

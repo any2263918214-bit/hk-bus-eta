@@ -47,6 +47,14 @@ class MainActivity : AppCompatActivity() {
     private var assetLoader: WebViewAssetLoader? = null
     private var localFallbackUsed = false
 
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            Toast.makeText(applicationContext, "未開通知：下車提醒只能喺 App 內顯示", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
@@ -129,7 +137,7 @@ class MainActivity : AppCompatActivity() {
 
         // 網頁會用 window.HKWidgetBridge.sync(...) 將收藏與步行時間同步過嚟
         // （WebView 只會載入白名單內嘅受信任頁面，外部連結一律交畀系統瀏覽器）
-        webView.addJavascriptInterface(WidgetBridge(this), "HKWidgetBridge")
+        webView.addJavascriptInterface(WidgetBridge(this, this), "HKWidgetBridge")
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
@@ -394,6 +402,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    fun requestNotificationPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        try {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } catch (e: Exception) {
+            // ignore
+        }
+    }
+
     private fun hasLocationPermission(): Boolean {
         return ContextCompat.checkSelfPermission(
             this,
@@ -424,12 +442,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        visible = false
         super.onPause()
         webView.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        visible = true
         webView.onResume()
     }
 
@@ -459,5 +479,8 @@ class MainActivity : AppCompatActivity() {
         private const val LOCAL_URL = "https://appassets.androidplatform.net/assets/www/index.html"
         private const val SPLASH_MIN_MS = 1100L
         private const val SPLASH_MAX_MS = 3500L
+
+        @Volatile
+        var visible: Boolean = false
     }
 }

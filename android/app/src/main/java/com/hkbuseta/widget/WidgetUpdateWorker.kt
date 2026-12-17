@@ -1,6 +1,7 @@
 package com.hkbuseta.widget
 
 import android.content.Context
+import android.util.Log
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import java.util.concurrent.Executors
@@ -35,7 +36,8 @@ class WidgetUpdateWorker(
                 try {
                     out.add(future.get())
                 } catch (e: Exception) {
-                    // 單一收藏計算失敗唔影響其他收藏
+                    // 單一收藏計算失敗唔影響其他收藏；記錄 logcat 方便排查
+                    Log.w("NextBusWidget", "fetchDisplay future failed", e)
                 }
             }
         } finally {
@@ -72,14 +74,15 @@ class WidgetUpdateWorker(
             val res = try {
                 EtaClient.fetch(fav)
             } catch (e: Exception) {
+                Log.w("NextBusWidget", "native ETA failed for ${fav.key}", e)
                 null
             }
             if (res != null) {
                 gotNative = true
                 eta1At = res.first
                 eta2At = res.second
-                eta1 = minsUntil(eta1At, now)
-                eta2 = minsUntil(eta2At, now)
+                eta1 = WidgetLogic.minsUntil(eta1At, now)
+                eta2 = WidgetLogic.minsUntil(eta2At, now)
             } else {
                 nativeFailed = true
                 nativeFailures.incrementAndGet()
@@ -94,7 +97,7 @@ class WidgetUpdateWorker(
                 eta1At = fav.webEtaAt + (fav.webEta ?: 0).toLong() * 60_000L
                 eta2 = prev?.eta2
                 eta2At = prev?.eta2At
-                eta2 = if (eta2At != null) minsUntil(eta2At, now) else eta2
+                eta2 = if (eta2At != null) WidgetLogic.minsUntil(eta2At, now) else eta2
             } else if (prev != null && now - prev.updatedAt <= 10 * 60_000L &&
                 (prev.eta1At != null || prev.eta1 != null)
             ) {
@@ -110,10 +113,10 @@ class WidgetUpdateWorker(
                 else -> "none"
             }
             fav.walkMin == null -> "noloc"
-            else -> verdictForMargin(eta1 - fav.walkMin)
+            else -> WidgetLogic.verdictForMargin(eta1 - fav.walkMin)
         }
         val verdict2 = if (eta2 != null && fav.walkMin != null) {
-            verdictForMargin(eta2 - fav.walkMin)
+            WidgetLogic.verdictForMargin(eta2 - fav.walkMin)
         } else {
             ""
         }
@@ -130,16 +133,4 @@ class WidgetUpdateWorker(
         )
     }
 
-    private fun minsUntil(at: Long?, now: Long): Int? {
-        if (at == null) return null
-        val m = ((at - now) / 60_000L).toInt()
-        return if (m < 0) 0 else m
-    }
-
-    /** margin = 第一班到站分鐘 - 步行分鐘；同網頁版規則一致，預留 2 分鐘以上才算穩。 */
-    private fun verdictForMargin(margin: Int): String = when {
-        margin >= 2 -> "ok"
-        margin >= 0 -> "tight"
-        else -> "miss"
-    }
 }

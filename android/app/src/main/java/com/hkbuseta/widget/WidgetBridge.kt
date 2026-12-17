@@ -7,7 +7,7 @@ import android.webkit.JavascriptInterface
  * 網頁 window.HKWidgetBridge 嘅原生接口。
  * 現階段 Pro 與免費功能合併：isPro() 固定回傳 true，未接入付款。
  */
-class WidgetBridge(context: Context) {
+class WidgetBridge(context: Context, private val activity: MainActivity? = null) {
     private val appContext = context.applicationContext
 
     @JavascriptInterface
@@ -35,6 +35,70 @@ class WidgetBridge(context: Context) {
 
     @JavascriptInterface
     fun appVersion(): String = BuildConfig.VERSION_NAME
+
+    /** 由網頁在設定／測試下車提醒時呼叫，才要求 Android 13+ 通知權限。 */
+    @JavascriptInterface
+    fun ensureNotificationPermission(): Boolean {
+        val act = activity ?: return false
+        act.runOnUiThread { act.requestNotificationPermissionIfNeeded() }
+        return true
+    }
+
+    /**
+     * 網頁同步目前所有進行中的下車提醒（JSON 陣列）。空陣列會停止前景服務；
+     * 有提醒時寫入本機並啟動 RideWatchService（只有服務未運行時才 start）。
+     */
+    @JavascriptInterface
+    fun syncRides(json: String?): Boolean {
+        val raw = json ?: "[]"
+        if (raw.length > 300_000) return false
+        return try {
+            val arr = org.json.JSONArray(raw)
+            val empty = arr.length() == 0
+            appContext.getSharedPreferences("nextbus_ride_watch", Context.MODE_PRIVATE)
+                .edit().putString("rides", if (empty) "[]" else arr.toString()).apply()
+            if (empty) {
+                RideWatchService.stop(appContext)
+                true
+            } else if (!RideWatchService.running) {
+                RideWatchService.start(appContext)
+            } else {
+                true
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("NextBusRide", "syncRides invalid json", e)
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun stopAllRideWatch(): Boolean {
+        RideWatchService.stop(appContext)
+        try {
+            appContext.getSharedPreferences("nextbus_ride_watch", Context.MODE_PRIVATE)
+                .edit().putString("rides", "[]").apply()
+        } catch (e: Exception) {
+            // ignore
+        }
+        return true
+    }
+
+    /** 私隱頁「清除所有本機資料」：清除同步收藏、小組件快照、下車提醒與通知。 */
+    @JavascriptInterface
+    fun clearLocalData(): Boolean {
+        RideWatchService.stop(appContext)
+        RideWatchService.cancelNotifications(appContext)
+        WidgetRefreshScheduler.cancelAll(appContext)
+        try {
+            appContext.getSharedPreferences("nextbus_ride_watch", Context.MODE_PRIVATE).edit().clear().apply()
+            appContext.getSharedPreferences("hk_widget_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+        } catch (e: Exception) {
+            android.util.Log.w("NextBusWidget", "clearLocalData failed", e)
+            return false
+        }
+        try { WidgetRenderer.renderAll(appContext) } catch (e: Exception) { }
+        return true
+    }
 
     /** 暫時全部免費，等真正接入 Play Billing 先再按訂閱狀態回傳。 */
     @JavascriptInterface

@@ -7,14 +7,13 @@ android {
     namespace = "com.hkbuseta.widget"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
-    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "com.hkbuseta.widget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "2.4.0"
+        versionCode = 11
+        versionName = "2.6.0"
     }
 
     val releaseStorePath = System.getenv("RELEASE_KEYSTORE_PATH")
@@ -67,6 +66,10 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -74,4 +77,5 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("androidx.webkit:webkit:1.12.1")
+    testImplementation("junit:junit:4.13.2")
 }

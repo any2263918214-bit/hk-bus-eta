@@ -1,5 +1,15 @@
 # 更新記錄
 
+## 2026-12-17 · 剩餘 P0／P1 收尾：全量官方數據重建、備份私隱、原生背景提醒、安全區圖示、診斷與瀏覽器測試
+
+- 新增 `scripts/rebuild_static_pack.py`：全量重建 CTB／NLB（官方 rt.data.gov.hk API）、GMB（TD ROUTE_GMB／RSTOP_GMB／STOP_GMB MDB + EPSG:2326→WGS84）、MTR 巴士（官方 mtr_bus_stops.csv 主線序）、MTR 重鐵（官方 lines/stations CSV，保留 RAC 馬場站既有座標並嚴格校驗未知站）、FAREFULL（TD ROUTE_BUS，舊值仍屬官方票價則保留）、MTRFARE（官方 Octopus 成人票價）及 RNET／時刻表／假日表（TD GTFS）；任何下載、欄位或站點集合異常即中止，不寫出半成品
+- 新增 `.github/workflows/data-rebuild.yml`（每月 8 日自動重建、驗證、同步 Android asset、commit 並 dispatch Pages）；`auto` 重建後本地 `verify_site.py`、`verify_p1.py` 全過
+- 設定頁（`#/settings`，Pro 頁入口）：白名單 JSON 備份匯出／匯入（只含收藏、歷史、常用路線與下車提醒；不含定位、地址快取或靜態快取），格式／大小／欄位驗證，舊版本拒絕
+- 私隱合規：設定頁列明定位用途、通知用途、官方 API 請求與本機儲存；新增 `privacy.html`；「清除所有本機資料」刪除所有 `bt.*`、sessionStorage、CacheStorage、Service Worker 註冊及 Android 原生同步資料；設定頁開啟時不再自動定位
+- Android v2.6.0：新增 `RideWatchService` 前景服務（僅下車提醒進行中啟動）＋原生通知／震動，`RideLogic.kt` 幾何進度與到站判斷（7 項 JUnit 測試）；WebView bridge 新增 `syncRides`／`stopAllRideWatch`／`clearLocalData`／`ensureNotificationPermission`；前景時由網頁提醒、背景由原生服務提醒；manifest 加 `FOREGROUND_SERVICE(_LOCATION)` 與 `POST_NOTIFICATIONS`
+- 新增獨立 `icon-maskable-192.png`／`icon-maskable-512.png`（主視覺縮至 75% 置中，實測所有非底色像素半徑 194.2px ≤ 204.8px 安全圓），manifest 分開引用 any／maskable
+- 新增本機持久化診斷（最多 40 條，只記時間／錯誤／服務路徑，不記定位或搜尋字詞，設定頁可複製／清除）與 `tests/browser_smoke.py`（Playwright + KMB fixture，覆蓋載入、搜尋、設定、備份匯出／匯入、私隱頁、診斷持久化、清除資料、manifest 圖示）及 `.github/workflows/browser-smoke.yml`
+
 ## 2026-12-17 · P1／P2 Web 修正：實時路線總時間、請求風暴與錯誤降級
 
 - 路線規劃詳情：新增 `pdLiveSummary`，把每段巴士的官方實時首班 ETA 取代班距估算，直接計入「總車程／預計到達時間」，並標示「實時／部分實時」；未取得實時資料的段落仍按班距估算，唔會變空白

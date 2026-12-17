@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
@@ -20,7 +21,7 @@ import java.util.Locale
  * 保留「下班」下一班判斷與更新時間，唔再顯示步行距離文字。
  */
 object WidgetRenderer {
-    private const val MAX_ROWS = 5
+    private const val MAX_ROWS = WidgetLogic.MAX_ROWS
     private val ROW_IDS = intArrayOf(
         R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5
     )
@@ -61,7 +62,8 @@ object WidgetRenderer {
                 val views = buildViews(context, id, favorites, snapshots, updatedAt, refreshing, manager)
                 manager.updateAppWidget(id, views)
             } catch (e: Exception) {
-                // 單一小工具出錯唔影響其他
+                // 單一小工具出錯唔影響其他；寫 logcat 方便排查
+                Log.w("NextBusWidget", "renderAll widget=$id failed", e)
             }
         }
     }
@@ -75,7 +77,7 @@ object WidgetRenderer {
             val views = buildViews(context, appWidgetId, favorites, snapshots, updatedAt, false, manager)
             manager.updateAppWidget(appWidgetId, views)
         } catch (e: Exception) {
-            // ignore
+            Log.w("NextBusWidget", "renderWidget widget=$appWidgetId failed", e)
         }
     }
 
@@ -96,8 +98,8 @@ object WidgetRenderer {
             null
         }
         val config = WidgetStore.getConfig(context, appWidgetId)
-        val autoRows = config == null || config.maxRows == 0
-        var maxRows = rowsForWidget(config, options)
+        val autoRows = WidgetLogic.autoRows(config?.maxRows, config == null)
+        var maxRows = rowsForWidgetHeight(config, options)
 
         views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
 
@@ -210,8 +212,8 @@ object WidgetRenderer {
 
         // 右側到站：以絕對到站時間即時計剩餘分鐘（每分鐘 tick 會重新呼叫 bindRow）
         val now = System.currentTimeMillis()
-        val eta1 = liveMinutes(disp?.eta1At, disp?.eta1, now)
-        val eta2 = liveMinutes(disp?.eta2At, disp?.eta2, now)
+        val eta1 = WidgetLogic.liveMinutes(disp?.eta1At, disp?.eta1, now)
+        val eta2 = WidgetLogic.liveMinutes(disp?.eta2At, disp?.eta2, now)
         if (eta1 != null) {
             if (eta1 <= 1) {
                 views.setTextViewText(ETA_NUM_IDS[index], context.getString(R.string.widget_eta_imminent))
@@ -230,7 +232,7 @@ object WidgetRenderer {
         // 下一班資訊（第一班趕唔切時尤其有用）
         if (eta2 != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
-            val secondVerdict = liveVerdict(fav, eta2)
+            val secondVerdict = WidgetLogic.liveVerdict(fav.walkMin, eta2)
             val (secondLabel, secondColor, _) = verdictUi(context, secondVerdict)
             if (secondLabel.isNotBlank()) {
                 views.setTextViewText(
@@ -255,7 +257,7 @@ object WidgetRenderer {
             views.setInt(verdictId, "setBackgroundResource", R.drawable.badge_muted)
         } else {
             val currentVerdict = when {
-                eta1 != null -> liveVerdict(fav, eta1)
+                eta1 != null -> WidgetLogic.liveVerdict(fav.walkMin, eta1)
                 disp.verdict == "ok" || disp.verdict == "tight" || disp.verdict == "miss" -> ""
                 else -> disp.verdict
             }
@@ -271,26 +273,6 @@ object WidgetRenderer {
         }
 
         views.setOnClickPendingIntent(rowId, openRouteIntent(context, fav))
-    }
-
-    /** 有絕對到站時間就用它計；已過站超過 1 分鐘就當作冇班次；舊版快照先回退到儲存嘅分鐘數。 */
-    private fun liveMinutes(etaAt: Long?, fallback: Int?, now: Long): Int? {
-        if (etaAt != null) {
-            if (now > etaAt + 60_000L) return null
-            val m = ((etaAt - now) / 60_000L).toInt()
-            return if (m < 0) 0 else m
-        }
-        return fallback
-    }
-
-    private fun liveVerdict(fav: WidgetFavorite, etaMin: Int): String {
-        val walk = fav.walkMin ?: return "noloc"
-        val margin = etaMin - walk
-        return when {
-            margin >= 2 -> "ok"
-            margin >= 0 -> "tight"
-            else -> "miss"
-        }
     }
 
     private fun chipStyle(co: String): Pair<Int, Int> {
@@ -317,25 +299,13 @@ object WidgetRenderer {
         }
     }
 
-    private fun rowsForWidget(config: WidgetConfig?, options: Bundle?): Int {
-        if (options != null) {
+    private fun rowsForWidgetHeight(config: WidgetConfig?, options: Bundle?): Int {
+        val height = if (options != null) {
             val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
             val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-            val h = if (minH > 0) minH else maxH
-            if (h > 0) {
-                val byHeight = when {
-                    h < 120 -> 1
-                    h < 205 -> 2
-                    h < 275 -> 3
-                    h < 345 -> 4
-                    else -> 5
-                }
-                val limit = config?.maxRows ?: 0
-                return if (limit in 1..MAX_ROWS) minOf(byHeight, limit) else byHeight
-            }
-        }
-        val limit = config?.maxRows ?: 0
-        return if (limit in 1..MAX_ROWS) limit else minOf(3, MAX_ROWS)
+            if (minH > 0) minH else maxH
+        } else 0
+        return WidgetLogic.rowsForWidget(config?.maxRows, if (height > 0) height else null)
     }
 
     private fun openAppIntent(context: Context): PendingIntent {
