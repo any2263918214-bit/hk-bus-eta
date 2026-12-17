@@ -42,7 +42,6 @@ jobs:
           cp /tmp/web-stage/web/manifest.json manifest.json
           cp /tmp/web-stage/web/CHANGELOG.md CHANGELOG.md
           cp /tmp/web-stage/web/scripts/verify_p1.py scripts/verify_p1.py
-          cp /tmp/web-stage/web/.github/workflows/pages.yml .github/workflows/pages.yml
           cp /tmp/web-stage/web/index.html android/app/src/main/assets/www/index.html
 
       - name: Verify web
