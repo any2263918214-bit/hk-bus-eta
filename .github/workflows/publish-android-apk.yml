@@ -21,39 +21,39 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/6HjVWEUX3a" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/KvAE7tCOZp" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "332dcc786aef6be4231a876e87392d19c6fbc1cbadeb2acc9e4e12d51fb20aef  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.5.0.apk
+          echo "a45f0ef5e31791539ccaabf7dea9eb4fe9bac70540525666f6084965311f5ee1  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.6.0.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/8IElUBAGWW" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/MvitGALke3" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "f9caff7a8f4e788d5f76bfaabb3ded80d42f778076fbc7202c7c33f603a2448e  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          echo "964d474fe1ae334671625d30ec25115fbdc13d10aacc5a7b2a6142835ba09e33  /tmp/nextbus-android-project.zip" | sha256sum -c -
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.5.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.5.0 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.5.0" \
-            --notes "v2.5.0 syncs Web P1/P2 fixes (live route plan totals, route refresh window, error fallback, P2 accessibility styles), adds WidgetLogic JVM unit tests (9), widget logcat error logging, and fixes duplicate buildToolsVersion. Signed with the same release certificate as v2.4.0."
+          gh release view android-v2.6.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.6.0 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.6.0" \
+            --notes "v2.6.0 adds native background ride reminder foreground service (RideWatchService + RideLogic JVM tests), WebView bridge syncRides/clearLocalData/notification permission, privacy settings + backup/import JSON + clear all local data, persistent diagnostics panel, dedicated maskable safe-zone icons, full official static data rebuild pipeline, and synced Web privacy/backup changes. Signed with the same release certificate as v2.4.0/v2.5.0; 16 unit tests pass."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.5.0 /tmp/nextbus-release-v2.5.0.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.6.0 /tmp/nextbus-release-v2.6.0.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.5.0 /tmp/nextbus-android-project.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.6.0 /tmp/nextbus-android-project.zip -R "$GITHUB_REPOSITORY" --clobber
