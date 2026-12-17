@@ -22,14 +22,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Reassemble staged files
+      - name: Download and extract staged files
         run: |
           set -e
-          GEN=$(tr -d '\r\n ' < android-stage/GEN)
-          echo "Generation: $GEN"
-          ls -l android-stage/part-${GEN}-*.txt | wc -l
-          cat android-stage/part-${GEN}-*.txt > /tmp/stage.b64
-          base64 -d /tmp/stage.b64 > /tmp/stage.tar.gz
+          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/AoiKSZR8mm" -o /tmp/stage.tar.gz
+          echo "1ff774ed80aeb35e3a51cf5832faf87e8a64a1794024d519e3c2a355fd1214b9  /tmp/stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/stage && mkdir -p /tmp/stage
           tar -C /tmp/stage -xzf /tmp/stage.tar.gz
           test -s /tmp/stage/web/index.html
