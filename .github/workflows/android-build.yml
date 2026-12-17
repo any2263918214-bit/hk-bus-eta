@@ -25,7 +25,13 @@ jobs:
       - name: Download and extract staged files
         run: |
           set -e
-          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/uaAKe0UUwN" -o /tmp/stage.tar.gz
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/uaAKe0UUwN" -o /tmp/stage.tar.gz; then ok=1; break; fi
+            echo "attempt $i failed, retrying..."
+            sleep 5
+          done
+          test "$ok" -eq 1
           echo "4378e519fdf0ce895719bf14efbd3688829b609acd592077cd467f2899918311  /tmp/stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/stage && mkdir -p /tmp/stage
           tar -C /tmp/stage -xzf /tmp/stage.tar.gz
@@ -53,9 +59,15 @@ jobs:
           git add -A
           git commit -m "feat(android): v2.4.0 P0 fixes — live countdown, location TTL, allowlist, offline fallback, signed release" || true
           git push
-          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/WQRgOL0hnu" -o /tmp/nextbus-release.apk
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/WQRgOL0hnu" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            echo "apk download attempt $i failed, retrying..."
+            sleep 5
+          done
+          test "$ok" -eq 1
           test -s /tmp/nextbus-release.apk
-          sha256sum /tmp/nextbus-release.apk
+          echo "8a0522588b75284e085e9460aa0d2d9bf81285e3308c4d21e41556b9da043739  /tmp/nextbus-release.apk" | sha256sum -c -
           gh release delete android-v2.4.0 --yes --cleanup-tag || true
           gh release create android-v2.4.0 /tmp/nextbus-release.apk \
             --title "下一班 Android v2.4.0" \
