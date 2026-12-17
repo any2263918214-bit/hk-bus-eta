@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2463EB">
+<title>下一班 · 行人路網試點</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --brand:#2463EB; --ink:#142033; --muted:#5B6B82; --line:#DCE6F2; --bg:#F5F8FD; --green:#0B8F6A; --amber:#F59E0B; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: "Noto Sans HK", "PingFang HK", system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; }
+  header { padding: 12px 16px 10px; display: flex; align-items: center; gap: 10px; background: #fff; border-bottom: 1px solid var(--line); }
+  .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--brand); display: flex; align-items: center; justify-content: center; flex: none; }
+  .logo svg { width: 24px; height: 24px; }
+  header h1 { font-size: 16px; font-weight: 800; line-height: 1.25; }
+  header p { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  #map { flex: 1 1 auto; min-height: 280px; background: #E9EEF4; }
+  #panel { flex: none; background: #fff; border-top: 1px solid var(--line); padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 28px rgba(20,32,51,.08); max-height: 48dvh; overflow-y: auto; }
+  .routeHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .routeHead b { font-size: 16px; }
+  .routeHead span { font-size: 12px; color: var(--muted); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; background: #EAF8F2; color: var(--green); white-space: nowrap; }
+  .badge.warn { background: #FFF4E5; color: #9A5A00; }
+  .rows { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; }
+  .row.primary { border-color: #BBD2FF; background: #F4F8FF; }
+  .swatch { width: 18px; height: 0; border-top: 4px solid var(--brand); border-radius: 2px; flex: none; }
+  .swatch.osrm { border-top: 3px dashed var(--amber); }
+  .row .name { font-size: 13px; font-weight: 700; min-width: 74px; }
+  .row .val { margin-left: auto; text-align: right; font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .row .val small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 1px; }
+  .via { margin-top: 8px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  button.act { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; }
+  button.act.pri { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .note { margin-top: 8px; font-size: 10.5px; color: #7A8799; line-height: 1.5; }
+  .msg { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .mk-origin { width: 20px; height: 20px; border-radius: 50%; background: #2463EB; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(36,99,235,.22), 0 2px 8px rgba(0,0,0,.25); }
+  .mk-dest { width: 34px; height: 34px; border-radius: 10px; background: #2463EB; border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.28); display: flex; align-items: center; justify-content: center; }
+  .mk-dest svg { width: 22px; height: 22px; }
+  .maplibregl-ctrl-attrib { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="16" rx="4" fill="#fff"/><rect x="7" y="6" width="10" height="5" rx="1.5" fill="#2463EB"/><circle cx="8" cy="16" r="1.6" fill="#F59E0B"/><circle cx="16" cy="16" r="1.6" fill="#F59E0B"/></svg>
+  </div>
+  <div>
+    <h1>行人路網試點 · 葵青／荃灣</h1>
+    <p>地政總署 3D 行人道路網 A* vs OSRM</p>
+  </div>
+</header>
+
+<div id="map"></div>
+
+<section id="panel">
+  <div class="routeHead">
+    <b>葵涌屏麗徑站</b>
+    <span id="badge" class="badge">計算中…</span>
+  </div>
+  <div class="rows">
+    <div class="row primary">
+      <span class="swatch"></span>
+      <span class="name">政府路網</span>
+      <span class="val" id="govVal">—<small>載入圖塊…</small></span>
+    </div>
+    <div class="row">
+      <span class="swatch osrm"></span>
+      <span class="name">OSRM 對照</span>
+      <span class="val" id="osrmVal">—<small>查詢中…</small></span>
+    </div>
+  </div>
+  <div class="via" id="via">點地圖可改起點；預設為截圖附近的寶星中心一帶。</div>
+  <div class="actions">
+    <button class="act" id="btnGeo" type="button">用我的位置</button>
+    <button class="act pri" id="btnReset" type="button">重設示例</button>
+  </div>
+  <div class="note">行人路網：地政總署 3D Pedestrian Network（CSDI，季度更新）· 底圖 © OpenStreetMap contributors · 試點只包含葵青／荃灣 6 個 1km 圖塊。</div>
+</section>
+
+<script src="maplibre-gl.js"></script>
+<script src="ped-router.js"></script>
+<script>
+(function(){
+  'use strict';
+  var DEST = {lat: 22.36736, lon: 114.134946, name: '葵涌屏麗徑'};
+  var DEFAULT_ORIGIN = {lat: 22.3655, lon: 114.136};
+  var origin = {lat: DEFAULT_ORIGIN.lat, lon: DEFAULT_ORIGIN.lon};
+  var map, ready = false, originMarker, destMarker, seq = 0;
+
+  function $(id){ return document.getElementById(id); }
+  function minFor(d){ return Math.max(1, Math.round(d / 75)); }
+  function fmt(d){ return d >= 1000 ? (d / 1000).toFixed(2) + ' km' : Math.round(d) + ' 米'; }
+
+  function initMap(){
+    try{
+      map = new maplibregl.Map({container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
+        center: [DEST.lon, DEST.lat - 0.001], zoom: 16.2, attributionControl: false, dragRotate: false, pitchWithRotate: false});
+    }catch(e){ map = null; return; }
+    map.on('load', function(){
+      ready = true;
+      map.addSource('gov', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+      map.addSource('osrm', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+      map.addLayer({id: 'osrm-line', type: 'line', source: 'osrm',
+        paint: {'line-color': '#F59E0B', 'line-width': 5, 'line-opacity': 0.95, 'line-dasharray': [1.2, 1.6]}});
+      map.addLayer({id: 'gov-line', type: 'line', source: 'gov',
+        paint: {'line-color': '#2463EB', 'line-width': 6, 'line-opacity': 0.96}});
+      originMarker = new maplibregl.Marker({element: makeEl('mk-origin'), anchor: 'center'}).setLngLat([origin.lon, origin.lat]).addTo(map);
+      destMarker = new maplibregl.Marker({element: makeEl('mk-dest', '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="4" fill="#fff"/><rect x="7" y="6" width="10" height="5" rx="1.5" fill="#2463EB"/><circle cx="8" cy="16" r="1.6" fill="#F59E0B"/><circle cx="16" cy="16" r="1.6" fill="#F59E0B"/></svg>'), anchor: 'center'}).setLngLat([DEST.lon, DEST.lat]).addTo(map);
+      map.on('click', function(ev){
+        origin = {lat: ev.lngLat.lat, lon: ev.lngLat.lng};
+        originMarker.setLngLat([origin.lon, origin.lat]);
+        run();
+      });
+      run();
+    });
+    map.on('error', function(){});
+  }
+  function makeEl(cls, html){
+    var el = document.createElement('div');
+    el.className = cls;
+    if (html) el.innerHTML = html;
+    return el;
+  }
+  function setLine(id, coords){
+    if (!map || !ready) return;
+    var src = map.getSource(id);
+    if (!src) return;
+    src.setData(coords && coords.length > 1 ? {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: coords}} : {type: 'FeatureCollection', features: []});
+  }
+  function fit(coords){
+    if (!map || !ready) return;
+    try{
+      if (!coords || coords.length < 2) return;
+      var b = new maplibregl.LngLatBounds();
+      coords.forEach(function(c){ b.extend(c); });
+      b.extend([DEST.lon, DEST.lat]);
+      b.extend([origin.lon, origin.lat]);
+      map.fitBounds(b, {padding: {top: 56, bottom: 44, left: 34, right: 34}, duration: 0, maxZoom: 17});
+    }catch(e){}
+  }
+  function fetchOSRM(){
+    var u = 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/'
+      + origin.lon.toFixed(6) + ',' + origin.lat.toFixed(6) + ';'
+      + DEST.lon.toFixed(6) + ',' + DEST.lat.toFixed(6)
+      + '?overview=full&geometries=geojson&steps=true';
+    return fetch(u, {signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined}).then(function(r){
+      if (!r.ok) throw new Error('osrm ' + r.status);
+      return r.json();
+    }).then(function(j){
+      if (!j || j.code !== 'Ok' || !j.routes || !j.routes.length) throw new Error('osrm empty');
+      var rt = j.routes[0];
+      return {dist: Math.round(rt.distance), min: Math.max(1, Math.round(rt.duration / 60)),
+        path: rt.geometry.coordinates.map(function(p){ return [p[1], p[0]]; })};
+    });
+  }
+  function run(){
+    var my = ++seq;
+    $('badge').className = 'badge'; $('badge').textContent = '計算中…';
+    $('govVal').innerHTML = '—<small>載入圖塊…</small>';
+    $('osrmVal').innerHTML = '—<small>查詢中…</small>';
+    $('via').textContent = '';
+    var ids = PedRouter.tileIdsForBBox(Math.min(origin.lat, DEST.lat), Math.min(origin.lon, DEST.lon),
+      Math.max(origin.lat, DEST.lat), Math.max(origin.lon, DEST.lon), 0.0004);
+    Promise.all(ids.map(function(id){ return PedRouter.loadTile(id).catch(function(){ return null; }); })).then(function(tiles){
+      if (my !== seq) return;
+      var good = tiles.filter(Boolean);
+      var gov = null;
+      if (good.length){
+        try{
+          var g = PedRouter.buildGraph(good);
+          gov = PedRouter.route(g, origin, DEST);
+        }catch(e){ gov = null; }
+      }
+      if (gov){
+        $('govVal').innerHTML = fmt(gov.dist) + '<small>約 ' + minFor(gov.dist) + ' 分鐘' + (gov.snap && gov.snap.start.dist > 30 ? ' · 起點吸附 ' + gov.snap.start.dist + ' 米' : '') + '</small>';
+        var via = gov.via && gov.via.length ? '途經：' + gov.via.join(' → ') : '';
+        $('via').textContent = via;
+        setLine('gov', gov.path.map(function(p){ return [p[1], p[0]]; }));
+        fit(gov.path.map(function(p){ return [p[1], p[0]]; }));
+      } else {
+        $('govVal').innerHTML = '—<small>此點不在試點圖塊內</small>';
+        setLine('gov', []);
+      }
+      return fetchOSRM().then(function(osrm){
+        return {gov: gov, osrm: osrm};
+      }).catch(function(){ return {gov: gov, osrm: null}; });
+    }).then(function(res){
+      if (my !== seq || !res) return;
+      var gov = res.gov, osrm = res.osrm;
+      if (osrm){
+        $('osrmVal').innerHTML = fmt(osrm.dist) + '<small>約 ' + minFor(osrm.dist) + ' 分鐘</small>';
+        setLine('osrm', osrm.path.map(function(p){ return [p[1], p[0]]; }));
+        if (!gov || !map || !ready) fit(osrm.path.map(function(p){ return [p[1], p[0]]; }));
+      } else {
+        $('osrmVal').innerHTML = '—<small>OSRM 暫時無回應</small>';
+        setLine('osrm', []);
+      }
+      if (gov && osrm){
+        var diff = osrm.dist - gov.dist;
+        if (diff > 8){ $('badge').className = 'badge'; $('badge').textContent = '政府路網少走 ' + diff + ' 米'; }
+        else if (diff < -8){ $('badge').className = 'badge warn'; $('badge').textContent = 'OSRM 少走 ' + Math.abs(diff) + ' 米'; }
+        else { $('badge').className = 'badge'; $('badge').textContent = '兩邊距離接近'; }
+      } else if (gov){
+        $('badge').className = 'badge'; $('badge').textContent = '政府路網已算路';
+      } else {
+        $('badge').className = 'badge warn'; $('badge').textContent = '請在葵青／荃灣試點範圍內點地圖';
+      }
+    });
+  }
+  function setOrigin(lat, lon){
+    origin = {lat: lat, lon: lon};
+    if (originMarker) originMarker.setLngLat([lon, lat]);
+    run();
+  }
+  $('btnReset').addEventListener('click', function(){ setOrigin(DEFAULT_ORIGIN.lat, DEFAULT_ORIGIN.lon); });
+  $('btnGeo').addEventListener('click', function(){
+    if (!navigator.geolocation){ $('badge').className = 'badge warn'; $('badge').textContent = '此瀏覽器不支援定位'; return; }
+    $('badge').className = 'badge'; $('badge').textContent = '定位中…';
+    navigator.geolocation.getCurrentPosition(function(p){
+      setOrigin(p.coords.latitude, p.coords.longitude);
+    }, function(){
+      $('badge').className = 'badge warn'; $('badge').textContent = '未能取得定位';
+    }, {enableHighAccuracy: true, timeout: 10000, maximumAge: 30000});
+  });
+  initMap();
+})();
+</script>
+</body>
+</html>

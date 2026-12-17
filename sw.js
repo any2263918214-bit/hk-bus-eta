@@ -71,6 +71,12 @@ self.addEventListener('fetch', function(e){
     return;
   }
 
+  /* 政府 3D 行人路網圖塊：每 1km 圖塊近乎不變，Cache First，第二次開圖唔使再下載 */
+  if(url.pathname.indexOf('/ped-tiles/') === 0){
+    e.respondWith(swCacheFirst(req, GEOCACHE, false).catch(function(){ return fetch(req); }));
+    return;
+  }
+
   if(req.mode === 'navigate'){
     e.respondWith((async function(){
       try{
