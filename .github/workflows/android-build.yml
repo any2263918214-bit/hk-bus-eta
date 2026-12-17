@@ -48,11 +48,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android platform 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /tmp/sdk.log 2>&1 || (tail -n 40 /tmp/sdk.log; exit 1)
+        run: |
+          set -e
+          AH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$AH" ]; then AH="$(dirname "$(dirname "$(find /opt /usr/local -maxdepth 5 -name sdkmanager -type f 2>/dev/null | head -1)")")"; fi
+          echo "ANDROID_HOME=$AH" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$AH" >> "$GITHUB_ENV"
+          echo "Android SDK root: $AH"
+          ls -la "$AH" | head -20 || true
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ] || [ ! -x "$SDKM" ]; then SDKM="$AH/cmdline-tools/latest/bin/sdkmanager"; fi
+          if [ ! -x "$SDKM" ]; then SDKM="$(find "$AH" -name sdkmanager -type f 2>/dev/null | head -1)"; fi
+          echo "sdkmanager=$SDKM"
+          test -x "$SDKM"
+          yes | "$SDKM" --licenses > /tmp/sdk-licenses.log 2>&1 || true
+          "$SDKM" "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /tmp/sdk.log 2>&1 || (tail -n 60 /tmp/sdk.log; exit 1)
 
       - name: Build debug APK
         id: gradle
