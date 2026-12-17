@@ -1,0 +1,47 @@
+name: Check data freshness
+
+on:
+  schedule:
+    - cron: '0 1 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check static data dates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import datetime, pathlib, re, subprocess
+          html = pathlib.Path('index.html').read_text(encoding='utf-8')
+          m = re.search(r"const FARE_DATA_AT = '(\d{4}-\d{2}-\d{2})'", html)
+          if not m:
+              raise SystemExit('找不到 FARE_DATA_AT，請檢查 index.html')
+          ds = m.group(1)
+          d = datetime.date.fromisoformat(ds)
+          age = (datetime.date.today() - d).days
+          print(f'FARE_DATA_AT={ds} age_days={age}')
+          if age > 120:
+              title = '定時資料提醒：靜態交通快照已超過 120 日未更新'
+              body = (
+                  f'`FARE_DATA_AT` 目前係 {ds}，距今 {age} 日。\n\n'
+                  '請按官方開放數據重新產生票價、路線、站點與班表資料；'
+                  '完成前請先確認各運營商資料有否改動，唔好將舊資料當成最新。'
+              )
+              out = subprocess.run(
+                  ['gh', 'issue', 'list', '--state', 'open', '--limit', '50', '--json', 'title'],
+                  capture_output=True, text=True, check=False
+              )
+              if f'"{title}"' in out.stdout:
+                  print('Issue already open, skip')
+              else:
+                  subprocess.run(['gh', 'issue', 'create', '--title', title, '--body', body], check=True)
+          PY
