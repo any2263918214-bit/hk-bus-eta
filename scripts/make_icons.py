@@ -1,31 +1,24 @@
 #!/usr/bin/env python3
-"""Generate the PWA icons (512px + 192px) into a target directory.
+"""Generate the PWA icons (512px + 192px) from the selected app icon master.
 
 Usage: python3 scripts/make_icons.py _site
 """
 import os
 import sys
+from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "_site"
     os.makedirs(out, exist_ok=True)
-    S = 512
-    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, S - 1, S - 1], radius=96, fill=(11, 107, 89, 255))
-    d.rounded_rectangle([132, 118, 380, 348], radius=34, fill=(255, 255, 255, 255))
-    d.rectangle([158, 148, 354, 232], fill=(11, 107, 89, 255))
-    d.rectangle([158, 250, 354, 266], fill=(11, 107, 89, 255))
-    d.rectangle([251, 148, 262, 232], fill=(11, 107, 89, 255))
-    d.ellipse([156, 318, 210, 372], fill=(11, 107, 89, 255))
-    d.ellipse([302, 318, 356, 372], fill=(11, 107, 89, 255))
-    d.ellipse([166, 328, 200, 362], fill=(255, 255, 255, 255))
-    d.ellipse([312, 328, 346, 362], fill=(255, 255, 255, 255))
-    img.save(os.path.join(out, "icon-512.png"))
-    img.resize((192, 192), Image.LANCZOS).save(os.path.join(out, "icon-192.png"))
+    master_path = Path(__file__).resolve().parent.parent / "app-icon.png"
+    img = Image.open(master_path).convert("RGBA")
+    if img.size != (512, 512):
+        img = img.resize((512, 512), Image.LANCZOS)
+    img.save(os.path.join(out, "icon-512.png"), optimize=True)
+    img.resize((192, 192), Image.LANCZOS).save(os.path.join(out, "icon-192.png"), optimize=True)
     print("icons written to", out)
 
 
