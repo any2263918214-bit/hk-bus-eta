@@ -16,7 +16,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <View
+        <TextView
             android:id="@+id/widget_live_dot"
             android:layout_width="7dp"
             android:layout_height="7dp"
@@ -47,7 +47,7 @@
             android:textSize="9.5sp"
             android:textStyle="bold" />
 
-        <View
+        <TextView
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
@@ -235,7 +235,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <View
+    <TextView
         android:id="@+id/divider1"
         android:layout_width="match_parent"
         android:layout_height="1dp"
@@ -402,7 +402,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <View
+    <TextView
         android:id="@+id/divider2"
         android:layout_width="match_parent"
         android:layout_height="1dp"
@@ -569,7 +569,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <View
+    <TextView
         android:id="@+id/divider3"
         android:layout_width="match_parent"
         android:layout_height="1dp"
@@ -736,7 +736,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <View
+    <TextView
         android:id="@+id/divider4"
         android:layout_width="match_parent"
         android:layout_height="1dp"
