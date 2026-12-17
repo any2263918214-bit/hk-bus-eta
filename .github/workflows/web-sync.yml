@@ -1,0 +1,59 @@
+name: Sync Web Stage
+
+on:
+  push:
+    paths:
+      - 'web-stage/READY'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-stage-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download and extract web stage
+        run: |
+          set -e
+          ok=0
+          for i in 1 2 3 4 5 6; do
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/rSICK5452n" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            echo "attempt $i failed, retrying..."
+            sleep 5
+          done
+          test "$ok" -eq 1
+          echo "e4a8de1f5206ecb76308f567f25ed4603218ac1a66ac8fbafb99777fdab3ab9e  /tmp/web-stage.tar.gz" | sha256sum -c -
+          rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
+          tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
+          test -s /tmp/web-stage/web/index.html
+          test -s /tmp/web-stage/web/sw.js
+          test -s /tmp/web-stage/web/manifest.json
+          test -s /tmp/web-stage/web/scripts/verify_p1.py
+          cp /tmp/web-stage/web/index.html index.html
+          cp /tmp/web-stage/web/sw.js sw.js
+          cp /tmp/web-stage/web/manifest.json manifest.json
+          cp /tmp/web-stage/web/CHANGELOG.md CHANGELOG.md
+          cp /tmp/web-stage/web/scripts/verify_p1.py scripts/verify_p1.py
+          cp /tmp/web-stage/web/.github/workflows/pages.yml .github/workflows/pages.yml
+          cp /tmp/web-stage/web/index.html android/app/src/main/assets/www/index.html
+
+      - name: Verify web
+        run: python3 scripts/verify_site.py && python3 scripts/verify_ped_pilot.py && python3 scripts/verify_p1.py
+
+      - name: Commit
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf web-stage
+          git add -A
+          git commit -m "feat(web): P1/P2 — live plan totals, route refresh window, error fallback, PWA/location cleanup" || true
+          git push
