@@ -1,6 +1,4 @@
 name: Deploy to Pages
-# Deploy updated 下一班 brand and icon metadata
-# Rebuild PWA icons from the selected blue bus master
 
 on:
   push:
@@ -38,7 +36,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site
-          cp index.html manifest.json sw.js maplibre-gl.js maplibre-gl.css _site/
+          cp index.html splash.html manifest.json sw.js maplibre-gl.js maplibre-gl.css _site/
           python3 -m pip install --quiet pillow
           python3 scripts/make_icons.py _site
           ls -l _site

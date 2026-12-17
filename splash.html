@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>下一班 · 開屏頁</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232463EB'/%3E%3Crect x='18' y='16' width='28' height='30' rx='7' fill='white'/%3E%3Crect x='23' y='22' width='18' height='10' rx='3' fill='%232463EB'/%3E%3Ccircle cx='24' cy='40' r='3.5' fill='%23F59E0B'/%3E%3Ccircle cx='40' cy='40' r='3.5' fill='%23F59E0B'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --brand: #2463EB;
+    --green: #10B981;
+    --emblem: clamp(214px, 68vw, 268px);
+  }
+  html, body { min-height: 100%; background: var(--brand); }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+    color: #fff;
+    font-family: "Noto Sans CJK HK", "Noto Sans HK", "PingFang HK", sans-serif;
+    background: linear-gradient(180deg, #306FF0 0%, #2463EB 46%, #1D53D6 100%);
+  }
+  .screen { position: relative; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; }
+  .glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 38%, rgba(255,255,255,.15) 0%, rgba(255,255,255,.04) 28%, rgba(255,255,255,0) 56%);
+  }
+  .routes { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero {
+    position: absolute; left: 24px; right: 24px; top: 50%;
+    transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .emblem {
+    position: relative;
+    width: var(--emblem); height: var(--emblem);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .halo {
+    position: absolute;
+    width: calc(var(--emblem) - 16px); height: calc(var(--emblem) - 16px);
+    border-radius: 50%;
+    background: rgba(255,255,255,.085);
+    border: 1.5px solid rgba(255,255,.17);
+    box-shadow: 0 0 90px rgba(255,255,255,.11), inset 0 0 34px rgba(255,255,255,.05);
+  }
+  .halo::after {
+    content: ""; position: absolute; inset: 18px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.08);
+  }
+  .bus {
+    position: relative;
+    width: calc(var(--emblem) - 22px); height: calc(var(--emblem) - 22px);
+    object-fit: contain;
+    filter: drop-shadow(0 18px 24px rgba(12,38,110,.25));
+  }
+  .connection {
+    width: min(210px, 62vw);
+    margin-top: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .connection-label {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 12px; line-height: 1; letter-spacing: .4px; color: rgba(255,255,255,.82);
+  }
+  .connection-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 0 4px rgba(16,185,129,.2), 0 0 12px rgba(16,185,129,.55);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .progress-track {
+    position: relative;
+    width: 100%; height: 4px; overflow: hidden;
+    border-radius: 999px; background: rgba(255,255,255,.22);
+  }
+  .progress-fill {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 42%;
+    border-radius: inherit; background: rgba(255,255,255,.96);
+    animation: connect 1.25s ease-in-out infinite;
+  }
+  .title {
+    margin-top: 22px;
+    font-size: clamp(32px, 9vw, 40px); line-height: 1.15; font-weight: 900;
+    letter-spacing: .12em; text-shadow: 0 4px 14px rgba(15,45,130,.18);
+  }
+  .subtitle {
+    margin-top: 7px;
+    font-size: clamp(11px, 3.2vw, 12px); font-weight: 500; letter-spacing: .35em;
+    opacity: .78;
+  }
+  .tagline {
+    margin-top: 25px;
+    font-size: clamp(13px, 3.8vw, 15px); letter-spacing: .7px; opacity: .86; font-weight: 400;
+    text-align: center;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .35; transform: scale(.86); }
+  }
+  @keyframes connect {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .connection-dot, .progress-fill { animation: none; }
+    .progress-fill { left: 0; width: 58%; transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="glow"></div>
+  <svg class="routes" viewBox="0 0 360 720" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+    <path d="M-24,566 C86,560 104,466 204,426 C270,400 316,318 384,228" stroke="rgba(255,255,255,.10)" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M-30,176 C68,166 146,238 252,190 C306,166 340,128 390,92" stroke="rgba(255,255,255,.075)" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="108" cy="482" r="3.6" fill="rgba(255,255,255,.16)"/>
+    <circle cx="204" cy="426" r="4.6" fill="rgba(255,255,255,.17)"/>
+    <circle cx="287" cy="352" r="3.6" fill="rgba(255,255,255,.15)"/>
+    <circle cx="352" cy="264" r="4.1" fill="rgba(255,255,255,.16)"/>
+    <circle cx="252" cy="190" r="3.1" fill="rgba(255,255,255,.11)"/>
+  </svg>
+
+  <main class="hero">
+    <div class="emblem">
+      <div class="halo"></div>
+      <img class="bus" src="data:image/png;base64,REPLACE_BASE64" alt="">
+    </div>
+
+    <div class="connection" role="status" aria-live="polite">
+      <div class="connection-label">
+        <span class="connection-dot"></span>
+        <span>正在連接實時到站資料…</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+
+    <h1 class="title">下一班</h1>
+    <div class="subtitle">香港實時到站</div>
+    <p class="tagline">下一班幾時到，一眼知趕唔趕得上。</p>
+  </main>
+</div>
+</body>
+</html>
