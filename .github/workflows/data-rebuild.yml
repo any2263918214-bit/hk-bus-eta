@@ -1,0 +1,51 @@
+name: Rebuild official static data
+
+on:
+  schedule:
+    - cron: '30 2 8 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: data-rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install rebuild dependencies
+        run: python3 -m pip install --quiet access-parser pyproj pillow
+      - name: Rebuild all embedded datasets from official sources
+        run: python3 scripts/rebuild_static_pack.py --index index.html --workdir "$RUNNER_TEMP/nextbus-rebuild"
+      - name: Verify rebuilt page
+        run: python3 scripts/verify_site.py && python3 scripts/verify_p1.py
+      - name: Sync rebuilt page into Android asset
+        run: |
+          test -d android/app/src/main/assets/www
+          cp index.html android/app/src/main/assets/www/index.html
+      - name: Commit and dispatch Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          if git diff --quiet -- index.html android/app/src/main/assets/www/index.html; then
+            echo "No data change; skip commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html android/app/src/main/assets/www/index.html
+          git commit -m "chore(data): rebuild official static datasets"
+          git push
+          gh workflow run pages.yml --ref main || echo "::warning::Push did not trigger Pages; trigger Deploy to Pages manually."
