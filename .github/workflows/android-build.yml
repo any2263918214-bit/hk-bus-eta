@@ -25,8 +25,8 @@ jobs:
       - name: Download and extract staged files
         run: |
           set -e
-          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/K0yXzHUysJ" -o /tmp/stage.tar.gz
-          echo "cedc0629af36201d06c57b36ed7d0ad9a2c9fedfe8da33d19431c9eaba0b4efb  /tmp/stage.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/Yle52gwVZi" -o /tmp/stage.tar.gz
+          echo "0627b1ddd3e02b83d5927e1f67ff113dc0034d38f6f982a9d91061a329305187  /tmp/stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/stage && mkdir -p /tmp/stage
           tar -C /tmp/stage -xzf /tmp/stage.tar.gz
           test -s /tmp/stage/web/index.html
@@ -88,7 +88,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add android-build-error.log
-          git commit -m "ci: record android v2.1 gradle error" || true
+          git commit -m "ci: record android v2.2 gradle error" || true
           git push || true
 
       - name: Fail on build error
@@ -107,10 +107,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf android-stage android-build-error.log
           git add -A
-          git commit -m "feat(android): v2.1.0 widget walk distance/time + next-bus verdict; web bridge v3" || true
+          git commit -m "feat(android): v2.2.0 widget remove walk text, enlarge rows, show all favorites" || true
           git push
-          gh release delete android-v2.1.0 --yes --cleanup-tag || true
-          gh release create android-v2.1.0 /tmp/app-debug.apk \
-            --title "下一班 Android v2.1.0" \
-            --notes "桌面小組件 v2.1：收藏班次到站時間（右邊大字）、步行距離與步行時間、趕得上／偏緊／趕不上、第一班趕不上時顯示下一班判斷；每個小工具獨立選擇收藏與行數、1–5 行高度自適應、全運營商原生 ETA（KMB/LWB/CTB/NLB/綠色專線小巴/港鐵巴士）、更新時間與快取狀態、空狀態與刪除／還原／resize 處理。此為 debug 簽名可直接安裝的測試 APK。"
+          gh release delete android-v2.2.0 --yes --cleanup-tag || true
+          gh release create android-v2.2.0 /tmp/app-debug.apk \
+            --title "下一班 Android v2.2.0" \
+            --notes "桌面小組件 v2.2：移除步行距離／時間文字；頂欄壓成單行、主體班次與到站時間字級加大、小工具填滿分配高度；自動行數模式只要有 2 個收藏就至少顯示 2 行，修復只顯示 1 個收藏；保留趕得上／偏緊／趕唔切、第一班趕唔切時顯示下一班判斷、全運營商原生 ETA。此為 debug 簽名可直接安裝的測試 APK。"
           gh workflow run pages.yml --ref main || true
