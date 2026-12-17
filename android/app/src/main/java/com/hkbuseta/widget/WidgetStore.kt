@@ -83,13 +83,17 @@ data class WidgetDisplay(
     val eta2: Int?,
     val verdict: String,
     val verdict2: String = "",
-    val updatedAt: Long
+    val updatedAt: Long,
+    val eta1At: Long? = null,
+    val eta2At: Long? = null
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
         o.put("key", key)
         if (eta1 != null) o.put("eta1", eta1)
         if (eta2 != null) o.put("eta2", eta2)
+        if (eta1At != null) o.put("eta1At", eta1At)
+        if (eta2At != null) o.put("eta2At", eta2At)
         o.put("verdict", verdict)
         if (verdict2.isNotBlank()) o.put("verdict2", verdict2)
         o.put("updatedAt", updatedAt)
@@ -103,13 +107,24 @@ data class WidgetDisplay(
             eta2 = optIntOrNull(o, "eta2"),
             verdict = o.optString("verdict", "none"),
             verdict2 = o.optString("verdict2", ""),
-            updatedAt = o.optLong("updatedAt", 0L)
+            updatedAt = o.optLong("updatedAt", 0L),
+            eta1At = optLongOrNull(o, "eta1At"),
+            eta2At = optLongOrNull(o, "eta2At")
         )
 
         private fun optIntOrNull(o: JSONObject, name: String): Int? {
             if (!o.has(name) || o.isNull(name)) return null
             return try {
                 o.getInt(name)
+            } catch (e: Exception) {
+                null
+            }
+        }
+
+        private fun optLongOrNull(o: JSONObject, name: String): Long? {
+            if (!o.has(name) || o.isNull(name)) return null
+            return try {
+                o.getLong(name)
             } catch (e: Exception) {
                 null
             }

@@ -116,6 +116,17 @@ object WidgetRenderer {
         }
         views.setTextViewText(R.id.widget_status, statusText)
 
+        // 紅點同「實時」只在資料夠新時顯示；超過 15 分鐘就明示已延遲，唔好扮實時
+        val ageMin = if (updatedAt > 0L) (System.currentTimeMillis() - updatedAt) / 60_000L else Long.MAX_VALUE
+        val fresh = updatedAt > 0L && ageMin < 15L
+        views.setViewVisibility(R.id.widget_live_dot, if (fresh) View.VISIBLE else View.GONE)
+        val realtimeText = if (updatedAt > 0L && !fresh) {
+            context.getString(R.string.widget_delayed)
+        } else {
+            context.getString(R.string.widget_realtime)
+        }
+        views.setTextViewText(R.id.widget_realtime, realtimeText)
+
         val pool: List<WidgetFavorite> = if (config == null) {
             favorites
         } else {
@@ -197,8 +208,10 @@ object WidgetRenderer {
         views.setTextViewText(DEST_IDS[index], dest)
         views.setTextViewText(STOP_IDS[index], fav.stopName.ifBlank { "—" })
 
-        // 右側到站：即將／X 分 + 到站
-        val eta1 = disp?.eta1
+        // 右側到站：以絕對到站時間即時計剩餘分鐘（每分鐘 tick 會重新呼叫 bindRow）
+        val now = System.currentTimeMillis()
+        val eta1 = liveMinutes(disp?.eta1At, disp?.eta1, now)
+        val eta2 = liveMinutes(disp?.eta2At, disp?.eta2, now)
         if (eta1 != null) {
             if (eta1 <= 1) {
                 views.setTextViewText(ETA_NUM_IDS[index], context.getString(R.string.widget_eta_imminent))
@@ -215,10 +228,9 @@ object WidgetRenderer {
         }
 
         // 下一班資訊（第一班趕唔切時尤其有用）
-        val eta2 = disp?.eta2
         if (eta2 != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
-            val secondVerdict = disp.verdict2
+            val secondVerdict = liveVerdict(fav, eta2)
             val (secondLabel, secondColor, _) = verdictUi(context, secondVerdict)
             if (secondLabel.isNotBlank()) {
                 views.setTextViewText(
@@ -234,7 +246,7 @@ object WidgetRenderer {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.GONE)
         }
 
-        // 趕得上／偏緊／趕唔切 膠囊
+        // 趕得上／偏緊／趕唔切 膠囊：每次重畫都按最新剩餘分鐘同步行時間重算
         val verdictId = VERDICT_IDS[index]
         if (disp == null) {
             views.setViewVisibility(verdictId, View.VISIBLE)
@@ -242,7 +254,12 @@ object WidgetRenderer {
             views.setTextColor(verdictId, ContextCompat.getColor(context, R.color.badge_muted_text))
             views.setInt(verdictId, "setBackgroundResource", R.drawable.badge_muted)
         } else {
-            val (resText, colorRes, bgRes) = verdictUi(context, disp.verdict)
+            val currentVerdict = when {
+                eta1 != null -> liveVerdict(fav, eta1)
+                disp.verdict == "ok" || disp.verdict == "tight" || disp.verdict == "miss" -> ""
+                else -> disp.verdict
+            }
+            val (resText, colorRes, bgRes) = verdictUi(context, currentVerdict)
             if (resText.isBlank()) {
                 views.setViewVisibility(verdictId, View.GONE)
             } else {
@@ -254,6 +271,26 @@ object WidgetRenderer {
         }
 
         views.setOnClickPendingIntent(rowId, openRouteIntent(context, fav))
+    }
+
+    /** 有絕對到站時間就用它計；已過站超過 1 分鐘就當作冇班次；舊版快照先回退到儲存嘅分鐘數。 */
+    private fun liveMinutes(etaAt: Long?, fallback: Int?, now: Long): Int? {
+        if (etaAt != null) {
+            if (now > etaAt + 60_000L) return null
+            val m = ((etaAt - now) / 60_000L).toInt()
+            return if (m < 0) 0 else m
+        }
+        return fallback
+    }
+
+    private fun liveVerdict(fav: WidgetFavorite, etaMin: Int): String {
+        val walk = fav.walkMin ?: return "noloc"
+        val margin = etaMin - walk
+        return when {
+            margin >= 2 -> "ok"
+            margin >= 0 -> "tight"
+            else -> "miss"
+        }
     }
 
     private fun chipStyle(co: String): Pair<Int, Int> {

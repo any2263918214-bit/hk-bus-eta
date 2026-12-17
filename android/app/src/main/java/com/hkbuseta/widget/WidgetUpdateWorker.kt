@@ -59,6 +59,8 @@ class WidgetUpdateWorker(
         nativeAttempts: AtomicInteger,
         nativeFailures: AtomicInteger
     ): WidgetDisplay {
+        var eta1At: Long? = null
+        var eta2At: Long? = null
         var eta1: Int? = null
         var eta2: Int? = null
         var gotNative = false
@@ -74,8 +76,10 @@ class WidgetUpdateWorker(
             }
             if (res != null) {
                 gotNative = true
-                eta1 = res.first
-                eta2 = res.second
+                eta1At = res.first
+                eta2At = res.second
+                eta1 = minsUntil(eta1At, now)
+                eta2 = minsUntil(eta2At, now)
             } else {
                 nativeFailed = true
                 nativeFailures.incrementAndGet()
@@ -85,18 +89,23 @@ class WidgetUpdateWorker(
         val webFresh = fav.webEta != null && now - fav.webEtaAt <= 15 * 60_000L
         if (!gotNative) {
             if (webFresh) {
-                // 少數接口暫時失敗時，用網頁同步過來 15 分鐘內嘅 ETA 做後備
+                // 少數接口暫時失敗時，用網頁同步過來 15 分鐘內嘅 ETA 做後備（轉成絕對時間）
                 eta1 = fav.webEta
+                eta1At = fav.webEtaAt + (fav.webEta ?: 0).toLong() * 60_000L
                 eta2 = prev?.eta2
-            } else if (prev != null && now - prev.updatedAt <= 10 * 60_000L && prev.eta1 != null) {
-                // 短暫斷網／官方接口逾時：保留上次結果，唔好即刻將全部班次變成「未能更新」
+                eta2At = prev?.eta2At
+                eta2 = if (eta2At != null) minsUntil(eta2At, now) else eta2
+            } else if (prev != null && now - prev.updatedAt <= 10 * 60_000L &&
+                (prev.eta1At != null || prev.eta1 != null)
+            ) {
+                // 短暫斷網／官方接口逾時：保留上次結果，倒數仍然會由 Renderer 按絕對時間繼續
                 return prev
             }
         }
 
         val verdict = when {
             eta1 == null -> when {
-                supported && nativeFailed -> "error"
+                nativeFailed -> "error"
                 !supported -> if (webFresh) "none" else "unsupported"
                 else -> "none"
             }
@@ -109,7 +118,22 @@ class WidgetUpdateWorker(
             ""
         }
 
-        return WidgetDisplay(fav.key, eta1, eta2, verdict, verdict2, now)
+        return WidgetDisplay(
+            key = fav.key,
+            eta1 = eta1,
+            eta2 = eta2,
+            verdict = verdict,
+            verdict2 = verdict2,
+            updatedAt = now,
+            eta1At = eta1At,
+            eta2At = eta2At
+        )
+    }
+
+    private fun minsUntil(at: Long?, now: Long): Int? {
+        if (at == null) return null
+        val m = ((at - now) / 60_000L).toInt()
+        return if (m < 0) 0 else m
     }
 
     /** margin = 第一班到站分鐘 - 步行分鐘；同網頁版規則一致，預留 2 分鐘以上才算穩。 */

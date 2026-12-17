@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 
@@ -14,12 +15,14 @@ class BusWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         WidgetRefreshScheduler.ensurePeriodic(context)
+        WidgetRefreshScheduler.scheduleTick(context)
         WidgetRenderer.renderAll(context)
         WidgetRefreshScheduler.scheduleImmediate(context)
     }
 
     override fun onEnabled(context: Context) {
         WidgetRefreshScheduler.ensurePeriodic(context)
+        WidgetRefreshScheduler.scheduleTick(context)
         WidgetRenderer.renderAll(context)
         WidgetRefreshScheduler.scheduleImmediate(context)
     }
@@ -41,6 +44,7 @@ class BusWidgetProvider : AppWidgetProvider() {
         newWidgetIds: IntArray
     ) {
         WidgetStore.restoreConfigs(context, oldWidgetIds, newWidgetIds)
+        WidgetRefreshScheduler.scheduleTick(context)
         WidgetRenderer.renderAll(context)
     }
 
@@ -56,15 +60,31 @@ class BusWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == ACTION_REFRESH) {
-            WidgetRenderer.renderAll(context, refreshing = true)
-            WidgetRefreshScheduler.ensurePeriodic(context)
-            WidgetRefreshScheduler.scheduleImmediate(context)
+        when (intent.action) {
+            ACTION_REFRESH -> {
+                WidgetRenderer.renderAll(context, refreshing = true)
+                WidgetRefreshScheduler.ensurePeriodic(context)
+                WidgetRefreshScheduler.scheduleTick(context)
+                WidgetRefreshScheduler.scheduleImmediate(context)
+            }
+            ACTION_TICK -> {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager?.getAppWidgetIds(
+                    ComponentName(context, BusWidgetProvider::class.java)
+                )
+                if (ids == null || ids.isEmpty()) {
+                    WidgetRefreshScheduler.cancelAll(context)
+                } else {
+                    WidgetRenderer.renderAll(context)
+                    WidgetRefreshScheduler.scheduleTick(context)
+                }
+            }
         }
     }
 
     companion object {
         const val ACTION_REFRESH = "com.hkbuseta.widget.ACTION_REFRESH"
+        const val ACTION_TICK = "com.hkbuseta.widget.ACTION_TICK"
     }
 }
 
@@ -77,6 +97,7 @@ class BootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_TIMEZONE_CHANGED
         ) {
             WidgetRefreshScheduler.ensurePeriodic(context)
+            WidgetRefreshScheduler.scheduleTick(context)
             WidgetRenderer.renderAll(context)
             WidgetRefreshScheduler.scheduleImmediate(context)
         }

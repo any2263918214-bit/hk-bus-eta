@@ -12,6 +12,7 @@
     <string name="widget_next_with_verdict">下班 %1$d 分 · %2$s</string>
     <string name="widget_to">往</string>
     <string name="widget_realtime">實時</string>
+    <string name="widget_delayed">已延遲</string>
     <string name="widget_eta_unit">分</string>
     <string name="widget_eta_imminent">即將</string>
     <string name="widget_arrive_label">到站</string>
@@ -41,4 +42,5 @@
     <string name="splash_subtitle">香港實時到站</string>
     <string name="splash_tagline">下一班幾時到，一眼知趕唔趕得上。</string>
     <string name="splash_loading">正在連接實時到站資料…</string>
+    <string name="offline_fallback_toast">未能連接網頁版，已切換至離線資料</string>
 </resources>

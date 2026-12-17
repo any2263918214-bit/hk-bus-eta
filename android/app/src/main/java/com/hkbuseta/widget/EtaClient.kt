@@ -14,7 +14,8 @@ import java.time.format.DateTimeFormatter
 /**
  * 原生直接向運輸署／九巴／小巴開放數據取實時 ETA。
  * 支援：KMB、LWB、CTB、NLB、GMB（綠色專線小巴）、MTR Bus（港鐵巴士）。
- * 所有公司都先統一成「最早兩班嘅到站 epoch 毫秒」，再按同網頁一致嘅分鐘規則輸出。
+ * 回傳最早兩班嘅絕對到站時間（epoch 毫秒），由小工具按目前時間即時計算剩餘分鐘，
+ * 咁小組件就可以每分鐘本地倒數，而唔係停留喺抓取當時嘅分鐘數。
  */
 object EtaClient {
     private const val KMB_STOP_ETA = "https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/"
@@ -28,10 +29,10 @@ object EtaClient {
     }
 
     /**
-     * 回傳 [第一班分鐘, 第二班分鐘]；網絡／接口錯誤回傳 null。
+     * 回傳 [第一班到站 epoch, 第二班到站 epoch]；網絡／接口錯誤回傳 null。
      * 冇班次回傳 Pair(null, null)，等 widget 顯示「暫無班次」而唔係「未能更新」。
      */
-    fun fetch(fav: WidgetFavorite): Pair<Int?, Int?>? {
+    fun fetch(fav: WidgetFavorite): Pair<Long?, Long?>? {
         val co = fav.co.trim().uppercase()
         if (!supports(co)) return null
         val stopId = fav.stopId.trim()
@@ -48,11 +49,8 @@ object EtaClient {
         } ?: return null
 
         if (times.isEmpty()) return Pair(null, null)
-        val mins = times.sorted().take(2).map { t ->
-            val m = ((t - now) / 60_000L).toInt()
-            if (m < 0) 0 else m
-        }
-        return Pair(mins.getOrNull(0), mins.getOrNull(1))
+        val sorted = times.sorted().take(2)
+        return Pair(sorted.getOrNull(0), sorted.getOrNull(1))
     }
 
     private fun fetchKmb(fav: WidgetFavorite, now: Long): List<Long>? {

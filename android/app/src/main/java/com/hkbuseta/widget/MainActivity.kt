@@ -10,12 +10,16 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.net.Uri
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import android.widget.Toast
 import android.view.animation.LinearInterpolator
 import android.webkit.GeolocationPermissions
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -24,6 +28,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : AppCompatActivity() {
 
@@ -39,6 +44,8 @@ class MainActivity : AppCompatActivity() {
     private var permInFlight = false
     private var autoPermissionAsked = false
     private var reloadAfterLocationGrant = false
+    private var assetLoader: WebViewAssetLoader? = null
+    private var localFallbackUsed = false
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -107,24 +114,62 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             databaseEnabled = true
             setGeolocationEnabled(true)
+            allowFileAccess = false
+            allowContentAccess = false
+            javaScriptCanOpenWindowsAutomatically = false
             mediaPlaybackRequiresUserGesture = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = userAgentString + " HKWidgetShell/2.0"
+            userAgentString = userAgentString + " HKWidgetShell/2.1"
         }
 
+        // 斷網／GitHub Pages 暫時連唔到時，用 APK 內置嘅 www/index.html 做離線後備
+        assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
         // 網頁會用 window.HKWidgetBridge.sync(...) 將收藏與步行時間同步過嚟
+        // （WebView 只會載入白名單內嘅受信任頁面，外部連結一律交畀系統瀏覽器）
         webView.addJavascriptInterface(WidgetBridge(this), "HKWidgetBridge")
 
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): WebResourceResponse? {
+                val url = request?.url ?: return super.shouldInterceptRequest(view, request)
+                return assetLoader?.shouldInterceptRequest(url)
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val uri = request?.url ?: return false
                 val scheme = uri.scheme?.lowercase() ?: ""
-                if (scheme == "http" || scheme == "https") return false
-                return try {
-                    startActivity(Intent(Intent.ACTION_VIEW, uri))
-                    true
-                } catch (e: Exception) {
-                    true
+                if (scheme == "http" || scheme == "https") {
+                    if (isTrustedUrl(uri.toString())) return false
+                    return openExternal(uri)
+                }
+                return openExternal(uri)
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                if (request?.isForMainFrame != true) return
+                val failedUrl = request.url?.toString().orEmpty()
+                if (!localFallbackUsed && isTrustedRemoteUrl(failedUrl)) {
+                    localFallbackUsed = true
+                    try {
+                        Toast.makeText(
+                            applicationContext,
+                            getString(R.string.offline_fallback_toast),
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } catch (e: Exception) {
+                        // ignore
+                    }
+                    webView.loadUrl(LOCAL_URL)
                 }
             }
 
@@ -298,14 +343,55 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadFromIntent(intent: Intent?) {
+        localFallbackUsed = false
         val deep = intent?.getStringExtra(EXTRA_DEEP_LINK)
         val target = when {
             deep.isNullOrBlank() -> HOME_URL
-            deep.startsWith("http://") || deep.startsWith("https://") -> deep
+            deep.startsWith("http://") || deep.startsWith("https://") ->
+                if (isTrustedRemoteUrl(deep)) deep else HOME_URL
             deep.startsWith("#") -> HOME_URL + deep
             else -> HOME_URL + "#/" + deep.trimStart('/')
         }
         webView.loadUrl(target)
+    }
+
+    private fun isTrustedRemoteUrl(url: String): Boolean {
+        return try {
+            val uri = Uri.parse(url)
+            val scheme = uri.scheme?.lowercase().orEmpty()
+            val host = uri.host?.lowercase().orEmpty()
+            val path = uri.path.orEmpty()
+            scheme == "https" &&
+                host == TRUSTED_HOST &&
+                (path == TRUSTED_PATH.removeSuffix("/") || path.startsWith(TRUSTED_PATH))
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun isTrustedLocalUrl(url: String): Boolean {
+        return try {
+            val uri = Uri.parse(url)
+            uri.scheme?.lowercase() == "https" &&
+                uri.host?.lowercase() == "appassets.androidplatform.net" &&
+                uri.path.orEmpty().startsWith("/assets/www/")
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun isTrustedUrl(url: String): Boolean = isTrustedRemoteUrl(url) || isTrustedLocalUrl(url)
+
+    private fun openExternal(uri: Uri): Boolean {
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (e: Exception) {
+            true
+        }
     }
 
     private fun hasLocationPermission(): Boolean {
@@ -367,7 +453,10 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_DEEP_LINK = "deep_link"
+        private const val TRUSTED_HOST = "any2263918214-bit.github.io"
+        private const val TRUSTED_PATH = "/hk-bus-eta/"
         const val HOME_URL = "https://any2263918214-bit.github.io/hk-bus-eta/"
+        private const val LOCAL_URL = "https://appassets.androidplatform.net/assets/www/index.html"
         private const val SPLASH_MIN_MS = 1100L
         private const val SPLASH_MAX_MS = 3500L
     }

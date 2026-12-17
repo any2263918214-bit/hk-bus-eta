@@ -2138,7 +2138,8 @@ function pos(){
   const g = state.geo;
   if(g.status === 'ok' && g.la != null) return {la: g.la, lo: g.lo, src: 'live', acc: g.acc, at: g.at};
   const l = lastPos();
-  if(l && l.la != null) return {la: l.la, lo: l.lo, src: 'last', at: l.at};
+  /* 舊位置最多只可以用 15 分鐘，過期後不再當作目前位置（尤其唔可以再用嚟判斷趕唔趕得切） */
+  if(l && l.la != null && l.at && Date.now() - l.at <= 15*60*1000) return {la: l.la, lo: l.lo, src: 'last', at: l.at};
   return null;
 }
 function locate(){
@@ -4857,7 +4858,7 @@ function viewPro(){
     ['widget', I.star, 'Android 桌面小組件', '收藏班次到站時間放右邊，同時顯示「趕得上／偏緊／趕不上」，唔使開 App 都知幾時出門。', '已開放', ''],
     ['next', I.route, '下一班備選', '錯過第一班仲有幾耐？同一站一次看清下一班，趕車更穩陣。', '已開放', ''],
     ['walk', I.pin, '步行時間判斷', '用你而家位置計步行時間，再對照實時班次，直接話你知趕唔趕得切。', '已開放', ''],
-    ['group', I.bookmark, '收藏分組', '返工、回家、其他分開整理，常用站點同路線一撳就到。', '已開放', ''],
+    ['group', I.bookmark, '收藏分組', '返工、回家、其他分開整理，常用站點同路線一撳就到。', '規劃中', 'soon'],
     ['offline', I.search, '離線暫存班次', '網絡唔穩定時保留最後一次到站資料，入隧道前都睇到。', '規劃中', 'soon'],
     ['leave', I.pin, '智能出門提醒', '按步行時間同班次自動震動提示「而家好出門」，唔使成日盯住電話。', '規劃中', 'soon']
   ];
@@ -4893,9 +4894,9 @@ function viewPro(){
     + '<section class="section">'
     +   '<div class="section-head"><h2>Android 桌面小組件</h2><span>體驗版</span></div>'
     +   '<div class="card pro-steps">'
-    +     '<div class="pro-step">用 Android 手機打開「下一班」App，登入後喺「收藏」或者路線詳情收藏你想追蹤嘅班次或站點。</div>'
+    +     '<div class="pro-step">用 Android 手機打開「下一班」App，喺「收藏」或者路線詳情收藏你想追蹤嘅班次或站點。</div>'
     +     '<div class="pro-step">返回手機桌面，長按空白位置 →「小工具」→ 搵「下一班」。</div>'
-    +     '<div class="pro-step">將「下一班 · 我的班次」拖到桌面，大小建議 4×3（最多可睇 3 個收藏）；放到桌面後會自動讀取已同步嘅收藏。</div>'
+    +     '<div class="pro-step">將「下一班 · 我的班次」拖到桌面，大小建議 4×2（預設顯示 2 個收藏，將小工具拉高可顯示更多，最多 5 行）；放到桌面後會自動讀取已同步嘅收藏。</div>'
     +     '<div class="pro-step">點小組件右上角「↻」即時重新整理班次；點某一班車會直接打開對應路線詳情。</div>'
     +   '</div>'
     +   '<button class="pro-cta" data-act="go" data-href="#/saved">前往我的收藏</button>'
@@ -4908,7 +4909,7 @@ function viewPro(){
     +   '</div>'
     +   '<button class="pro-cta ghost" data-act="go" data-href="#/nearby">返回附近車站</button>'
     + '</section>'
-    + '<div class="pro-note">現時未接入付款，畫面只係 Pro 入口預覽；所有已列出嘅「已開放」功能都可以直接用。正式收費前會再清楚通知。</div>';
+    + '<div class="pro-note">現時未接入付款，畫面只係 Pro 入口預覽；所有已列出嘅「已開放」功能都可以直接用。正式收費前會再清楚通知。票價資料日期：' + FARE_DATA_AT + '。</div>';
 }
 
 const RNET=__DATA.RNET;;

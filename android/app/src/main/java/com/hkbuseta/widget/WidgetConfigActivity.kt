@@ -59,10 +59,16 @@ class WidgetConfigActivity : AppCompatActivity() {
         val existing = WidgetStore.getConfig(this, appWidgetId)
         favorites = WidgetStore.getFavorites(this)
 
-        // 已有設定：只揀仍然存在嘅收藏；未設定過就預設全部（空集合）
+        // 已有設定：只揀仍然存在嘅收藏；空集合代表全部收藏；未設定過就預設勾選全部
         if (existing != null) {
             val valid = favorites.map { it.key }.toSet()
-            selectedKeys.addAll(existing.selectedKeys.filter { it in valid })
+            if (existing.selectedKeys.isEmpty()) {
+                selectedKeys.addAll(valid)
+            } else {
+                selectedKeys.addAll(existing.selectedKeys.filter { it in valid })
+            }
+        } else {
+            selectedKeys.addAll(favorites.map { it.key })
         }
 
         buildOptions()
@@ -141,6 +147,7 @@ class WidgetConfigActivity : AppCompatActivity() {
             // ignore
         }
         WidgetRefreshScheduler.ensurePeriodic(this)
+        WidgetRefreshScheduler.scheduleTick(this)
         WidgetRefreshScheduler.scheduleImmediate(this)
 
         val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
