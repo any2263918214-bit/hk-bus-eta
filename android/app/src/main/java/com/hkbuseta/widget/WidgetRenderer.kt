@@ -287,10 +287,10 @@ object WidgetRenderer {
             val h = if (minH > 0) minH else maxH
             if (h > 0) {
                 val byHeight = when {
-                    h < 100 -> 1
-                    h < 250 -> 2
-                    h < 320 -> 3
-                    h < 390 -> 4
+                    h < 120 -> 1
+                    h < 205 -> 2
+                    h < 275 -> 3
+                    h < 345 -> 4
                     else -> 5
                 }
                 val limit = config?.maxRows ?: 0
