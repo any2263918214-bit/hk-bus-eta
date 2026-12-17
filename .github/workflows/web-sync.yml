@@ -20,29 +20,42 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download and extract web stage
+      - name: Download and extract web/android stage
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/3FjxOzJSxD" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/T0ukZtgVrA" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "b8e863cf30b5570254a6c2cd2cfea043f7cab0302108a6e4cc68aa7a76172bc8  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "978b74a2772083edc34a6c317e78cbbb61e60d9363ea57e7a352591f54b4287b  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
           test -s /tmp/web-stage/web/sw.js
           test -s /tmp/web-stage/web/manifest.json
+          test -s /tmp/web-stage/web/privacy.html
           test -s /tmp/web-stage/web/scripts/verify_p1.py
+          test -s /tmp/web-stage/web/scripts/verify_site.py
+          test -s /tmp/web-stage/web/scripts/rebuild_static_pack.py
+          test -x /tmp/web-stage/android/gradlew
           cp /tmp/web-stage/web/index.html index.html
           cp /tmp/web-stage/web/sw.js sw.js
           cp /tmp/web-stage/web/manifest.json manifest.json
+          cp /tmp/web-stage/web/privacy.html privacy.html
           cp /tmp/web-stage/web/CHANGELOG.md CHANGELOG.md
           cp /tmp/web-stage/web/scripts/verify_p1.py scripts/verify_p1.py
-          cp /tmp/web-stage/web/index.html android/app/src/main/assets/www/index.html
+          cp /tmp/web-stage/web/scripts/verify_site.py scripts/verify_site.py
+          cp /tmp/web-stage/web/scripts/make_icons.py scripts/make_icons.py
+          cp /tmp/web-stage/web/scripts/rebuild_static_pack.py scripts/rebuild_static_pack.py
+          mkdir -p tests docs
+          cp /tmp/web-stage/web/tests/browser_smoke.py tests/browser_smoke.py
+          cp /tmp/web-stage/web/docs/GITHUB_SECRETS_AND_DEVICE_ACCEPTANCE.md docs/GITHUB_SECRETS_AND_DEVICE_ACCEPTANCE.md
+          rm -rf android
+          cp -R /tmp/web-stage/android android
+          chmod +x android/gradlew
 
       - name: Verify web
         run: python3 scripts/verify_site.py && python3 scripts/verify_ped_pilot.py && python3 scripts/verify_p1.py
@@ -54,5 +67,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf web-stage
           git add -A
-          git commit -m "feat(web): P2 accessibility focus/reduced-motion styles + verify guard" || true
+          git commit -m "chore(release): sync web and Android v2.6.0" || true
           git push
