@@ -11,6 +11,8 @@ parts = sorted(f for f in os.listdir(PDIR) if f.startswith('part.'))
 blob = b''.join(open(os.path.join(PDIR, f), 'rb').read() for f in parts)
 raw = base64.b64decode(blob)
 subprocess.run(['tar', '-xJf', '-', '-C', ROOT], input=raw, check=True)
+# GITHUB_TOKEN cannot push workflow-file edits; pages.yml is pushed separately via MCP.
+subprocess.run(['git', 'checkout', '--', '.github/workflows/pages.yml'], cwd=ROOT, check=True)
 entry_path = os.path.join(ROOT, 'scripts', 'changelog_pilot_entry.md')
 if os.path.exists(entry_path):
     entry = open(entry_path, encoding='utf-8').read()
