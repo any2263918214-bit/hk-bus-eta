@@ -1156,6 +1156,9 @@ svg{width:20px;height:20px;display:block}
 .pro-cta.ghost{background:var(--surface);color:var(--primary);border:1px solid var(--line);box-shadow:none;margin-top:10px}
 .pro-note{font-size:11px;line-height:1.7;color:var(--ink3);padding:14px 20px 4px}
 .saved-pro{display:inline-flex}
+/* P2：鍵盤焦點可視 + 全域減少動態效果（尊重系統設定） */
+button:focus-visible,a:focus-visible,[data-act]:focus-visible,[role="button"]:focus-visible{outline:2px solid #0B63CE;outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
