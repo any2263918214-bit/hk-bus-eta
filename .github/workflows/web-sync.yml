@@ -25,31 +25,37 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/T0ukZtgVrA" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/BOgwpvuYX8" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "978b74a2772083edc34a6c317e78cbbb61e60d9363ea57e7a352591f54b4287b  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "da4f0468c52ada37e1b35947cda3c8f48d50c5b174950ce16564bd859ea16fc5  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
           test -s /tmp/web-stage/web/sw.js
           test -s /tmp/web-stage/web/manifest.json
           test -s /tmp/web-stage/web/privacy.html
+          test -s /tmp/web-stage/web/README.md
+          test -s /tmp/web-stage/web/splash.html
           test -s /tmp/web-stage/web/scripts/verify_p1.py
           test -s /tmp/web-stage/web/scripts/verify_site.py
           test -s /tmp/web-stage/web/scripts/rebuild_static_pack.py
+          test -s /tmp/web-stage/web/scripts/build_timetable_pack.py
           test -x /tmp/web-stage/android/gradlew
           cp /tmp/web-stage/web/index.html index.html
           cp /tmp/web-stage/web/sw.js sw.js
           cp /tmp/web-stage/web/manifest.json manifest.json
           cp /tmp/web-stage/web/privacy.html privacy.html
           cp /tmp/web-stage/web/CHANGELOG.md CHANGELOG.md
+          cp /tmp/web-stage/web/README.md README.md
+          cp /tmp/web-stage/web/splash.html splash.html
           cp /tmp/web-stage/web/scripts/verify_p1.py scripts/verify_p1.py
           cp /tmp/web-stage/web/scripts/verify_site.py scripts/verify_site.py
           cp /tmp/web-stage/web/scripts/make_icons.py scripts/make_icons.py
           cp /tmp/web-stage/web/scripts/rebuild_static_pack.py scripts/rebuild_static_pack.py
+          cp /tmp/web-stage/web/scripts/build_timetable_pack.py scripts/build_timetable_pack.py
           mkdir -p tests docs
           cp /tmp/web-stage/web/tests/browser_smoke.py tests/browser_smoke.py
           cp /tmp/web-stage/web/docs/GITHUB_SECRETS_AND_DEVICE_ACCEPTANCE.md docs/GITHUB_SECRETS_AND_DEVICE_ACCEPTANCE.md
@@ -67,5 +73,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf web-stage
           git add -A
-          git commit -m "chore(release): sync web and Android v2.6.0" || true
+          git commit -m "chore(release): sync web and Android v2.7.1" || true
           git push

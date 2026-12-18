@@ -21,39 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/KvAE7tCOZp" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/ThVWIIKShB" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "a45f0ef5e31791539ccaabf7dea9eb4fe9bac70540525666f6084965311f5ee1  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.6.0.apk
+          echo "11e900f5dbd3a057699497b7d42bf5fd663bc786e83cb71949796f2639b9ab63  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.7.1.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/MvitGALke3" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/0e5eJhUUug" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "964d474fe1ae334671625d30ec25115fbdc13d10aacc5a7b2a6142835ba09e33  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          echo "c9b37206a4dd9e4b4f9debad623cba7bc05e8ad5f4bb1033569200d0b0ea1b1f  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.7.1.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.6.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.6.0 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.6.0" \
-            --notes "v2.6.0 adds native background ride reminder foreground service (RideWatchService + RideLogic JVM tests), WebView bridge syncRides/clearLocalData/notification permission, privacy settings + backup/import JSON + clear all local data, persistent diagnostics panel, dedicated maskable safe-zone icons, full official static data rebuild pipeline, and synced Web privacy/backup changes. Signed with the same release certificate as v2.4.0/v2.5.0; 16 unit tests pass."
+          gh release view android-v2.7.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.7.1 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.7.1" \
+            --notes "v2.7.1 widget reliability and display fixes: per-widget freshness, no-bus/error states, second-bus promotion, 4x3 default with 4x2 single-row auto height (no clipping), sync preserves walk time and web fallback ETA, refresh scheduler clears stuck updating state and avoids retry storms. 19 JVM unit tests pass; signed with the same release certificate as v2.4.0-v2.7.0 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.6.0 /tmp/nextbus-release-v2.6.0.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.7.1 /tmp/nextbus-release-v2.7.1.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.6.0 /tmp/nextbus-android-project.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.7.1 /tmp/nextbus-android-v2.7.1.zip -R "$GITHUB_REPOSITORY" --clobber
