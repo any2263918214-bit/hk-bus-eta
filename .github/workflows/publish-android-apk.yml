@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/8FNHnxZQix" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/JQuSJ2sXgs" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "53b122281fc6106b1a9199b72332ff28621aad0b4d96ac456cd8bd9e3ccf1b14  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.4.apk
+          echo "e4cedfe74304254706fff299b54fde00ecfdbf460e078865da1347e9e7e2d753  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.5.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/Q50TanvzYC" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/6YUiE5VIht" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "cf88c7996d769e4c2d975f2f4bd8824ba2878958d2de99aaa0cc3ab69d1f6235  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.4.zip
+          echo "d200351be96ab6d949fe505629d398882985e4ea08ca590a98479a09261053b8  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.5.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.12.4 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.4 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.12.4" \
-            --notes "v2.12.4 widget polish (free beta): the 出門教練 header row (the 出門教練 pill plus the '31 往 石籬（循環線）' route line) is removed entirely, so the commute block starts directly with the big decision and the next-bus ETA. The decision text (而家走 / 等 N 分鐘 / 偏緊 · 即刻走 / 趕唔上 / 今日唔係通勤日 / special states) now auto-picks the largest font that fits the 200dp width budget, from 36sp down to 20sp (short verdicts such as 而家走 / 趕唔上 use 36sp instead of 26sp; 偏緊 · 即刻走 uses 32sp; 今日唔係通勤日 uses 28sp), so nothing is truncated. The hint line 12→13sp, and the right-hand next-bus number 29→32sp, unit 13→14sp, arrival clock 13→14sp. The freed header height covers the larger fonts, so favourite row counts are unchanged. Version 2.12.4 / versionCode 29. Embedded web assets unchanged (index.html cfd54374…, sw.js shell-v17). Signed with the same release certificate as v2.4.0-v2.12.3 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.12.5 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.5 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.12.5" \
+            --notes "v2.12.5 (free beta): commute ride time now uses the official KMB/LWB stop-to-stop journey time API (search.kmb.hk getjtbyfromtostop) instead of distance-proportional GTFS estimates. Example: KMB 31 戴麟趾夫人診所→葵涌屏麗徑 is officially 716s = 12 min (previously estimated as 11 min). Official values are cached locally for 7 days and labelled 官方行車時間; if the official API fails, the app keeps a cached official value or shows an honest error (行車 — / 官方行車時間讀取失敗) and never substitutes an estimate. Non-KMB operators have no official per-stop journey-time API and are now labelled 班次表估算 rather than 官方. Version 2.12.5 / versionCode 30. Embedded web assets synced (index.html 33356bdf…, sw.js shell-v18). Signed with the same release certificate as v2.4.0-v2.12.4 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.4 /tmp/nextbus-release-v2.12.4.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.5 /tmp/nextbus-release-v2.12.5.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.4 /tmp/nextbus-android-v2.12.4.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.5 /tmp/nextbus-android-v2.12.5.zip -R "$GITHUB_REPOSITORY" --clobber
