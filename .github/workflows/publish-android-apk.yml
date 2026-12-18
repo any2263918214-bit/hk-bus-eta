@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/LEFloRrVT2" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/25973x1lQx" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "973ed243719572c9fff4c6a0a8f6a955c62d5fe021d45ec144dd56e30e17dad9  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.10.0.apk
+          echo "8e2646ee2145cca8f9e7f723bdb50871bca9322135244a6be27de4ab8236e1d8  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.0.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/xmrUKemI7w" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/aOwW46Yt49" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "2f239668ae18655eb9707ec0650c2416ea8f2fff8c1310233c4ee7408ee9ebf6  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.10.0.zip
+          echo "c51a1108eceb04cff26a2c9a6fea98debd60bad056c03e7804697c68bdb0a1d7  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.0.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.10.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.10.0 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.10.0" \
-            --notes "v2.10.0 commute coach (free beta): adds optional destination with official address search (HK Post ALS / Photon / OSM / GPS) and door-to-door shortest walking routes for both legs (current location to boarding stop, alighting stop to destination), comparing government pedestrian network, OSRM and Valhalla and showing the shortest feasible route on interactive maps with honest fallback states. Commute decisions now include post-alight walking time and refuse to promise arrival when walking time is unknown. Embedded web asset synced to the latest web build (shell-v10). No other Android behaviour changes from v2.9.0. versionCode 18. Signed with the same release certificate as v2.4.0-v2.9.0 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.11.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.0 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.11.0" \
+            --notes "v2.11.0 commute coach maps (free beta): both walking-route maps are now interactive - pinch zoom, one-finger pan, +/- buttons and a locate button that follows the live position; a blue arrow shows the device heading (compass first, then GPS course, then movement bearing) and counter-rotates with the map so it always points where the user faces; each leg remembers its own camera across 20s ETA re-renders; the government pedestrian network is now searched twice (narrow corridor first, widened corridor when the result looks like a detour, shortest of the two wins) so footbridges, stairs, underpasses and back alleys are included; leftover malformed official street names display as 後巷; long destination labels truncate inside the map instead of overflowing. Adds tests/map_live_check.py. Embedded web asset synced to the latest web build (shell-v11). versionCode 19. Signed with the same release certificate as v2.4.0-v2.10.0 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.10.0 /tmp/nextbus-release-v2.10.0.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.0 /tmp/nextbus-release-v2.11.0.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.10.0 /tmp/nextbus-android-v2.10.0.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.0 /tmp/nextbus-android-v2.11.0.zip -R "$GITHUB_REPOSITORY" --clobber
