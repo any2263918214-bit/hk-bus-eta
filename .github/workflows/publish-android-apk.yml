@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/u6CLahZvpG" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/8FNHnxZQix" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "eb7062b39b673d1632092021faa416ef6ac4db2dbed7e295dc5a5fed21d8a976  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.3.apk
+          echo "53b122281fc6106b1a9199b72332ff28621aad0b4d96ac456cd8bd9e3ccf1b14  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.4.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/aAZkoPUUm2" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/Q50TanvzYC" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "573253955b45669e9ddb2f4f140b265ddd1efebf818617673495372dc3129c61  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.3.zip
+          echo "cf88c7996d769e4c2d975f2f4bd8824ba2878958d2de99aaa0cc3ab69d1f6235  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.4.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.12.3 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.3 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.12.3" \
-            --notes "v2.12.3 widget polish (free beta): the widget card now fills the whole widget bounds, removing the transparent strip that used to appear below the content, and the launcher label under the widget is hidden. Commute-mode height thresholds were recalibrated from the measured layout: 110dp → commute only (0 favourite rows), 180dp → 1 row, 245-250dp → 3 rows (previously 2, which left a large empty strip), 320dp → 4 rows, 370dp → 5 rows; widgets without 出門教練 keep their old thresholds. BusWidgetProvider label is set to a zero-width space so the launcher no longer draws 下一班 under the widget (the widget-picker entry becomes blank; icon and preview are unchanged). Version 2.12.3 / versionCode 28. Embedded web assets unchanged (index.html cfd54374…, sw.js shell-v17). Signed with the same release certificate as v2.4.0-v2.12.2 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.12.4 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.4 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.12.4" \
+            --notes "v2.12.4 widget polish (free beta): the 出門教練 header row (the 出門教練 pill plus the '31 往 石籬（循環線）' route line) is removed entirely, so the commute block starts directly with the big decision and the next-bus ETA. The decision text (而家走 / 等 N 分鐘 / 偏緊 · 即刻走 / 趕唔上 / 今日唔係通勤日 / special states) now auto-picks the largest font that fits the 200dp width budget, from 36sp down to 20sp (short verdicts such as 而家走 / 趕唔上 use 36sp instead of 26sp; 偏緊 · 即刻走 uses 32sp; 今日唔係通勤日 uses 28sp), so nothing is truncated. The hint line 12→13sp, and the right-hand next-bus number 29→32sp, unit 13→14sp, arrival clock 13→14sp. The freed header height covers the larger fonts, so favourite row counts are unchanged. Version 2.12.4 / versionCode 29. Embedded web assets unchanged (index.html cfd54374…, sw.js shell-v17). Signed with the same release certificate as v2.4.0-v2.12.3 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.3 /tmp/nextbus-release-v2.12.3.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.4 /tmp/nextbus-release-v2.12.4.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.3 /tmp/nextbus-android-v2.12.3.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.4 /tmp/nextbus-android-v2.12.4.zip -R "$GITHUB_REPOSITORY" --clobber
