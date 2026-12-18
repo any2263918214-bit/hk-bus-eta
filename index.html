@@ -1319,7 +1319,7 @@ svg{width:20px;height:20px;display:block}
 .cm-leg-stat b{font-size:20px;font-weight:850;letter-spacing:-.045em;color:var(--primary);line-height:1.05}
 .cm-leg-stat em{font-style:normal;font-size:10px;font-weight:750;color:var(--ink3);margin-left:2px}
 .cm-leg-stat i{display:block;margin-top:2px;font-style:normal;font-size:10px;color:var(--ink3);line-height:1.35}
-.cm-map-slot{position:relative;height:178px;border-radius:16px;overflow:hidden;background:#E6EDE8;border:1px solid var(--line);isolation:isolate}
+.cm-map-slot{position:relative;height:196px;border-radius:16px;overflow:hidden;background:#E6EDE8;border:1px solid var(--line);isolation:isolate}
 .cm-map-live{position:absolute;inset:0;background:#E6EDE8}
 .cm-map-fallback{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .28s ease}
 .cm-map-live.ready .cm-map-fallback{opacity:0}
@@ -1327,8 +1327,8 @@ svg{width:20px;height:20px;display:block}
 .cm-map-live .maplibregl-map{position:absolute;inset:0;background:transparent}
 .cm-map-live .maplibregl-canvas{outline:none}
 .cm-map-legend{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;gap:6px;z-index:2;pointer-events:none}
-.cm-map-legend span{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:8px;background:rgba(255,255,255,.93);font-size:9.5px;font-weight:750;color:var(--ink2);max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-.cm-map-legend i{width:6px;height:6px;border-radius:50%;background:var(--primary);flex:none}
+.cm-map-legend span{display:inline-block;max-width:47%;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.93);font-size:9.5px;line-height:1.5;font-weight:750;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.cm-map-legend i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--primary);margin:-1px 4px 0 0;vertical-align:middle}
 .cm-map-legend span:last-child i{background:var(--ink)}
 .cm-map-slot-state{display:grid;place-items:center;background:var(--bg);border-style:dashed}
 .cm-map-state{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px;text-align:center}
@@ -1336,6 +1336,35 @@ svg{width:20px;height:20px;display:block}
 .cm-map-state b{font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.4}
 .cm-map-state span{font-size:10.5px;line-height:1.55;color:var(--ink3);max-width:250px}
 .cm-map-state .cm-inline-link{margin-top:5px}
+/* v2.11：地圖縮放控件 + 即時定位箭頭 */
+.cm-map-ctl{position:absolute;right:8px;top:8px;z-index:4;display:flex;flex-direction:column;gap:6px;opacity:0;pointer-events:none;transition:opacity .2s ease}
+.cm-map-live.ready .cm-map-ctl{opacity:1;pointer-events:auto}
+.cm-map-ctl button{width:32px;height:32px;padding:0;border-radius:10px;background:rgba(255,255,255,.96);border:1px solid rgba(16,26,23,.09);
+  color:var(--ink);display:grid;place-items:center;box-shadow:0 3px 12px rgba(16,26,23,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  transition:transform .15s ease,background .15s ease,color .15s ease}
+.cm-map-ctl button:active{transform:scale(.92)}
+.cm-map-ctl button svg{width:16px;height:16px;display:block}
+.cm-map-ctl button[data-cmloc].on{background:var(--primary);border-color:transparent;color:#fff}
+.cm-map-ctl button[data-cmloc].off{color:var(--ink3)}
+.cm-map-attr{position:absolute;left:8px;top:8px;z-index:3;max-width:calc(100% - 56px);font-size:8.5px;line-height:1.6;font-weight:600;
+  color:#4C5754;background:rgba(255,255,255,.82);padding:2px 6px;border-radius:6px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 用自家中文提示取代 MapLibre 內建英文手勢提示 */
+.cm-map-live .maplibregl-cooperative-gesture-screen .maplibregl-desktop-message,
+.cm-map-live .maplibregl-cooperative-gesture-screen .maplibregl-mobile-message{display:none!important}
+.cm-map-live .maplibregl-cooperative-gesture-screen::after{content:"雙指縮放／移動地圖";font-size:12px;font-weight:750;color:#fff;letter-spacing:.02em;text-align:center}
+.cm-map-live .maplibregl-cooperative-gesture-screen{background:rgba(12,32,27,.66)}
+/* 我的即時位置（沿用全站 .me-marker 樣式，箭頭跟隨手機朝向） */
+.cm-map-live .me-marker{z-index:6}
+/* 小地圖上箭頭要夠大夠清楚（付費賣點：一眼睇到自己面向邊） */
+.cm-map-live .me-arrow{width:20px;height:19px;top:-2px;margin-left:-10px;
+  filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 1px 2px rgba(0,0,0,.32))}
+.cm-map-live .me-marker.has-head .me-dot{width:15px;height:15px;margin:-7.5px 0 0 -7.5px}
+[data-theme="dark"] .cm-map-slot{background:#1B2320;border-color:rgba(255,255,255,.08)}
+[data-theme="dark"] .cm-map-live{background:#1B2320}
+[data-theme="dark"] .cm-map-ctl button{background:rgba(22,31,28,.94);border-color:rgba(255,255,255,.1);color:#EAF1EE;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+[data-theme="dark"] .cm-map-ctl button[data-cmloc].on{background:var(--primary);color:#fff}
+[data-theme="dark"] .cm-map-legend span{background:rgba(22,31,28,.9);color:#DCE6E1}
+[data-theme="dark"] .cm-map-legend i{border:0}
 .cm-leg-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;font-size:10.5px;line-height:1.5;color:var(--ink3)}
 .cm-leg-foot > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-src-badge{flex:none;padding:3px 7px;border-radius:7px;background:var(--primary-soft);color:var(--primary);font-size:9.5px;font-weight:800;white-space:nowrap}
@@ -1394,7 +1423,7 @@ svg{width:20px;height:20px;display:block}
   .cm-hero{padding:16px 16px 14px}
   .cm-btn{font-size:13px;padding:0 10px}
 }
-@media (max-width:360px){.cm-metrics.four .cm-metric{padding:0 6px}.cm-metrics.four .cm-metric-v{font-size:17.5px}.cm-leg-card{padding:13px 12px 12px}.cm-map-slot{height:164px}.cm-sec-head h3{font-size:17px}}
+@media (max-width:360px){.cm-metrics.four .cm-metric{padding:0 6px}.cm-metrics.four .cm-metric-v{font-size:17.5px}.cm-leg-card{padding:13px 12px 12px}.cm-map-slot{height:182px}.cm-sec-head h3{font-size:17px}}
 .pro-status{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:8px 12px;border-radius:12px;
   background:rgba(255,255,255,.12);font-size:11.5px;font-weight:700;color:#EAF9F3;position:relative;z-index:1}
 .top-pill{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 10px;border-radius:12px;
@@ -2449,6 +2478,7 @@ function onPos(p){
   state.geo = {status: 'ok', la: la, lo: lo, acc: Math.round(p.coords.accuracy || 0), at: Date.now()};
   writeStore('bt.lastPos', {la: la, lo: lo, at: Date.now()});
   if(window.__widgetSyncSoon) window.__widgetSyncSoon(false);
+  try{ if(window.__cmLivePos) window.__cmLivePos(p); }catch(e){}
   if(window.GeoRoute && window.GeoRoute.onPos){
     try{ window.GeoRoute.onPos({la: la, lo: lo, acc: Math.round(p.coords.accuracy || 0), at: Date.now(),
       heading: p.coords.heading, speed: p.coords.speed}); }catch(e){}
@@ -2462,6 +2492,7 @@ function onPos(p){
 function onPosErr(e){
   const code = (e && e.code) || 1;
   state.geo = {status: 'off', la: null, lo: null, acc: null, err: code};
+  try{ if(window.__cmLiveErr) window.__cmLiveErr(); }catch(err){}
   if(window.GeoRoute && window.GeoRoute.onPosErr){
     try{ window.GeoRoute.onPosErr(code); }catch(err){}
   }
@@ -6098,6 +6129,13 @@ function commuteApplyDest(dest, clear){
 }
 /* ===== v2.10：全程最短步行路線圖（MapLibre 底圖 + SVG 即時後備） ===== */
 const CM_MAPS = {board: null, dest: null};
+const CM_CAM = {board: null, dest: null};
+const CM_ICO = {
+  zoomIn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>',
+  zoomOut: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 11h14v2H5z"/></svg>',
+  locate: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 8.4a3.6 3.6 0 100 7.2 3.6 3.6 0 000-7.2zm0 2.1a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/>'
+    + '<path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2"/></svg>'
+};
 let cmMapParkEl = null;
 function commuteMapData(leg){
   const cfg = state.commute;
@@ -6187,12 +6225,15 @@ function cmDestroyMap(leg){
   const rec = CM_MAPS[leg];
   if(!rec) return;
   try{ if(rec.fallbackTimer) clearTimeout(rec.fallbackTimer); }catch(e){}
+  if(rec.mk){ try{ rec.mk.remove(); }catch(e){} rec.mk = null; }
   try{ if(rec.map) rec.map.remove(); }catch(e){}
   try{ if(rec.el && rec.el.parentNode) rec.el.parentNode.removeChild(rec.el); }catch(e){}
   CM_MAPS[leg] = null;
 }
 function commuteMapsDispose(){
   Object.keys(CM_MAPS).forEach(function(k){ cmDestroyMap(k); });
+  /* 離開出門教練才停指南針監聽，平時重掛地圖（20 秒刷新）不會斷 */
+  cmUnbindOrient();
 }
 function commuteMapsParkOrDispose(isCommute){
   if(isCommute) commuteMapsPark(); else commuteMapsDispose();
@@ -6201,6 +6242,213 @@ function cmMapStyleUrl(){
   try{ if(typeof pdStyleUrl === 'function') return pdStyleUrl(); }catch(e){}
   return 'https://tiles.openfreemap.org/styles/liberty';
 }
+/* ── v2.11：我的即時位置（箭頭朝向＋地圖跟隨） ─────────────────────
+   位置只來自瀏覽器 Geolocation（同全站 state.geo 同一個來源），
+   朝向優先用指南針（手機實時轉向），其次用 GPS 位移方位；
+   兩者都拿不到就只畫圓點、不畫箭頭，不會假造方向。 */
+const CMLIVE = {pos: null, heading: null, headingSrc: '', headingAt: 0, orientBound: false};
+function cmDistM(a, b){
+  if(!a || !b) return 0;
+  return distM({la: +a.la, lo: +a.lo}, {la: +b.la, lo: +b.lo});
+}
+function cmBearingOf(a, b){
+  const p1 = +a.la * Math.PI / 180, p2 = +b.la * Math.PI / 180;
+  const dl = (+b.lo - +a.lo) * Math.PI / 180;
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function cmCompassFresh(){ return CMLIVE.headingSrc === 'compass' && CMLIVE.heading !== null && (Date.now() - CMLIVE.headingAt) < 6000; }
+function cmSetHeading(h, src){
+  if(h === null || h === undefined || !isFinite(+h)) return;
+  if(src !== 'compass' && cmCompassFresh()) return;
+  h = ((+h % 360) + 360) % 360;
+  if(CMLIVE.heading === null || src === 'compass' && CMLIVE.headingSrc !== 'compass') CMLIVE.heading = h;
+  else{
+    const d = ((h - CMLIVE.heading + 540) % 360) - 180;
+    CMLIVE.heading = (CMLIVE.heading + d * 0.42 + 360) % 360;
+  }
+  CMLIVE.headingSrc = src || 'compass';
+  CMLIVE.headingAt = Date.now();
+  Object.keys(CM_MAPS).forEach(function(k){ cmLivePaint(CM_MAPS[k]); });
+}
+function cmOnOrient(ev){
+  if(!ev) return;
+  let h = null;
+  if(typeof ev.webkitCompassHeading === 'number' && isFinite(ev.webkitCompassHeading) && ev.webkitCompassHeading >= 0){
+    h = ev.webkitCompassHeading;
+  } else if((ev.absolute === true || ev.type === 'deviceorientationabsolute') && typeof ev.alpha === 'number' && isFinite(ev.alpha)){
+    h = (360 - ev.alpha) % 360;
+  }
+  if(h === null) return;
+  cmSetHeading(h, 'compass');
+}
+function cmBindOrient(){
+  if(CMLIVE.orientBound) return;
+  if(typeof window.DeviceOrientationEvent === 'undefined') return;
+  CMLIVE.orientBound = true;
+  window.addEventListener('deviceorientationabsolute', cmOnOrient, true);
+  window.addEventListener('deviceorientation', cmOnOrient, true);
+}
+function cmUnbindOrient(){
+  if(!CMLIVE.orientBound) return;
+  CMLIVE.orientBound = false;
+  window.removeEventListener('deviceorientationabsolute', cmOnOrient, true);
+  window.removeEventListener('deviceorientation', cmOnOrient, true);
+}
+function cmLiveEl(){
+  const el = document.createElement('div');
+  el.className = 'me-marker';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<div class="me-rot"><span class="me-arrow"></span></div><span class="me-dot"></span>';
+  return el;
+}
+function cmLivePaint(rec){
+  if(!rec || !rec.mk) return;
+  const el = rec.mk.getElement ? rec.mk.getElement() : null;
+  if(!el) return;
+  const rot = el.querySelector('.me-rot');
+  if(CMLIVE.heading === null){
+    el.classList.remove('has-head');
+    if(rot) rot.style.transform = 'rotate(0deg)';
+    return;
+  }
+  el.classList.add('has-head');
+  const b = (rec.map && typeof rec.map.getBearing === 'function') ? (rec.map.getBearing() || 0) : 0;
+  if(rot) rot.style.transform = 'rotate(' + ((((CMLIVE.heading - b) % 360) + 360) % 360).toFixed(1) + 'deg)';
+}
+function cmAccFeature(lat, lon, r){
+  const n = 46, pts = [];
+  const dLat = r / 111320;
+  const dLon = r / Math.max(1, 111320 * Math.cos(lat * Math.PI / 180));
+  for(let i = 0; i <= n; i++){
+    const a = i / n * 2 * Math.PI;
+    pts.push([lon + dLon * Math.cos(a), lat + dLat * Math.sin(a)]);
+  }
+  return {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [pts]}};
+}
+function cmLiveLayers(map){
+  try{
+    if(!map.getSource('cmlive-acc')){
+      map.addSource('cmlive-acc', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+      map.addLayer({id: 'cmlive-acc', type: 'fill', source: 'cmlive-acc',
+        paint: {'fill-color': '#1A73E8', 'fill-opacity': 0.10}});
+      map.addLayer({id: 'cmlive-acc-line', type: 'line', source: 'cmlive-acc',
+        paint: {'line-color': '#1A73E8', 'line-width': 1, 'line-opacity': 0.34}});
+    }
+  }catch(e){}
+}
+function cmLiveSync(rec){
+  if(!rec || !rec.map || typeof maplibregl === 'undefined') return;
+  const p = CMLIVE.pos;
+  if(!p){
+    if(rec.mk){ try{ rec.mk.remove(); }catch(e){} rec.mk = null; }
+    cmFollowUI(rec);
+    return;
+  }
+  try{
+    if(!rec.mk){
+      rec.mk = new maplibregl.Marker({element: cmLiveEl(), anchor: 'center'})
+        .setLngLat([+p.lo, +p.la]).addTo(rec.map);
+    } else {
+      rec.mk.setLngLat([+p.lo, +p.la]);
+    }
+    cmLivePaint(rec);
+    const src = rec.map.getSource('cmlive-acc');
+    if(src){
+      const acc = +p.acc || 0;
+      src.setData({type: 'FeatureCollection',
+        features: acc > 18 ? [cmAccFeature(+p.la, +p.lo, Math.min(240, Math.max(8, acc)))] : []});
+    }
+    if(rec.follow){
+      const c = rec.map.getCenter();
+      if(cmDistM({la: c.lat, lo: c.lng}, p) > 2.5){
+        rec.map.easeTo({center: [+p.lo, +p.la], duration: 420, essential: true});
+      }
+    }
+  }catch(e){}
+  cmFollowUI(rec);
+}
+function cmFollowUI(rec){
+  if(!rec || !rec.el) return;
+  const btn = rec.el.querySelector('[data-cmloc]');
+  if(!btn) return;
+  const on = !!rec.follow;
+  btn.classList.toggle('on', on);
+  btn.classList.toggle('off', !on && !CMLIVE.pos);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+function cmToggleFollow(leg){
+  const rec = CM_MAPS[leg];
+  if(!rec || !rec.map) return;
+  if(!CMLIVE.pos){
+    if(typeof locate === 'function'){ locate(); }
+    if(typeof toast === 'function') toast('正在取得目前位置…');
+    return;
+  }
+  rec.follow = !rec.follow;
+  cmFollowUI(rec);
+  if(rec.follow){
+    rec.map.easeTo({center: [+CMLIVE.pos.lo, +CMLIVE.pos.la],
+      zoom: Math.max(rec.map.getZoom(), 16.2), duration: 520, essential: true});
+  }
+}
+function cmSeedLive(){
+  if(CMLIVE.pos) return;
+  const g = (typeof state !== 'undefined' && state.geo) ? state.geo : null;
+  if(g && g.status === 'ok' && isFinite(+g.la) && isFinite(+g.lo)){
+    CMLIVE.pos = {la: +g.la, lo: +g.lo, acc: +g.acc || 0, at: +g.at || Date.now()};
+  }
+}
+window.__cmLivePos = function(p){
+  if(!p || !p.coords) return;
+  const c = p.coords;
+  const la = +c.latitude, lo = +c.longitude;
+  if(!isFinite(la) || !isFinite(lo)) return;
+  const prev = CMLIVE.pos;
+  CMLIVE.pos = {la: la, lo: lo, acc: Math.round(+c.accuracy || 0), at: Date.now()};
+  const spd = (typeof c.speed === 'number' && isFinite(c.speed)) ? c.speed : 0;
+  if(typeof c.heading === 'number' && isFinite(c.heading) && c.heading >= 0 && spd > 0.8){
+    cmSetHeading(c.heading, 'gps');
+  } else if(prev && cmDistM(prev, CMLIVE.pos) >= 4){
+    cmSetHeading(cmBearingOf(prev, CMLIVE.pos), 'move');
+  }
+  Object.keys(CM_MAPS).forEach(function(k){ cmLiveSync(CM_MAPS[k]); });
+};
+window.__cmLiveErr = function(){
+  CMLIVE.pos = null;
+  Object.keys(CM_MAPS).forEach(function(k){
+    const rec = CM_MAPS[k];
+    if(rec && rec.mk){ try{ rec.mk.remove(); }catch(e){} rec.mk = null; }
+    if(rec){ rec.follow = false; cmFollowUI(rec); }
+  });
+};
+/* 只供測試讀取的狀態探針（唔改任何行為） */
+window.__cmDebug = {
+  zoom: function(leg){ const r = CM_MAPS[leg]; return (r && r.map) ? Math.round(r.map.getZoom() * 1000) / 1000 : null; },
+  ready: function(leg){ const r = CM_MAPS[leg]; return !!(r && r.map && r.el && r.el.classList.contains('ready')); },
+  follow: function(leg){ const r = CM_MAPS[leg]; return !!(r && r.follow); },
+  marker: function(leg){ const r = CM_MAPS[leg]; return !!(r && r.mk); },
+  layers: function(leg){
+    const r = CM_MAPS[leg];
+    if(!r || !r.map) return null;
+    try{
+      return {path: !!r.map.getSource('cmwalk'), ends: !!r.map.getSource('cmwalk-ends'),
+        acc: !!r.map.getSource('cmlive-acc'),
+        pan: !!(r.map.dragPan && r.map.dragPan.isEnabled()),
+        pinch: !!(r.map.touchZoomRotate && r.map.touchZoomRotate.isEnabled()),
+        wheel: !!(r.map.scrollZoom && r.map.scrollZoom.isEnabled())};
+    }catch(e){ return null; }
+  },
+  heading: function(){ return CMLIVE.heading === null ? null : Math.round(CMLIVE.heading); },
+  cam: function(leg){
+    const r = CM_MAPS[leg];
+    if(!r || !r.map) return null;
+    const c = r.map.getCenter();
+    return {center: [Math.round(c.lng * 1e5) / 1e5, Math.round(c.lat * 1e5) / 1e5],
+      zoom: Math.round(r.map.getZoom() * 1000) / 1000, bearing: Math.round(r.map.getBearing())};
+  }
+};
 function cmMapInitLib(rec, leg, data, sig){
   if(!rec || CM_MAPS[leg] !== rec) return;
   if(typeof pdLoadLib !== 'function'){
@@ -6222,7 +6470,16 @@ function cmMapInitLib(rec, leg, data, sig){
         style: cmMapStyleUrl(),
         center: [+data.path[0][1], +data.path[0][0]],
         zoom: 14,
-        interactive: false,
+        minZoom: 11,
+        maxZoom: 19.5,
+        /* 可縮放：雙指縮放／移動（單指留給頁面滾動，唔會卡住成頁），
+           另外提供右上角 ＋／− 按鈕，一隻拇指都用到 */
+        interactive: true,
+        cooperativeGestures: true,
+        dragRotate: false,
+        touchPitch: false,
+        pitchWithRotate: false,
+        maxBounds: [[113.6, 21.85], [114.75, 22.72]],
         attributionControl: false,
         fadeDuration: 0
       });
@@ -6257,7 +6514,19 @@ function cmMapInitLib(rec, leg, data, sig){
           paint: {'circle-radius': 5.2, 'circle-color': '#0B6B59', 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF'}});
         const b = new maplibregl.LngLatBounds();
         coords.forEach(function(c){ b.extend(c); });
-        map.fitBounds(b, {padding: {top: 26, bottom: 32, left: 26, right: 26}, duration: 0, maxZoom: 17});
+        const cam = CM_CAM[leg];
+        const camOk = cam && isFinite(+cam.zoom)
+          && (!cam.a || cmDistM({la: cam.a[1], lo: cam.a[0]}, {la: coords[0][1], lo: coords[0][0]}) < 400);
+        if(camOk){
+          /* 保留上次縮放／位置：20 秒 ETA 刷新重掛地圖時唔會跳返預設視角
+             起點搬得太遠（行街途中／更新後）就重新 fit，避免相機留在舊位置 */
+          map.jumpTo({center: cam.center, zoom: +cam.zoom, bearing: 0, pitch: 0});
+        } else {
+          map.fitBounds(b, {padding: {top: 26, bottom: 32, left: 26, right: 26}, duration: 0, maxZoom: 17});
+        }
+        cmLiveLayers(map);
+        cmSeedLive();
+        cmLiveSync(rec);
         rec.el.dataset.mapState = 'ready';
         rec.el.classList.add('ready');
         if(rec.fallbackTimer) clearTimeout(rec.fallbackTimer);
@@ -6267,6 +6536,14 @@ function cmMapInitLib(rec, leg, data, sig){
       }
     });
     map.on('error', function(){ /* 底圖失敗時保留 SVG 路線 */ });
+    map.on('rotate', function(){ cmLivePaint(rec); });
+    map.on('dragstart', function(){
+      /* 用戶自己拖地圖就停止跟隨，唔同手指爭控制權 */
+      if(CM_MAPS[leg] === rec && rec.follow){ rec.follow = false; cmFollowUI(rec); }
+    });
+    map.on('moveend', function(){
+      try{ CM_CAM[leg] = {center: [map.getCenter().lng, map.getCenter().lat], zoom: +map.getZoom(), a: coords[0]}; }catch(e){}
+    });
     rec.fallbackTimer = setTimeout(function(){
       if(rec.el && !rec.el.classList.contains('ready')) rec.el.dataset.mapState = 'fallback';
     }, 8000);
@@ -6290,13 +6567,36 @@ function commuteMapMountSlot(leg, slot, data){
   el.dataset.mapState = 'loading';
   el.innerHTML = commuteMapSvg(data.path, data.fromLabel, data.toLabel)
     + '<div class="cm-map-canvas"></div>'
+    + '<div class="cm-map-ctl">'
+    +   '<button type="button" data-cmz="in" aria-label="放大地圖">' + CM_ICO.zoomIn + '</button>'
+    +   '<button type="button" data-cmz="out" aria-label="縮小地圖">' + CM_ICO.zoomOut + '</button>'
+    +   '<button type="button" data-cmloc="1" aria-label="跟隨我的位置" aria-pressed="false">' + CM_ICO.locate + '</button>'
+    + '</div>'
+    + '<div class="cm-map-attr">© OpenStreetMap · OpenFreeMap</div>'
     + '<div class="cm-map-legend"><span><i></i>' + esc(data.fromLabel) + '</span><span><i></i>' + esc(data.toLabel) + '</span></div>';
+  el.addEventListener('click', function(ev){
+    const t = ev.target;
+    if(!t || !t.closest) return;
+    const z = t.closest('[data-cmz]');
+    if(z){
+      const r = CM_MAPS[leg];
+      if(r && r.map){
+        const step = z.getAttribute('data-cmz') === 'in' ? 1 : -1;
+        r.map.easeTo({zoom: r.map.getZoom() + step, duration: 220});
+      }
+      return;
+    }
+    if(t.closest('[data-cmloc]')) cmToggleFollow(leg);
+  });
   slot.appendChild(el);
-  rec = {el: el, sig: sig, map: null, fallbackTimer: 0};
+  rec = {el: el, sig: sig, map: null, fallbackTimer: 0, mk: null, follow: false};
   CM_MAPS[leg] = rec;
+  cmBindOrient();
+  cmSeedLive();
   cmMapInitLib(rec, leg, data, sig);
 }
 function commuteMapsAfterRender(){
+  cmSeedLive();
   ['board', 'dest'].forEach(function(leg){
     const data = commuteMapData(leg);
     const slot = document.getElementById(leg === 'board' ? 'cmMapBoard' : 'cmMapDest');
@@ -6312,7 +6612,7 @@ function commuteMapSlotHtml(leg, data){
   if(data.status === 'ok') return '<div class="cm-map-slot" id="' + id + '" data-cm-map="' + leg + '"></div>';
   if(data.status === 'loading'){
     return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state">' + I.spin
-      + '<b>正在比對最短可行走路線…</b><span>比較政府行人路網、OSRM 同 Valhalla，取最短可行走路線</span></div></div>';
+      + '<b>正在比對最短可行走路線…</b><span>政府行人路網、OSRM、Valhalla 各自計最短路，再取最短</span></div></div>';
   }
   if(data.status === 'nopos'){
     return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state"><b>未取得目前位置</b>'
@@ -6395,7 +6695,7 @@ function commuteRouteMapsHtml(cfg, walk){
   return '<section class="cm-route-maps" aria-label="全程最短步行路線">'
     + '<div class="cm-sec-head"><div><span class="cm-sec-kicker">DOOR TO DOOR</span><h3>全程最短步行路線</h3></div>'
     + '<span class="cm-sec-badge">三源比對</span></div>'
-    + '<p class="cm-sec-sub">兩段都以可行走路線比對後取最短距離；路線圖按實際路徑繪製，計算失敗會如實提示，不用直線冒充。</p>'
+    + '<p class="cm-sec-sub">兩段都比對政府行人路網（含天橋、樓梯、行人隧道）、OSRM、Valhalla 嘅候選路線後取最短。地圖可雙指縮放，並顯示你嘅即時位置同朝向。</p>'
     + commuteLegCard('board', cfg, walk)
     + commuteLegCard('dest', cfg, walk)
     + '</section>';
@@ -9028,7 +9328,7 @@ const WALK_ROUTE=(function(){
     }
     return pedManifestP;
   }
-  function pedTileIdsCover(a,b,P){
+  function pedTileIdsCover(a,b,P,pad){
     if(!a || !b) return null;
     const minLat=Math.min(+a[0],+b[0]), maxLat=Math.max(+a[0],+b[0]);
     const minLon=Math.min(+a[1],+b[1]), maxLon=Math.max(+a[1],+b[1]);
@@ -9036,8 +9336,10 @@ const WALK_ROUTE=(function(){
     const ta=P.tileIdFor(+a[0],+a[1]), tb=P.tileIdFor(+b[0],+b[1]);
     if(!pedTileMap[ta] || !pedTileMap[tb]) return null;
     /* 全港圖塊已收錄：起終點所在圖塊必須存在；邊界附近額外帶入已存在的相鄰圖塊，
-       令跨圖塊、天橋或繞入隔鄰街區的路線都可以連通。 */
-    const ids=P.tileIdsForBBox(minLat,minLon,maxLat,maxLon,0.0006);
+       令跨圖塊、天橋或繞入隔鄰街區的路線都可以連通。
+       pad 可以按路程加寬（見 pedWideRoute），確保走廊外嘅更短通道都納入搜尋。 */
+    const p=(isFinite(+pad) && +pad>0)? +pad : 0.0006;
+    const ids=P.tileIdsForBBox(minLat,minLon,maxLat,maxLon,p);
     const out=[];
     for(let i=0;i<ids.length;i++){
       const id=ids[i];
@@ -9055,6 +9357,15 @@ const WALK_ROUTE=(function(){
       return P.buildGraph(tiles);
     }).catch(function(err){ delete pedGraphs[key]; throw err; });
     return pedGraphs[key];
+  }
+  function govCleanName(nm){
+    /* 地政總署原始數據有一批「與 之間的小巷」（缺樓名），照抄會變成斷句；
+       純無名的收成「後巷」，有樓名的收成「XX 旁後巷」，不改動真實地名。 */
+    let s=String(nm||'').replace(/\s+/g,' ').trim();
+    if(!s) return '';
+    if(/^與\s*之間的小巷$/.test(s)) return '後巷';
+    s=s.replace(/^與\s*/,'').replace(/與\s*之間的小巷/g,'旁後巷').trim();
+    return s;
   }
   function govFromResult(r,a,b){
     if(!r || !r.path || r.path.length<2 || !(r.dist>0)) return null;
@@ -9077,25 +9388,69 @@ const WALK_ROUTE=(function(){
     const dist=Math.max(1, Math.round((+r.dist||0)+snapd));
     const via=[];
     (r.via||[]).forEach(function(nm){
-      nm=String(nm||'').trim();
+      nm=govCleanName(nm);
       if(!nm) return;
       if(nm.length>26) nm=nm.slice(0,25)+'…';
       if(via.indexOf(nm)<0) via.push(nm);
     });
     return {path:path, dist:dist, min:Math.max(1, Math.round(dist/75)), via:via.slice(0,3), at:Date.now(), src:'gov'};
   }
+  function straightMeters(a,b){
+    if(!a || !b) return 0;
+    const R=6371000, p1=+a[0]*Math.PI/180, p2=+b[0]*Math.PI/180;
+    const dp=p2-p1, dl=(+b[1]-+a[1])*Math.PI/180;
+    const h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
+    return Math.round(2*R*Math.asin(Math.min(1,Math.sqrt(h))));
+  }
+  /* 政府行人路網：先計起終點走廊，若結果明顯繞路（>1.42 倍直線距離），
+     再按已算距離加寬走廊重算一次（走廊外的天橋／行人隧道／樓梯可能更短），兩次取最短。
+     圖塊只會增加、不會減少，所以第二次結果一定 ≤ 第一次；加寬受圖塊數上限約束。 */
+  function pedWideRoute(P,a,b,ids,deadline){
+    return pedGraphFor(ids,P).then(function(g){
+      const r1=govFromResult(P.route(g,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false}),a,b);
+      if(!r1) return null;
+      const st=straightMeters(a,b);
+      const winding=st>0 && r1.dist > Math.max(150, st*1.42);
+      if(!winding || Date.now()>deadline) return r1;
+      const pad=Math.min(0.0028, Math.max(0.0011, (r1.dist*0.55)/111320));
+      const ids2=pedTileIdsCover(a,b,P,pad);
+      if(!ids2 || ids2.length<=ids.length || ids2.length>18) return r1;
+      const wide=pedGraphFor(ids2,P).then(function(g2){
+        const r2=govFromResult(P.route(g2,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false}),a,b);
+        return (r2 && r2.dist < r1.dist) ? r2 : r1;
+      }).catch(function(){ return r1; });
+      const soft=new Promise(function(res){ setTimeout(function(){ res(r1); }, 1500); });
+      return Promise.race([wide, soft]);
+    });
+  }
   function fetchGov(a,b){
     if(!a || !b) return Promise.resolve(null);
+    const started=Date.now();
     const work=Promise.all([ensurePedLib(), ensurePedManifest()]).then(function(rs){
       const P=rs[0];
       const ids=pedTileIdsCover(a,b,P);
       if(!ids) return null;
-      return pedGraphFor(ids,P).then(function(g){
-        const r=P.route(g,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false});
-        return govFromResult(r,a,b);
-      });
+      return pedWideRoute(P,a,b,ids,started+3200);
     }).catch(function(){ return null; });
-    return withTimeout(work, 4000);
+    return withTimeout(work, 4200);
+  }
+  /* 只供測試：同時回報窄走廊與加寬走廊的圖塊數同距離，用嚟核對「加寬唔會令路線變長」 */
+  function pedDebug(a,b){
+    return Promise.all([ensurePedLib(), ensurePedManifest()]).then(function(rs){
+      const P=rs[0];
+      const ids=pedTileIdsCover(a,b,P);
+      if(!ids) return {tiles1:0, tiles2:0, narrow:null, wide:null};
+      return pedGraphFor(ids,P).then(function(g){
+        const r1=govFromResult(P.route(g,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false}),a,b);
+        const pad=Math.min(0.0028, Math.max(0.0011, ((r1? r1.dist : 300)*0.55)/111320));
+        const ids2=pedTileIdsCover(a,b,P,pad)||[];
+        if(!ids2.length) return {tiles1:ids.length, tiles2:0, narrow:r1?r1.dist:null, wide:null};
+        return pedGraphFor(ids2,P).then(function(g2){
+          const r2=govFromResult(P.route(g2,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false}),a,b);
+          return {tiles1:ids.length, tiles2:ids2.length, narrow:r1?r1.dist:null, wide:r2?r2.dist:null};
+        });
+      });
+    }).catch(function(){ return {tiles1:0, tiles2:0, narrow:null, wide:null}; });
   }
   /* 政府路網：一次過計算同一點到多個站的最短沿路距離（只限已收錄圖塊） */
   function govTable(a,dests){
@@ -9362,8 +9717,13 @@ const WALK_ROUTE=(function(){
       return all;
     });
   }
-  return {get:get, route:route, best:best, table:table, tableBest:tableBest, enrich:enrich, keyOf:coordKey, gov:fetchGov, govTable:govTable, ready:function(l){ return !!(l && l.path && l.path.length>=2); }};
+  return {get:get, route:route, best:best, table:table, tableBest:tableBest, enrich:enrich, keyOf:coordKey, gov:fetchGov, govTable:govTable, ready:function(l){ return !!(l && l.path && l.path.length>=2); },
+    /* 只供測試核對覆蓋邏輯，唔屬公開 API */
+    _pedTiles:pedTileIdsCover, _pedWide:pedWideRoute, _pedDebug:pedDebug, _straight:straightMeters};
 })();
+/* 步行路網自檢入口（只讀，不影響路由行為） */
+window.__walkDebug = {ped: function(a, b){ return WALK_ROUTE._pedDebug(a, b); },
+  straight: function(a, b){ return WALK_ROUTE._straight(a, b); }};
 function rpPlansNow(){
   state.rpO=rpDec(state.rpO); state.rpD=rpDec(state.rpD);
   const o=state.rpO, d=state.rpD;
