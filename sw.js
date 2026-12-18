@@ -2,7 +2,7 @@
    ② 斷網時仍能打開 app 外殼（站序、站名、車資都內嵌在頁面，離線仍有價值）；
    ③ 快取同源地圖庫與運輸署官方線形/地圖底圖，重複開圖唔使再等網絡。
    ETA 接口一律直連網絡、絕不快取，避免把舊班次當成實時。 */
-const SHELL = 'shell-v15';
+const SHELL = 'shell-v16';
 const MAPCACHE = 'map-v1';
 const GEOCACHE = 'geo-v2';
 const SHELL_KEY = '/__offline_shell__';

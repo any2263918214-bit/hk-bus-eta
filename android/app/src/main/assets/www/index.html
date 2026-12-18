@@ -5685,22 +5685,74 @@ function commuteSrcLabel(src){
   return '';
 }
 /* 去程：用 WALK_ROUTE.best（政府行人路網 / OSRM / Valhalla 三源比較，取最短可行走路線） */
+const CM_WALK_LS = 'bt.cmWalk.v1';
+function cmWalkStore(){
+  try{
+    const o = JSON.parse(localStorage.getItem(CM_WALK_LS) || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  }catch(e){ return {}; }
+}
+function cmWalkPick(boardStop){
+  if(!boardStop) return null;
+  const rec = cmWalkStore()[boardStop];
+  if(!rec || !commuteValidPath(rec.path)) return null;
+  if(!rec.orig || !isFinite(+rec.orig.la) || !isFinite(+rec.orig.lo)) return null;
+  if(!isFinite(+rec.dist) || +rec.dist <= 0) return null;
+  if(!isFinite(+rec.at) || Date.now() - +rec.at > 604800000) return null;
+  return rec;
+}
+function cmWalkPut(boardStop, rec){
+  if(!boardStop || !rec || !commuteValidPath(rec.path)) return;
+  try{
+    const all = cmWalkStore();
+    all[boardStop] = {path: rec.path, dist: Math.round(+rec.dist), min: Math.max(1, Math.round(+rec.min || 1)),
+      via: (rec.via || []).slice(0, 3), src: rec.src || '', at: Date.now(),
+      orig: {la: +rec.orig.la, lo: +rec.orig.lo}};
+    const ks = Object.keys(all);
+    if(ks.length > 12){
+      ks.sort(function(a, b){ return (+all[a].at || 0) - (+all[b].at || 0); });
+      ks.slice(0, ks.length - 12).forEach(function(k){ delete all[k]; });
+    }
+    localStorage.setItem(CM_WALK_LS, JSON.stringify(all));
+  }catch(e){}
+}
+/* 上次算好嘅上車步行路線：即刻畫返出嚟，再喺背景更新，避免每次開卡都轉圈 */
+function cmWalkHydrate(boardStop, p){
+  const cur = state.commuteWalk;
+  if(cur && cur.boardStop === boardStop) return false;
+  const rec = cmWalkPick(boardStop);
+  if(!rec) return false;
+  if(distM({la: +rec.orig.la, lo: +rec.orig.lo}, {la: +p.la, lo: +p.lo}) > 600) return false;
+  state.commuteWalk = {key: boardStop, boardStop: boardStop, min: Math.max(1, Math.round(+rec.min || 1)),
+    dist: Math.round(+rec.dist), est: false, pending: false, failed: false, at: Date.now(), pendingAt: 0, cachedAt: +rec.at,
+    path: rec.path, via: rec.via || [], src: rec.src || '', orig: {la: +rec.orig.la, lo: +rec.orig.lo},
+    failedAt: 0, last: {path: rec.path, dist: Math.round(+rec.dist), min: Math.max(1, Math.round(+rec.min || 1)),
+      via: rec.via || [], src: rec.src || '', la: +rec.orig.la, lo: +rec.orig.lo}};
+  return true;
+}
 function commuteEnsureWalk(cfg, force){
   if(!cfg || cfg.walkMode === 'manual' || !cfg.boardStop) return;
   const bs = DB.stopMap && DB.stopMap[cfg.boardStop];
   if(!bs || !isFinite(+bs.la) || !isFinite(+bs.lo)) return;
   const p = pos();
   if(!p || !isFinite(p.la) || !isFinite(p.lo)) return;
-  const pkey = cfg.boardStop + '|' + p.la.toFixed(3) + ',' + p.lo.toFixed(3);
+  /* key 只用上車站：以前把 GPS 小數位寫入 key，行緊路嘅時候每個 tick 都換 key，
+     啱啱返嚟嘅結果會被當成過期丟棄，卡片就永遠停在「正在比對」。 */
+  const pkey = cfg.boardStop;
+  if(!force) cmWalkHydrate(cfg.boardStop, p);
   const cur = state.commuteWalk;
   const sameStop = !!(cur && cur.boardStop === cfg.boardStop);
-  const ref = (sameStop && cur.path && cur.path[0]) ? {la: +cur.path[0][0], lo: +cur.path[0][1]} : null;
+  /* 比較基準用「計路線時嘅起點」；用 path[0]（會被吸附到行人路網節點）會令距離永遠大過 45 米 */
+  const ref = (sameStop && cur.orig) ? {la: +cur.orig.la, lo: +cur.orig.lo}
+    : ((sameStop && cur.path && cur.path[0]) ? {la: +cur.path[0][0], lo: +cur.path[0][1]} : null);
   const moved = ref ? distM(ref, {la: +p.la, lo: +p.lo}) : Infinity;
   /* 已經有現成路線：行少過 45 米唔重算。GPS 每秒跳幾米，如果按經緯度小數點做 key，
      企喺度都會不停翻 key、舊結果被新一輪覆蓋，介面就永遠停在「計算中」。 */
   if(!force && sameStop && cur.path && !cur.est && moved < 45 && Date.now() - cur.at < 180000) return;
-  /* 同一個請求仲跑緊：12 秒內唔重開，避免一秒一個 request 互相蓋掉 */
-  if(!force && sameStop && cur.pending && Date.now() - (cur.pendingAt || cur.at) < 12000) return;
+  /* 同一個請求仲跑緊：20 秒內唔重開，避免一秒一個 request 互相蓋掉 */
+  if(!force && sameStop && cur.pending && Date.now() - (cur.pendingAt || cur.at) < 20000) return;
+  /* 失敗之後要有退避：否則 render 一觸發就再試，失敗→再試無限循環，介面長期停在「正在比對」 */
+  if(!force && sameStop && cur.failed && cur.failedAt && Date.now() - cur.failedAt < 20000) return;
   const last = (sameStop && cur.path && commuteValidPath(cur.path))
     ? {path: cur.path, dist: +cur.dist, min: +cur.min, via: cur.via || [], src: cur.src || '', la: ref ? +ref.la : null, lo: ref ? +ref.lo : null}
     : ((cur && cur.last) || null);
@@ -5708,22 +5760,30 @@ function commuteEnsureWalk(cfg, force){
   const seq = (state.commuteWalkSeq || 0) + 1;
   state.commuteWalkSeq = seq;
   state.commuteWalk = {key: pkey, boardStop: cfg.boardStop, min: fb.min, dist: fb.dist, est: true, pending: true,
-    failed: false, at: Date.now(), pendingAt: Date.now(), path: null, via: [], src: '', last: last};
+    failed: false, at: Date.now(), pendingAt: Date.now(), path: null, via: [], src: '',
+    orig: {la: +p.la, lo: +p.lo}, failedAt: 0, last: last};
   state.commuteWalkBusy = pkey;
-  const timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 7000); });
+  /* 9 秒同 commuteMapData 嘅看門狗一致：寧願如實報錯＋退避，都唔好無限轉圈 */
+  const timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 9000); });
   const req = Promise.resolve().then(function(){
     if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.best !== 'function') return null;
-    return WALK_ROUTE.best([+p.la, +p.lo], [+bs.la, +bs.lo]);
+    return WALK_ROUTE.best([+p.la, +p.lo], [+bs.la, +bs.lo], function(first){
+      /* 第一個可用路線（通常 1 秒內）先畫出嚟，唔使等三源比較完 */
+      if(state.commuteWalkSeq !== seq) return;
+      if(!state.commuteWalk || state.commuteWalk.key !== pkey) return;
+      if(state.commuteWalk.path && !state.commuteWalk.est) return;
+      settle(first);
+    });
   }).then(function(r){
     /* 測試用：模擬慢網絡，驗證重算期間唔會閃返「正在比對」 */
     const d = +window.__cmWalkDelay || 0;
     if(!d) return r;
     return new Promise(function(res){ setTimeout(function(){ res(r); }, d); });
   }).catch(function(){ return null; });
-  Promise.race([req, timeout]).then(function(res){
-    if(state.commuteWalkSeq !== seq) return;
+  function settle(res){
+    if(state.commuteWalkSeq !== seq) return false;
+    if(!state.commuteWalk || state.commuteWalk.key !== pkey) return false;
     if(state.commuteWalkBusy === pkey) state.commuteWalkBusy = '';
-    if(!state.commuteWalk || state.commuteWalk.key !== pkey) return;
     let ok = false;
     if(res && commuteValidPath(res.path) && isFinite(+res.dist) && +res.dist > 0){
       const dist = Math.round(+res.dist);
@@ -5735,14 +5795,28 @@ function commuteEnsureWalk(cfg, force){
       state.commuteWalk.via = Array.isArray(res.via) ? res.via.slice(0, 3) : [];
       state.commuteWalk.src = ['gov', 'osrm', 'valhalla'].indexOf(res.src) > -1 ? res.src : '';
       state.commuteWalk.failed = false;
+      state.commuteWalk.failedAt = 0;
+      state.commuteWalk.orig = {la: +p.la, lo: +p.lo};
       state.commuteWalk.at = Date.now();
       state.commuteWalk.last = {path: res.path, dist: dist, min: state.commuteWalk.min,
         via: state.commuteWalk.via, src: state.commuteWalk.src, la: +p.la, lo: +p.lo};
+      cmWalkPut(cfg.boardStop, {path: res.path, dist: dist, min: state.commuteWalk.min,
+        via: state.commuteWalk.via, src: state.commuteWalk.src, orig: {la: +p.la, lo: +p.lo}});
       ok = true;
     }
-    if(!ok) state.commuteWalk.failed = true;
+    if(!ok){ state.commuteWalk.failed = true; state.commuteWalk.failedAt = Date.now(); }
     state.commuteWalk.pending = false;
+    state.commuteWalk.pendingAt = 0;
     commuteRenderIfOn();
+    return ok;
+  }
+  Promise.race([req, timeout]).then(settle);
+  /* 超時之後先返嚟嘅結果都要用返：慢機／地鐵訊號弱都唔會白白算一次 */
+  req.then(function(res){
+    if(!res) return;
+    if(state.commuteWalkSeq !== seq) return;
+    if(!state.commuteWalk || state.commuteWalk.key !== pkey) return;
+    if(settle(res)) commuteRenderIfOn();
   });
   commuteRenderIfOn();
 }
@@ -5796,6 +5870,7 @@ function commuteEnsureDestWalk(cfg, force){
   state.commuteDestWalkSeq = seq;
   state.commuteDestWalk = {key: key, status: 'loading', at: Date.now()};
   commuteRenderIfOn();
+  const startedAt = Date.now();
   const sd = commuteFallbackWalk(+bs.la, +bs.lo, dla, dlo);
   if(sd.dist <= 15){
     state.commuteDestWalk = {key: key, status: 'ok', min: 0, dist: sd.dist, path: [[+bs.la, +bs.lo], [dla, dlo]],
@@ -5803,14 +5878,12 @@ function commuteEnsureDestWalk(cfg, force){
     commuteRenderIfOn();
     return;
   }
-  const timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 7000); });
-  const req = Promise.resolve().then(function(){
-    if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.best !== 'function') return null;
-    return WALK_ROUTE.best([+bs.la, +bs.lo], [dla, dlo]);
-  }).catch(function(){ return null; });
-  Promise.race([req, timeout]).then(function(res){
-    if(state.commuteDestWalkSeq !== seq) return;
-    if(!state.commuteDestWalk || state.commuteDestWalk.key !== key) return;
+  const timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 9000); });
+  function applyDest(res){
+    if(state.commuteDestWalkSeq !== seq) return false;
+    if(!state.commuteDestWalk || state.commuteDestWalk.key !== key) return false;
+    /* 已經用第一個路線畫好，超時嘅 null 唔可以蓋返做錯誤 */
+    if(!res && state.commuteDestWalk.status === 'ok' && +state.commuteDestWalk.at >= startedAt) return true;
     if(res && commuteValidPath(res.path) && isFinite(+res.dist) && +res.dist > 0){
       const dist = Math.round(+res.dist);
       const min = (isFinite(+res.min) && +res.min > 0) ? +res.min : Math.max(1, Math.round(dist / 78));
@@ -5821,7 +5894,16 @@ function commuteEnsureDestWalk(cfg, force){
       state.commuteDestWalk = {key: key, status: 'err', at: Date.now()};
     }
     commuteRenderIfOn();
-  });
+    return !!(res && state.commuteDestWalk.status === 'ok');
+  }
+  const req = Promise.resolve().then(function(){
+    if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.best !== 'function') return null;
+    return WALK_ROUTE.best([+bs.la, +bs.lo], [dla, dlo], function(first){
+      if(!state.commuteDestWalk || state.commuteDestWalk.status === 'loading') applyDest(first);
+    });
+  }).catch(function(){ return null; });
+  Promise.race([req, timeout]).then(applyDest);
+  req.then(function(res){ if(res) applyDest(res); });
 }
 function commuteRenderIfOn(){
   if(onScreen('commute')) renderCoalesced('commute', null, 100);
@@ -9719,13 +9801,19 @@ const WALK_ROUTE=(function(){
     });
   }
   /* 同時向政府路網、OSRM、Valhalla 三個步行來源取路，等三方或 4.5 秒後採用最短嘅一條 */
-  function best(a,b){
+  /* onFirst：第一個可用路線一到就回報，令地圖即刻有嘢睇；Promise 仍然等齊三源再揀最短 */
+  function best(a,b,onFirst){
     if(!a || !b) return Promise.reject(new Error('no walk pos'));
     const key=coordKey(a,b);
     if(memBest[key] && memBest[key].path && memBest[key].path.length>=2) return Promise.resolve(memBest[key]);
     if(pendingBest[key]) return pendingBest[key];
     pendingBest[key]=new Promise(function(resolve,reject){
-      let done=false, settled=0, oks=[], lastErr=null, tm=null;
+      let done=false, settled=0, oks=[], lastErr=null, tm=null, firstSent=false;
+      function firstOut(res){
+        if(firstSent || typeof onFirst!=='function') return;
+        firstSent=true;
+        try{ onFirst(res); }catch(e){}
+      }
       function pick(){
         if(done) return;
         if(!oks.length){
@@ -9747,7 +9835,7 @@ const WALK_ROUTE=(function(){
       function one(p){
         p.then(function(res){
           if(done) return;
-          if(res && res.path && res.path.length>=2) oks.push(res);
+          if(res && res.path && res.path.length>=2){ oks.push(res); firstOut(res); }
           settled++; pick();
         }, function(err){
           if(done) return;

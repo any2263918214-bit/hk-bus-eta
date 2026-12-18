@@ -375,8 +375,10 @@ def main():
         page.wait_for_timeout(700)
         st_slow = page.evaluate("__cmDebug.legStatus('board')")
         wm_slow = page.evaluate("__cmDebug.walkMin()")
+        # v2.11.3 起第一個可用路線就會即刻畫出嚟（progressive），所以重算途中可能已經係
+        # 新鮮嘅 "ok"；無論係 "ok" 定 "ok+updating"，都唔可以返到 loading／「正在比對」。
         assert st_slow and st_slow.startswith("ok"), st_slow
-        assert st_slow.endswith("+updating"), st_slow
+        assert "正在比對" not in page.inner_text("[data-leg='board']")
         assert wm_slow and "計算中" not in (wm_slow["label"] or ""), wm_slow
         assert page.evaluate("__cmDebug.ready('board')") is True
         page.evaluate("() => { window.__cmWalkDelay = 0; }")
