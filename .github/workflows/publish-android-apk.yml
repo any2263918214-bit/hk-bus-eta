@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/i8KqhSJPPY" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/u6CLahZvpG" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "18b91a31a81f58b42d2d97c367eb7e8c4a28bcd87d3a5d6f1a7a43445e0a380c  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.2.apk
+          echo "eb7062b39b673d1632092021faa416ef6ac4db2dbed7e295dc5a5fed21d8a976  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.3.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/yjJN2j8dw3" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/aAZkoPUUm2" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "8f2b6820d4864277fd7d1360c1acda7e10d9aae2c8b4e6787cfb41cfa6aea97a  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.2.zip
+          echo "573253955b45669e9ddb2f4f140b265ddd1efebf818617673495372dc3129c61  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.3.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.12.2 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.2 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.12.2" \
-            --notes "v2.12.2 is a widget polish release (free beta): less text, bigger ETA numbers. Favourite rows no longer show the 到站 label under the ETA (only special states such as 未能更新 / 未支援 / 先開 App 定位 / 暫無班次 use that slot when there is no live ETA); ETA number 27→29sp, unit 11.5→12.5sp, and the 下班 N 分 line 10.5→13sp in darker ink. The commute row arrival time is enlarged to fill the empty space above it: next ETA number 24→29sp, unit 11→13sp, arrival clock 23:18 到站 11→13sp. The commute block reserves 76dp instead of 72dp; row counts are unchanged (4x2 commute only, 4x3 → 1 favourite row, 4x4 → 2, 4x4.5 → 3, ~450dp → 5). Version 2.12.2 / versionCode 27. Embedded web assets unchanged (index.html cfd54374…, sw.js shell-v17). Signed with the same release certificate as v2.4.0-v2.12.1 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.12.3 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.3 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.12.3" \
+            --notes "v2.12.3 widget polish (free beta): the widget card now fills the whole widget bounds, removing the transparent strip that used to appear below the content, and the launcher label under the widget is hidden. Commute-mode height thresholds were recalibrated from the measured layout: 110dp → commute only (0 favourite rows), 180dp → 1 row, 245-250dp → 3 rows (previously 2, which left a large empty strip), 320dp → 4 rows, 370dp → 5 rows; widgets without 出門教練 keep their old thresholds. BusWidgetProvider label is set to a zero-width space so the launcher no longer draws 下一班 under the widget (the widget-picker entry becomes blank; icon and preview are unchanged). Version 2.12.3 / versionCode 28. Embedded web assets unchanged (index.html cfd54374…, sw.js shell-v17). Signed with the same release certificate as v2.4.0-v2.12.2 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.2 /tmp/nextbus-release-v2.12.2.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.3 /tmp/nextbus-release-v2.12.3.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.2 /tmp/nextbus-android-v2.12.2.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.3 /tmp/nextbus-android-v2.12.3.zip -R "$GITHUB_REPOSITORY" --clobber
