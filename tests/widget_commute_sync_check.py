@@ -5,7 +5,7 @@ The Android home-screen widget gets its optional top "出門教練" row from the
 same commute config the web app uses.  The web side must attach a `commute`
 snapshot to every HKWidgetBridge.sync(...) payload:
   * config with manual walk  -> walkMin from config, rideMin from the official
-    timetable offsets embedded in RNET, postWalkMin 0 when no destination
+    KMB journey-time API fixture (not the RNET distance estimate), postWalkMin 0 when no destination
   * destination set          -> hasDest true + destName + postWalkMin resolved
     (state result, cached result, or straight-line fallback — never invented 0)
   * commute removed          -> payload.commute must be explicit null so Android
@@ -47,6 +47,13 @@ def kmb_handler(base, stops, eta_mins=(9, 21)):
                                  "seq": 1, "eta_seq": k + 1, "eta": iso_in(m),
                                  "dest_tc": "海貴路公共運輸交匯處", "rmk_tc": ""})
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"data": data}, ensure_ascii=False))
+        elif "search.kmb.hk" in url and "action=getjtbyfromtostop" in url:
+            # Official KMB journey time fixture: 780s = 13 min (RNET distance estimate is 4 min).
+            assert "route=95" in url and "bound=1" in url and "serviceType=1" in url, url
+            assert "seq1=1" in url and "seq2=3" in url, url
+            route.fulfill(status=200, content_type="application/json",
+                          headers={"Access-Control-Allow-Origin": "*"},
+                          body=json.dumps({"data": {"Journey_time": "780"}, "result": True}))
         elif "/v1/transport/kmb/route/?" in url:
             route.fulfill(status=200, content_type="application/json", body=json.dumps({"data": [
                 {"route": "95", "bound": "O", "service_type": "1", "orig_tc": "佐敦（渡華路）", "dest_tc": "海貴路公共運輸交匯處"}
@@ -77,8 +84,9 @@ def main():
     srv, base = M.start_server()
     errors = []
     board, alight = stops[0], stops[2]
-    exp_ride = expected_ride_min(rnet, ri)
-    assert exp_ride > 0, exp_ride
+    estimate_ride = expected_ride_min(rnet, ri)
+    exp_ride = round(780 / 60)
+    assert exp_ride > 0 and exp_ride != estimate_ride, (exp_ride, estimate_ride)
 
     init_js = """
     (function(){
@@ -148,7 +156,7 @@ def main():
         assert c1["postWalkMin"] == 0 and c1["hasDest"] is False and c1["destName"] == "", c1
         assert c1["deadline"] == "23:59" and c1["bufferMin"] == 2 and len(c1["days"]) == 7, c1
         assert c1["savedAt"] == 1700000000000 and c1["syncedAt"] > 0, c1
-        print("  ok 1  manual walk + ride from official timetable offsets:", c1["rideMin"], "min")
+        print("  ok 1  manual walk + ride from official KMB journey time:", c1["rideMin"], "min")
 
         # ---------- 2. auto walk + destination -> walk/postWalk never null ----------
         dest = {"name": "和豐工業中心", "la": stops[5]["la"] + 0.0012, "lo": stops[5]["lo"] + 0.0009, "src": "other"}

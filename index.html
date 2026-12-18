@@ -3151,6 +3151,8 @@ const state = {
   commuteStops: null,
   commuteData: null,
   commuteRide: null,
+  commuteJt: null,
+  commuteJtPending: {},
   commuteWalk: null,
   commuteWalkBusy: '',
   commuteWalkSeq: 0,
@@ -5657,6 +5659,77 @@ function commuteEnsureStops(rKey, bound){
     commuteRenderIfOn();
   });
 }
+/* 九巴／龍運官方逐站行車時間：search.kmb.hk getjtbyfromtostop 回傳上車站→落車站實際秒數。
+   官方數據只快取喺本機（7 日），唔會用站距估算冒充；取唔到就沿用舊官方值或如實報錯。 */
+const CM_JT_LS = 'bt.jtTime.v1';
+const CM_JT_TTL = 7 * 24 * 3600 * 1000;
+function cmJtCache(){
+  if(!state.commuteJt || typeof state.commuteJt !== 'object'){
+    try{
+      const o = JSON.parse(localStorage.getItem(CM_JT_LS) || '{}');
+      state.commuteJt = (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    }catch(e){ state.commuteJt = {}; }
+  }
+  return state.commuteJt;
+}
+function cmJtCached(jtKey){
+  const rec = cmJtCache()[jtKey];
+  if(!rec || !isFinite(+rec.sec) || +rec.sec <= 0) return null;
+  const t = +rec.t || 0;
+  return {sec: +rec.sec, t: t, fresh: Date.now() - t < CM_JT_TTL};
+}
+function cmJtPut(jtKey, sec){
+  const all = cmJtCache();
+  all[jtKey] = {sec: Math.round(+sec), t: Date.now()};
+  const ks = Object.keys(all);
+  if(ks.length > 40){
+    ks.sort(function(a, b){ return (+all[a].t || 0) - (+all[b].t || 0); });
+    ks.slice(0, ks.length - 40).forEach(function(k){ delete all[k]; });
+  }
+  try{ localStorage.setItem(CM_JT_LS, JSON.stringify(all)); }catch(e){}
+}
+function commuteKmbJtFetch(jtKey, rkey, no, bParam, svc, s1, s2){
+  if(!state.commuteJtPending) state.commuteJtPending = {};
+  if(state.commuteJtPending[jtKey]) return;
+  state.commuteJtPending[jtKey] = 1;
+  let finished = false;
+  const finish = function(sec, ok){
+    if(finished) return;
+    finished = true;
+    delete state.commuteJtPending[jtKey];
+    if(ok && sec > 0){
+      cmJtPut(jtKey, sec);
+      state.commuteRide = {key: rkey, min: Math.max(1, Math.round(sec / 60)), matched: 0,
+        status: 'ok', official: true, sec: sec, at: Date.now()};
+    } else {
+      const stale = cmJtCached(jtKey);
+      if(stale){
+        state.commuteRide = {key: rkey, min: Math.max(1, Math.round(stale.sec / 60)), matched: 0,
+          status: 'ok', official: true, sec: stale.sec, at: Date.now()};
+      } else {
+        state.commuteRide = {key: rkey, min: null, matched: 0, status: 'err', official: true, at: Date.now()};
+      }
+    }
+    commuteRenderIfOn();
+    if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
+  };
+  const url = 'https://search.kmb.hk/KMBWebSite/Function/FunctionRequest.ashx?action=getjtbyfromtostop'
+    + '&route=' + encodeURIComponent(no) + '&bound=' + bParam
+    + '&serviceType=' + encodeURIComponent(svc) + '&seq1=' + s1 + '&seq2=' + s2;
+  let ctrl = null;
+  try{ ctrl = new AbortController(); }catch(e){}
+  const tm = setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} }, 9000);
+  fetch(url, {method: 'GET', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(j){
+      clearTimeout(tm);
+      if(!j || j.result !== true || !j.data) throw new Error('no data');
+      const sec = +j.data.Journey_time;
+      if(!isFinite(sec) || sec <= 0) throw new Error('bad time');
+      finish(sec, true);
+    })
+    .catch(function(){ clearTimeout(tm); finish(0, false); });
+}
 function commuteRideGet(cfg){
   const st = state.commuteStops;
   const key = commuteStopsKey(cfg.routeKey, cfg.bound);
@@ -5665,14 +5738,47 @@ function commuteRideGet(cfg){
     return {min: null, status: 'loading', key: ''};
   }
   if(st.loading) return {min: null, status: 'loading', key: key};
-  if(st.err || !st.list || !st.list.length) return {min: null, status: 'err', key: key};
+  if(st.err || !st.list || !st.list.length) return {min: null, status: 'err', key: key, msg: '站序讀取失敗'};
   const rkey = key + '|' + cfg.boardStop + '|' + cfg.alightStop + '|' + st.list.length + '|' + commuteDayClass();
-  if(state.commuteRide && state.commuteRide.key === rkey && Date.now() - state.commuteRide.at < 30 * 60 * 1000){
-    return state.commuteRide;
+  if(state.commuteRide && state.commuteRide.key === rkey){
+    const age = Date.now() - state.commuteRide.at;
+    if(age < (state.commuteRide.status === 'err' ? 15000 : 30 * 60 * 1000)) return state.commuteRide;
+  }
+  const co = rco(cfg.routeKey);
+  if(co === 'KMB'){
+    let s1 = null, s2 = null;
+    for(let i = 0; i < st.list.length; i++){
+      if(st.list[i].key === cfg.boardStop) s1 = +st.list[i].seq;
+      if(st.list[i].key === cfg.alightStop) s2 = +st.list[i].seq;
+    }
+    if(!isFinite(s1) || !isFinite(s2) || s1 <= 0 || s2 <= s1){
+      state.commuteRide = {key: rkey, min: null, matched: 0, status: 'none', official: true, at: Date.now()};
+      return state.commuteRide;
+    }
+    const row = commuteRow(cfg.routeKey, cfg.bound);
+    const boundUse = row && row.bound ? row.bound : cfg.bound;
+    const bParam = boundUse === 'I' ? '2' : '1';
+    const svc = (serviceTypes(rno(cfg.routeKey), boundUse)[0]) || '1';
+    const jtKey = ['KMB', rno(cfg.routeKey), bParam, svc, s1, s2].join('|');
+    const rec = cmJtCached(jtKey);
+    const pending = !!(state.commuteJtPending && state.commuteJtPending[jtKey]);
+    if(rec){
+      if(!rec.fresh && !pending){
+        commuteKmbJtFetch(jtKey, rkey, rno(cfg.routeKey), bParam, svc, s1, s2);
+      }
+      const out = {key: rkey, min: Math.max(1, Math.round(rec.sec / 60)), matched: 0,
+        status: 'ok', official: true, sec: rec.sec, at: Date.now()};
+      state.commuteRide = out;
+      return out;
+    }
+    if(!pending){
+      commuteKmbJtFetch(jtKey, rkey, rno(cfg.routeKey), bParam, svc, s1, s2);
+    }
+    return {key: rkey, min: null, status: 'loading', official: true};
   }
   const res = commuteRideLookup(cfg.routeKey, cfg.bound, cfg.boardStop, cfg.alightStop, st.list, commuteDayClass());
   state.commuteRide = {key: rkey, min: res ? res.min : null, matched: res ? res.matched : 0,
-    status: res ? 'ok' : 'none', at: Date.now()};
+    status: res ? 'ok' : 'none', official: false, at: Date.now()};
   return state.commuteRide;
 }
 function commuteValidPath(path){
@@ -7038,8 +7144,10 @@ function commuteViewDashboard(cfg, params){
     : (firstEta !== null ? commuteClock(nowMin + firstEta) + ' 到站'
       : (stale ? '未能更新' : '暫無預報'));
   const walkSub = walk ? walk.label : (cfg.walkMode === 'manual' ? '未填寫' : (pos() ? '計算中…' : '未取得位置'));
-  const rideSub = ride.status === 'ok' ? '官方班次表'
-    : (ride.status === 'loading' ? '讀取站序…' : (ride.status === 'err' ? '站序讀取失敗' : '官方未提供'));
+  const rideSub = ride.status === 'ok'
+    ? (ride.official ? '官方行車時間' : '班次表估算')
+    : (ride.status === 'loading' ? '讀取行車時間…'
+      : (ride.msg || (ride.official ? '官方行車時間讀取失敗' : '官方未提供')));
   const destMetric = destOk ? Math.round(+destInfo.min) + ' 分' : '—';
   const destSub = !cfg.dest ? '未設定' : (destOk
     ? (destInfo.dist && +destInfo.dist > 0 ? '約 ' + fmtDist(destInfo.dist) : '落車即到')
@@ -7068,7 +7176,7 @@ function commuteViewDashboard(cfg, params){
     +   '</section>'
     +   commuteRouteMapsHtml(cfg, walk)
     +   '<div class="cm-actions">' + actions + '</div>'
-    +   '<div class="cm-foot">ETAs 直接來自營辦商官方實時預報；行車時間按運輸署班次表逐站偏移估算；兩段步行路線會比對政府行人路網、OSRM 同 Valhalla，取最短可行走路線，失敗時如實提示、不以直線冒充。出門判斷只作參考，請預留緩衝。</div>'
+    +   '<div class="cm-foot">ETAs 直接來自營辦商官方實時預報；九巴／龍運行車時間取自九巴官方逐站行車時間，其他營辦商按運輸署班次表估算；兩段步行路線會比對政府行人路網、OSRM 同 Valhalla，取最短可行走路線，失敗時如實提示、不以直線冒充。出門判斷只作參考，請預留緩衝。</div>'
     + '</div>';
 }
 function commuteViewForm(draft, params){
@@ -7155,7 +7263,7 @@ function commuteViewForm(draft, params){
     +       '<select id="cmBoard" class="cm-select" data-cm="board">' + boardOpts + '</select></div>'
     +     '<div class="cm-field"><label class="cm-label" for="cmAlight">下車站</label>'
     +       '<select id="cmAlight" class="cm-select" data-cm="alight"' + (bi < 0 ? ' disabled' : '') + '>' + alightOpts + '</select>'
-    +       '<p class="cm-hint">只可以揀上車站之後嘅站；行車時間會用官方班次表逐站偏移估算。</p></div>'
+    +       '<p class="cm-hint">只可以揀上車站之後嘅站；九巴／龍運行車時間取自官方逐站行車時間，其他營辦商按班次表估算。</p></div>'
     +     '<div class="cm-field"><span class="cm-label">落車後目的地（可選）</span>'
     +       (draft.dest
              ? '<div class="cm-dest-picked"><span class="cm-dest-picked-ico">' + I.pin + '</span>'
@@ -7483,7 +7591,7 @@ function viewPro(){
     widget: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21h8M12 18v3M7 9h10M7 12.5h6"/></svg>'
   };
   const feats = [
-    ['coach', '出門教練', '設定返工／返學路線、目的地同最遲到達時間；按官方 ETA、去站步行、行車同落車後最短步行路線，直接話你知「而家走、等 X 分鐘、定係趕唔上」，仲有兩段最短步行路線圖。'],
+    ['coach', '出門教練', '設定返工／返學路線、目的地同最遲到達時間；按官方 ETA、官方行車時間／班次表估算、去站步行同落車後最短步行路線，直接話你知「而家走、等 X 分鐘、定係趕唔上」，仲有兩段最短步行路線圖。'],
     ['last', '尾班車保障', '主路線尾班車倒數；臨近、已過或冇班次時提示，並提供同一站嘅備選路線 ETA。'],
     ['widget', 'Pro 通勤小組件', '免費基礎小組件保留；Pro 加「主路線 + 備選路線 + 出門判斷」通勤面板，唔使開 App 都知幾時出門。']
   ];
@@ -7531,7 +7639,7 @@ function viewPro(){
     +   '<div class="section-head"><h2>常見問題</h2><span>收費與數據</span></div>'
     +   '<div class="card">'
     +     '<div class="set-item"><div><b>而家收費未？</b><span>未。出門教練而家內測免費；Pro 尚未開放收費，亦唔會鎖住你而家用緊嘅免費功能。正式收費前會清楚列明價格、期數同取消方法。</span></div></div>'
-    +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>數據邊度嚟？</b><span>ETA 直接來自運輸署／各營辦商官方開放數據；行車時間按運輸署班次表逐站偏移估算，未有官方行車時間時只顯示到站時間、唔會虛報班次或承諾到達。</span></div></div>'
+    +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>數據邊度嚟？</b><span>ETA 直接來自運輸署／各營辦商官方開放數據；九巴／龍運行車時間取自九巴官方逐站行車時間，其他營辦商按運輸署班次表估算，未能取得行車時間時只顯示到站時間、唔會虛報班次或承諾到達。</span></div></div>'
     +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>現有免費小組件會唔會收費？</b><span>唔會。現有基礎到站小組件繼續免費；Pro 只新增通勤面板（主／備路線＋出門判斷）。</span></div></div>'
     +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>幾時推出？</b><span>出門教練已喺「我的通勤」內測；尾班車保障同 Pro 通勤小組件會喺驗證準確度後推出，目前未有收費日期。</span></div></div>'
     +   '</div>'
@@ -11841,6 +11949,7 @@ document.addEventListener('click', function(e){
     if(!cfg) return;
     try{ if(C.stop) delete C.stop[cfg.boardStop]; }catch(e){}
     state.commuteData = null;
+    if(state.commuteRide && state.commuteRide.status === 'err') state.commuteRide = null;
     state.commuteBusy = false;
     commuteEnsure(cfg, true);
     commuteEnsureWalk(cfg, true);
@@ -14339,7 +14448,7 @@ function widgetFallbackWalk(la, lo, la2, lo2){
 /* 出門教練快照：Android 小工具頂部嗰行「出門教練」用嘅全部數字（同 App 內同一套來源）。
    walkMin：App 最新結果 → 本地快取（7 日內）→ 有定位先做直線估算；
    postWalkMin：落車後步行結果（有做過就持久保存）→ 直線估算；
-   rideMin：官方班次表逐站偏移（commuteRideGet），站序未載入就留 null，小工具會如實顯示「未能判斷」而唔會亂估。 */
+   rideMin：九巴／龍運取自九巴官方逐站行車時間（getjtbyfromtostop），其他營辦商按班次表估算（commuteRideGet）；未載入或官方失敗就留 null，小工具會如實顯示「未能判斷」而唔會亂估。 */
 function widgetCommuteSnapshot(){
   const cfg = state.commute;
   if(!cfg) return null;

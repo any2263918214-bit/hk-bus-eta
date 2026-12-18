@@ -67,6 +67,10 @@ def main():
     errors = []
     dialogs = []
     eta_mins = [10, 25]
+    jt_mock = {"fail": False, "sec": 780}
+    now_hk = datetime.now(HK_TZ)
+    js_wd = (now_hk.weekday() + 1) % 7  # JS getDay: 0=Sunday, 6=Saturday
+    test_deadline = (now_hk + timedelta(minutes=60)).strftime("%H:%M")
 
     with sync_playwright() as p:
         launch_args = {"headless": True, "args": ["--no-sandbox"]}
@@ -98,6 +102,16 @@ def main():
                                      "seq": 1, "eta_seq": k + 1, "eta": iso_in(m),
                                      "dest_tc": "海貴路公共運輸交匯處", "rmk_tc": ""})
                 route.fulfill(status=200, content_type="application/json", body=json.dumps({"data": data}, ensure_ascii=False))
+            elif "search.kmb.hk" in url and "action=getjtbyfromtostop" in url:
+                # Official KMB journey time fixture: 780s = 13 min (old RNET distance estimate is 4 min).
+                assert "route=95" in url and "bound=1" in url and "serviceType=1" in url, url
+                assert "seq1=1" in url and "seq2=3" in url, url
+                if jt_mock["fail"]:
+                    route.abort()
+                else:
+                    route.fulfill(status=200, content_type="application/json",
+                                  headers={"Access-Control-Allow-Origin": "*"},
+                                  body=json.dumps({"data": {"Journey_time": str(jt_mock["sec"])}, "result": True}))
             elif "/v1/transport/kmb/route/?" in url:
                 route.fulfill(status=200, content_type="application/json", body=json.dumps({"data": [
                     {"route": "95", "bound": "O", "service_type": "1", "orig_tc": "佐敦（渡華路）", "dest_tc": "海貴路公共運輸交匯處"}
@@ -167,7 +181,10 @@ def main():
         # Auto walk mode computes a walking estimate from the geolocation fixture
         page.wait_for_function("document.querySelector('.cm-inline') && document.querySelector('.cm-inline').innerText.indexOf('分鐘') >= 0", timeout=8000)
         page.select_option("#cmAlight", "KMB|" + stops[2]["id"])
-        page.fill("#cmDeadline", "23:59")
+        page.fill("#cmDeadline", test_deadline)
+        # Ensure today is an active commute day (default is Mon-Fri; tests may run on weekends).
+        if page.locator(".cm-day.on[data-d='%d']" % js_wd).count() == 0:
+            page.click("[data-act='commuteDay'][data-d='%d']" % js_wd)
         # manual walk 5 minutes
         page.click("[data-act='commuteWalkMode'][data-mode='manual']")
         page.wait_for_selector("#cmWalkMin", timeout=3000)
@@ -178,21 +195,24 @@ def main():
         cfg = page.evaluate("JSON.parse(localStorage.getItem('bt.commute'))")
         assert cfg["routeKey"] == "KMB.95" and cfg["boardStop"] == "KMB|" + stops[0]["id"] and cfg["alightStop"] == "KMB|" + stops[2]["id"], cfg
         assert cfg["walkMode"] == "manual" and cfg["walkMin"] == 5 and cfg["bufferMin"] == 0, cfg
-        # Wait for ride lookup (official timetable offset 0 -> offsets[2], rounded)
-        expected_ride = round(offsets[2] - offsets[0])
+        # Wait for official KMB journey time (fixture 780s -> 13 min; RNET distance estimate is 4 min).
+        estimate_ride = round(offsets[2] - offsets[0])
+        expected_ride = round(780 / 60)
+        assert expected_ride != estimate_ride, (expected_ride, estimate_ride)
         page.wait_for_function("document.querySelector('.cm-hero') && document.querySelector('.cm-hero').innerText.indexOf('等 3 分鐘') >= 0", timeout=10000)
         hero = page.inner_text(".cm-hero")
         assert "等 3 分鐘" in hero, hero
         body = page.inner_text("#screen")
         assert ("行車\n%d 分" % expected_ride) in body, (expected_ride, body[:500])
+        assert "官方行車時間" in body, body[:500]
         assert "KMB 95" in body or "95" in body
-        # Verify ride lookup value directly against embedded RNET (stops from fixture/RNET)
+        # Legacy RNET distance lookup stays available as a helper, but dashboard must not use its estimate.
         stops_js = [{"key": "KMB|" + s["id"], "name": s["name"], "la": s["la"], "lo": s["lo"]} for s in stops]
         rl = page.evaluate("""(stops) => {
           const cfg = JSON.parse(localStorage.getItem('bt.commute'));
           return window.NextBusCommute.rideLookup(cfg.routeKey, cfg.bound, cfg.boardStop, cfg.alightStop, stops, 4);
         }""", stops_js)
-        assert rl and rl["min"] == expected_ride, (rl, expected_ride)
+        assert rl and rl["min"] == estimate_ride, (rl, estimate_ride)
 
         # persistence after reload
         page.reload(wait_until="domcontentloaded")
@@ -246,6 +266,26 @@ def main():
         page.go_back()
         page.wait_for_selector(".commute-card", timeout=5000)
         assert page.evaluate("location.hash").startswith("#/saved"), page.evaluate("location.hash")
+
+        # --- official API failure: must show error, never fall back to distance estimate ---
+        jt_mock["fail"] = True
+        page.evaluate("location.hash='#/commute'")
+        page.evaluate("localStorage.removeItem('bt.jtTime.v1')")
+        fail_cfg = {"v": 1, "routeKey": "KMB.95", "bound": "O",
+                    "boardStop": "KMB|" + stops[0]["id"], "alightStop": "KMB|" + stops[2]["id"],
+                    "deadline": test_deadline, "days": [0, 1, 2, 3, 4, 5, 6],
+                    "walkMode": "manual", "walkMin": 5, "bufferMin": 0, "dest": None, "savedAt": 1}
+        page.evaluate("c => localStorage.setItem('bt.commute', JSON.stringify(c))", fail_cfg)
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_selector(".cm-hero", timeout=15000)
+        page.wait_for_function("document.querySelector('#screen').innerText.indexOf('官方行車時間讀取失敗') >= 0", timeout=10000)
+        page.wait_for_function("document.querySelector('.cm-hero').innerText.indexOf('未有官方行車時間') >= 0", timeout=10000)
+        fail_body = page.inner_text("#screen")
+        assert "行車\n—" in fail_body, fail_body[:600]
+        assert ("行車\n%d 分" % estimate_ride) not in fail_body, fail_body[:600]
+        assert "官方行車時間讀取失敗" in fail_body, fail_body[:600]
+        assert "未有官方行車時間" in page.inner_text(".cm-hero"), page.inner_text(".cm-hero")
+        jt_mock["fail"] = False
 
         # --- clear all local data removes bt.commute ---
         page.evaluate("localStorage.setItem('bt.commute', JSON.stringify({v:1,routeKey:'KMB.95',bound:'O',boardStop:'KMB|a',alightStop:'KMB|b',deadline:'09:00',days:[5],walkMode:'manual',walkMin:5,bufferMin:0,savedAt:1}))")
