@@ -81,4 +81,5 @@ jobs:
           rm -rf web-stage
           git add -A
           git commit -m "chore(release): sync web and Android v2.11.0" || true
+          git pull --rebase --autostash origin main
           git push
