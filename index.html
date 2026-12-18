@@ -1115,10 +1115,7 @@ svg{width:20px;height:20px;display:block}
 .nr-row .ml-chip{height:30px;min-width:45px;padding:0 4px;border-radius:9px;font-size:14px;font-weight:800;letter-spacing:0;justify-self:start;justify-content:center;white-space:nowrap}
 .mtr-station-card .route-rows{padding-bottom:2px}
 
-/* ===================== Pro 體驗版入口（現階段與免費版合併，全部開放） ===================== */
-.pro-btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 11px;border-radius:14px;
-  background:var(--hero);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.08em;flex:none;box-shadow:var(--shadow-sm);transition:transform .16s ease}
-.pro-btn:active{transform:scale(.94)}
+/* ===================== Pro 頁（準備中，只做成交說明） ===================== */
 .pro-hero{margin:8px 20px 0;border-radius:26px;padding:22px 20px 20px;color:#fff;position:relative;overflow:hidden;
   background:linear-gradient(135deg,#0E2320 0%,#0C3F36 62%,#0B6B59 130%);box-shadow:0 20px 40px -26px rgba(11,47,40,.9)}
 .pro-hero::after{content:"";position:absolute;right:-36px;top:-46px;width:150px;height:150px;border-radius:50%;
@@ -1127,9 +1124,6 @@ svg{width:20px;height:20px;display:block}
   padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.14);color:#DFF5ED}
 .pro-hero h2{font-size:27px;line-height:1.16;letter-spacing:-.03em;font-weight:800;margin:14px 0 8px;position:relative;z-index:1}
 .pro-hero p{font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.75);position:relative;z-index:1}
-.pro-open{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:8px 12px;border-radius:12px;
-  background:rgba(255,255,255,.12);font-size:11.5px;font-weight:700;color:#EAF9F3;position:relative;z-index:1}
-.pro-open i{width:7px;height:7px;border-radius:50%;background:#5BE3B4;box-shadow:0 0 0 4px rgba(91,227,180,.18)}
 .pro-list{margin:0;padding:0;display:flex;flex-direction:column;gap:0}
 .pro-item{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
 .pro-item:last-child{border-bottom:0}
@@ -1144,18 +1138,33 @@ svg{width:20px;height:20px;display:block}
 .pro-step{display:flex;gap:11px;align-items:flex-start;font-size:12.5px;line-height:1.65;color:var(--ink2)}
 .pro-step::before{counter-increment:prostep;content:counter(prostep);width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;
   font-size:11px;font-weight:800;display:grid;place-items:center;flex:none;margin-top:1px}
-.pro-price{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pro-plan{border:1px solid var(--line);border-radius:18px;padding:14px 13px;background:var(--surface)}
-.pro-plan.rec{border-color:var(--primary);background:var(--primary-soft)}
-.pro-plan small{display:block;font-size:10.5px;font-weight:700;color:var(--ink3);letter-spacing:.03em}
-.pro-plan b{display:block;font-size:21px;font-weight:800;letter-spacing:-.03em;color:var(--ink);margin-top:6px}
-.pro-plan b em{font-style:normal;font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:0}
-.pro-plan span{display:block;font-size:11px;color:var(--ink3);margin-top:4px}
 .pro-cta{width:100%;height:48px;border-radius:16px;background:var(--primary);color:#fff;font-size:14px;font-weight:800;
   display:flex;align-items:center;justify-content:center;gap:6px;margin-top:14px;box-shadow:0 14px 28px -18px rgba(11,107,89,.9)}
 .pro-cta.ghost{background:var(--surface);color:var(--primary);border:1px solid var(--line);box-shadow:none;margin-top:10px}
 .pro-note{font-size:11px;line-height:1.7;color:var(--ink3);padding:14px 20px 4px}
-.saved-pro{display:inline-flex}
+/* 我的：通勤入口 + 設定入口 + Pro 準備中狀態 */
+.commute-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:15px 16px;border-radius:22px}
+.commute-card:active{opacity:.72}
+.commute-ico{width:40px;height:40px;border-radius:14px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.commute-ico svg{width:20px;height:20px}
+.commute-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.commute-main b{font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.commute-main span{font-size:11.5px;line-height:1.55;color:var(--ink3)}
+.commute-card .row-chev{display:grid;place-items:center}
+.commute-card .row-chev svg{width:15px;height:15px}
+.pro-status{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:8px 12px;border-radius:12px;
+  background:rgba(255,255,255,.12);font-size:11.5px;font-weight:700;color:#EAF9F3;position:relative;z-index:1}
+.top-pill{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 10px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--line);color:var(--primary);font-size:11.5px;font-weight:800;
+  letter-spacing:.02em;flex:none;box-shadow:var(--shadow-sm);white-space:nowrap;transition:transform .16s ease}
+.top-pill:active{transform:scale(.94)}
+.set-details{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}
+.set-details summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;
+  cursor:pointer;font-size:13.5px;font-weight:750;color:var(--ink)}
+.set-details summary::-webkit-details-marker{display:none}
+.set-details summary::after{content:"+";font-size:18px;font-weight:600;color:var(--ink3);line-height:1}
+.set-details[open] summary::after{content:"–"}
+.set-details summary:focus-visible{outline:2px solid #0B63CE;outline-offset:2px;border-radius:8px}
 /* P2：鍵盤焦點可視 + 全域減少動態效果（尊重系統設定） */
 button:focus-visible,a:focus-visible,[data-act]:focus-visible,[role="button"]:focus-visible{outline:2px solid #0B63CE;outline-offset:2px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
@@ -3774,6 +3783,19 @@ function installBtnHTML(){
   return '<button class="install-btn" data-act="install" aria-label="安裝到主畫面">'
     + I.down + '<span>安裝</span></button>';
 }
+function showCommuteSheet(){
+  if(document.querySelector('.sheet-mask')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet-mask';
+  wrap.innerHTML = '<div class="sheet">'
+    + '<b>我的通勤・準備中</b>'
+    + '<p>之後可以喺「我的」設定返工／返學路線同最遲到達時間；出門前直接睇「而家走、等 X 分鐘、定係趕唔上」。</p>'
+    + '<p class="muted">Pro 會包埋：出門教練、尾班車保障、Pro 通勤小組件。現階段尚未收費，基本查詢同現有到站小組件照常免費。</p>'
+    + '<button class="sheet-ok" type="button" data-act="commutePro">了解 Pro</button>'
+    + '<button class="sheet-ok ghost2" type="button" data-act="closeSheet">知道了</button>'
+    + '</div>';
+  document.body.appendChild(wrap);
+}
 function showInstallHelp(){
   if(document.querySelector('.sheet-mask')) return;
   const ios = isIOS();
@@ -3897,7 +3919,7 @@ function viewNearby(){
     +   '<div><span class="eyebrow">' + eyebrow + '</span><h1>附近車站</h1></div>'
     +   '<div class="head-side">'
     +     '<div class="loc-wrap">' + locBar() + '</div>'
-    +     '<div class="head-acts"><button class="pro-btn" data-act="go" data-href="#/pro" aria-label="Pro 體驗版">PRO</button>' + installBtn + '</div>'
+    +     (installBtn ? '<div class="head-acts">' + installBtn + '</div>' : '')
     +   '</div>'
     + '</div>'
     + '<button class="searchbar" data-act="go" data-href="#/search">' + I.search
@@ -4086,6 +4108,7 @@ function viewRoute(rKey, params){
   const head = '<header class="topbar">'
     + '<button class="back-btn" data-act="back" aria-label="返回">' + I.back + '</button>'
     + '<div class="t-title"><strong>' + esc(rno(rKey)) + ' · 往 ' + esc(info.dest) + '</strong><span>' + esc(subTxt) + '</span></div>'
+    + '<button class="top-pill" data-act="commuteInfo" aria-label="設為我的通勤">+ 通勤</button>'
     + '<button class="icon-btn" data-act="star" data-no="' + esc(rKey) + '" aria-label="收藏">' + (saved ? I.starFill : I.star) + '</button>'
     + '</header>';
 
@@ -4968,21 +4991,30 @@ function favTabsHTML(counts){
 }
 function viewSaved(){
   const rows = favRows();
-  if(!rows.length){
-    return '<header class="head"><div class="head-top">'
-      + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>收藏</h1></div>'
-      + '<div class="head-side"><button class="pro-btn" data-act="go" data-href="#/pro" aria-label="Pro 體驗版">PRO</button></div>'
-      + '</div></header>'
-      + '<div class="empty">' + I.bookmark + '<span>還沒有收藏<br>在路線點右上角星號收藏整條班次<br>或在車站內收藏車站</span></div>';
-  }
-  const body = '<section class="section" style="padding-top:14px">'
-    + '<div class="card list-card">' + rows.map(function(x){ return favRowHTML(x, false); }).join('') + '</div>'
+  const setIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>';
+  const header = '<header class="head"><div class="head-top">'
+    + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>我的</h1></div>'
+    + '<div class="head-side"><div class="head-acts">'
+    +   '<button class="icon-btn" type="button" data-act="go" data-href="#/settings" aria-label="設定與私隱">' + setIcon + '</button>'
+    + '</div></div>'
+    + '</div></header>';
+  const commute = '<section class="section" style="padding-top:14px">'
+    + '<div class="section-head"><h2>我的通勤</h2><span>Pro · 準備中</span></div>'
+    + '<button class="card commute-card" type="button" data-act="commuteInfo">'
+    +   '<span class="commute-ico">' + I.clock + '</span>'
+    +   '<span class="commute-main"><b>設定返工／返學通勤</b><span>出門教練 · 尾班車保障 · Pro 通勤小組件</span></span>'
+    +   '<span class="row-chev">' + I.chev + '</span>'
+    + '</button>'
     + '</section>';
-  return '<header class="head"><div class="head-top">'
-    + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>收藏</h1></div>'
-    + '<div class="head-side"><button class="pro-btn" data-act="go" data-href="#/pro" aria-label="Pro 體驗版">PRO</button></div>'
-    + '</div></header>'
-    + body;
+  const favBody = rows.length
+    ? '<div class="card list-card">' + rows.map(function(x){ return favRowHTML(x, false); }).join('') + '</div>'
+    : '<div class="empty" style="padding:34px 20px 30px">' + I.bookmark
+        + '<span>還沒有收藏<br>在路線點右上角星號收藏整條班次<br>或在車站內收藏車站</span></div>';
+  const favSection = '<section class="section" style="padding-top:16px">'
+    + '<div class="section-head"><h2>收藏</h2><span>' + (rows.length ? rows.length + ' 項' : '0 項') + '</span></div>'
+    + favBody
+    + '</section>';
+  return header + commute + favSection;
 }
 
 /* ===================== 本機備份 / 私隱 / 診斷 ===================== */
@@ -5136,6 +5168,22 @@ function viewSettings(){
     + (cleared ? '<div class="card" style="margin:12px 16px 0;padding:12px 14px;color:var(--primary);font-size:13px;font-weight:700">已清除所有本機資料</div>' : '')
     + (imported ? '<div class="card" style="margin:12px 16px 0;padding:12px 14px;color:var(--primary);font-size:13px;font-weight:700">已匯入備份並重新載入</div>' : '')
     + '<section class="section">'
+    +   '<div class="section-head"><h2>Pro 與小組件</h2><span>Android · 準備中</span></div>'
+    +   '<div class="card">'
+    +     '<div class="set-item"><div><b>下一班 Pro</b><span>出門教練、尾班車保障、Pro 通勤小組件準備中；現有免費功能繼續開放。</span></div></div>'
+    +     '<div class="set-btns"><button class="set-btn ghost" type="button" data-act="go" data-href="#/pro">了解 Pro</button></div>'
+    +     '<details class="set-details">'
+    +       '<summary>Android 桌面小組件使用說明</summary>'
+    +       '<div class="pro-steps" style="margin-top:10px">'
+    +         '<div class="pro-step">用 Android 手機打開「下一班」App，喺「我的」收藏想追蹤嘅路線或站點。</div>'
+    +         '<div class="pro-step">返回手機桌面，長按空白位置 →「小工具」→ 揀「下一班」，拖到桌面（建議 4×3；拉高可顯示更多行，最多 5 行）。</div>'
+    +         '<div class="pro-step">小組件會自動更新到站分鐘：亮屏每分鐘、開屏即刷新；點右上角「↻」可即時刷新，點路線會打開詳情。</div>'
+    +         '<div class="pro-step">如要關屏後亦盡量每分鐘準時更新，請喺 App 提示或系統設定開啟「鬧鐘與提醒」權限；唔開會由系統分批更新，時間可能較疏。</div>'
+    +       '</div>'
+    +     '</details>'
+    +   '</div>'
+    + '</section>'
+    + '<section class="section">'
     +   '<div class="section-head"><h2>資料備份</h2><span>JSON · 只含本機資料</span></div>'
     +   '<div class="card">'
     +     '<div class="set-item"><div><b>匯出／匯入</b><span>備份收藏、常用站點、搜尋與路線歷史、規劃常用點及下車提醒。不包括定位紀錄、地址快取或靜態資料快取。</span></div></div>'
@@ -5154,6 +5202,7 @@ function viewSettings(){
     +       '<li>定位只在你允許後用於：附近車站排序、步行時間／趕車判斷、下車提醒；不會作廣告追蹤。上次位置最多只用 15 分鐘作趕車判斷，可隨時刪除。</li>'
     +       '<li>路線、班次、票價與地圖資料來自香港運輸署、城巴、新大嶼山巴士、港鐵及相關官方開放數據／圖資服務，請求會直接送到相關服務（對方會看到一般網絡資料如 IP）。</li>'
     +       '<li>通知權限只用於下車提醒；Android 版的前景服務只會在進行下車提醒時顯示常駐通知並讀取定位，提醒結束即停止。</li>'
+    +       '<li>Android 桌面小組件會要求「鬧鐘與提醒」權限，只用作每分鐘準時刷新到站時間；唔開會退回系統排程更新，亦可隨時在系統設定關閉。</li>'
     +     '</ul>'
     +     '<div class="set-btns"><a class="set-link" href="privacy.html">查看完整私隱政策</a></div>'
     +   '</div>'
@@ -5181,69 +5230,67 @@ function viewSettings(){
 }
 
 function viewPro(){
-  const feats = [
-    ['widget', I.star, 'Android 桌面小組件', '收藏班次到站時間放右邊，同時顯示「趕得上／偏緊／趕不上」，唔使開 App 都知幾時出門。', '已開放', ''],
-    ['next', I.route, '下一班備選', '錯過第一班仲有幾耐？同一站一次看清下一班，趕車更穩陣。', '已開放', ''],
-    ['walk', I.pin, '步行時間判斷', '用你而家位置計步行時間，再對照實時班次，直接話你知趕唔趕得切。', '已開放', ''],
-    ['group', I.bookmark, '收藏分組', '返工、回家、其他分開整理，常用站點同路線一撳就到。', '規劃中', 'soon'],
-    ['offline', I.search, '離線暫存班次', '網絡唔穩定時保留最後一次到站資料，入隧道前都睇到。', '規劃中', 'soon'],
-    ['leave', I.pin, '智能出門提醒', '按步行時間同班次自動震動提示「而家好出門」，唔使成日盯住電話。', '規劃中', 'soon']
-  ];
-  const icon = function(k){
-    if(k === 'widget') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21h8M12 18v3"/></svg>';
-    if(k === 'next') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-    if(k === 'walk') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
-    if(k === 'group') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5h14v14H5zM5 10h14M10 5v14"/></svg>';
-    if(k === 'offline') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7.5A8.5 8.5 0 0 1 20 7.5M7 11a5 5 0 0 1 10 0M10 14.5a2 2 0 0 1 4 0M12 18h.01"/></svg>';
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
+  const ico = {
+    coach: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.9"/></svg>',
+    last: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17.5V9.5C5 6.5 7.8 4 12 4s7 2.5 7 5.5v8"/><path d="M3.5 17.5h17M8 17.5v2M16 17.5v2"/><circle cx="8.5" cy="12.5" r="1"/><circle cx="15.5" cy="12.5" r="1"/></svg>',
+    widget: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21h8M12 18v3M7 9h10M7 12.5h6"/></svg>'
   };
+  const feats = [
+    ['coach', '出門教練', '設定返工／返學路線同最遲到達時間；按官方 ETA、步行時間同緩衝，直接話你知「而家走、等 X 分鐘、定係趕唔上」。'],
+    ['last', '尾班車保障', '主路線尾班車倒數；臨近、已過或冇班次時提示，並提供同一站嘅備選路線 ETA。'],
+    ['widget', 'Pro 通勤小組件', '免費基礎小組件保留；Pro 加「主路線 + 備選路線 + 出門判斷」通勤面板，唔使開 App 都知幾時出門。']
+  ];
   const listHtml = feats.map(function(f){
     return '<div class="pro-item">'
-      + '<div class="pro-ico">' + icon(f[0]) + '</div>'
-      + '<div class="pro-item-main"><b>' + f[2] + '</b><span>' + f[3] + '</span></div>'
-      + '<span class="pro-tag ' + f[5] + '">' + f[4] + '</span>'
+      + '<div class="pro-ico">' + ico[f[0]] + '</div>'
+      + '<div class="pro-item-main"><b>' + f[1] + '</b><span>' + f[2] + '</span></div>'
+      + '<span class="pro-tag soon">準備中</span>'
       + '</div>';
   }).join('');
   return '<header class="topbar">'
-    + '<button class="back-btn" data-act="back">' + I.back + '</button>'
-    + '<div class="t-title"><strong>Pro 體驗版</strong><span>目前與免費版合併，全部功能已開放</span></div>'
+    + '<button class="back-btn" data-act="back" aria-label="返回">' + I.back + '</button>'
+    + '<div class="t-title"><strong>下一班 Pro</strong><span>籌備中 · 現有免費功能不變</span></div>'
     + '</header>'
     + '<section class="pro-hero">'
-    +   '<span class="pro-kicker">EARLY ACCESS · 早鳥體驗</span>'
-    +   '<h2>Pro 功能<br>而家全部免費開放</h2>'
-    +   '<p>呢個版本將免費同 Pro 功能放埋一齊，暫時唔需要分開，亦唔會鎖住任何功能。你可以先試用，正式付費方案上線前再決定。</p>'
-    +   '<span class="pro-open"><i></i>全部功能 · 已解鎖</span>'
+    +   '<span class="pro-kicker">NEXT BUS PRO · 通勤決策</span>'
+    +   '<h2>幾點出門、<br>趕唔趕得上、<br>尾班車唔會錯過。</h2>'
+    +   '<p>寫字樓同學校唔會等你。Pro 只做一件事：用官方 ETA、你嘅步行時間同最遲到達時間，幫你喺出門前做決定。</p>'
+    +   '<span class="pro-status">功能準備中 · 尚未收費</span>'
     + '</section>'
     + '<section class="section">'
-    +   '<div class="section-head"><h2>已包含功能</h2><span>現階段全部開放</span></div>'
+    +   '<div class="section-head"><h2>Pro 會幫你做乜</h2><span>三項核心權益</span></div>'
     +   '<div class="card pro-list">' + listHtml + '</div>'
     + '</section>'
     + '<section class="section">'
-    +   '<div class="section-head"><h2>Android 桌面小組件</h2><span>體驗版</span></div>'
-    +   '<div class="card pro-steps">'
-    +     '<div class="pro-step">用 Android 手機打開「下一班」App，喺「收藏」或者路線詳情收藏你想追蹤嘅班次或站點。</div>'
-    +     '<div class="pro-step">返回手機桌面，長按空白位置 →「小工具」→ 搵「下一班」。</div>'
-    +     '<div class="pro-step">將「下一班 · 我的班次」拖到桌面，大小建議 4×2（預設顯示 2 個收藏，將小工具拉高可顯示更多，最多 5 行）；放到桌面後會自動讀取已同步嘅收藏。</div>'
-    +     '<div class="pro-step">點小組件右上角「↻」即時重新整理班次；點某一班車會直接打開對應路線詳情。</div>'
-    +   '</div>'
-    +   '<button class="pro-cta" data-act="go" data-href="#/saved">前往我的收藏</button>'
-    + '</section>'
-    + '<section class="section">'
-    +   '<div class="section-head"><h2>資料與私隱</h2><span>本機儲存</span></div>'
+    +   '<div class="section-head"><h2>免費版已經有</h2><span>不會追溯收費</span></div>'
     +   '<div class="card">'
-    +     '<div class="set-item"><div><b>備份、匯入或刪除資料</b><span>匯出／匯入你的收藏與設定，查看定位用途，或一鍵清除所有本機資料。</span></div></div>'
-    +     '<div class="set-btns"><button class="set-btn" data-act="go" data-href="#/settings">開啟設定與私隱</button></div>'
+    +     '<ul class="set-bullets" style="margin-top:0">'
+    +       '<li>附近車站、路線搜尋與規劃</li>'
+    +       '<li>官方實時 ETA、收藏及下車提醒</li>'
+    +       '<li>現有 Android 桌面到站小組件</li>'
+    +       '<li>本機備份、匯入與清除資料</li>'
+    +     '</ul>'
     +   '</div>'
     + '</section>'
     + '<section class="section">'
-    +   '<div class="section-head"><h2>正式版付費預告</h2><span>未開始收費</span></div>'
-    +   '<div class="pro-price">'
-    +     '<div class="pro-plan"><small>月費</small><b>HK$18</b><span>隨時取消</span></div>'
-    +     '<div class="pro-plan rec"><small>年費 · 推薦</small><b>HK$128<em> /年</em></b><span>平均約 HK$10.7/月</span></div>'
+    +   '<div class="section-head"><h2>推出後會點用</h2><span>三步完成出門決策</span></div>'
+    +   '<div class="card pro-steps">'
+    +     '<div class="pro-step">喺「我的」設定返工／返學通勤：主路線、備選路線、最遲到達時間同緩衝。</div>'
+    +     '<div class="pro-step">出門前睇 App 或 Pro 小組件，直接顯示「而家走／等 X 分鐘／趕唔上」。</div>'
+    +     '<div class="pro-step">ETA 變動會自動更新判斷；尾班車臨近或錯過時提示，並保留備選路線 ETA。</div>'
     +   '</div>'
-    +   '<button class="pro-cta ghost" data-act="go" data-href="#/nearby">返回附近車站</button>'
     + '</section>'
-    + '<div class="pro-note">現時未接入付款，畫面只係 Pro 入口預覽；所有已列出嘅「已開放」功能都可以直接用。正式收費前會再清楚通知。票價資料日期：' + FARE_DATA_AT + '。</div>';
+    + '<section class="section">'
+    +   '<div class="section-head"><h2>常見問題</h2><span>收費與數據</span></div>'
+    +   '<div class="card">'
+    +     '<div class="set-item"><div><b>而家收費未？</b><span>未。Pro 尚未開放收費，亦唔會鎖住你而家用緊嘅免費功能。正式收費前會清楚列明價格、期數同取消方法。</span></div></div>'
+    +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>數據邊度嚟？</b><span>ETA 直接來自運輸署／各營辦商官方開放數據；出門判斷只會基於官方 ETA、你設定嘅步行時間同緩衝，唔會虛報班次。</span></div></div>'
+    +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>現有免費小組件會唔會收費？</b><span>唔會。現有基礎到站小組件繼續免費；Pro 只新增通勤面板（主／備路線＋出門判斷）。</span></div></div>'
+    +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>幾時推出？</b><span>未有確定日期。會先喺免費版驗證出門判斷同尾班車提示嘅準確度，再開放收費。</span></div></div>'
+    +   '</div>'
+    + '</section>'
+    + '<div style="padding:14px 20px 0"><button class="pro-cta ghost" style="margin-top:0" data-act="go" data-href="#/saved">返回我的</button></div>'
+    + '<div class="pro-note">Pro 尚未開放收費，呢頁只係功能預覽。票價資料日期：' + FARE_DATA_AT + '。</div>';
 }
 
 const RNET=__DATA.RNET;;
@@ -9035,7 +9082,7 @@ const screen = document.getElementById('screen');
 const tabbar = document.getElementById('tabbar');
 const TABS = [
   {id: 'nearby', label: '附近', icon: 'pin'},
-  {id: 'saved', label: '收藏', icon: 'star'},
+  {id: 'saved', label: '我的', icon: 'bookmark'},
   {id: 'plan', label: '路線', icon: 'route'}
 ];
 
@@ -9360,6 +9407,12 @@ document.addEventListener('click', function(e){
   else if(act === 'closeSheet'){
     const mask = document.querySelector('.sheet-mask');
     if(mask) mask.remove();
+  }
+  else if(act === 'commuteInfo'){ showCommuteSheet(); }
+  else if(act === 'commutePro'){
+    const mask = document.querySelector('.sheet-mask');
+    if(mask) mask.remove();
+    go('#/pro');
   }
   else if(act === 'reloadPage'){ location.reload(); }
   else if(act === 'openOfficial'){ location.href = OFFICIAL_URL; }

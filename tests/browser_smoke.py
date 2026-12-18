@@ -88,15 +88,45 @@ def main():
         page.wait_for_selector(".res-row:has-text('95')", timeout=8000)
         assert page.locator(".res-row:has-text('95')").count() >= 1
 
-        # Navigate via PRO entry to Settings.
+        # Bottom tabs: 3 tabs only; 收藏 upgraded to 我的; no per-page PRO buttons.
+        tabs = page.locator("#tabbar .tab").all_inner_texts()
+        assert [t.strip() for t in tabs] == ["附近", "我的", "路線"], tabs
+        assert page.locator(".pro-btn").count() == 0
+
+        # Navigate to Pro: clean offer page with no fake price / unlocked claim / settings entry.
         page.evaluate("location.hash='#/pro'")
-        page.wait_for_selector("[data-act='go'][data-href='#/settings']", timeout=5000)
-        page.click("[data-act='go'][data-href='#/settings']")
+        page.wait_for_selector(".pro-hero", timeout=5000)
+        body = page.inner_text("body")
+        assert "功能準備中 · 尚未收費" in body
+        for text in ("出門教練", "尾班車保障", "Pro 通勤小組件"):
+            assert text in body, text
+        for old in ("全部功能 · 已解鎖", "HK$18", "HK$128", "開啟設定與私隱"):
+            assert old not in body, old
+        assert page.locator("#screen [data-act='go'][data-href='#/settings']").count() == 0
+
+        # My hub: commute card + favorites section + settings gear in header.
+        page.evaluate("location.hash='#/saved'")
+        page.wait_for_selector(".commute-card", timeout=5000)
+        my_body = page.inner_text("#screen")
+        assert "我的通勤" in my_body and "收藏" in my_body
+        assert page.locator("#screen .head [data-act='go'][data-href='#/settings']").count() == 1
+        page.click("#screen .head [data-act='go'][data-href='#/settings']")
         page.wait_for_selector("text=設定與私隱", timeout=5000)
         for sel in ("[data-act='exportBackup']", "[data-act='importBackup']", "[data-act='clearLocal']", "[data-act='diagCopy']", "[data-act='diagClear']"):
             assert page.locator(sel).count() == 1, "missing " + sel
+        # Widget guide moved out of Pro into Settings (collapsed details).
+        assert "Android 桌面小組件使用說明" in page.inner_text("#screen")
         assert page.locator("a[href='privacy.html']").count() == 1
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+
+        # Commute contextual sheet opens from My card and leads to Pro.
+        page.evaluate("location.hash='#/saved'")
+        page.wait_for_selector(".commute-card", timeout=5000)
+        page.click(".commute-card")
+        page.wait_for_selector(".sheet-mask", timeout=3000)
+        assert "我的通勤・準備中" in page.inner_text(".sheet-mask")
+        page.click(".sheet-mask [data-act='commutePro']")
+        page.wait_for_selector(".pro-hero", timeout=5000)
 
         # Privacy policy page loads.
         r = page.request.get(base + "/privacy.html")

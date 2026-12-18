@@ -1,5 +1,14 @@
 # 更新記錄
 
+## 2026-12-18 · 版面整理：3 Tab、「我的」個人樞紐、Pro 準備中頁（Android v2.8.1 同步）
+
+- 底部維持 3 個 Tab（附近／我的／路線）；「收藏」升級為「我的」：頂部「我的通勤」卡（Pro 準備中，點開上下文半屏說明）、下方收藏列表、右上角「設定與私隱」入口；移除附近／收藏頁頭 PRO 按鈕
+- 路線詳情頂欄新增「+ 通勤」上下文入口，開啟「我的通勤・準備中」半屏說明並可前往 Pro；未接真實付款前不偽造付款、解鎖或價格
+- Pro 頁重做：只保留主張、三項核心權益（出門教練／尾班車保障／Pro 通勤小組件）、免費邊界、推出後流程與 FAQ；移除舊價格預告、「全部功能已解鎖」、小組件教程與設定入口
+- 設定頁新增「Pro 與小組件」：Pro 入口 + 可折疊 Android 小組件使用說明（更新為 v2.8.0 自動刷新與「鬧鐘與提醒」權限說明）；私隱政策同步加入 Android 鬧鐘與提醒權限、小組件本機快照說明
+- 更新 `tests/browser_smoke.py` 覆蓋新導航、Pro 頁無假價格／假解鎖、設定入口與半屏說明；`verify_site.py`、`verify_p1.py`、`verify_ped_pilot.py` 與 Playwright smoke 全過
+- Android v2.8.1（versionCode 15）：同步最新 web 資產與版本號，widget 自動刷新邏輯沿用 v2.8.0；以同一 release 證書簽名，20 項 JVM 單測全過
+
 ## 2026-12-17 · 剩餘 P0／P1 收尾：全量官方數據重建、備份私隱、原生背景提醒、安全區圖示、診斷與瀏覽器測試
 
 - 新增 `scripts/rebuild_static_pack.py`：全量重建 CTB／NLB（官方 rt.data.gov.hk API）、GMB（TD ROUTE_GMB／RSTOP_GMB／STOP_GMB MDB + EPSG:2326→WGS84）、MTR 巴士（官方 mtr_bus_stops.csv 主線序）、MTR 重鐵（官方 lines/stations CSV，保留 RAC 馬場站既有座標並嚴格校驗未知站）、FAREFULL（TD ROUTE_BUS，舊值仍屬官方票價則保留）、MTRFARE（官方 Octopus 成人票價）及 RNET／時刻表／假日表（TD GTFS）；任何下載、欄位或站點集合異常即中止，不寫出半成品
