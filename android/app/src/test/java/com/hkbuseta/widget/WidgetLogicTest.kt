@@ -29,6 +29,13 @@ class WidgetLogicTest {
         assertNull(WidgetLogic.minsUntil(null, now))
     }
 
+    @Test fun promoteEtasDropsPassedFirstBus() {
+        assertEquals(3 to 7, WidgetLogic.promoteEtas(3, 7))
+        assertEquals(3 to null, WidgetLogic.promoteEtas(3, null))
+        assertEquals(7 to null, WidgetLogic.promoteEtas(null, 7))
+        assertEquals(null to null, WidgetLogic.promoteEtas(null, null))
+    }
+
     @Test fun verdictThresholdsMatchWebRules() {
         assertEquals("ok", WidgetLogic.verdictForMargin(2))
         assertEquals("tight", WidgetLogic.verdictForMargin(0))
@@ -45,23 +52,25 @@ class WidgetLogicTest {
 
     @Test fun rowsForHeightThresholds() {
         assertEquals(1, WidgetLogic.rowsForHeight(80))
-        assertEquals(2, WidgetLogic.rowsForHeight(120))
-        assertEquals(3, WidgetLogic.rowsForHeight(205))
-        assertEquals(4, WidgetLogic.rowsForHeight(275))
-        assertEquals(5, WidgetLogic.rowsForHeight(345))
+        assertEquals(1, WidgetLogic.rowsForHeight(110))
+        assertEquals(1, WidgetLogic.rowsForHeight(159))
+        assertEquals(2, WidgetLogic.rowsForHeight(160))
+        assertEquals(2, WidgetLogic.rowsForHeight(180))
+        assertEquals(2, WidgetLogic.rowsForHeight(239))
+        assertEquals(3, WidgetLogic.rowsForHeight(240))
+        assertEquals(3, WidgetLogic.rowsForHeight(250))
+        assertEquals(4, WidgetLogic.rowsForHeight(320))
+        assertEquals(5, WidgetLogic.rowsForHeight(370))
+        assertEquals(5, WidgetLogic.rowsForHeight(500))
     }
 
     @Test fun rowsRespectUserLimitAndDefaults() {
+        assertEquals(1, WidgetLogic.rowsForWidget(0, 110))
+        assertEquals(2, WidgetLogic.rowsForWidget(0, 180))
         assertEquals(2, WidgetLogic.rowsForWidget(2, 500))
         assertEquals(5, WidgetLogic.rowsForWidget(0, 500))
         assertEquals(3, WidgetLogic.rowsForWidget(0, null))
         assertEquals(4, WidgetLogic.rowsForWidget(4, null))
         assertEquals(3, WidgetLogic.rowsForWidget(99, null))
-    }
-
-    @Test fun autoRowsOnlyWhenConfigMissingOrZero() {
-        assertEquals(true, WidgetLogic.autoRows(null, true))
-        assertEquals(true, WidgetLogic.autoRows(0, false))
-        assertEquals(false, WidgetLogic.autoRows(3, false))
     }
 }

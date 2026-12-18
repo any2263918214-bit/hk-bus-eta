@@ -24,6 +24,13 @@ internal object WidgetLogic {
         return if (m < 0) 0 else m
     }
 
+    /** 第一班有效就做主 ETA、第二班做「下班」；第一班過站就將第二班提升做主 ETA。 */
+    fun promoteEtas(eta1Live: Int?, eta2Live: Int?): Pair<Int?, Int?> = when {
+        eta1Live != null -> eta1Live to eta2Live
+        eta2Live != null -> eta2Live to null
+        else -> null to null
+    }
+
     fun verdictForMargin(margin: Int): String = when {
         margin >= 2 -> "ok"
         margin >= 0 -> "tight"
@@ -35,11 +42,15 @@ internal object WidgetLogic {
         return verdictForMargin(etaMin - walkMin)
     }
 
+    /**
+     * Android 4×2/4×3/4×4/4×5 的實際高度約 110/180/250/320dp。
+     * 每行實際約 52–60dp（含字體放大），所以閾值留安全距離，寧願少一行都唔好裁切。
+     */
     fun rowsForHeight(heightDp: Int): Int = when {
-        heightDp < 120 -> 1
-        heightDp < 205 -> 2
-        heightDp < 275 -> 3
-        heightDp < 345 -> 4
+        heightDp < 160 -> 1
+        heightDp < 240 -> 2
+        heightDp < 305 -> 3
+        heightDp < 370 -> 4
         else -> 5
     }
 
@@ -51,10 +62,5 @@ internal object WidgetLogic {
             return if (limit in 1..MAX_ROWS) minOf(byHeight, limit) else byHeight
         }
         return if (limit in 1..MAX_ROWS) limit else minOf(3, MAX_ROWS)
-    }
-
-    /** 自動行數模式：有 2 個以上收藏至少顯示 2 行，避免高度估算過低只顯示 1 個。 */
-    fun autoRows(configMaxRows: Int?, configIsNull: Boolean): Boolean {
-        return configIsNull || configMaxRows == null || configMaxRows == 0
     }
 }

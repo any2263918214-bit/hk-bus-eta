@@ -43,6 +43,9 @@ object WidgetRenderer {
     private val ETA_UNIT_IDS = intArrayOf(
         R.id.eta_unit1, R.id.eta_unit2, R.id.eta_unit3, R.id.eta_unit4, R.id.eta_unit5
     )
+    private val ETA_LABEL_IDS = intArrayOf(
+        R.id.eta_label1, R.id.eta_label2, R.id.eta_label3, R.id.eta_label4, R.id.eta_label5
+    )
     private val ETA_NEXT_IDS = intArrayOf(
         R.id.eta_next1, R.id.eta_next2, R.id.eta_next3, R.id.eta_next4, R.id.eta_next5
     )
@@ -56,10 +59,9 @@ object WidgetRenderer {
         if (ids == null || ids.isEmpty()) return
         val favorites = WidgetStore.getFavorites(context)
         val snapshots = WidgetStore.getSnapshots(context)
-        val updatedAt = snapshots.values.maxOfOrNull { it.updatedAt } ?: 0L
         for (id in ids) {
             try {
-                val views = buildViews(context, id, favorites, snapshots, updatedAt, refreshing, manager)
+                val views = buildViews(context, id, favorites, snapshots, refreshing, manager)
                 manager.updateAppWidget(id, views)
             } catch (e: Exception) {
                 // 單一小工具出錯唔影響其他；寫 logcat 方便排查
@@ -72,9 +74,8 @@ object WidgetRenderer {
         val manager = AppWidgetManager.getInstance(context) ?: return
         val favorites = WidgetStore.getFavorites(context)
         val snapshots = WidgetStore.getSnapshots(context)
-        val updatedAt = snapshots.values.maxOfOrNull { it.updatedAt } ?: 0L
         try {
-            val views = buildViews(context, appWidgetId, favorites, snapshots, updatedAt, false, manager)
+            val views = buildViews(context, appWidgetId, favorites, snapshots, false, manager)
             manager.updateAppWidget(appWidgetId, views)
         } catch (e: Exception) {
             Log.w("NextBusWidget", "renderWidget widget=$appWidgetId failed", e)
@@ -86,7 +87,6 @@ object WidgetRenderer {
         appWidgetId: Int,
         favorites: List<WidgetFavorite>,
         snapshots: Map<String, WidgetDisplay>,
-        updatedAt: Long,
         refreshing: Boolean,
         manager: AppWidgetManager
     ): RemoteViews {
@@ -98,36 +98,9 @@ object WidgetRenderer {
             null
         }
         val config = WidgetStore.getConfig(context, appWidgetId)
-        val autoRows = WidgetLogic.autoRows(config?.maxRows, config == null)
-        var maxRows = rowsForWidgetHeight(config, options)
+        val maxRows = rowsForWidgetHeight(config, options)
 
         views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
-
-        val statusText = when {
-            refreshing -> context.getString(R.string.widget_updating)
-            updatedAt > 0L -> {
-                val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(updatedAt))
-                val ageMin = (System.currentTimeMillis() - updatedAt) / 60_000L
-                if (ageMin >= 20) {
-                    context.getString(R.string.widget_updated_stale, time)
-                } else {
-                    context.getString(R.string.widget_updated_at, time)
-                }
-            }
-            else -> context.getString(R.string.widget_waiting)
-        }
-        views.setTextViewText(R.id.widget_status, statusText)
-
-        // 紅點同「實時」只在資料夠新時顯示；超過 15 分鐘就明示已延遲，唔好扮實時
-        val ageMin = if (updatedAt > 0L) (System.currentTimeMillis() - updatedAt) / 60_000L else Long.MAX_VALUE
-        val fresh = updatedAt > 0L && ageMin < 15L
-        views.setViewVisibility(R.id.widget_live_dot, if (fresh) View.VISIBLE else View.GONE)
-        val realtimeText = if (updatedAt > 0L && !fresh) {
-            context.getString(R.string.widget_delayed)
-        } else {
-            context.getString(R.string.widget_realtime)
-        }
-        views.setTextViewText(R.id.widget_realtime, realtimeText)
 
         val pool: List<WidgetFavorite> = if (config == null) {
             favorites
@@ -135,16 +108,66 @@ object WidgetRenderer {
             val selected = config.selectedKeys.toSet()
             if (selected.isEmpty()) favorites else favorites.filter { it.key in selected }
         }
-        // 自動行數模式下，只要有 2 個收藏就至少顯示 2 行，避免高度估算過低只顯示 1 個
-        if (autoRows && pool.size >= 2) {
-            maxRows = maxOf(maxRows, 2)
-        }
+        // 嚴格跟返小工具實際高度顯示行數，唔再強制 2 行；否則 4×2 會裁咗第二行。
         val shown = pool.take(maxRows)
 
+        // 更新時間／紅點只計呢個小工具真正顯示嘅收藏，唔好攞其他小工具或隱藏收藏嘅時間。
+        val displayedSnaps = shown.mapNotNull { snapshots[it.key] }
+        val updatedAt = displayedSnaps.maxOfOrNull { it.updatedAt } ?: 0L
+        val hasError = shown.any {
+            val v = snapshots[it.key]?.verdict
+            v == "error" || v == "unsupported"
+        }
+        // 只有全部顯示中嘅收藏都已有可用快照，先可以話成個小工具「實時」。
+        val allReady = shown.isNotEmpty() && shown.all {
+            val v = snapshots[it.key]?.verdict
+            v != null && v != "error" && v != "unsupported"
+        }
+        val nowMs = System.currentTimeMillis()
+        val ageMin = if (updatedAt > 0L) (nowMs - updatedAt) / 60_000L else Long.MAX_VALUE
+        val fresh = updatedAt > 0L && ageMin < 15L && allReady
+
+        val statusText = when {
+            refreshing -> context.getString(R.string.widget_updating)
+            updatedAt > 0L -> {
+                val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(updatedAt))
+                if (ageMin >= 15L) {
+                    context.getString(R.string.widget_updated_stale, time)
+                } else {
+                    context.getString(R.string.widget_updated_at, time)
+                }
+            }
+            hasError -> context.getString(R.string.widget_verdict_error)
+            else -> context.getString(R.string.widget_waiting)
+        }
+        views.setTextViewText(R.id.widget_status, statusText)
+
+        // 紅點同「實時」只在目前顯示嘅資料夠新而且冇錯誤時先出現；
+        // 等待第一次更新時唔顯示「實時」；超過 15 分鐘即明示已延遲。
+        views.setViewVisibility(R.id.widget_live_dot, if (fresh) View.VISIBLE else View.GONE)
+        when {
+            hasError -> {
+                views.setViewVisibility(R.id.widget_realtime, View.GONE)
+                views.setTextViewText(R.id.widget_realtime, "")
+            }
+            updatedAt <= 0L || !allReady -> {
+                views.setViewVisibility(R.id.widget_realtime, View.GONE)
+                views.setTextViewText(R.id.widget_realtime, "")
+            }
+            !fresh -> {
+                views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
+                views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_delayed))
+            }
+            else -> {
+                views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
+                views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_realtime))
+            }
+        }
+
         if (favorites.isEmpty()) {
-            showMessage(context, views, context.getString(R.string.widget_empty))
+            showMessage(views, context.getString(R.string.widget_empty))
         } else if (pool.isEmpty()) {
-            showMessage(context, views, context.getString(R.string.widget_selection_missing))
+            showMessage(views, context.getString(R.string.widget_selection_missing))
         } else {
             views.setViewVisibility(R.id.widget_empty, View.GONE)
             for (i in 0 until MAX_ROWS) {
@@ -162,7 +185,8 @@ object WidgetRenderer {
             }
         }
 
-        if (shown.isNotEmpty() && pool.size > shown.size) {
+        // 4×2（約 110dp）只夠放 1 行，唔加 footer 以免底線文字被裁切。
+        if (maxRows > 1 && shown.isNotEmpty() && pool.size > shown.size) {
             views.setViewVisibility(R.id.widget_footer, View.VISIBLE)
             views.setTextViewText(
                 R.id.widget_footer,
@@ -181,7 +205,7 @@ object WidgetRenderer {
     }
 
     /** 無收藏／配置失效時，用居中提示，其餘行隱藏。 */
-    private fun showMessage(context: Context, views: RemoteViews, message: String) {
+    private fun showMessage(views: RemoteViews, message: String) {
         views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
         views.setTextViewText(R.id.widget_empty, message)
         for (row in ROW_IDS) views.setViewVisibility(row, View.GONE)
@@ -210,38 +234,47 @@ object WidgetRenderer {
         views.setTextViewText(DEST_IDS[index], dest)
         views.setTextViewText(STOP_IDS[index], fav.stopName.ifBlank { "—" })
 
-        // 右側到站：以絕對到站時間即時計剩餘分鐘（每分鐘 tick 會重新呼叫 bindRow）
+        // 右側到站：以絕對到站時間即時計剩餘分鐘（每分鐘 tick 會重新呼叫 bindRow）。
+        // 第一班過站後把仍然有效的第二班提升為主 ETA，避免顯示「—」但錯過下一班。
         val now = System.currentTimeMillis()
-        val eta1 = WidgetLogic.liveMinutes(disp?.eta1At, disp?.eta1, now)
-        val eta2 = WidgetLogic.liveMinutes(disp?.eta2At, disp?.eta2, now)
-        if (eta1 != null) {
-            if (eta1 <= 1) {
+        val eta1Live = WidgetLogic.liveMinutes(disp?.eta1At, disp?.eta1, now)
+        val eta2Live = WidgetLogic.liveMinutes(disp?.eta2At, disp?.eta2, now)
+        val (primaryEta, secondaryEta) = WidgetLogic.promoteEtas(eta1Live, eta2Live)
+        if (primaryEta != null) {
+            if (primaryEta <= 1) {
                 views.setTextViewText(ETA_NUM_IDS[index], context.getString(R.string.widget_eta_imminent))
                 views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
             } else {
-                views.setTextViewText(ETA_NUM_IDS[index], eta1.toString())
+                views.setTextViewText(ETA_NUM_IDS[index], primaryEta.toString())
                 views.setViewVisibility(ETA_UNIT_IDS[index], View.VISIBLE)
             }
             views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_arrive))
+            views.setTextViewText(ETA_LABEL_IDS[index], context.getString(R.string.widget_arrive_label))
         } else {
             views.setTextViewText(ETA_NUM_IDS[index], if (disp == null) "…" else "—")
             views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
             views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
+            val label = if (disp?.verdict == "none") {
+                context.getString(R.string.widget_no_buses)
+            } else {
+                context.getString(R.string.widget_arrive_label)
+            }
+            views.setTextViewText(ETA_LABEL_IDS[index], label)
         }
 
         // 下一班資訊（第一班趕唔切時尤其有用）
-        if (eta2 != null) {
+        if (secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
-            val secondVerdict = WidgetLogic.liveVerdict(fav.walkMin, eta2)
+            val secondVerdict = WidgetLogic.liveVerdict(fav.walkMin, secondaryEta)
             val (secondLabel, secondColor, _) = verdictUi(context, secondVerdict)
             if (secondLabel.isNotBlank()) {
                 views.setTextViewText(
                     ETA_NEXT_IDS[index],
-                    context.getString(R.string.widget_next_with_verdict, eta2, secondLabel)
+                    context.getString(R.string.widget_next_with_verdict, secondaryEta, secondLabel)
                 )
                 views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, secondColor))
             } else {
-                views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, eta2))
+                views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
                 views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
             }
         } else {
@@ -257,7 +290,8 @@ object WidgetRenderer {
             views.setInt(verdictId, "setBackgroundResource", R.drawable.badge_muted)
         } else {
             val currentVerdict = when {
-                eta1 != null -> WidgetLogic.liveVerdict(fav.walkMin, eta1)
+                primaryEta != null -> WidgetLogic.liveVerdict(fav.walkMin, primaryEta)
+                disp.verdict == "none" -> ""
                 disp.verdict == "ok" || disp.verdict == "tight" || disp.verdict == "miss" -> ""
                 else -> disp.verdict
             }
@@ -334,7 +368,7 @@ object WidgetRenderer {
             putExtra(MainActivity.EXTRA_DEEP_LINK, url)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val requestCode = 9100 + (fav.key.hashCode() and 0x3ff)
+        val requestCode = 100_000 + (fav.key.hashCode() and 0x3fffffff)
         return PendingIntent.getActivity(
             context,
             requestCode,

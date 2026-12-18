@@ -1,5 +1,7 @@
 package com.hkbuseta.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
@@ -177,11 +179,23 @@ object WidgetStore {
         return try {
             val root = JSONObject(json)
             val arr = root.optJSONArray("favorites") ?: JSONArray()
+            // 網頁喺定位未就緒時會送 walkMin=null；若舊收藏已经有步行時間，保留舊值，
+            // 避免一次無定位同步令全部「趕得上／趕唔切」退化成「先開 App 定位」。
+            val prevByKey = getFavorites(context).associateBy { it.key }
             val dedup = LinkedHashMap<String, WidgetFavorite>()
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
-                val fav = WidgetFavorite.fromJson(o)
+                var fav = WidgetFavorite.fromJson(o)
                 if (fav.key.isBlank() || fav.routeNo.isBlank() || fav.stopId.isBlank()) continue
+                val prev = prevByKey[fav.key]
+                if (prev != null) {
+                    fav = fav.copy(
+                        walkMin = fav.walkMin ?: prev.walkMin,
+                        walkDist = fav.walkDist ?: prev.walkDist,
+                        webEta = fav.webEta ?: prev.webEta,
+                        webEtaAt = if (fav.webEta != null) fav.webEtaAt else prev.webEtaAt
+                    )
+                }
                 dedup[fav.key] = fav
             }
             val out = JSONArray()
@@ -211,6 +225,36 @@ object WidgetStore {
             // 資料損壞時當作未有收藏，下次網頁同步會再寫入
         }
         return out
+    }
+
+    /**
+     * 只回傳目前各小工具真正有機會顯示的收藏（每個小工具最多前 MAX_ROWS 個），
+     * 避免每分鐘向官方 API 請求未顯示的收藏。冇任何小工具時回傳空集合。
+     */
+    fun getDisplayedFavorites(context: Context): List<WidgetFavorite> {
+        val favorites = getFavorites(context)
+        if (favorites.isEmpty()) return emptyList()
+        val app = context.applicationContext
+        val ids = try {
+            val manager = AppWidgetManager.getInstance(app)
+            manager?.getAppWidgetIds(ComponentName(app, BusWidgetProvider::class.java))
+        } catch (e: Exception) {
+            null
+        }
+        if (ids == null || ids.isEmpty()) return emptyList()
+        val out = LinkedHashMap<String, WidgetFavorite>()
+        for (id in ids) {
+            val config = getConfig(app, id)
+            val pool = if (config == null) {
+                favorites
+            } else {
+                val selected = config.selectedKeys.toSet()
+                if (selected.isEmpty()) favorites else favorites.filter { it.key in selected }
+            }
+            // Renderer 任何高度／設定都唔會顯示超過 MAX_ROWS 行，取頭 MAX_ROWS 已覆蓋所有可能顯示的項目。
+            pool.take(WidgetLogic.MAX_ROWS).forEach { out[it.key] = it }
+        }
+        return out.values.toList()
     }
 
     fun saveSnapshots(context: Context, list: List<WidgetDisplay>) {

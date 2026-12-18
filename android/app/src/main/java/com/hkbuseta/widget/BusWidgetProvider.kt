@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 
@@ -46,6 +45,7 @@ class BusWidgetProvider : AppWidgetProvider() {
         WidgetStore.restoreConfigs(context, oldWidgetIds, newWidgetIds)
         WidgetRefreshScheduler.scheduleTick(context)
         WidgetRenderer.renderAll(context)
+        WidgetRefreshScheduler.scheduleImmediate(context)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -62,22 +62,15 @@ class BusWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         when (intent.action) {
             ACTION_REFRESH -> {
-                WidgetRenderer.renderAll(context, refreshing = true)
                 WidgetRefreshScheduler.ensurePeriodic(context)
                 WidgetRefreshScheduler.scheduleTick(context)
-                WidgetRefreshScheduler.scheduleImmediate(context)
+                if (WidgetRefreshScheduler.isInteractive(context)) {
+                    WidgetRenderer.renderAll(context, refreshing = true)
+                    WidgetRefreshScheduler.scheduleImmediate(context, force = true)
+                }
             }
             ACTION_TICK -> {
-                val manager = AppWidgetManager.getInstance(context)
-                val ids = manager?.getAppWidgetIds(
-                    ComponentName(context, BusWidgetProvider::class.java)
-                )
-                if (ids == null || ids.isEmpty()) {
-                    WidgetRefreshScheduler.cancelAll(context)
-                } else {
-                    WidgetRenderer.renderAll(context)
-                    WidgetRefreshScheduler.scheduleTick(context)
-                }
+                WidgetRefreshScheduler.onAlarmTick(context)
             }
         }
     }
