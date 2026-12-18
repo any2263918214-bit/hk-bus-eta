@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/JQuSJ2sXgs" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/kmA0lbFCf5" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "e4cedfe74304254706fff299b54fde00ecfdbf460e078865da1347e9e7e2d753  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.5.apk
+          echo "254889a76b69428a51efe1bc46f0241ef2e8366a71ce1f4643f82f688642ad87  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.6.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/6YUiE5VIht" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/2SRQvSHL93" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "d200351be96ab6d949fe505629d398882985e4ea08ca590a98479a09261053b8  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.5.zip
+          echo "ee56b5081eeea7e51cdc2b085e296e6c094f779788305b1c9bcd4583d997096a  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.6.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.12.5 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.5 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.12.5" \
-            --notes "v2.12.5 (free beta): commute ride time now uses the official KMB/LWB stop-to-stop journey time API (search.kmb.hk getjtbyfromtostop) instead of distance-proportional GTFS estimates. Example: KMB 31 戴麟趾夫人診所→葵涌屏麗徑 is officially 716s = 12 min (previously estimated as 11 min). Official values are cached locally for 7 days and labelled 官方行車時間; if the official API fails, the app keeps a cached official value or shows an honest error (行車 — / 官方行車時間讀取失敗) and never substitutes an estimate. Non-KMB operators have no official per-stop journey-time API and are now labelled 班次表估算 rather than 官方. Version 2.12.5 / versionCode 30. Embedded web assets synced (index.html 33356bdf…, sw.js shell-v18). Signed with the same release certificate as v2.4.0-v2.12.4 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.12.6 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.6 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.12.6" \
+            --notes "v2.12.6 (free beta): 出門教練 adds clock-based phases — 上班中 after the configured work/school deadline; 下班第一班 after the off-work time for the first return bus catchable after walking from work; 休息中 once that first bus has passed or no catchable bus exists. Return commute is fully independent and works for all routes (circular and non-circular): pick any return route/direction/boarding stop via + 返程 and set walk minutes. The daily first-return bus is persisted so later buses are never mislabelled as first. Android widget fetches the return stop ETA separately and shows the same state machine. Version 2.12.6 / versionCode 31. Embedded web assets synced (index.html 24a4dace…, sw.js shell-v19). Signed with the same release certificate as v2.4.0-v2.12.5 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.5 /tmp/nextbus-release-v2.12.5.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.6 /tmp/nextbus-release-v2.12.6.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.5 /tmp/nextbus-android-v2.12.5.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.6 /tmp/nextbus-android-v2.12.6.zip -R "$GITHUB_REPOSITORY" --clobber
