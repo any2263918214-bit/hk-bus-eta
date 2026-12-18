@@ -18,17 +18,26 @@ class WidgetUpdateWorker(
             return Result.success()
         }
         val favorites = WidgetStore.getDisplayedFavorites(ctx)
-        if (favorites.isEmpty()) {
+        // v2.12：任何一個小工具開咗「顯示出門教練」而且有通勤設定，就順手抓通勤路線 ETA（最多 6 班）。
+        val commute = WidgetStore.getCommute(ctx)
+        val needCommute = commute != null && WidgetStore.anyWidgetShowsCommute(ctx)
+        if (favorites.isEmpty() && !needCommute) {
             WidgetRenderer.renderAll(ctx)
             return Result.success()
         }
 
         val now = System.currentTimeMillis()
         val previous = WidgetStore.getSnapshots(ctx)
+        val prevCommuteEta = WidgetStore.getCommuteEta(ctx)
         // 只開同今次收藏數相稱嘅執行緒；最多 5 行時用 5 條並行，比固定 4 條更快完成亮屏即時刷新。
-        val executor = Executors.newFixedThreadPool(favorites.size.coerceIn(1, 5))
+        val executor = Executors.newFixedThreadPool((favorites.size + (if (needCommute) 1 else 0)).coerceIn(1, 5))
         val out = ArrayList<WidgetDisplay>()
         try {
+            val commuteFuture = if (needCommute && commute != null) {
+                executor.submit<CommuteEta> { fetchCommuteEta(commute, prevCommuteEta, now) }
+            } else {
+                null
+            }
             val futures = favorites.map { fav ->
                 executor.submit<WidgetDisplay> {
                     fetchDisplay(fav, previous[fav.key], now)
@@ -40,6 +49,14 @@ class WidgetUpdateWorker(
                 } catch (e: Exception) {
                     // 單一收藏計算失敗唔影響其他收藏；記錄 logcat 方便排查
                     Log.w("NextBusWidget", "fetchDisplay future failed", e)
+                }
+            }
+            if (commuteFuture != null) {
+                try {
+                    val eta = commuteFuture.get()
+                    if (eta != null) WidgetStore.saveCommuteEta(ctx, eta)
+                } catch (e: Exception) {
+                    Log.w("NextBusWidget", "commute eta future failed", e)
                 }
             }
         } finally {
@@ -58,6 +75,48 @@ class WidgetUpdateWorker(
         // 失敗會寫入 verdict=error 快照並顯示「未能更新」；下一分鐘 tick／再次亮屏自然會再試，
         // 唔用 WorkManager retry 避免斷網時 15 秒一輪重試造成耗電同重複 API 請求。
         return Result.success()
+    }
+
+    /** 用通勤設定砌一個臨時 WidgetFavorite，交給 EtaClient 抓官方實時 ETA（最多 6 班）。 */
+    private fun fetchCommuteEta(snap: CommuteSnapshot, prev: CommuteEta?, now: Long): CommuteEta {
+        val fav = WidgetFavorite(
+            key = "commute",
+            routeKey = snap.routeKey,
+            co = snap.co,
+            routeNo = snap.routeNo,
+            bound = snap.bound,
+            stopKey = snap.boardStop,
+            stopId = snap.boardStopId,
+            stopName = snap.boardName,
+            dest = snap.routeDest,
+            destEn = snap.destEn,
+            routeId = snap.routeId,
+            routeSeq = snap.routeSeq,
+            href = "",
+            walkMin = null,
+            walkDist = null,
+            webEta = null,
+            webEtaAt = 0L
+        )
+        val supported = EtaClient.supports(snap.co) && snap.boardStopId.isNotBlank()
+        val res = if (supported) {
+            try {
+                EtaClient.fetchList(fav, 6)
+            } catch (e: Exception) {
+                Log.w("NextBusWidget", "commute ETA failed", e)
+                null
+            }
+        } else {
+            null
+        }
+        if (res != null) {
+            // 官方成功回覆（包括空 list＝而家冇班次）都當一次有效更新
+            return CommuteEta(etasAt = res, updatedAt = now, failed = false)
+        }
+        if (!supported) return CommuteEta(emptyList(), now, failed = true)
+        // 網絡失敗：10 分鐘內嘅舊結果照用，否則清空 ETA 並標明更新失敗（唔好攞過期班次亂判斷）
+        if (prev != null && prev.etasAt.isNotEmpty() && !prev.failed && now - prev.updatedAt <= 10 * 60_000L) return prev
+        return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: now, failed = true)
     }
 
     private fun fetchDisplay(

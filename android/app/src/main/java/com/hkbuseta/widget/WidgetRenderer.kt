@@ -98,6 +98,7 @@ object WidgetRenderer {
             null
         }
         val config = WidgetStore.getConfig(context, appWidgetId)
+        val showCommute = config?.showCommute == true
         val maxRows = rowsForWidgetHeight(config, options)
 
         views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
@@ -113,15 +114,25 @@ object WidgetRenderer {
 
         // 更新時間／紅點只計呢個小工具真正顯示嘅收藏，唔好攞其他小工具或隱藏收藏嘅時間。
         val displayedSnaps = shown.mapNotNull { snapshots[it.key] }
-        val updatedAt = displayedSnaps.maxOfOrNull { it.updatedAt } ?: 0L
+        val favUpdatedAt = displayedSnaps.maxOfOrNull { it.updatedAt } ?: 0L
+        // v2.12：4×2 開咗出門教練之後只有出門教練、零行收藏，標題列嘅時間／「實時」要跟出門教練 ETA 計，
+        // 否則會永遠卡喺「等待更新」。
+        val commuteOnly = showCommute && shown.isEmpty()
+        val headerSnap = if (commuteOnly) WidgetStore.getCommute(context) else null
+        val headerEta = if (commuteOnly) WidgetStore.getCommuteEta(context) else null
+        val updatedAt = if (commuteOnly) (headerEta?.updatedAt ?: 0L) else favUpdatedAt
         val hasError = shown.any {
             val v = snapshots[it.key]?.verdict
             v == "error" || v == "unsupported"
-        }
+        } || (commuteOnly && headerEta?.failed == true)
         // 只有全部顯示中嘅收藏都已有可用快照，先可以話成個小工具「實時」。
-        val allReady = shown.isNotEmpty() && shown.all {
-            val v = snapshots[it.key]?.verdict
-            v != null && v != "error" && v != "unsupported"
+        val allReady = if (commuteOnly) {
+            headerSnap != null && headerEta != null && !headerEta.failed
+        } else {
+            shown.isNotEmpty() && shown.all {
+                val v = snapshots[it.key]?.verdict
+                v != null && v != "error" && v != "unsupported"
+            }
         }
         val nowMs = System.currentTimeMillis()
         val ageMin = if (updatedAt > 0L) (nowMs - updatedAt) / 60_000L else Long.MAX_VALUE
@@ -164,10 +175,33 @@ object WidgetRenderer {
             }
         }
 
-        if (favorites.isEmpty()) {
-            showMessage(views, context.getString(R.string.widget_empty))
-        } else if (pool.isEmpty()) {
-            showMessage(views, context.getString(R.string.widget_selection_missing))
+        // v2.12：頂部可選「出門教練」嗰行（預設關；開咗先會顯示，舊小工具一行都唔變）
+        if (showCommute) {
+            bindCommute(
+                context, views,
+                WidgetStore.getCommute(context),
+                WidgetStore.getCommuteEta(context),
+                nowMs
+            )
+        } else {
+            views.setViewVisibility(R.id.commute_block, View.GONE)
+            views.setViewVisibility(R.id.commute_div, View.GONE)
+        }
+
+        val emptyMsg = when {
+            favorites.isEmpty() -> context.getString(R.string.widget_empty)
+            pool.isEmpty() -> context.getString(R.string.widget_selection_missing)
+            else -> null
+        }
+        if (emptyMsg != null) {
+            if (showCommute) {
+                // 出門教練照顯示，下面唔顯示收藏提示（4×2 開咗出門教練就可能係咁）
+                views.setViewVisibility(R.id.widget_empty, View.GONE)
+                for (row in ROW_IDS) views.setViewVisibility(row, View.GONE)
+                for (divider in DIVIDER_IDS) views.setViewVisibility(divider, View.GONE)
+            } else {
+                showMessage(views, emptyMsg)
+            }
         } else {
             views.setViewVisibility(R.id.widget_empty, View.GONE)
             for (i in 0 until MAX_ROWS) {
@@ -210,6 +244,205 @@ object WidgetRenderer {
         views.setTextViewText(R.id.widget_empty, message)
         for (row in ROW_IDS) views.setViewVisibility(row, View.GONE)
         for (divider in DIVIDER_IDS) views.setViewVisibility(divider, View.GONE)
+    }
+
+    /**
+     * v2.12 頂部「出門教練」嗰行。
+     * 判斷同 App 內 commuteDecide 同一套規則；數字全部嚟自網頁同步嘅 CommuteSnapshot + 官方 ETA。
+     * 冇設定 → 「未設定出門教練」；未有 ETA → 「讀取到站時間…」；官方失敗／冇預報 → 如實顯示，唔亂估。
+     */
+    private fun bindCommute(
+        context: Context,
+        views: RemoteViews,
+        snap: CommuteSnapshot?,
+        eta: CommuteEta?,
+        nowMs: Long
+    ) {
+        views.setViewVisibility(R.id.commute_block, View.VISIBLE)
+        views.setViewVisibility(R.id.commute_div, View.VISIBLE)
+        views.setOnClickPendingIntent(R.id.commute_block, openCommuteIntent(context))
+
+        val neutral = ContextCompat.getColor(context, R.color.widget_neutral)
+        val primary = ContextCompat.getColor(context, R.color.widget_primary)
+        val tightColor = ContextCompat.getColor(context, R.color.badge_tight_text)
+        val missColor = ContextCompat.getColor(context, R.color.badge_miss_text)
+
+        if (snap == null) {
+            views.setViewVisibility(R.id.commute_route_no, View.GONE)
+            views.setViewVisibility(R.id.commute_route_dest, View.GONE)
+            views.setViewVisibility(R.id.commute_meta, View.GONE)
+            views.setViewVisibility(R.id.commute_eta_col, View.GONE)
+            views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_unset))
+            views.setTextColor(R.id.commute_dec, neutral)
+            views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_unset))
+            return
+        }
+
+        // 頂行：路線號 + 方向 + 「去站 · 車程 · 落車」數字
+        views.setViewVisibility(R.id.commute_route_no, View.VISIBLE)
+        views.setTextViewText(R.id.commute_route_no, snap.routeNo)
+        if (snap.routeDest.isBlank()) {
+            views.setViewVisibility(R.id.commute_route_dest, View.GONE)
+        } else {
+            views.setViewVisibility(R.id.commute_route_dest, View.VISIBLE)
+            views.setTextViewText(R.id.commute_route_dest, context.getString(R.string.widget_commute_to, snap.routeDest))
+        }
+        val parts = ArrayList<String>()
+        snap.walkMin?.let { parts.add(context.getString(R.string.widget_commute_meta_walk, it)) }
+        snap.rideMin?.let { parts.add(context.getString(R.string.widget_commute_meta_ride, it)) }
+        if (snap.hasDest) snap.postWalkMin?.let { parts.add(context.getString(R.string.widget_commute_meta_post, it)) }
+        if (parts.isEmpty()) {
+            views.setViewVisibility(R.id.commute_meta, View.GONE)
+        } else {
+            views.setViewVisibility(R.id.commute_meta, View.VISIBLE)
+            views.setTextViewText(R.id.commute_meta, parts.joinToString(" · "))
+        }
+
+        val (wd, nowMin) = CommuteLogic.hkNow(nowMs)
+        val etasMin = if (eta == null || eta.failed) emptyList() else CommuteLogic.etaMinutes(eta.etasAt, nowMs)
+        val firstEta: Int? = etasMin.firstOrNull()
+
+        // 右列：下一班（同收藏行一致：<= 1 分鐘顯示「即將」；已過站嗰班會自動由下一班補上）
+        views.setViewVisibility(R.id.commute_eta_col, View.VISIBLE)
+        when {
+            firstEta != null -> {
+                if (firstEta <= 1) {
+                    views.setTextViewText(R.id.commute_eta_num, context.getString(R.string.widget_eta_imminent))
+                    views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
+                } else {
+                    views.setTextViewText(R.id.commute_eta_num, firstEta.toString())
+                    views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
+                }
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_arrive))
+                views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
+                views.setTextViewText(
+                    R.id.commute_eta_at,
+                    context.getString(R.string.widget_commute_eta_at, CommuteLogic.clock(nowMin + firstEta))
+                )
+            }
+            eta == null -> {
+                // 第一次更新未返嚟
+                views.setTextViewText(R.id.commute_eta_num, "…")
+                views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_sub))
+                views.setViewVisibility(R.id.commute_eta_at, View.GONE)
+            }
+            eta.failed -> {
+                views.setTextViewText(R.id.commute_eta_num, "—")
+                views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_eta_dim))
+                views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
+                views.setTextViewText(R.id.commute_eta_at, context.getString(R.string.widget_commute_eta_failed))
+            }
+            else -> {
+                views.setTextViewText(R.id.commute_eta_num, "—")
+                views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_eta_dim))
+                if (eta.updatedAt > 0L) {
+                    views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
+                    views.setTextViewText(
+                        R.id.commute_eta_at,
+                        context.getString(
+                            R.string.widget_commute_eta_update,
+                            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(eta.updatedAt))
+                        )
+                    )
+                } else {
+                    views.setViewVisibility(R.id.commute_eta_at, View.GONE)
+                }
+            }
+        }
+
+        // 左列：大判斷 + 小字
+        if (eta == null) {
+            views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_loading))
+            views.setTextColor(R.id.commute_dec, neutral)
+            views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_loading))
+            return
+        }
+        if (eta.failed && etasMin.isEmpty()) {
+            views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_noeta))
+            views.setTextColor(R.id.commute_dec, neutral)
+            views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_failed))
+            return
+        }
+
+        val target = if (snap.hasDest && snap.destName.isNotBlank()) snap.destName else snap.alightName
+        val d = CommuteLogic.decide(
+            deadline = snap.deadline, days = snap.days, bufferMin = snap.bufferMin,
+            wd = wd, nowMin = nowMin, etasIn = etasMin,
+            walkMin = snap.walkMin, rideMin = snap.rideMin, postWalkMin = snap.postWalkMin,
+            hasDest = snap.hasDest
+        )
+        val deadlineClock = CommuteLogic.clock(d.deadlineAbs ?: 0)
+        when (d.state) {
+            "go" -> {
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_go))
+                views.setTextColor(R.id.commute_dec, primary)
+                views.setTextViewText(R.id.commute_sub,
+                    context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
+            }
+            "wait" -> {
+                val wait = d.waitMin ?: 0
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_wait, wait))
+                views.setTextColor(R.id.commute_dec, primary)
+                views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_wait,
+                    CommuteLogic.clock(nowMin + wait), deadlineClock))
+            }
+            "tight" -> {
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_tight))
+                views.setTextColor(R.id.commute_dec, tightColor)
+                views.setTextViewText(R.id.commute_sub,
+                    context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
+            }
+            "miss" -> {
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_miss))
+                views.setTextColor(R.id.commute_dec, missColor)
+                val sub = when (d.reason) {
+                    "past_deadline" -> context.getString(R.string.widget_commute_sub_past, snap.deadline)
+                    "too_soon" -> context.getString(R.string.widget_commute_sub_toosoon,
+                        d.firstEtaMin ?: 0, (d.walkMin ?: 0) + snap.bufferMin)
+                    else -> {
+                        val first = d.firstEtaMin ?: 0
+                        val arrive = nowMin + first + (d.rideMin ?: 0) + (d.postWalkMin ?: 0)
+                        val late = maxOf(1, arrive - (d.deadlineAbs ?: arrive))
+                        context.getString(R.string.widget_commute_sub_late, CommuteLogic.clock(arrive), late)
+                    }
+                }
+                views.setTextViewText(R.id.commute_sub, sub)
+            }
+            "off" -> {
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_off))
+                views.setTextColor(R.id.commute_dec, neutral)
+                views.setTextViewText(R.id.commute_sub,
+                    context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
+            }
+            "noeta" -> {
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_noeta))
+                views.setTextColor(R.id.commute_dec, neutral)
+                views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_noeta))
+            }
+            "nowalk" -> {
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_nowalk))
+                views.setTextColor(R.id.commute_dec, neutral)
+                views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_nowalk))
+            }
+            "notime" -> {
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_notime))
+                views.setTextColor(R.id.commute_dec, neutral)
+                views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_notime))
+            }
+            "nodestwalk" -> {
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_nodestwalk))
+                views.setTextColor(R.id.commute_dec, neutral)
+                views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_nodestwalk))
+            }
+            else -> {
+                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_badconfig))
+                views.setTextColor(R.id.commute_dec, neutral)
+                views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_badconfig))
+            }
+        }
     }
 
     private fun bindRow(
@@ -339,7 +572,28 @@ object WidgetRenderer {
             val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
             if (minH > 0) minH else maxH
         } else 0
-        return WidgetLogic.rowsForWidget(config?.maxRows, if (height > 0) height else null)
+        // 開咗出門教練（Pro）就扣返頂部嗰行高度，免得收藏行被裁切
+        return WidgetLogic.rowsForWidget(
+            config?.maxRows,
+            if (height > 0) height else null,
+            config?.showCommute == true
+        )
+    }
+
+    /** 點「出門教練」嗰行 → 打開 App 內「我的通勤」（#/commute）。 */
+    private fun openCommuteIntent(context: Context): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse(MainActivity.HOME_URL + "#/commute")
+            putExtra(MainActivity.EXTRA_DEEP_LINK, "#/commute")
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            9090,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun openAppIntent(context: Context): PendingIntent {

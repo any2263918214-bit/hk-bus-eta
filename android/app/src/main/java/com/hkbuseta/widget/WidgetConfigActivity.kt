@@ -12,6 +12,7 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.Spinner
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
@@ -30,6 +31,8 @@ class WidgetConfigActivity : AppCompatActivity() {
     private lateinit var hintEmpty: View
     private lateinit var exactHint: View
     private lateinit var exactBtn: View
+    private lateinit var commuteSwitch: SwitchCompat
+    private var originalShowCommute = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setResult(RESULT_CANCELED)
@@ -59,6 +62,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         hintEmpty = findViewById(R.id.widget_config_hint_empty)
         exactHint = findViewById(R.id.widget_config_exact_hint)
         exactBtn = findViewById(R.id.widget_config_exact_btn)
+        commuteSwitch = findViewById(R.id.widget_config_commute_switch)
         exactBtn.setOnClickListener {
             WidgetRefreshScheduler.openExactAlarmSettings(this)
         }
@@ -81,6 +85,9 @@ class WidgetConfigActivity : AppCompatActivity() {
 
         buildOptions()
         buildRowsSpinner(existing?.maxRows ?: 0)
+        // v2.12：出門教練嗰行係可選（Pro，目前內測免費）；默認關閉，舊小工具升級後一行都唔變
+        originalShowCommute = existing?.showCommute == true
+        commuteSwitch.isChecked = originalShowCommute
 
         findViewById<View>(R.id.widget_config_save).setOnClickListener { saveAndFinish() }
         openButton.setOnClickListener {
@@ -161,7 +168,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         val chosen = favorites.filter { selectedKeys.contains(it.key) }.map { it.key }
         // 全選等同「全部收藏」，將來新增收藏都會自動顯示
         val stored = if (chosen.isEmpty() || chosen.size == favorites.size) emptyList() else chosen
-        WidgetStore.saveConfig(this, appWidgetId, WidgetConfig(stored, rows))
+        WidgetStore.saveConfig(this, appWidgetId, WidgetConfig(stored, rows, commuteSwitch.isChecked))
 
         try {
             WidgetRenderer.renderWidget(this, appWidgetId)
@@ -170,7 +177,8 @@ class WidgetConfigActivity : AppCompatActivity() {
         }
         WidgetRefreshScheduler.ensurePeriodic(this)
         WidgetRefreshScheduler.scheduleTick(this)
-        WidgetRefreshScheduler.scheduleImmediate(this)
+        // 啱啱開／關出門教練：強制即時抓一次 ETA，唔使等 45 秒節流
+        WidgetRefreshScheduler.scheduleImmediate(this, force = originalShowCommute != commuteSwitch.isChecked)
 
         val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         setResult(RESULT_OK, result)

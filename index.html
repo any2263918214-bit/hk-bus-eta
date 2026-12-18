@@ -5644,6 +5644,12 @@ function commuteEnsureStops(rKey, bound){
     if(!state.commuteStops || state.commuteStops.key !== key) return;
     state.commuteStops = {key: key, list: list, loading: false, err: list.length ? '' : 'empty', at: Date.now()};
     if(state.commuteRide && state.commuteRide.key.indexOf(key + '|') !== 0) state.commuteRide = null;
+    const cmNow = state.commute;
+    if(cmNow && list && list.length && commuteStopsKey(cmNow.routeKey, cmNow.bound) === key){
+      /* 站序一到，行車時間就計得；即刻推一次小工具，唔使等下一次 render */
+      try{ commuteRideGet(cmNow); }catch(e){}
+      if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
+    }
     commuteRenderIfOn();
   }).catch(function(){
     if(!state.commuteStops || state.commuteStops.key !== key) return;
@@ -5847,6 +5853,36 @@ function commuteDestWalkKey(cfg){
   if(!cfg || !cfg.dest) return '';
   return cfg.alightStop + '|' + (+cfg.dest.la).toFixed(5) + ',' + (+cfg.dest.lo).toFixed(5);
 }
+/* 上次算好嘅落車後步行時間：Android 小工具同步嗰陣就算未開過通勤頁，都有真實結果可用 */
+const CM_DEST_LS = 'bt.cmDestWalk.v1';
+function cmDestWalkStore(){
+  try{
+    const o = JSON.parse(localStorage.getItem(CM_DEST_LS) || '{}');
+    return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+  }catch(e){ return {}; }
+}
+function cmDestWalkPick(cfg){
+  const key = commuteDestWalkKey(cfg);
+  if(!key) return null;
+  const rec = cmDestWalkStore()[key];
+  if(!rec || !isFinite(+rec.min) || !isFinite(+rec.at)) return null;
+  if(Date.now() - +rec.at > 604800000) return null;
+  return rec;
+}
+function cmDestWalkPut(cfg, rec){
+  const key = commuteDestWalkKey(cfg);
+  if(!key || !rec || !isFinite(+rec.min)) return;
+  try{
+    const all = cmDestWalkStore();
+    all[key] = {min: Math.max(0, Math.round(+rec.min)), at: Date.now()};
+    const ks = Object.keys(all);
+    if(ks.length > 12){
+      ks.sort(function(a, b){ return (+all[a].at || 0) - (+all[b].at || 0); });
+      ks.slice(0, ks.length - 12).forEach(function(k){ delete all[k]; });
+    }
+    localStorage.setItem(CM_DEST_LS, JSON.stringify(all));
+  }catch(e){}
+}
 function commuteDestWalkInfo(cfg){
   if(!cfg || !cfg.dest) return null;
   const key = commuteDestWalkKey(cfg);
@@ -5875,6 +5911,7 @@ function commuteEnsureDestWalk(cfg, force){
   if(sd.dist <= 15){
     state.commuteDestWalk = {key: key, status: 'ok', min: 0, dist: sd.dist, path: [[+bs.la, +bs.lo], [dla, dlo]],
       via: [], src: 'same', at: Date.now()};
+    cmDestWalkPut(cfg, {min: 0});
     commuteRenderIfOn();
     return;
   }
@@ -5890,6 +5927,7 @@ function commuteEnsureDestWalk(cfg, force){
       state.commuteDestWalk = {key: key, status: 'ok', min: Math.max(1, Math.round(min)), dist: dist,
         path: res.path, via: Array.isArray(res.via) ? res.via.slice(0, 3) : [],
         src: ['gov', 'osrm', 'valhalla'].indexOf(res.src) > -1 ? res.src : '', at: Date.now()};
+      cmDestWalkPut(cfg, {min: state.commuteDestWalk.min});
     } else {
       state.commuteDestWalk = {key: key, status: 'err', at: Date.now()};
     }
@@ -5907,6 +5945,7 @@ function commuteEnsureDestWalk(cfg, force){
 }
 function commuteRenderIfOn(){
   if(onScreen('commute')) renderCoalesced('commute', null, 100);
+  if(window.__widgetSyncSoon) window.__widgetSyncSoon(false);
 }
 function commuteEnsure(cfg, force){
   if(!cfg) return;
@@ -6222,6 +6261,7 @@ function commuteApplyDest(dest, clear){
     state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
     state.commuteDraft = null;
     state.commuteDraftSig = '';
+    if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
   } else {
     d.dest = clear ? null : dest;
   }
@@ -7209,6 +7249,7 @@ function commuteSaveDraft(){
   state.commuteRide = null;
   state.commuteDestWalk = null;
   state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
+  if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
   go('#/commute');
   toast('已儲存通勤設定');
 }
@@ -11817,6 +11858,7 @@ document.addEventListener('click', function(e){
     state.commuteWalkBusy = ''; state.commuteWalkSeq = (state.commuteWalkSeq || 0) + 1;
     state.commuteDestWalk = null; state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
     state.commutePlaceQ = ''; state.commutePlaceRes = null; state.commutePlaceSeq = (state.commutePlaceSeq || 0) + 1;
+    if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
     try{ history.replaceState({btIdx: curNavIdx()}, '', '#/saved'); }catch(e){ location.hash = '#/saved'; }
     toast('已移除通勤設定');
     render();
@@ -14263,7 +14305,18 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;KMB.1|
 let __wdTimer = 0, __wdLast = 0, __wdBusy = false, __wdPending = false, __wdCacheKey = '', __wdCacheAt = 0, __wdCache = {}, __wdLastSig = '';
 function widgetBridge(){ return window.HKWidgetBridge || null; }
 function widgetSig(){
-  return state.savedStops.length + ':' + (DB.stopsReady ? 1 : 0) + ':' + savedStopList().length;
+  let cmSig = '';
+  const cm = state.commute;
+  if(cm){
+    const cw = state.commuteWalk, cd = state.commuteDestWalk, cr = state.commuteRide;
+    cmSig = [cm.routeKey, cm.bound, cm.boardStop, cm.alightStop, cm.deadline, (cm.days || []).join(''),
+      cm.walkMode, cm.walkMin === null || cm.walkMin === undefined ? '' : cm.walkMin, cm.bufferMin,
+      cm.dest ? (cm.dest.name + '@' + (+cm.dest.la).toFixed(4) + ',' + (+cm.dest.lo).toFixed(4)) : ''].join(',')
+      + '|w' + (cw && cw.boardStop === cm.boardStop ? (cw.est ? 'e' : 'r') + (cw.pending ? 'p' : '') + cw.min : '')
+      + '|d' + (cd && cd.status ? cd.status + (cd.min === undefined || cd.min === null ? '' : cd.min) : '')
+      + '|r' + (cr && cr.status ? cr.status + ',' + (cr.min === null || cr.min === undefined ? '' : cr.min) : '');
+  }
+  return state.savedStops.length + ':' + (DB.stopsReady ? 1 : 0) + ':' + savedStopList().length + ':cm:' + cmSig;
 }
 function widgetSyncSoon(force){
   if(!widgetBridge()) return;
@@ -14282,6 +14335,67 @@ function widgetFallbackWalk(la, lo, la2, lo2){
   const d = 6371000 * 2 * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q));
   const dist = Math.max(1, Math.round(d * 1.28));
   return {dist: dist, min: Math.max(1, Math.round(dist / 78))};
+}
+/* 出門教練快照：Android 小工具頂部嗰行「出門教練」用嘅全部數字（同 App 內同一套來源）。
+   walkMin：App 最新結果 → 本地快取（7 日內）→ 有定位先做直線估算；
+   postWalkMin：落車後步行結果（有做過就持久保存）→ 直線估算；
+   rideMin：官方班次表逐站偏移（commuteRideGet），站序未載入就留 null，小工具會如實顯示「未能判斷」而唔會亂估。 */
+function widgetCommuteSnapshot(){
+  const cfg = state.commute;
+  if(!cfg) return null;
+  const row = commuteRow(cfg.routeKey, cfg.bound) || {};
+  const bs = (DB.stopMap && DB.stopMap[cfg.boardStop]) || {};
+  const as = (DB.stopMap && DB.stopMap[cfg.alightStop]) || {};
+  const sidOf = function(key){
+    const s = String(key || '');
+    return s.indexOf('|') > -1 ? s.slice(s.indexOf('|') + 1) : s;
+  };
+  let walkMin = null, walkEst = false;
+  if(cfg.walkMode === 'manual'){
+    if(cfg.walkMin !== null && cfg.walkMin !== undefined && isFinite(+cfg.walkMin)) walkMin = Math.max(0, Math.round(+cfg.walkMin));
+  } else {
+    const w = commuteWalkInfo(cfg);
+    if(w && w.min !== null && w.min !== undefined && isFinite(+w.min)){ walkMin = Math.max(0, Math.round(+w.min)); walkEst = !!w.est; }
+    if(walkMin === null){
+      const rec = cmWalkPick(cfg.boardStop);
+      if(rec) walkMin = Math.max(0, Math.round(+rec.min));
+    }
+    if(walkMin === null){
+      const p = pos();
+      if(p && isFinite(+bs.la) && isFinite(+bs.lo)) walkMin = widgetFallbackWalk(+p.la, +p.lo, +bs.la, +bs.lo).min;
+      if(walkMin !== null) walkEst = true;
+    }
+  }
+  let postWalkMin = 0;
+  if(cfg.dest){
+    postWalkMin = null;
+    const dw = commuteDestWalkInfo(cfg);
+    if(dw && dw.status === 'ok' && dw.min !== null && dw.min !== undefined && isFinite(+dw.min)) postWalkMin = Math.max(0, Math.round(+dw.min));
+    if(postWalkMin === null){
+      const rec = cmDestWalkPick(cfg);
+      if(rec) postWalkMin = Math.max(0, Math.round(+rec.min));
+    }
+    if(postWalkMin === null && isFinite(+as.la) && isFinite(+as.lo)){
+      const fb = widgetFallbackWalk(+as.la, +as.lo, +cfg.dest.la, +cfg.dest.lo);
+      postWalkMin = fb.dist <= 15 ? 0 : fb.min;
+    }
+  }
+  let rideMin = null;
+  try{
+    const rd = commuteRideGet(cfg);
+    if(rd && rd.status === 'ok' && rd.min !== null && rd.min !== undefined && isFinite(+rd.min) && +rd.min > 0) rideMin = Math.round(+rd.min);
+  }catch(e){}
+  return {
+    routeKey: cfg.routeKey, co: rco(cfg.routeKey) || '', routeNo: rno(cfg.routeKey) || '', bound: cfg.bound,
+    routeDest: row.dest || row.destTc || row.destEn || '', destEn: row.destEn || '',
+    routeId: row.routeId || '', routeSeq: row.gseq ? +row.gseq : 0,
+    boardStop: cfg.boardStop, boardStopId: sidOf(cfg.boardStop), boardName: commuteStopName(cfg.boardStop),
+    alightStop: cfg.alightStop, alightName: commuteStopName(cfg.alightStop),
+    destName: cfg.dest ? String(cfg.dest.name || '') : '', hasDest: !!cfg.dest,
+    deadline: cfg.deadline, days: (cfg.days || []).slice(), bufferMin: cfg.bufferMin || 0,
+    walkMin: walkMin, walkEst: walkEst, rideMin: rideMin, postWalkMin: postWalkMin,
+    savedAt: cfg.savedAt || 0, syncedAt: Date.now()
+  };
 }
 async function widgetSyncNow(){
   const bridge = widgetBridge();
@@ -14321,8 +14435,19 @@ async function widgetSyncNow(){
         walkMin: null, walkDist: null, webEta: webEta, webEtaAt: webEta !== null ? c.t : 0
       });
     });
-    __wdLastSig = widgetSig();
     const p = pos();
+    /* 出門教練快照：state.commute 為 null = 用戶已移除設定 → 送 null 等小工具清走；
+       若路線／站名資料仲未載入，就暫時唔送呢個欄位，保留小工具入面原有嘅快照。 */
+    let commute = null, sendCommute = true;
+    if(state.commute){
+      const bsKey = state.commute.boardStop;
+      if((DB.stopMap && DB.stopMap[bsKey]) || DB.ready || DB.stopsReady){
+        commute = widgetCommuteSnapshot();
+      } else {
+        sendCommute = false;
+      }
+    }
+    __wdLastSig = widgetSig();
     if(p && items.length){
       let computed = false;
       const coords = items.map(function(it){
@@ -14373,6 +14498,7 @@ async function widgetSyncNow(){
     }
     const payload = {version: 3, updatedAt: Date.now(), pro: true, hasLocation: !!p,
       location: p ? {lat: p.la, lng: p.lo} : null, favorites: items};
+    if(sendCommute) payload.commute = commute;
     try{ bridge.sync(JSON.stringify(payload)); }catch(err){}
   } finally {
     __wdBusy = false;

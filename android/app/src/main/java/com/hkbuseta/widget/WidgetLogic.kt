@@ -54,13 +54,26 @@ internal object WidgetLogic {
         else -> 5
     }
 
-    /** 按小工具實際高度與使用者上限計顯示行數；高度未知時用上限或預設 3 行。 */
-    fun rowsForWidget(maxRows: Int?, heightDp: Int?): Int {
+    /** 頂部「出門教練」嗰行實際高度約 64dp（同 widget_home.xml 預留）。 */
+    const val COMMUTE_BLOCK_DP = 64
+
+    /**
+     * 開咗「顯示出門教練」時，要先扣咗頂部嗰行嘅高度，再用同一套門檻計收藏行數。
+     * 扣完唔夠 60dp（例如 4×2 嘅 110dp 小工具）就一行收藏都唔放，只顯示出門教練，
+     * 免得收藏行被裁切。180dp → 1 行、250dp → 2 行、320dp → 3 行、370dp → 4 行。
+     */
+    fun rowsForHeightWithCommute(heightDp: Int): Int {
+        val rest = heightDp - COMMUTE_BLOCK_DP
+        return if (rest < 60) 0 else rowsForHeight(rest)
+    }
+
+    /** 按小工具實際高度與使用者上限計顯示行數；高度未知時用上限或預設（3 行，有出門教練就 2 行）。 */
+    fun rowsForWidget(maxRows: Int?, heightDp: Int?, commute: Boolean = false): Int {
         val limit = if (maxRows != null && maxRows in 1..MAX_ROWS) maxRows else 0
         if (heightDp != null && heightDp > 0) {
-            val byHeight = rowsForHeight(heightDp)
+            val byHeight = if (commute) rowsForHeightWithCommute(heightDp) else rowsForHeight(heightDp)
             return if (limit in 1..MAX_ROWS) minOf(byHeight, limit) else byHeight
         }
-        return if (limit in 1..MAX_ROWS) limit else minOf(3, MAX_ROWS)
+        return if (limit in 1..MAX_ROWS) limit else if (commute) 2 else minOf(3, MAX_ROWS)
     }
 }

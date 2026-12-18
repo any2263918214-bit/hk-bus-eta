@@ -33,24 +33,37 @@ object EtaClient {
      * 冇班次回傳 Pair(null, null)，等 widget 顯示「暫無班次」而唔係「未能更新」。
      */
     fun fetch(fav: WidgetFavorite): Pair<Long?, Long?>? {
+        val times = fetchAll(fav) ?: return null
+        if (times.isEmpty()) return Pair(null, null)
+        val sorted = times.sorted().take(2)
+        return Pair(sorted.getOrNull(0), sorted.getOrNull(1))
+    }
+
+    /**
+     * v2.12 出門教練用：回傳最多 [limit] 班未來到站時間（已排序，epoch 毫秒）。
+     * 判斷「邊一班趕得切」要睇多過兩班（例如第一班太趕、第二班先啱），所以唔可以只取 2 班。
+     * 網絡／接口錯誤回傳 null；官方話冇班次回傳空 list。
+     */
+    fun fetchList(fav: WidgetFavorite, limit: Int = 6): List<Long>? {
+        val times = fetchAll(fav) ?: return null
+        return times.sorted().take(limit.coerceIn(1, 12))
+    }
+
+    private fun fetchAll(fav: WidgetFavorite): List<Long>? {
         val co = fav.co.trim().uppercase()
         if (!supports(co)) return null
         val stopId = fav.stopId.trim()
         if (stopId.isBlank()) return null
 
         val now = System.currentTimeMillis()
-        val times: List<Long> = when (co) {
+        return when (co) {
             "KMB", "LWB" -> fetchKmb(fav, now)
             "CTB" -> fetchCtb(fav, now)
             "NLB" -> fetchNlb(fav, now)
             "GMB" -> fetchGmb(fav, now)
             "MTR" -> fetchMtrBus(fav, now)
-            else -> return null
-        } ?: return null
-
-        if (times.isEmpty()) return Pair(null, null)
-        val sorted = times.sorted().take(2)
-        return Pair(sorted.getOrNull(0), sorted.getOrNull(1))
+            else -> null
+        }
     }
 
     private fun fetchKmb(fav: WidgetFavorite, now: Long): List<Long>? {

@@ -164,6 +164,15 @@ def main():
                 page.wait_for_timeout(150)
             raise AssertionError("leg %s expected %s, got %s" % (leg, want, last))
 
+        def wait_ready(leg, timeout=3.0):
+            """MapLibre 'load' can land a few hundred ms after the route status turns ok."""
+            end = time.time() + timeout
+            while time.time() < end:
+                if page.evaluate("(l)=>__cmDebug.ready(l)", leg):
+                    return True
+                page.wait_for_timeout(100)
+            return False
+
         # ---- 1. baseline ----
         wait_status("board", "ok")
         wait_status("dest", "ok")
@@ -178,7 +187,7 @@ def main():
         st = wait_status("board", "ok", timeout=4.0)
         txt = page.inner_text("[data-leg='board']")
         assert "正在比對" not in txt, txt[:160]
-        assert page.evaluate("__cmDebug.ready('board')") is True, "cached route did not mount a map"
+        assert wait_ready("board") is True, "cached route did not mount a map"
         print("2 ok: cached board route painted instantly (%s), walk hits since reload=%d" % (st, GATE["hits"] - hits0))
 
         # ---- 3. failure is honest and does not restart on every render ----
@@ -237,10 +246,10 @@ def main():
         t0 = time.time()
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector(".cm-hero", timeout=15000)
-        wait_status("board", "ok", timeout=4.0)
+        first = wait_status("board", "ok", timeout=4.0)
         dt = time.time() - t0
         assert dt < 3.5, dt
-        assert page.evaluate("__cmDebug.ready('board')") is True
+        assert wait_ready("board") is True
         print("6 ok: first walk route painted in %.1fs while gov tiles stalled" % dt)
 
         assert not errors, errors

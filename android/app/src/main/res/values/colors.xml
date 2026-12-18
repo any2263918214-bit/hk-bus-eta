@@ -18,6 +18,8 @@
     <color name="widget_live">#D93B27</color>
     <color name="widget_arrive">#1C5EA7</color>
     <color name="widget_chip_dark">#1A1A1A</color>
+    <color name="widget_neutral">#55635E</color>
+    <color name="widget_eta_dim">#B9C2BE</color>
 
     <color name="badge_ok_bg">#E7F5EC</color>
     <color name="badge_ok_text">#2C9A61</color>

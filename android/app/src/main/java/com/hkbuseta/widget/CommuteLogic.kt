@@ -1,0 +1,148 @@
+package com.hkbuseta.widget
+
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+
+/**
+ * 出門教練純計算邏輯（v2.12 由網頁 commuteDecide 一比一移植）。
+ * 不依賴 Android Framework，JVM 單元測試可直接驗。
+ * 所有時間以「香港時間當日 0:00 起嘅分鐘」計，同網頁一致。
+ */
+internal object CommuteLogic {
+    data class Result(
+        val state: String = "unset",
+        val waitMin: Int? = null,
+        val etaMin: Int? = null,
+        val margin: Int? = null,
+        val arriveMin: Int? = null,
+        val firstEtaMin: Int? = null,
+        val chosenEtaMin: Int? = null,
+        val earlierEtaMin: Int? = null,
+        val deadlineAbs: Int? = null,
+        val deadlineMin: Int? = null,
+        val walkMin: Int? = null,
+        val rideMin: Int? = null,
+        val postWalkMin: Int? = null,
+        val passed: Boolean = false,
+        val etas: List<Int> = emptyList(),
+        val reason: String = "unset"
+    )
+
+    private val DEADLINE_RE = Regex("^([01]\\d|2[0-3]):([0-5]\\d)$")
+
+    /** "HH:MM" → 當日 0:00 起分鐘；格式唔啱回 null。 */
+    fun deadlineMin(s: String): Int? {
+        val m = DEADLINE_RE.matchEntire(s.trim()) ?: return null
+        return m.groupValues[1].toInt() * 60 + m.groupValues[2].toInt()
+    }
+
+    /** 分鐘 → "HH:MM"（跨日自動繞回 0–1439）。 */
+    fun clock(min: Int): String {
+        val v = ((min % 1440) + 1440) % 1440
+        return String.format(Locale.US, "%02d:%02d", v / 60, v % 60)
+    }
+
+    /** 香港時區嘅 (wd：0=日…6=六, 當日 0:00 起分鐘)。 */
+    fun hkNow(nowMs: Long): Pair<Int, Int> {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Hong_Kong"), Locale.US)
+        cal.timeInMillis = nowMs
+        val wd = cal.get(Calendar.DAY_OF_WEEK) - 1
+        val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        return wd to nowMin
+    }
+
+    /** 絕對到站時間（epoch 毫秒）→ 剩餘分鐘（同網頁 minsLeft：已過站超過 1 分鐘就丟棄、負數夾到 0）。 */
+    fun etaMinutes(etasAt: List<Long>, nowMs: Long): List<Int> {
+        val out = ArrayList<Int>()
+        for (t in etasAt) {
+            val m = Math.floorDiv(t - nowMs, 60_000L)
+            if (m < -1L) continue
+            out.add(if (m < 0L) 0 else m.toInt())
+        }
+        return out
+    }
+
+    /**
+     * 同網頁 commuteDecide 完全同一套規則：
+     *  用 walk+buffer 做「仲趕唔趕得切」；valid 要 now+eta+ride+postWalk <= deadline；
+     *  catchable 要 eta >= walk+buffer；margin >= 2 先算「趕得上」，其中 margin-2 分鐘可以遲啲出門。
+     */
+    fun decide(
+        deadline: String,
+        days: List<Int>,
+        bufferMin: Int,
+        wd: Int,
+        nowMin: Int,
+        etasIn: List<Int>,
+        walkMin: Int?,
+        rideMin: Int?,
+        postWalkMin: Int?,
+        hasDest: Boolean
+    ): Result {
+        val base = Result()
+        val dead0 = deadlineMin(deadline) ?: return base
+        var deadlineAbs = dead0
+        if (nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
+        val passed = nowMin > deadlineAbs
+        val b0 = base.copy(deadlineAbs = deadlineAbs, deadlineMin = dead0, passed = passed)
+        if (days.isEmpty() || (wd in 0..6 && days.indexOf(wd) == -1)) {
+            return b0.copy(state = "off", reason = "off")
+        }
+        val sorted = etasIn.filter { it >= -1 }.map { if (it < 0) 0 else it }.sorted()
+        val etas = ArrayList<Int>()
+        for (m in sorted) if (etas.isEmpty() || etas[etas.size - 1] != m) etas.add(m)
+        val capped = etas.take(6)
+        if (etas.isEmpty()) return b0.copy(state = "noeta", etas = capped, reason = "noeta")
+        val first = etas[0]
+        val b1 = b0.copy(etas = capped, firstEtaMin = first, etaMin = first)
+        val walk = if (walkMin == null || walkMin < 0) null else walkMin
+        val b2 = b1.copy(walkMin = walk)
+        if (walk == null) return b2.copy(state = "nowalk", reason = "nowalk")
+        val buffer = maxOf(0, bufferMin)
+        val need = walk + buffer
+        val ride = if (rideMin == null || rideMin <= 0) null else rideMin
+        val b3 = b2.copy(rideMin = ride)
+        if (ride == null) {
+            return b3.copy(state = "notime", margin = first - need, etaMin = first, reason = "notime")
+        }
+        if (passed) {
+            return b3.copy(state = "miss", margin = first - need, etaMin = first, reason = "past_deadline")
+        }
+        var postWalk = 0
+        if (hasDest) {
+            val pw = if (postWalkMin == null || postWalkMin < 0) null else postWalkMin
+            if (pw == null) {
+                return b3.copy(state = "nodestwalk", margin = first - need, etaMin = first, reason = "nodestwalk")
+            }
+            postWalk = pw
+        }
+        val b4 = b3.copy(postWalkMin = if (hasDest) postWalk else null)
+        val valid = etas.filter { nowMin + it + ride + postWalk <= deadlineAbs }
+        if (valid.isEmpty()) {
+            return b4.copy(state = "miss", margin = first - need, etaMin = first, reason = "arrive_late")
+        }
+        val catchable = valid.filter { it - need >= 0 }
+        if (catchable.isEmpty()) {
+            val v0 = valid[0]
+            return b4.copy(
+                state = "miss", margin = v0 - need, etaMin = v0,
+                arriveMin = nowMin + v0 + ride + postWalk, reason = "too_soon"
+            )
+        }
+        val chosen = catchable[0]
+        val margin = chosen - need
+        val earlier = valid.filter { it < chosen && it - need < 0 }
+        val out = b4.copy(
+            etaMin = chosen, chosenEtaMin = chosen, margin = margin,
+            arriveMin = nowMin + chosen + ride + postWalk,
+            earlierEtaMin = if (earlier.isNotEmpty()) earlier[0] else null
+        )
+        if (margin >= 2) {
+            val wait = margin - 2
+            if (wait >= 1) return out.copy(state = "wait", waitMin = wait, reason = "wait")
+            return out.copy(state = "go", waitMin = 0, reason = "go")
+        }
+        return out.copy(state = "tight", waitMin = 0, reason = "tight")
+    }
+}

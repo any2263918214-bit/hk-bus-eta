@@ -15,15 +15,27 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
         if (json.isNullOrBlank()) return false
         if (json.length > 2_000_000) return false
         val before = WidgetStore.getFavorites(appContext)
+        val beforeCommute = commuteKey(WidgetStore.getCommute(appContext))
         val count = WidgetStore.saveSync(appContext, json)
         if (count < 0) return false
         val after = WidgetStore.getFavorites(appContext)
+        val commuteChanged = beforeCommute != commuteKey(WidgetStore.getCommute(appContext))
         WidgetRenderer.renderAll(appContext)
         WidgetRefreshScheduler.ensurePeriodic(appContext)
         WidgetRefreshScheduler.scheduleTick(appContext)
-        // 收藏內容一變就即時刷新；只係步行分鐘或位置變就最多 45 秒一次，避免過密請求官方 ETA
-        WidgetRefreshScheduler.scheduleImmediate(appContext, force = before != after)
+        // 收藏內容一變（或出門教練設定改咗）就即時刷新；只係步行分鐘或位置變就最多 45 秒一次，避免過密請求官方 ETA
+        WidgetRefreshScheduler.scheduleImmediate(appContext, force = before != after || commuteChanged)
         return true
+    }
+
+    /** 出門教練設定摘要：用嚟判斷今次同步係咪改咗路線／站／截止時間等，需要即時抓新 ETA。 */
+    private fun commuteKey(s: com.hkbuseta.widget.CommuteSnapshot?): String {
+        if (s == null) return ""
+        return listOf(
+            s.routeKey, s.bound, s.boardStop, s.boardStopId, s.routeNo, s.deadline,
+            s.days.joinToString(","), s.bufferMin.toString(), s.savedAt.toString(),
+            s.hasDest.toString(), s.destName
+        ).joinToString("|")
     }
 
     @JavascriptInterface

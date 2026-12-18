@@ -134,10 +134,11 @@ data class WidgetDisplay(
     }
 }
 
-/** 每個桌面小工具獨立嘅設定：揀邊幾個收藏、最多顯示幾行（0 = 跟小工具高度自動）。 */
+/** 每個桌面小工具獨立嘅設定：揀邊幾個收藏、最多顯示幾行（0 = 跟小工具高度自動）、要唔要頂部「出門教練」嗰行。 */
 data class WidgetConfig(
     val selectedKeys: List<String>,
-    val maxRows: Int = 0
+    val maxRows: Int = 0,
+    val showCommute: Boolean = false
 ) {
     fun toJson(): JSONObject {
         val keys = JSONArray()
@@ -145,6 +146,7 @@ data class WidgetConfig(
         return JSONObject()
             .put("selectedKeys", keys)
             .put("maxRows", maxRows)
+            .put("showCommute", showCommute)
     }
 
     companion object {
@@ -155,7 +157,148 @@ data class WidgetConfig(
                 val k = arr.optString(i)
                 if (k.isNotBlank()) keys.add(k)
             }
-            return WidgetConfig(keys, o.optInt("maxRows", 0).coerceIn(0, 5))
+            return WidgetConfig(
+                keys,
+                o.optInt("maxRows", 0).coerceIn(0, 5),
+                o.optBoolean("showCommute", false)
+            )
+        }
+    }
+}
+
+/**
+ * 網頁同步過來嘅「出門教練」設定快照（v2.12）。
+ * 小工具頂部嗰行「出門教練」用佢同官方 ETA 即時判斷「而家走／等幾分鐘／偏緊／趕唔上」，
+ * 判斷規則同 App 內 commuteDecide 一致。
+ */
+data class CommuteSnapshot(
+    val routeKey: String,
+    val co: String,
+    val routeNo: String,
+    val bound: String,
+    val routeDest: String = "",
+    val destEn: String = "",
+    val routeId: String = "",
+    val routeSeq: Int = 0,
+    val boardStop: String = "",
+    val boardStopId: String,
+    val boardName: String = "",
+    val alightStop: String = "",
+    val alightName: String = "",
+    val destName: String = "",
+    val hasDest: Boolean = false,
+    val deadline: String = "",
+    val days: List<Int> = emptyList(),
+    val bufferMin: Int = 0,
+    val walkMin: Int? = null,
+    val walkEst: Boolean = false,
+    val rideMin: Int? = null,
+    val postWalkMin: Int? = null,
+    val savedAt: Long = 0L,
+    val syncedAt: Long = 0L
+) {
+    fun toJson(): JSONObject {
+        val d = JSONArray()
+        days.forEach { d.put(it) }
+        val o = JSONObject()
+            .put("routeKey", routeKey)
+            .put("co", co)
+            .put("routeNo", routeNo)
+            .put("bound", bound)
+            .put("routeDest", routeDest)
+            .put("destEn", destEn)
+            .put("routeId", routeId)
+            .put("routeSeq", routeSeq)
+            .put("boardStop", boardStop)
+            .put("boardStopId", boardStopId)
+            .put("boardName", boardName)
+            .put("alightStop", alightStop)
+            .put("alightName", alightName)
+            .put("destName", destName)
+            .put("hasDest", hasDest)
+            .put("deadline", deadline)
+            .put("days", d)
+            .put("bufferMin", bufferMin)
+            .put("walkEst", walkEst)
+            .put("savedAt", savedAt)
+            .put("syncedAt", syncedAt)
+        if (walkMin != null) o.put("walkMin", walkMin)
+        if (rideMin != null) o.put("rideMin", rideMin)
+        if (postWalkMin != null) o.put("postWalkMin", postWalkMin)
+        return o
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject): CommuteSnapshot {
+            val days = ArrayList<Int>()
+            val arr = o.optJSONArray("days") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                val v = arr.optInt(i, -1)
+                if (v in 0..6 && !days.contains(v)) days.add(v)
+            }
+            return CommuteSnapshot(
+                routeKey = o.optString("routeKey"),
+                co = o.optString("co"),
+                routeNo = o.optString("routeNo"),
+                bound = o.optString("bound", "O").ifBlank { "O" },
+                routeDest = o.optString("routeDest"),
+                destEn = o.optString("destEn"),
+                routeId = o.optString("routeId"),
+                routeSeq = o.optInt("routeSeq", 0),
+                boardStop = o.optString("boardStop"),
+                boardStopId = o.optString("boardStopId"),
+                boardName = o.optString("boardName"),
+                alightStop = o.optString("alightStop"),
+                alightName = o.optString("alightName"),
+                destName = o.optString("destName"),
+                hasDest = o.optBoolean("hasDest", false),
+                deadline = o.optString("deadline"),
+                days = days,
+                bufferMin = o.optInt("bufferMin", 0).coerceIn(0, 30),
+                walkMin = commuteIntOrNull(o, "walkMin"),
+                walkEst = o.optBoolean("walkEst", false),
+                rideMin = commuteIntOrNull(o, "rideMin"),
+                postWalkMin = commuteIntOrNull(o, "postWalkMin"),
+                savedAt = o.optLong("savedAt", 0L),
+                syncedAt = o.optLong("syncedAt", 0L)
+            )
+        }
+
+        private fun commuteIntOrNull(o: JSONObject, name: String): Int? {
+            if (!o.has(name) || o.isNull(name)) return null
+            return try {
+                o.getInt(name)
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+}
+
+/** 出門教練嘅官方 ETA 快照：最多 6 班嘅絕對到站時間（epoch 毫秒），同 WidgetDisplay 一樣本地即時倒數。 */
+data class CommuteEta(
+    val etasAt: List<Long> = emptyList(),
+    val updatedAt: Long = 0L,
+    val failed: Boolean = false
+) {
+    fun toJson(): JSONObject {
+        val arr = JSONArray()
+        etasAt.forEach { arr.put(it) }
+        return JSONObject()
+            .put("etasAt", arr)
+            .put("updatedAt", updatedAt)
+            .put("failed", failed)
+    }
+
+    companion object {
+        fun fromJson(o: JSONObject): CommuteEta {
+            val out = ArrayList<Long>()
+            val arr = o.optJSONArray("etasAt") ?: JSONArray()
+            for (i in 0 until arr.length()) {
+                val v = arr.optLong(i, -1L)
+                if (v > 0L) out.add(v)
+            }
+            return CommuteEta(out, o.optLong("updatedAt", 0L), o.optBoolean("failed", false))
         }
     }
 }
@@ -169,6 +312,8 @@ object WidgetStore {
     private const val KEY_FAVORITES = "favorites"
     private const val KEY_SNAPSHOTS = "snapshots"
     private const val KEY_LAST_SYNC = "lastSyncAt"
+    private const val KEY_COMMUTE = "commute"
+    private const val KEY_COMMUTE_ETA = "commuteEta"
     private const val KEY_CONFIG_PREFIX = "widget_cfg_"
 
     private fun prefs(context: Context) =
@@ -200,14 +345,90 @@ object WidgetStore {
             }
             val out = JSONArray()
             dedup.values.forEach { out.put(it.toJson()) }
-            prefs(context).edit()
-                .putString(KEY_FAVORITES, out.toString())
+            val edit = prefs(context).edit()
+            edit.putString(KEY_FAVORITES, out.toString())
                 .putLong(KEY_LAST_SYNC, root.optLong("updatedAt", System.currentTimeMillis()))
-                .apply()
+
+            /* 出門教練快照：payload 有 "commute" 欄位先更新；
+               JSON null = 用戶已喺 App 移除通勤設定，要清走小工具嗰行；
+               冇呢個欄位（舊版網頁／路線資料未載入）就保留原本快照。 */
+            if (root.has("commute")) {
+                val c = root.optJSONObject("commute")
+                if (c == null) {
+                    edit.remove(KEY_COMMUTE)
+                    edit.remove(KEY_COMMUTE_ETA)
+                } else {
+                    val snap = CommuteSnapshot.fromJson(c)
+                    if (snap.routeKey.isBlank() || snap.boardStopId.isBlank() || snap.routeNo.isBlank() ||
+                        CommuteLogic.deadlineMin(snap.deadline) == null
+                    ) {
+                        edit.remove(KEY_COMMUTE)
+                        edit.remove(KEY_COMMUTE_ETA)
+                    } else {
+                        var merged = snap
+                        val prev = getCommute(context)
+                        val same = prev != null && prev.routeKey == snap.routeKey && prev.bound == snap.bound &&
+                            prev.boardStop == snap.boardStop && prev.boardStopId == snap.boardStopId
+                        if (!same) {
+                            // 改咗路線／方向／上車站：舊路線嘅官方 ETA 唔可以再顯示喺新設定上面
+                            edit.remove(KEY_COMMUTE_ETA)
+                        }
+                        if (same && prev != null) {
+                            // 一次半次攞唔到定位／行車時間，唔好將舊有有效數值洗成 null
+                            merged = merged.copy(
+                                walkMin = merged.walkMin ?: prev.walkMin,
+                                rideMin = merged.rideMin ?: prev.rideMin,
+                                postWalkMin = merged.postWalkMin
+                                    ?: if (merged.hasDest && prev.destName == merged.destName) prev.postWalkMin else null
+                            )
+                        }
+                        edit.putString(KEY_COMMUTE, merged.toJson().toString())
+                    }
+                }
+            }
+            edit.apply()
             out.length()
         } catch (e: Exception) {
             -1
         }
+    }
+
+    fun getCommute(context: Context): CommuteSnapshot? {
+        val raw = prefs(context).getString(KEY_COMMUTE, null) ?: return null
+        return try {
+            CommuteSnapshot.fromJson(JSONObject(raw))
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun saveCommuteEta(context: Context, eta: CommuteEta) {
+        prefs(context).edit().putString(KEY_COMMUTE_ETA, eta.toJson().toString()).apply()
+    }
+
+    fun getCommuteEta(context: Context): CommuteEta? {
+        val raw = prefs(context).getString(KEY_COMMUTE_ETA, null) ?: return null
+        return try {
+            CommuteEta.fromJson(JSONObject(raw))
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** 有冇任何一個桌面小工具開咗「顯示出門教練」；冇就唔使額外抓通勤路線 ETA。 */
+    fun anyWidgetShowsCommute(context: Context): Boolean {
+        val app = context.applicationContext
+        val ids = try {
+            val manager = AppWidgetManager.getInstance(app)
+            manager?.getAppWidgetIds(ComponentName(app, BusWidgetProvider::class.java))
+        } catch (e: Exception) {
+            null
+        }
+        if (ids == null || ids.isEmpty()) return false
+        for (id in ids) {
+            if (getConfig(app, id)?.showCommute == true) return true
+        }
+        return false
     }
 
     fun getFavorites(context: Context): List<WidgetFavorite> {
