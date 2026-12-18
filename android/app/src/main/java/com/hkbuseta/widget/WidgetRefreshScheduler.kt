@@ -8,8 +8,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.work.BackoffPolicy
@@ -24,11 +26,13 @@ import java.util.concurrent.TimeUnit
 
 /**
  * 小工具刷新調度：
- * - 亮屏：每分鐘一個 alarm tick，tick 時先刷新官方 ETA（一分鐘內不重複）；
+ * - 亮屏：每分鐘自動刷新（精確 alarm tick + 動態 ACTION_TIME_TICK 雙保險），
+ *   先按絕對到站時間重畫倒數，再向官方 API 重新抓 ETA；
  * - 滅屏：取消每分鐘 ETA 刷新，只保留每 60 秒一次本地螢幕狀態探測（唔上網、唔重畫）；
  * - 再次亮屏：動態 SCREEN_ON 接收器立即觸發一次實時 ETA 請求，並重新排每分鐘 tick。
  *
- * 不申請精確鬧鐘權限：Android 12+ 冇權限時系統可能將 alarm 稍為延後；
+ * Android 12+ 每分鐘準時刷新需要 SCHEDULE_EXACT_ALARM（系統「鬧鐘與提醒」權限）；
+ * 未授權時會照排 inexact alarm 作後備，但系統可能分批延遲，所以 App / 設定頁會提示開啟。
  * 唔用常駐前台服務，避免長期通知同額外耗電。
  */
 object WidgetRefreshScheduler {
@@ -50,6 +54,9 @@ object WidgetRefreshScheduler {
 
     @Volatile
     private var lastScreenOffHandledAt = 0L
+
+    @Volatile
+    private var lastMinuteBucket = -1L
 
     private fun networkConstraints(): Constraints =
         Constraints.Builder()
@@ -85,6 +92,11 @@ object WidgetRefreshScheduler {
                 val filter = IntentFilter().apply {
                     addAction(Intent.ACTION_SCREEN_ON)
                     addAction(Intent.ACTION_SCREEN_OFF)
+                    // ACTION_TIME_TICK 每分鐘由系統派發（只限動態接收器）；螢幕亮著時
+                    // 就算 OEM 延遲 alarm，進程仲活著都可以準時更新倒數同抓 ETA。
+                    addAction(Intent.ACTION_TIME_TICK)
+                    addAction(Intent.ACTION_TIME_CHANGED)
+                    addAction(Intent.ACTION_TIMEZONE_CHANGED)
                 }
                 ContextCompat.registerReceiver(
                     context.applicationContext,
@@ -99,12 +111,14 @@ object WidgetRefreshScheduler {
         }
     }
 
-    /** 進程由任何元件拉起時，按目前螢幕狀態恢復正確的調度，唔會額外發 ETA 請求。 */
+    /** 進程由任何元件拉起時，按目前螢幕狀態恢復正確的調度；亮屏時順便重畫並刷新一次。 */
     fun onProcessStart(context: Context) {
         val ctx = context.applicationContext
         if (!hasWidgets(ctx)) return
         if (isInteractive(ctx)) {
+            WidgetRenderer.renderAll(ctx)
             scheduleTick(ctx)
+            scheduleImmediate(ctx, force = false, minGapMs = 15_000L)
         } else {
             scheduleWakeProbe(ctx)
         }
@@ -158,12 +172,55 @@ object WidgetRefreshScheduler {
             scheduleWakeProbe(ctx)
             return
         }
+        performMinuteRefresh(ctx)
+    }
+
+    /** 動態 ACTION_TIME_TICK：系統每分鐘派發一次，螢幕亮著時作為 alarm 以外嘅準時來源。 */
+    fun onTimeTick(context: Context) {
+        val ctx = context.applicationContext
+        if (!hasWidgets(ctx) || !isInteractive(ctx)) return
+        performMinuteRefresh(ctx)
+    }
+
+    /** 系統時間／時區改變：重新按牆鐘排下一分鐘 tick。 */
+    fun onClockChanged(context: Context) {
+        val ctx = context.applicationContext
+        if (!hasWidgets(ctx)) return
+        lastMinuteBucket = -1L
+        WidgetRenderer.renderAll(ctx)
+        scheduleTick(ctx)
+        if (isInteractive(ctx)) {
+            scheduleImmediate(ctx, force = false, minGapMs = 15_000L)
+        }
+    }
+
+    /**
+     * 同一分鐘 alarm tick 同 ACTION_TIME_TICK 可能相差幾百毫秒到達，用「牆鐘分鐘」做去重，
+     * 唔可以跨分鐘用固定秒數窗口，否則 20:51:59.8 的 alarm 會吞掉 20:52:00.0 的 tick，
+     * 令下一分鐘永遠冇再排 alarm。
+     */
+    private fun performMinuteRefresh(ctx: Context) {
+        val now = System.currentTimeMillis()
+        val bucket = WidgetRefreshPolicy.minuteBucket(now)
+        if (bucket == lastMinuteBucket) return
+        lastMinuteBucket = bucket
         // 先用現有快照重畫一次：更新本地倒數，同時清走手動刷新遇到斷網時殘留嘅「更新中…」。
         WidgetRenderer.renderAll(ctx)
         scheduleTick(ctx)
         // 分鐘 tick 係刻意刷新：即使螢幕亮起時啱啱抓過一次，只要相隔超過 15 秒都照抓，
         // 確保亮屏期間每個牆鐘分鐘都有更新。
         scheduleImmediate(ctx, force = false, minGapMs = 15_000L)
+    }
+
+    /** App 回到前台時重新校準 alarm 並刷新一次小工具。 */
+    fun onAppForeground(context: Context) {
+        val ctx = context.applicationContext
+        if (!hasWidgets(ctx)) return
+        WidgetRenderer.renderAll(ctx)
+        scheduleTick(ctx)
+        if (isInteractive(ctx)) {
+            scheduleImmediate(ctx, force = false, minGapMs = 15_000L)
+        }
     }
 
     fun ensurePeriodic(context: Context) {
@@ -193,6 +250,44 @@ object WidgetRefreshScheduler {
         lastImmediateAt = 0L
         lastScreenOnHandledAt = 0L
         lastScreenOffHandledAt = 0L
+        lastMinuteBucket = -1L
+    }
+
+    /** Android 12+ 需要「鬧鐘與提醒」權限先可以排每分鐘精確 alarm；12 以下一律可以。 */
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        return try {
+            val am = context.applicationContext.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            am?.canScheduleExactAlarms() ?: false
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** 開啟系統「鬧鐘與提醒」授權頁；失敗時回退到應用程式詳情頁。 */
+    fun openExactAlarmSettings(context: Context) {
+        val ctx = context.applicationContext
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                val intent = Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:${ctx.packageName}")
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ctx.startActivity(intent)
+                return
+            } catch (e: Exception) {
+                Log.w(TAG, "open exact alarm settings failed", e)
+            }
+        }
+        try {
+            val fallback = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${ctx.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(fallback)
+        } catch (e: Exception) {
+            Log.w(TAG, "open app details settings failed", e)
+        }
     }
 
     /**
@@ -225,9 +320,14 @@ object WidgetRefreshScheduler {
         try {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val pi = tickIntent(context)
-            val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+            val canExact = canScheduleExactAlarms(context)
             if (preferExact && canExact) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi)
+                try {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi)
+                } catch (e: SecurityException) {
+                    // 權限啱啱被收回：即刻退回 inexact，唔好連後備 alarm 都冇
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi)
+                }
             } else {
                 // 冇精確鬧鐘權限時系統可能稍為延遲；探測 alarm 亦刻意用 inexact 慳電
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi)

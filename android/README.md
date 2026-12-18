@@ -1,4 +1,4 @@
-# 下一班 — Android 桌面小組件（v2.7.1）
+# 下一班 — Android 桌面小組件（v2.8.0）
 
 「下一班」原生 Android 外殼 + 桌面小組件。現階段免費與 Pro 共用同一版本，全部功能開放，未接入付款、未做功能鎖。
 
@@ -9,8 +9,8 @@
 - 每個桌面小工具可獨立揀選要顯示嘅收藏班次及最多顯示行數（1–5 行或跟高度自動；實際行數會再受高度限制）。
 - 支援多個桌面小工具實例，預設 4×3，可橫向／縱向調整到最小 4×2（4×2 只顯示 1 行）。
 - 原生直接取 ETA：九巴 KMB／龍運 LWB、城巴 CTB、新大嶼山巴士 NLB、綠色專線小巴 GMB、港鐵巴士 MTR Bus；其他情況用 App 前台同步嘅 ETA 作後備。
-- **唔申請背景定位、唔申請精確鬧鐘權限、唔開常駐前台服務**；步行距離／時間由 App 前台定位計好同步，Widget 背景更新只取 ETA。
-- **亮屏每分鐘刷新 ETA、滅屏停止 ETA 請求、再次亮屏即時刷新**；只刷新目前小工具實際顯示的收藏（每個小工具最多 5 個）。
+- **唔申請背景定位、唔開常駐前台服務**；步行距離／時間由 App 前台定位計好同步，Widget 背景更新只取 ETA。Android 12+ 需要用戶開啟「鬧鐘與提醒」（`SCHEDULE_EXACT_ALARM`）權限以確保每分鐘準時自動刷新，App 同小工具設定頁會提示開啟。
+- **亮屏每分鐘自動刷新 ETA（精確 alarm + `ACTION_TIME_TICK` 雙保險）、滅屏停止 ETA 請求、再次亮屏即時刷新**；只刷新目前小工具實際顯示的收藏（每個小工具最多 5 個）。
 
 ## 一、功能與實作
 
@@ -24,7 +24,7 @@
   - `sync(json)`：接收網頁同步嘅收藏、步行分鐘、步行距離、網頁版 ETA 後備（payload `version: 3`）。
   - `requestWidgetRefresh()`：要求即時刷新。
   - `isPro()`：現階段固定 `true`（全部免費）。
-  - `appVersion()`：回傳 `2.7.1`。
+  - `appVersion()`：回傳 `2.8.0`。
 
 ### 2. 原生桌面小組件
 
@@ -40,13 +40,14 @@
 - 每一行可點擊打開 App 並跳到該路線／站點詳情；右上角「↻」即時更新；右上角設定可重新揀選顯示嘅收藏與行數。
 - 冇收藏時提示打開 App 收藏；所選收藏已刪除時提示重新收藏。
 - 更新機制：
-  - **亮屏每分鐘**：`AlarmManager` 排下一分鐘邊界 tick；tick 時 WorkManager 真正向官方 API 重新取 ETA（只取小工具實際顯示的收藏，每個小工具最多 5 個），再重畫 RemoteViews。每分鐘邊界與螢幕亮起刷新相隔 15 秒以上就會抓。
+  - **亮屏每分鐘（雙保險）**：① `AlarmManager` 排下一分鐘邊界 tick（Android 12+ 已授權 `SCHEDULE_EXACT_ALARM` 時用 `setExactAndAllowWhileIdle`）；② `NextBusApplication` 動態註冊 `ACTION_TIME_TICK`，系統每分鐘派發一次。兩者 5 秒內去重；每次先按絕對 ETA 重畫 RemoteViews 更新倒數，再用 WorkManager 向官方 API 重新取 ETA（只取小工具實際顯示的收藏，每個小工具最多 5 個）。
+  - **精確刷新權限**：Android 12+ 未授權「鬧鐘與提醒」時，`setAndAllowWhileIdle` 會被系統當 inexact alarm 分批延遲，可能導致看似要手動刷新。小工具設定頁有「開啟準時刷新」按鈕，App 回到前台亦會每日最多提示一次引導去系統授權頁；授權後回到 App／設定頁會立即重新排 exact alarm 並刷新一次。
   - **再次亮屏即時**：`NextBusApplication` 動態註冊 `ACTION_SCREEN_ON` 接收器（另加 manifest receiver 作保險）；亮屏時立即按舊快照重算顯示、排下一分鐘 tick，並強制觸發一次實時 ETA 請求。
   - **滅屏停止 ETA 請求**：收到 `ACTION_SCREEN_OFF` 取消待執行的即時 Worker；`WidgetUpdateWorker` 開始前亦檢查 `PowerManager.isInteractive()`，滅屏時連 15 分鐘週期 Worker 都直接跳過，唔上網、唔重畫。
   - **滅屏本地探測**：只保留每 60 秒一次的本機螢幕狀態探測 alarm（唔上網；Doze 會由系統合併），用來在進程被殺後重新拉起進程並恢復亮屏接收器；探測到已亮屏就立即抓 ETA。
   - WorkManager 週期性更新 15 分鐘只作後備（亮屏時才執行）。
   - `updatePeriodMillis = 30 分鐘`（Android 系統下限，備用）。
-  - 網頁同步收藏／定位後、手動點「↻」、開機／App 更新後重新排程；滅屏時一律不發 ETA 請求。
+  - 網頁同步收藏／定位後、App 回到前台、手動點「↻」、開機／App 更新／系統時間或時區改變後重新排程；滅屏時一律不發 ETA 請求。
 - 判斷規則（同網頁一致，預留 2 分鐘以上先算穩）：
   - `margin = 到站分鐘 - 步行分鐘`
   - `margin >= 2` → 趕得上；`margin >= 0` → 偏緊；`margin < 0` → 趕唔切；冇定位 → 先開 App 定位。
@@ -100,8 +101,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 三、目前限制
 
-1. **每分鐘 alarm 精度受系統限制**：程式唔申請 `SCHEDULE_EXACT_ALARM` 權限；Android 12+ 無精確鬧鐘權限時會用 `setAndAllowWhileIdle()`，系統可能把每分鐘 tick 稍為合併／延遲，Doze 或廠商省電會再推遲。Android 11 以下或系統已授權精確鬧鐘時會用 `setExactAndAllowWhileIdle()`。如要嚴格分鐘級準時，需要改用常駐前台服務或引導用戶授予精確鬧鐘權限（兩者都有電量／通知／商店政策代價）。
-2. **亮屏即時的邊界**：進程存活時由動態 `ACTION_SCREEN_ON` 接收器即時觸發；若進程在黑屏期間被系統殺死，靠滅屏本地探測 alarm 重新拉起進程（Doze 下系統會合併至約 9 分鐘），極端情況下亮屏刷新可能延遲到下一次探測或系統排程窗口。冇常駐前台服務係這個取捨的原因。
+1. **每分鐘 alarm 精度需要「鬧鐘與提醒」權限**：Android 12+ 已宣告 `SCHEDULE_EXACT_ALARM`，但 Android 14+ 新安裝預設關閉，必須由用戶在系統設定開啟「鬧鐘與提醒」，否則會退回 `setAndAllowWhileIdle()` inexact alarm，系統可能分批延遲到數分鐘甚至更久。小工具設定頁與 App 前台提示會引導開啟；部分廠商 ROM 仍可能額外限制自啟動／背景活動，需要在系統電池設定允許「下一班」背景活動。未開權限時，亮屏且進程存活期間仍會由 `ACTION_TIME_TICK` 每分鐘更新；但進程被殺後就只能靠 inexact alarm 拉起。
+2. **亮屏即時的邊界**：進程存活時由動態 `ACTION_SCREEN_ON` 接收器即時觸發；若進程在黑屏期間被系統殺死，靠滅屏本地探測 alarm（有精確權限時可較準時；Doze 或廠商省電可能合併／延遲）或系統廣播重新拉起進程，拉起後 `NextBusApplication.onProcessStart()` 會立即重畫並排刷新。冇常駐前台服務係這個取捨的原因。
 3. **滅屏仍有一次本地探測 alarm**：每 60 秒只檢查螢幕狀態，唔發 API、唔重畫；Doze 會自動合併。如要完全零喚醒，可把探測間隔調長，但進程被殺後亮屏即時恢復會更慢。
 4. **步行判斷會滯後**：只在 App 前台定位時更新；長期唔開 App 或移動位置後，Widget 仍用上次同步嘅步行時間判斷，但不顯示步行數字。未定位時會顯示「先開 App 定位」。
 5. **Pro 未接入付款**：`WidgetBridge.isPro()` 固定 true；Pro 頁只係入口原型，冇假鎖。

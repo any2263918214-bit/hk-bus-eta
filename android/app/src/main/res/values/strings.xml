@@ -39,6 +39,12 @@
     <string name="widget_config_save">完成</string>
     <string name="widget_config_need_fav">請先打開「下一班」App 收藏班次，再返嚟設定小工具。</string>
     <string name="widget_config_open_app">打開「下一班」</string>
+    <string name="widget_config_exact_hint">為確保小工具每分鐘準時自動更新到站時間，請開啟「鬧鐘與提醒」權限。若手機有省電／自啟動限制，亦請允許「下一班」背景活動。</string>
+    <string name="widget_config_exact_btn">開啟準時刷新</string>
+    <string name="exact_alarm_dialog_title">開啟自動刷新</string>
+    <string name="exact_alarm_dialog_msg">小工具需要「鬧鐘與提醒」權限，先可以每分鐘準時自動更新到站時間，唔使再手動撳刷新。</string>
+    <string name="exact_alarm_dialog_go">去開啟</string>
+    <string name="exact_alarm_dialog_later">稍後</string>
 
     <string name="splash_subtitle">香港實時到站</string>
     <string name="splash_tagline">下一班幾時到，一眼知趕唔趕得上。</string>

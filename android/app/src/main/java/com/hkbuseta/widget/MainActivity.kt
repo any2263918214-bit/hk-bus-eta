@@ -25,6 +25,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -451,6 +452,35 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         visible = true
         webView.onResume()
+        // 回到 App 時重新校準每分鐘 alarm，並刷新一次小工具（避免由系統設定返回後仍然用舊調度）
+        WidgetRefreshScheduler.onAppForeground(this)
+        uiHandler.postDelayed({ maybePromptExactAlarm() }, 1600L)
+    }
+
+    /**
+     * Android 12+ 未授予「鬧鐘與提醒」時，每分鐘 alarm 會被系統當 inexact 分批延遲，
+     * 小工具就可能要手動撳刷新。每日最多提示一次，引導去系統授權頁。
+     */
+    private fun maybePromptExactAlarm() {
+        if (isFinishing || isDestroyed) return
+        if (!WidgetRefreshScheduler.hasWidgets(this)) return
+        if (WidgetRefreshScheduler.canScheduleExactAlarms(this)) return
+        try {
+            val prefs = getSharedPreferences("hk_widget_prefs", MODE_PRIVATE)
+            val now = System.currentTimeMillis()
+            if (now - prefs.getLong("exact_alarm_prompt_at", 0L) < 24 * 60 * 60 * 1000L) return
+            prefs.edit().putLong("exact_alarm_prompt_at", now).apply()
+            AlertDialog.Builder(this)
+                .setTitle(R.string.exact_alarm_dialog_title)
+                .setMessage(R.string.exact_alarm_dialog_msg)
+                .setPositiveButton(R.string.exact_alarm_dialog_go) { _, _ ->
+                    WidgetRefreshScheduler.openExactAlarmSettings(this)
+                }
+                .setNegativeButton(R.string.exact_alarm_dialog_later, null)
+                .show()
+        } catch (e: Exception) {
+            // ignore
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

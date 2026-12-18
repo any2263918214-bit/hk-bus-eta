@@ -19,6 +19,16 @@ class WidgetRefreshPolicyTest {
         assertEquals(now + 60_000L, WidgetRefreshPolicy.wakeProbeAt(now))
     }
 
+
+    @Test fun minuteBucketSeparatesLateAlarmFromNextMinuteTick() {
+        val base = 1_800_000_000_000L // :00.000
+        val lateAlarm = base + 59_800L // 20:51:59.800
+        val nextTick = base + 60_000L  // 20:52:00.000
+        assertEquals(WidgetRefreshPolicy.minuteBucket(lateAlarm) + 1, WidgetRefreshPolicy.minuteBucket(nextTick))
+        // 同一分鐘內 alarm 與 ACTION_TIME_TICK 相差幾百毫秒只算一次
+        assertEquals(WidgetRefreshPolicy.minuteBucket(base + 300L), WidgetRefreshPolicy.minuteBucket(base + 800L))
+    }
+
     @Test fun onlyRefreshesWhenInteractiveAndWidgetsExist() {
         assertTrue(WidgetRefreshPolicy.shouldRefresh(interactive = true, hasWidgets = true))
         assertFalse(WidgetRefreshPolicy.shouldRefresh(interactive = false, hasWidgets = true))

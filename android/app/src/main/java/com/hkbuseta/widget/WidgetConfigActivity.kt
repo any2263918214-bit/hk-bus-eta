@@ -28,6 +28,8 @@ class WidgetConfigActivity : AppCompatActivity() {
     private lateinit var emptyView: View
     private lateinit var openButton: View
     private lateinit var hintEmpty: View
+    private lateinit var exactHint: View
+    private lateinit var exactBtn: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setResult(RESULT_CANCELED)
@@ -55,6 +57,12 @@ class WidgetConfigActivity : AppCompatActivity() {
         openButton = findViewById(R.id.widget_config_open)
         rowsSpinner = findViewById(R.id.widget_config_rows_spinner)
         hintEmpty = findViewById(R.id.widget_config_hint_empty)
+        exactHint = findViewById(R.id.widget_config_exact_hint)
+        exactBtn = findViewById(R.id.widget_config_exact_btn)
+        exactBtn.setOnClickListener {
+            WidgetRefreshScheduler.openExactAlarmSettings(this)
+        }
+        updateExactPanel()
 
         val existing = WidgetStore.getConfig(this, appWidgetId)
         favorites = WidgetStore.getFavorites(this)
@@ -81,6 +89,20 @@ class WidgetConfigActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 // ignore
             }
+        }
+    }
+
+    private fun updateExactPanel() {
+        val need = !WidgetRefreshScheduler.canScheduleExactAlarms(this)
+        exactHint.visibility = if (need) View.VISIBLE else View.GONE
+        exactBtn.visibility = if (need) View.VISIBLE else View.GONE
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::exactHint.isInitialized) {
+            updateExactPanel()
+            WidgetRefreshScheduler.onAppForeground(this)
         }
     }
 

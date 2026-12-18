@@ -32,6 +32,30 @@
             android:textColor="@color/widget_sub"
             android:textSize="13sp" />
 
+        <TextView
+            android:id="@+id/widget_config_exact_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="2dp"
+            android:text="@string/widget_config_exact_hint"
+            android:textColor="@color/badge_miss_text"
+            android:textSize="12.5sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/widget_config_exact_btn"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/widget_primary"
+            android:text="@string/widget_config_exact_btn"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/widget_config_card"
             android:layout_width="match_parent"

@@ -18,4 +18,7 @@ internal object WidgetRefreshPolicy {
 
     fun shouldRefresh(interactive: Boolean, hasWidgets: Boolean): Boolean =
         interactive && hasWidgets
+
+    /** 牆鐘分鐘編號：alarm 同 ACTION_TIME_TICK 去重用，跨分鐘一定要算新一分鐘。 */
+    fun minuteBucket(now: Long): Long = now / MINUTE_MS
 }

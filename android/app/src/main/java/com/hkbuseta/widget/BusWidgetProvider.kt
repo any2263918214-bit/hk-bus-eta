@@ -84,6 +84,12 @@ class BusWidgetProvider : AppWidgetProvider() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        if (action == "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED") {
+            // 用戶喺系統設定開／關「鬧鐘與提醒」後，唔使等返 App 都即刻重排 exact／inexact alarm
+            WidgetRefreshScheduler.ensurePeriodic(context)
+            WidgetRefreshScheduler.onAppForeground(context)
+            return
+        }
         if (action == Intent.ACTION_BOOT_COMPLETED ||
             action == Intent.ACTION_MY_PACKAGE_REPLACED ||
             action == Intent.ACTION_TIME_CHANGED ||

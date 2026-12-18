@@ -6,9 +6,9 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * 監聽系統亮屏／滅屏廣播。
- * ACTION_SCREEN_ON/OFF 喺 Android 8+ 主要靠動態註冊（NextBusApplication），
- * manifest 宣告只係額外保險；真正權威狀態仍然用 PowerManager.isInteractive() 覆核。
+ * 監聽系統亮屏／滅屏、每分鐘 ACTION_TIME_TICK 同時間變更廣播。
+ * 呢啲全部係動態註冊（NextBusApplication）先收到；真正權威狀態仍然用
+ * PowerManager.isInteractive() 覆核，避免收到過時廣播誤刷新。
  */
 class WidgetScreenReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
@@ -21,6 +21,15 @@ class WidgetScreenReceiver : BroadcastReceiver() {
             }
             Intent.ACTION_SCREEN_OFF -> {
                 WidgetRefreshScheduler.onScreenOff(context)
+            }
+            Intent.ACTION_TIME_TICK -> {
+                if (WidgetRefreshScheduler.isInteractive(context)) {
+                    WidgetRefreshScheduler.onTimeTick(context)
+                }
+            }
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED -> {
+                WidgetRefreshScheduler.onClockChanged(context)
             }
         }
     }
