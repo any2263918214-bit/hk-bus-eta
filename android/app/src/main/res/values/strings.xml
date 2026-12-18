@@ -35,8 +35,6 @@
     <string name="widget_config_save">完成</string>
 
     <!-- v2.12：同一個小工具頂部可選嗰行「出門教練」（Pro 能力，目前內測免費） -->
-    <string name="widget_commute_pill">出門教練</string>
-    <string name="widget_commute_to">往 %1$s</string>
     <string name="widget_commute_go">而家走</string>
     <string name="widget_commute_wait">等 %1$d 分鐘</string>
     <string name="widget_commute_tight">偏緊 · 即刻走</string>

@@ -5,9 +5,12 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
@@ -265,24 +268,13 @@ object WidgetRenderer {
         val missColor = ContextCompat.getColor(context, R.color.badge_miss_text)
 
         if (snap == null) {
-            views.setViewVisibility(R.id.commute_route_no, View.GONE)
-            views.setViewVisibility(R.id.commute_route_dest, View.GONE)
             views.setViewVisibility(R.id.commute_eta_col, View.GONE)
-            views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_unset))
-            views.setTextColor(R.id.commute_dec, neutral)
+            setDec(views, context, context.getString(R.string.widget_commute_unset), neutral)
             views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_unset))
             return
         }
 
-        // 頂行：路線號 + 方向（v2.12.1 起唔再顯示「去站 / 車程 / 落車」細字，避免字太多）
-        views.setViewVisibility(R.id.commute_route_no, View.VISIBLE)
-        views.setTextViewText(R.id.commute_route_no, snap.routeNo)
-        if (snap.routeDest.isBlank()) {
-            views.setViewVisibility(R.id.commute_route_dest, View.GONE)
-        } else {
-            views.setViewVisibility(R.id.commute_route_dest, View.VISIBLE)
-            views.setTextViewText(R.id.commute_route_dest, context.getString(R.string.widget_commute_to, snap.routeDest))
-        }
+        // v2.12.4：頂部「出門教練」膠囊同「31 往 石籬（循環線）」成行刪走，直接放大顯示判斷
         val (wd, nowMin) = CommuteLogic.hkNow(nowMs)
         val etasMin = if (eta == null || eta.failed) emptyList() else CommuteLogic.etaMinutes(eta.etasAt, nowMs)
         val firstEta: Int? = etasMin.firstOrNull()
@@ -340,14 +332,12 @@ object WidgetRenderer {
 
         // 左列：大判斷 + 小字
         if (eta == null) {
-            views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_loading))
-            views.setTextColor(R.id.commute_dec, neutral)
+            setDec(views, context, context.getString(R.string.widget_commute_loading), neutral)
             views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_loading))
             return
         }
         if (eta.failed && etasMin.isEmpty()) {
-            views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_noeta))
-            views.setTextColor(R.id.commute_dec, neutral)
+            setDec(views, context, context.getString(R.string.widget_commute_noeta), neutral)
             views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_failed))
             return
         }
@@ -362,27 +352,23 @@ object WidgetRenderer {
         val deadlineClock = CommuteLogic.clock(d.deadlineAbs ?: 0)
         when (d.state) {
             "go" -> {
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_go))
-                views.setTextColor(R.id.commute_dec, primary)
+                setDec(views, context, context.getString(R.string.widget_commute_go), primary)
                 views.setTextViewText(R.id.commute_sub,
                     context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
             }
             "wait" -> {
                 val wait = d.waitMin ?: 0
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_wait, wait))
-                views.setTextColor(R.id.commute_dec, primary)
+                setDec(views, context, context.getString(R.string.widget_commute_wait, wait), primary)
                 views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_wait,
                     CommuteLogic.clock(nowMin + wait), deadlineClock))
             }
             "tight" -> {
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_tight))
-                views.setTextColor(R.id.commute_dec, tightColor)
+                setDec(views, context, context.getString(R.string.widget_commute_tight), tightColor)
                 views.setTextViewText(R.id.commute_sub,
                     context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
             }
             "miss" -> {
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_miss))
-                views.setTextColor(R.id.commute_dec, missColor)
+                setDec(views, context, context.getString(R.string.widget_commute_miss), missColor)
                 val sub = when (d.reason) {
                     "past_deadline" -> context.getString(R.string.widget_commute_sub_past, snap.deadline)
                     "too_soon" -> context.getString(R.string.widget_commute_sub_toosoon,
@@ -397,37 +383,50 @@ object WidgetRenderer {
                 views.setTextViewText(R.id.commute_sub, sub)
             }
             "off" -> {
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_off))
-                views.setTextColor(R.id.commute_dec, neutral)
+                setDec(views, context, context.getString(R.string.widget_commute_off), neutral)
                 views.setTextViewText(R.id.commute_sub,
                     context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
             }
             "noeta" -> {
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_noeta))
-                views.setTextColor(R.id.commute_dec, neutral)
+                setDec(views, context, context.getString(R.string.widget_commute_noeta), neutral)
                 views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_noeta))
             }
             "nowalk" -> {
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_nowalk))
-                views.setTextColor(R.id.commute_dec, neutral)
+                setDec(views, context, context.getString(R.string.widget_commute_nowalk), neutral)
                 views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_nowalk))
             }
             "notime" -> {
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_notime))
-                views.setTextColor(R.id.commute_dec, neutral)
+                setDec(views, context, context.getString(R.string.widget_commute_notime), neutral)
                 views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_notime))
             }
             "nodestwalk" -> {
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_nodestwalk))
-                views.setTextColor(R.id.commute_dec, neutral)
+                setDec(views, context, context.getString(R.string.widget_commute_nodestwalk), neutral)
                 views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_nodestwalk))
             }
             else -> {
-                views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_badconfig))
-                views.setTextColor(R.id.commute_dec, neutral)
+                setDec(views, context, context.getString(R.string.widget_commute_badconfig), neutral)
                 views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_badconfig))
             }
         }
+    }
+
+    /** 判斷字（而家走／偏緊 · 即刻走／趕唔上…）按實際字寬自動揀最大字級，最多 36sp，唔會為咗大而截字。 */
+    private fun fitDecSp(context: Context, text: String): Float {
+        val dm = context.resources.displayMetrics
+        val maxPx = 200f * dm.density
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
+        val sizes = floatArrayOf(36f, 34f, 32f, 30f, 28f, 26f, 24f, 22f, 20f)
+        for (sp in sizes) {
+            paint.textSize = sp * dm.scaledDensity
+            if (paint.measureText(text) <= maxPx) return sp
+        }
+        return 20f
+    }
+
+    private fun setDec(views: RemoteViews, context: Context, text: String, color: Int) {
+        views.setTextViewText(R.id.commute_dec, text)
+        views.setTextColor(R.id.commute_dec, color)
+        views.setTextViewTextSize(R.id.commute_dec, TypedValue.COMPLEX_UNIT_SP, fitDecSp(context, text))
     }
 
     private fun bindRow(
