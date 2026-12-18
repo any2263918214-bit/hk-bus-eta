@@ -6475,6 +6475,22 @@ window.__cmDebug = {
       return d ? (d.status + (d.updating ? '+updating' : '')) : null;
     }catch(e){ return null; }
   },
+  visible: function(leg){
+    const r = CM_MAPS[leg];
+    if(!r || !r.map) return null;
+    try{
+      const d = state.commute ? commuteMapData(leg) : null;
+      if(!d || !d.path || !d.path.length) return null;
+      const box = r.map.getContainer();
+      const w = box.clientWidth || 320, h = box.clientHeight || 180;
+      let n = 0;
+      for(let i = 0; i < d.path.length; i++){
+        const q = r.map.project([+d.path[i][1], +d.path[i][0]]);
+        if(q.x >= 0 && q.x <= w && q.y >= 0 && q.y <= h) n++;
+      }
+      return n;
+    }catch(e){ return null; }
+  },
   walkMin: function(){
     try{ const w = state.commute ? commuteWalkInfo(state.commute) : null; return w ? {min: w.min, label: w.label, dist: w.dist, pending: !!w.pending} : null; }
     catch(e){ return null; }
@@ -6614,6 +6630,22 @@ function cmUpdateRoute(rec, data, sig){
     const lg = rec.el.querySelector('.cm-map-legend');
     if(lg){
       lg.innerHTML = '<span><i></i>' + esc(data.fromLabel) + '</span><span><i></i>' + esc(data.toLabel) + '</span>';
+    }
+    /* 換線之後如果成條路線都跑出咗可視範圍（例如用戶放大到 18 級再行遠），
+       要重新 fit 一次，否則畫面會剩返一片空白底圖，好似冇路線咁。 */
+    if(rec.map && !rec.follow && typeof maplibregl !== 'undefined'){
+      try{
+        const box = rec.map.getContainer();
+        const w = box.clientWidth || 320, h = box.clientHeight || 180;
+        const a = rec.map.project(coords[0]);
+        const b = rec.map.project(coords[coords.length - 1]);
+        const inside = function(q){ return q.x > -24 && q.x < w + 24 && q.y > -24 && q.y < h + 24; };
+        if(!inside(a) && !inside(b)){
+          const bb = new maplibregl.LngLatBounds();
+          coords.forEach(function(c){ bb.extend(c); });
+          rec.map.fitBounds(bb, {padding: {top: 26, bottom: 32, left: 26, right: 26}, duration: 320, maxZoom: 17});
+        }
+      }catch(e){}
     }
     return true;
   }catch(e){ return false; }

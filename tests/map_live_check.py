@@ -347,6 +347,8 @@ def main():
         page.wait_for_timeout(2600)
         assert page.evaluate("__cmDebug.ready('board')") is True
         assert page.evaluate("__cmDebug.layers('board')")["path"] is True
+        # 行遠之後路線唔可以整條跑出視口（會變一片空白底圖，好似冇路線）
+        assert page.evaluate("__cmDebug.visible('board')") > 0, "route off-screen"
 
         # ---- 8b. GPS jitter must never throw the board leg back into 「正在比對」----
         #  Regression: 舊版用「經緯度 3 位小數」做 key，企喺度 GPS 抖幾米就翻 key，
