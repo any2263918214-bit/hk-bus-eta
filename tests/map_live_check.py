@@ -348,6 +348,40 @@ def main():
         assert page.evaluate("__cmDebug.ready('board')") is True
         assert page.evaluate("__cmDebug.layers('board')")["path"] is True
 
+        # ---- 8b. GPS jitter must never throw the board leg back into 「正在比對」----
+        #  Regression: 舊版用「經緯度 3 位小數」做 key，企喺度 GPS 抖幾米就翻 key，
+        #  舊請求結果被新一輪覆蓋，第一段永遠轉圈。此處模擬連續小位移（每步約 30 米）。
+        assert page.evaluate("__cmDebug.legStatus('board')").startswith("ok")
+        base_lat, base_lon = move2["latitude"], move2["longitude"]
+        seen = []
+        for k in range(1, 11):
+            ctx.set_geolocation({"latitude": base_lat + 0.00028 * k,
+                                 "longitude": base_lon + 0.00022 * k})
+            page.wait_for_timeout(320)
+            seen.append(page.evaluate("__cmDebug.legStatus('board')"))
+        assert all(s and s.startswith("ok") for s in seen), seen
+        assert page.evaluate("__cmDebug.ready('board')") is True
+        wm = page.evaluate("__cmDebug.walkMin()")
+        assert wm and wm["min"] and "計算中" not in (wm["label"] or ""), wm
+
+        # ---- 8c. 重算慢嗰陣，第一段必須繼續顯示舊路線，唔可以閃返「正在比對」----
+        #  真實情況：行緊街 GPS 一直跳，舊 request 被新一輪覆蓋（seq 遞增），
+        #  舊版就係咁樣永遠轉圈。此處把路線計算拖慢 2.6 秒，重現同一條件。
+        page.evaluate("() => { window.__cmWalkDelay = 2600; }")
+        ctx.set_geolocation({"latitude": move2["latitude"] + 0.0016,
+                             "longitude": move2["longitude"] + 0.0013})
+        page.wait_for_timeout(700)
+        st_slow = page.evaluate("__cmDebug.legStatus('board')")
+        wm_slow = page.evaluate("__cmDebug.walkMin()")
+        assert st_slow and st_slow.startswith("ok"), st_slow
+        assert st_slow.endswith("+updating"), st_slow
+        assert wm_slow and "計算中" not in (wm_slow["label"] or ""), wm_slow
+        assert page.evaluate("__cmDebug.ready('board')") is True
+        page.evaluate("() => { window.__cmWalkDelay = 0; }")
+        page.wait_for_timeout(3200)
+        assert page.evaluate("__cmDebug.legStatus('board')") == "ok"
+        assert page.evaluate("__cmDebug.ready('board')") is True
+
         # ---- 9. long labels are clipped inside the map, never overflow ----
         slot = page.locator("[data-leg='dest'] .cm-map-slot").bounding_box()
         pill = page.locator("[data-leg='dest'] .cm-map-legend span").nth(1).bounding_box()

@@ -5693,18 +5693,32 @@ function commuteEnsureWalk(cfg, force){
   if(!p || !isFinite(p.la) || !isFinite(p.lo)) return;
   const pkey = cfg.boardStop + '|' + p.la.toFixed(3) + ',' + p.lo.toFixed(3);
   const cur = state.commuteWalk;
-  const ttl = cur && cur.est ? 60000 : 180000;
-  if(!force && cur && cur.key === pkey && Date.now() - cur.at < ttl) return;
+  const sameStop = !!(cur && cur.boardStop === cfg.boardStop);
+  const ref = (sameStop && cur.path && cur.path[0]) ? {la: +cur.path[0][0], lo: +cur.path[0][1]} : null;
+  const moved = ref ? distM(ref, {la: +p.la, lo: +p.lo}) : Infinity;
+  /* 已經有現成路線：行少過 45 米唔重算。GPS 每秒跳幾米，如果按經緯度小數點做 key，
+     企喺度都會不停翻 key、舊結果被新一輪覆蓋，介面就永遠停在「計算中」。 */
+  if(!force && sameStop && cur.path && !cur.est && moved < 45 && Date.now() - cur.at < 180000) return;
+  /* 同一個請求仲跑緊：12 秒內唔重開，避免一秒一個 request 互相蓋掉 */
+  if(!force && sameStop && cur.pending && Date.now() - (cur.pendingAt || cur.at) < 12000) return;
+  const last = (sameStop && cur.path && commuteValidPath(cur.path))
+    ? {path: cur.path, dist: +cur.dist, min: +cur.min, via: cur.via || [], src: cur.src || '', la: ref ? +ref.la : null, lo: ref ? +ref.lo : null}
+    : ((cur && cur.last) || null);
   const fb = commuteFallbackWalk(p.la, p.lo, +bs.la, +bs.lo);
   const seq = (state.commuteWalkSeq || 0) + 1;
   state.commuteWalkSeq = seq;
   state.commuteWalk = {key: pkey, boardStop: cfg.boardStop, min: fb.min, dist: fb.dist, est: true, pending: true,
-    failed: false, at: Date.now(), path: null, via: [], src: ''};
+    failed: false, at: Date.now(), pendingAt: Date.now(), path: null, via: [], src: '', last: last};
   state.commuteWalkBusy = pkey;
   const timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 7000); });
   const req = Promise.resolve().then(function(){
     if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.best !== 'function') return null;
     return WALK_ROUTE.best([+p.la, +p.lo], [+bs.la, +bs.lo]);
+  }).then(function(r){
+    /* 測試用：模擬慢網絡，驗證重算期間唔會閃返「正在比對」 */
+    const d = +window.__cmWalkDelay || 0;
+    if(!d) return r;
+    return new Promise(function(res){ setTimeout(function(){ res(r); }, d); });
   }).catch(function(){ return null; });
   Promise.race([req, timeout]).then(function(res){
     if(state.commuteWalkSeq !== seq) return;
@@ -5722,6 +5736,8 @@ function commuteEnsureWalk(cfg, force){
       state.commuteWalk.src = ['gov', 'osrm', 'valhalla'].indexOf(res.src) > -1 ? res.src : '';
       state.commuteWalk.failed = false;
       state.commuteWalk.at = Date.now();
+      state.commuteWalk.last = {path: res.path, dist: dist, min: state.commuteWalk.min,
+        via: state.commuteWalk.via, src: state.commuteWalk.src, la: +p.la, lo: +p.lo};
       ok = true;
     }
     if(!ok) state.commuteWalk.failed = true;
@@ -5737,6 +5753,13 @@ function commuteWalkInfo(cfg){
     return (Number.isFinite(m) && m >= 0) ? {min: m, src: 'manual', label: '手動填寫', est: false, pending: false, dist: null} : null;
   }
   const w = state.commuteWalk;
+  const last = (w && commuteValidPath(w.last && w.last.path)) ? w.last : null;
+  if(w && w.boardStop === cfg.boardStop && last && (w.pending || w.est)){
+    /* 重算中／直線估算階段，仍然用上一條真實路線做判斷，比直線準 */
+    return {min: +last.min, src: 'road', label: w.pending ? '沿路步行（更新中）' : '沿路步行',
+      est: false, pending: !!w.pending, failed: false, dist: last.dist,
+      path: last.path, via: last.via || [], routeSrc: last.src || ''};
+  }
   if(w && w.boardStop === cfg.boardStop && Date.now() - w.at < 180000 && Number.isFinite(+w.min)){
     return {min: +w.min, src: w.path ? 'road' : (w.est ? 'est' : 'road'),
       label: w.path ? '沿路步行' : (w.pending ? '直線估算（計算中）' : (w.est ? '直線估算' : '沿路步行')),
@@ -6144,16 +6167,23 @@ function commuteMapData(leg){
     const p = pos();
     if(!p || !isFinite(p.la) || !isFinite(p.lo)) return {leg: 'board', status: 'nopos'};
     const w = state.commuteWalk;
-    if(!w || w.boardStop !== cfg.boardStop){
-      return {leg: 'board', status: 'loading', from: [+p.la, +p.lo], to: [+bs.la, +bs.lo]};
-    }
+    const bbase = {leg: 'board', from: [+p.la, +p.lo], to: [+bs.la, +bs.lo],
+      fromLabel: '目前位置', toLabel: commuteStopName(cfg.boardStop)};
+    if(!w || w.boardStop !== cfg.boardStop) return Object.assign(bbase, {status: 'loading'});
     if(w.path && commuteValidPath(w.path) && !w.est){
-      return {leg: 'board', status: 'ok', path: w.path, dist: +w.dist, min: +w.min,
-        via: w.via || [], src: w.src || '', from: [+p.la, +p.lo], to: [+bs.la, +bs.lo],
-        fromLabel: '目前位置', toLabel: commuteStopName(cfg.boardStop)};
+      return Object.assign(bbase, {status: 'ok', path: w.path, dist: +w.dist, min: +w.min,
+        via: w.via || [], src: w.src || ''});
     }
-    if(w.pending) return {leg: 'board', status: 'loading', from: [+p.la, +p.lo], to: [+bs.la, +bs.lo]};
-    return {leg: 'board', status: 'err'};
+    /* 重算期間保留上一條成功路線：唔好每秒閃返「正在比對」 */
+    if(w.pending && w.last && commuteValidPath(w.last.path)){
+      return Object.assign(bbase, {status: 'ok', path: w.last.path, dist: +w.last.dist, min: +w.last.min,
+        via: w.last.via || [], src: w.last.src || '', updating: true,
+        from: (w.last.la !== null && w.last.la !== undefined) ? [+w.last.la, +w.last.lo] : bbase.from});
+    }
+    /* 請求卡死超過 9 秒就當失敗，寧願如實叫用戶重試，都唔好無限轉圈 */
+    if(w.pending && Date.now() - (w.pendingAt || w.at) > 9000) return Object.assign(bbase, {status: 'err'});
+    if(w.pending) return Object.assign(bbase, {status: 'loading'});
+    return Object.assign(bbase, {status: 'err'});
   }
   if(!cfg.dest) return {leg: 'dest', status: 'unset'};
   const bs = DB.stopMap && DB.stopMap[cfg.alightStop];
@@ -6438,6 +6468,17 @@ window.__cmDebug = {
     }catch(e){ return null; }
   },
   heading: function(){ return CMLIVE.heading === null ? null : Math.round(CMLIVE.heading); },
+  legStatus: function(leg){
+    try{
+      const cfg = state.commute;
+      const d = cfg ? commuteMapData(leg) : null;
+      return d ? (d.status + (d.updating ? '+updating' : '')) : null;
+    }catch(e){ return null; }
+  },
+  walkMin: function(){
+    try{ const w = state.commute ? commuteWalkInfo(state.commute) : null; return w ? {min: w.min, label: w.label, dist: w.dist, pending: !!w.pending} : null; }
+    catch(e){ return null; }
+  },
   cam: function(leg){
     const r = CM_MAPS[leg];
     if(!r || !r.map) return null;
@@ -6491,9 +6532,10 @@ function cmMapInitLib(rec, leg, data, sig){
     /* 只留平移／縮放：關掉雙指扭轉旋轉，避免手指一歪地圖就轉咗方向 */
     try{ if(map.touchZoomRotate && map.touchZoomRotate.disableRotation) map.touchZoomRotate.disableRotation(); }catch(e){}
     map.on('load', function(){
-      if(CM_MAPS[leg] !== rec || rec.sig !== sig) return;
+      if(CM_MAPS[leg] !== rec) return;
+      const dd = rec.data || data;
       try{
-        const coords = data.path.map(function(p){ return [+p[1], +p[0]]; });
+        const coords = dd.path.map(function(p){ return [+p[1], +p[0]]; });
         map.addSource('cmwalk', {type: 'geojson', data: {type: 'Feature', properties: {},
           geometry: {type: 'LineString', coordinates: coords}}});
         map.addLayer({id: 'cmwalk-case', type: 'line', source: 'cmwalk',
@@ -6553,15 +6595,47 @@ function cmMapInitLib(rec, leg, data, sig){
     if(CM_MAPS[leg] === rec) rec.el.dataset.mapState = 'fallback';
   });
 }
+function cmUpdateRoute(rec, data, sig){
+  if(!rec || !rec.el || !data || !commuteValidPath(data.path)) return false;
+  try{
+    rec.sig = sig;
+    rec.data = data;
+    const coords = data.path.map(function(p){ return [+p[1], +p[0]]; });
+    if(rec.map){
+      const s1 = rec.map.getSource('cmwalk');
+      if(s1) s1.setData({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: coords}});
+      const s2 = rec.map.getSource('cmwalk-ends');
+      if(s2) s2.setData({type: 'FeatureCollection', features: [
+        {type: 'Feature', properties: {role: 'start'}, geometry: {type: 'Point', coordinates: coords[0]}},
+        {type: 'Feature', properties: {role: 'end'}, geometry: {type: 'Point', coordinates: coords[coords.length - 1]}}]});
+    }
+    const svg = rec.el.querySelector('svg.cm-map-fallback');
+    if(svg) svg.outerHTML = commuteMapSvg(data.path, data.fromLabel, data.toLabel);
+    const lg = rec.el.querySelector('.cm-map-legend');
+    if(lg){
+      lg.innerHTML = '<span><i></i>' + esc(data.fromLabel) + '</span><span><i></i>' + esc(data.toLabel) + '</span>';
+    }
+    return true;
+  }catch(e){ return false; }
+}
 function commuteMapMountSlot(leg, slot, data){
   const sig = leg + '|' + data.path.length + '|' + (+data.dist) + '|' + (data.src || '') + '|'
     + (+data.path[0][0]).toFixed(5) + ',' + (+data.path[0][1]).toFixed(5) + '|'
     + (+data.path[data.path.length - 1][0]).toFixed(5) + ',' + (+data.path[data.path.length - 1][1]).toFixed(5);
   let rec = CM_MAPS[leg];
-  if(rec && rec.sig === sig && rec.el){
-    if(rec.el.parentNode !== slot) slot.appendChild(rec.el);
-    if(rec.map){ try{ rec.map.resize(); }catch(e){} }
-    return;
+  if(rec && rec.el && rec.leg === leg){
+    if(rec.sig === sig){
+      if(rec.el.parentNode !== slot) slot.appendChild(rec.el);
+      if(rec.map){ try{ rec.map.resize(); }catch(e){} }
+      return;
+    }
+    /* 路線只係微調（行多幾十米）：就地換線，唔重掛地圖。
+       重掛會清掉跟隨模式同用戶自己拖出嚟嘅視角，行街時每 40 米跳一次好難用。 */
+    if(cmUpdateRoute(rec, data, sig)){
+      if(rec.el.parentNode !== slot) slot.appendChild(rec.el);
+      if(rec.map){ try{ rec.map.resize(); }catch(e){} }
+      return;
+    }
   }
   cmDestroyMap(leg);
   const el = document.createElement('div');
@@ -6591,7 +6665,7 @@ function commuteMapMountSlot(leg, slot, data){
     if(t.closest('[data-cmloc]')) cmToggleFollow(leg);
   });
   slot.appendChild(el);
-  rec = {el: el, sig: sig, map: null, fallbackTimer: 0, mk: null, follow: false};
+  rec = {el: el, sig: sig, leg: leg, data: data, map: null, fallbackTimer: 0, mk: null, follow: false};
   CM_MAPS[leg] = rec;
   cmBindOrient();
   cmSeedLive();
