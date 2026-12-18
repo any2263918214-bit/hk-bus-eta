@@ -25,12 +25,12 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/UCWmfUgUZf" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/UVDgnPupRd" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "35a9c675239a5194b7a54dfc4e3324ba96b7ebd52b14379d6f5f2e66ae8a3d71  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "9a6ffa2edd54663d04871d73e7c481f01cc554f9584d98cd1baa3ad5e87be20e  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
@@ -44,6 +44,7 @@ jobs:
           test -s /tmp/web-stage/web/scripts/rebuild_static_pack.py
           test -s /tmp/web-stage/web/scripts/build_timetable_pack.py
           test -s /tmp/web-stage/web/tests/commute_check.py
+          test -s /tmp/web-stage/web/tests/walk_route_check.py
           test -x /tmp/web-stage/android/gradlew
           test -s /tmp/web-stage/android/app/src/main/assets/www/index.html
           cp /tmp/web-stage/web/index.html index.html
@@ -61,6 +62,7 @@ jobs:
           mkdir -p tests docs
           cp /tmp/web-stage/web/tests/browser_smoke.py tests/browser_smoke.py
           cp /tmp/web-stage/web/tests/commute_check.py tests/commute_check.py
+          cp /tmp/web-stage/web/tests/walk_route_check.py tests/walk_route_check.py
           cp /tmp/web-stage/web/docs/GITHUB_SECRETS_AND_DEVICE_ACCEPTANCE.md docs/GITHUB_SECRETS_AND_DEVICE_ACCEPTANCE.md
           rm -rf android
           cp -R /tmp/web-stage/android android
@@ -76,5 +78,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf web-stage
           git add -A
-          git commit -m "chore(release): sync web and Android v2.9.0" || true
+          git commit -m "chore(release): sync web and Android v2.10.0" || true
           git push
