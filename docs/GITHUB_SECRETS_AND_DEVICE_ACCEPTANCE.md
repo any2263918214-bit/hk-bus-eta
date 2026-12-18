@@ -43,7 +43,7 @@ gh secret set RELEASE_KEY_PASSWORD -R any2263918214-bit/hk-bus-eta < <(head -1 k
 5. 按「結束」下車提醒 → 常駐通知應消失；重新開啟 App 不應再啟動前景服務。
 6. 設定 → 匯出備份 JSON → 確認檔案含收藏／歷史，且**不含** `bt.lastPos`、`bt.cache6`；改資料後匯入備份，應提示覆蓋並重新載入。
 7. 設定 → 查看診斷（可複製／清除）；關閉網絡重試一次，應只記服務路徑與錯誤，不記定位或搜尋字詞。
-8. 設定 → 清除所有本機資料 → 同意後應回到設定頁並顯示「已清除本機資料」；收藏、歷史、下車提醒、通知與小組件資料應全部清空，且不會立即重新定位。
+8. 設定 → 清除所有本機資料 → 同意後應回到設定頁並顯示「已清除所有本機資料」；收藏、歷史、下車提醒、通知與小組件資料應全部清空，且不會立即重新定位。
 9. 檢查 `chrome://serviceworker-internals` 或清理後不再有舊 `shell-v7` 快取；首頁 `manifest.json` 指向獨立 `icon-maskable-*.png`。
 10. 如出現 OEM 省電限制（小米／華為／三星等），在系統設定把「下一班」電池設為無限制；前景服務仍受系統 Doze 與廠商策略影響，此點屬 Android 平台限制。
 
@@ -56,4 +56,4 @@ gh secret set RELEASE_KEY_PASSWORD -R any2263918214-bit/hk-bus-eta < <(head -1 k
 ## 5. 版本上線記錄
 
 - v2.10.0（2026-12-18）：web `index.html` sha256 `ef82a972359a3acdee21be301382027ccf7ccf02554ae55f889081f46c170b25`（`shell-v10`）；Android versionCode 18，APK sha256 `973ed243719572c9fff4c6a0a8f6a955c62d5fe021d45ec144dd56e30e17dad9`。
-- v2.11.0（2026-12-18）：web `index.html` sha256 `e34bcf341582e15031257c6f…`（實際值見 commit `ae1d6b5`，`shell-v11`）；Android versionCode 19，APK sha256 `8e2646ee2145cca8f9e7f723bdb50871bca9322135244a6be27de4ab8236e1d8`，證書 SHA-256 不變。真機驗收沿用第 3 節清單，本版改動集中於出門教練兩段路線圖（縮放、即時定位箭頭、加寬路網重算、地名清洗、標籤截斷）。
+- v2.11.0（2026-12-18）：web `index.html` sha256 `e34bcf341582e15031257c6fadfa063be3947a35bd79e3e15eb561250b8378a2`（`shell-v11`）；Android versionCode 19，APK sha256 `8e2646ee2145cca8f9e7f723bdb50871bca9322135244a6be27de4ab8236e1d8`，證書 SHA-256 不變。真機驗收沿用第 3 節清單，本版改動集中於出門教練兩段路線圖（縮放、即時定位箭頭、加寬路網重算、地名清洗、標籤截斷）。
