@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/6ki6whFID6" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/gmBP8hxyL3" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "c33a1be88dd1e6c034c3b41b8b1f64ee9f1498beacebeb9c2a9cd458b92f095d  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.5.apk
+          echo "825d5c264ab796e351b318c6affbcecca5bd97b64fe7fe24f5dd661753ab4e74  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.0.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/jqC82ND7dR" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/RUdQ4cgIo0" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "ef8b5d510d9cb036fb69fa828b2bfe375ed4556d66d7cb600cdd7a4fbd833395  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.5.zip
+          echo "86ce606ee64ecce2600de0d6f1871839536816095b7127a498a08d2debe98eef  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.0.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.11.5 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.5 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.11.5" \
-            --notes "v2.11.5 actually fixes the board leg stuck on \"正在比對最短可行走路線…\" (free beta). v2.11.3 blamed GPS jitter in the cache key, but the key still carried the 3-decimal position and the 45 m \"do not recompute\" test compared against path[0], the node snapped onto the pedestrian network; inside housing estates that node is often 50-90 m away, so moved stayed above 45 and every render restarted the request. On top of that a failed attempt had no backoff and the 7 s request budget sat below the real compute time, so the card alternated spinner/failure forever. Fixes: cache key is the board stop only; distance is measured from the recorded origin; in-flight guard 20 s; 20 s failure backoff; 9 s budget aligned with the map watchdog and a late result still applies; last good board route persisted in bt.cmWalk.v1 so a cold start paints instantly; first available route is drawn immediately and replaced by the shortest when the three-source comparison finishes. tests/commute_walk_state_check.py covers all six states; the same test on v2.11.4 is still \"loading\" 16 s after the route API hangs, v2.11.5 turns that into an honest error at 9 s, and the first route paints in 0.8 s while pedestrian tiles stall. Live KMB+OSRM+Valhalla first paint went from 6.2 s to 2.2 s. Embedded web asset synced (shell-v16). versionCode 24. Signed with the same release certificate as v2.4.0-v2.11.4 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.12.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.0 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.12.0" \
+            --notes "v2.12.0 adds an optional top \"出門教練\" row inside the SAME \"下一班\" home-screen widget (not a second widget, no mode switch; free beta). A new switch in the widget config \"顯示出門教練 (Pro)\" defaults to OFF so existing widgets look and behave exactly as before. The row decides 而家走 / 等 N 分鐘 / 偏緊 · 即刻走 / 趕唔上 / 今日唔係通勤日 / 未有到站時間 with the same commuteDecide rules as the app (ported 1:1 to Kotlin, 17 unit tests), using the commute snapshot synced from the web app plus up to 6 official ETAs fetched natively (KMB/LWB/CTB/NLB/GMB/MTR Bus), counting down every minute locally. Height-aware: the row reserves 64dp, so 4x3 shows 1 favourite row, 4x4 shows 2, 4x5 shows 3, and 4x2 shows the commute row only; the header timestamp / 實時 indicator follows the commute ETA when there are no favourite rows. Tapping the row opens 我的通勤 (#/commute); an unset commute shows 未設定出門教練 · 撳一下打開 App 設定. Honest states: no fake estimates, no fake Pro lock (marked 內測免費 · 尚未收費). Stale ETA is cleared when the commute route changes or is removed; turning the switch on triggers an immediate refresh. Embedded web asset synced (shell-v17). versionCode 25. Signed with the same release certificate as v2.4.0-v2.11.5 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.5 /tmp/nextbus-release-v2.11.5.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.0 /tmp/nextbus-release-v2.12.0.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.5 /tmp/nextbus-android-v2.11.5.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.0 /tmp/nextbus-android-v2.12.0.zip -R "$GITHUB_REPOSITORY" --clobber
