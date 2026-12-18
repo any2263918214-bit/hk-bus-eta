@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Commute board-leg walk route state machine checks (v2.11.3).
+"""Commute board-leg walk route state machine checks (v2.11.5).
 
-Regression target: the board leg used to sit on "正在比對最短可行走路線…"
-forever because
-  (a) a failed attempt had no backoff, so every render restarted it;
-  (b) the in-flight guard was shorter than the compute budget;
-  (c) nothing was painted from the last good route on a cold start.
+Regression target: the board leg could sit on "正在比對最短可行走路線…" forever
+because
+  (a) the cache key carried the 3-decimal GPS position, so a walking user kept
+      changing the key and every late result was discarded;
+  (b) the 45 m "do not recompute" test compared against path[0], the node
+      snapped onto the pedestrian network, which can sit 50-90 m away;
+  (c) a failed attempt had no backoff and the 7 s budget was below the real
+      compute time, so the card looped spinner -> failure -> spinner.
 
 Assertions:
-  1  baseline: both legs reach ok
+  1  baseline: both legs reach ok and the board route is cached
   2  cold start paints the cached board route with walking APIs blocked
   3  failure shows the honest error, and auto renders do NOT restart it (backoff)
   4  a hanging request turns into an error instead of an endless spinner
+  5  a 7.8 s slow answer still lands ok without flashing an error
+  6  the first route paints within ~1 s while pedestrian tiles stall
 """
 import json
 import os
@@ -23,62 +28,14 @@ from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import map_live_check as M  # noqa: E402
 
-import functools
-import http.server
-import threading
-
 GATE = {"walk": "ok", "hits": 0}
 
 
-def start_slow_server():
-    """Serves the static site and a /slow endpoint that answers after ?ms=."""
-    class H(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a):
-            pass
-
-        def do_GET(self):
-            if self.path.startswith("/slow"):
-                import urllib.parse as up
-                q = up.parse_qs(up.urlparse(self.path).query)
-                ms = min(20000, int(q.get("ms", ["3000"])[0])) / 1000.0
-                body = q.get("body", ["osrm"])[0]
-                time.sleep(ms)
-                if body == "valhalla":
-                    pts = [(22.3229, 114.2492), (22.3220, 114.2500), (22.3181, 114.2543)]
-                    payload = {"trip": {"status": 0, "summary": {"length": 0.42, "time": 310},
-                               "legs": [{"shape": M.enc_poly6(pts),
-                                         "maneuvers": [{"street_names": ["翠琳路"], "length": 0.42}]}]}}
-                else:
-                    payload = {"code": "Ok", "routes": [{
-                        "distance": 430, "duration": 330,
-                        "geometry": {"type": "LineString",
-                                     "coordinates": [[114.2492, 22.3229], [114.2500, 22.3220], [114.2543, 22.3181]]},
-                        "legs": [{"steps": [{"name": "翠琳路", "distance": 120, "maneuver": {"type": "turn"}}]}]}]}
-                raw = json.dumps(payload).encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(raw)))
-                self.end_headers()
-                self.wfile.write(raw)
-                return
-            super().do_GET()
-
-    handler = functools.partial(H, directory=M.ROOT)
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    return srv, "http://127.0.0.1:%d" % srv.server_address[1]
-
-
-SLOW = ""
-
-
 def main():
-    global SLOW
     rnet, ri, stops = M.load_rnet95()
     board, alight, dest = stops[0], stops[2], stops[5]
     start_lat, start_lon = board["la"] + 0.0011, board["lo"] + 0.0009
     srv, base = M.start_server()
-    srv2, SLOW = start_slow_server()
     errors = []
 
     with sync_playwright() as p:
@@ -253,7 +210,7 @@ def main():
         assert page.locator("[data-act='commuteRetryLeg'][data-leg='board']").count() == 1
         print("4 ok: hang -> loading then honest err with retry button")
 
-        # ---- 5. an 7.8 s slow answer must land ok without flashing an error ----
+        # ---- 5. a 7.8 s slow answer must land ok without flashing an error ----
         GATE["walk"] = "ok"
         page.add_init_script("window.__cmWalkDelay=7800")
         page.evaluate("localStorage.removeItem('bt.cmWalk.v1')")
@@ -280,7 +237,7 @@ def main():
         t0 = time.time()
         page.reload(wait_until="domcontentloaded")
         page.wait_for_selector(".cm-hero", timeout=15000)
-        first = wait_status("board", "ok", timeout=4.0)
+        wait_status("board", "ok", timeout=4.0)
         dt = time.time() - t0
         assert dt < 3.5, dt
         assert page.evaluate("__cmDebug.ready('board')") is True
@@ -290,7 +247,6 @@ def main():
         page.screenshot(path="/tmp/cm_walk_state.png")
         browser.close()
     srv.shutdown()
-    srv2.shutdown()
     print("ALL PASS")
 
 
