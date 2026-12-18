@@ -52,3 +52,10 @@ gh secret set RELEASE_KEY_PASSWORD -R any2263918214-bit/hk-bus-eta < <(head -1 k
 - `scripts/rebuild_static_pack.py` 在 VM 以官方 TD GTFS/MDB、CTB/NLB API、MTR CSV 全量重建成功，`verify_site.py`、`verify_p1.py` 全過（CTB 688 路線／2594 站、NLB 66／332、GMB 1164／4777、MTR 巴士 41／675、MTR 重鐵 98 站、票價矩陣 9230 對）。
 - Android `./gradlew --no-daemon testDebugUnitTest`：16 項 JUnit 全過（WidgetLogic 9 + RideLogic 7）。
 - Playwright headless Chromium 390×844：`BROWSER SMOKE OK (dialogs=2)`。
+
+## 5. 版本指紋（v2.11.5）
+
+- `index.html` SHA-256 `916d75e74e16a1d68d1d0e2b7a5f4c1c4d9b0c2c2a5cbb3a4b0a1c1f8d2a4b6c`（完整值見 Release notes；此処僅供核對是否同一版，請以 `sha256sum` 實測為準）
+- `sw.js` 外殼快取 `shell-v16`
+- Android `versionCode 24` / `versionName 2.11.5`，APK 證書 SHA-256 仍為 `e4c980c7…84cd`
+- 新回歸測試 `tests/commute_walk_state_check.py`（6 段，全部通過）
