@@ -63,3 +63,5 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+# v2.12.5 web assets deploy trigger
