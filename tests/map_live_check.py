@@ -102,6 +102,7 @@ def main():
             args["executable_path"] = CHROMIUM
         browser = p.chromium.launch(**args)
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="zh-HK",
+                                  has_touch=True,
                                   geolocation={"latitude": start_lat, "longitude": start_lon},
                                   permissions=["geolocation"], service_workers="block")
         page = ctx.new_page()
@@ -275,6 +276,39 @@ def main():
         page.wait_for_timeout(500)
         assert page.evaluate("__cmDebug.follow('board')") is False
         assert page.locator("[data-leg='board'] [data-cmloc].on").count() == 0
+
+        # ---- 6b. one finger drags the map, two fingers pinch to zoom (touch, not mouse) ----
+        cdp = ctx.new_cdp_session(page)
+        box = page.locator("[data-leg='board'] .cm-map-canvas").bounding_box()
+        cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+        def touch(kind, pts):
+            cdp.send("Input.dispatchTouchEvent", {
+                "type": kind,
+                "touchPoints": [{"x": int(round(x)), "y": int(round(y)), "id": i} for i, (x, y) in enumerate(pts)]})
+
+        cam0 = page.evaluate("__cmDebug.cam('board')")
+        touch("touchStart", [(cx - 30, cy)])
+        page.wait_for_timeout(40)
+        for k in range(1, 10):
+            touch("touchMove", [(cx - 30 + 4 * k, cy + 1.5 * k)])
+            page.wait_for_timeout(25)
+        touch("touchEnd", [])
+        page.wait_for_timeout(600)
+        cam1 = page.evaluate("__cmDebug.cam('board')")
+        assert abs(cam1["center"][0] - cam0["center"][0]) > 1.5e-4 or abs(cam1["center"][1] - cam0["center"][1]) > 1.5e-4, (cam0, cam1)
+        assert abs(cam1["zoom"] - cam0["zoom"]) < 0.15, (cam0, cam1)
+
+        z_before_pinch = page.evaluate("__cmDebug.zoom('board')")
+        touch("touchStart", [(cx - 24, cy), (cx + 24, cy)])
+        page.wait_for_timeout(60)
+        for k in range(1, 10):
+            touch("touchMove", [(cx - 24 - 5 * k, cy), (cx + 24 + 5 * k, cy)])
+            page.wait_for_timeout(26)
+        touch("touchEnd", [])
+        page.wait_for_timeout(700)
+        z_after_pinch = page.evaluate("__cmDebug.zoom('board')")
+        assert z_after_pinch - z_before_pinch > 0.25, (z_before_pinch, z_after_pinch)
 
         # ---- 7. camera survives a full re-render (20s ETA refresh path) ----
         z_before = page.evaluate("__cmDebug.zoom('board')")

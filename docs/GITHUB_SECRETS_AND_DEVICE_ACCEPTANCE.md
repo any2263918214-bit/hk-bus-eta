@@ -52,8 +52,3 @@ gh secret set RELEASE_KEY_PASSWORD -R any2263918214-bit/hk-bus-eta < <(head -1 k
 - `scripts/rebuild_static_pack.py` 在 VM 以官方 TD GTFS/MDB、CTB/NLB API、MTR CSV 全量重建成功，`verify_site.py`、`verify_p1.py` 全過（CTB 688 路線／2594 站、NLB 66／332、GMB 1164／4777、MTR 巴士 41／675、MTR 重鐵 98 站、票價矩陣 9230 對）。
 - Android `./gradlew --no-daemon testDebugUnitTest`：16 項 JUnit 全過（WidgetLogic 9 + RideLogic 7）。
 - Playwright headless Chromium 390×844：`BROWSER SMOKE OK (dialogs=2)`。
-
-## 5. 版本上線記錄
-
-- v2.10.0（2026-12-18）：web `index.html` sha256 `ef82a972359a3acdee21be301382027ccf7ccf02554ae55f889081f46c170b25`（`shell-v10`）；Android versionCode 18，APK sha256 `973ed243719572c9fff4c6a0a8f6a955c62d5fe021d45ec144dd56e30e17dad9`。
-- v2.11.0（2026-12-18）：web `index.html` sha256 `e34bcf341582e15031257c6fadfa063be3947a35bd79e3e15eb561250b8378a2`（`shell-v11`）；Android versionCode 19，APK sha256 `8e2646ee2145cca8f9e7f723bdb50871bca9322135244a6be27de4ab8236e1d8`，證書 SHA-256 不變。真機驗收沿用第 3 節清單，本版改動集中於出門教練兩段路線圖（縮放、即時定位箭頭、加寬路網重算、地名清洗、標籤截斷）。

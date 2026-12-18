@@ -1348,11 +1348,8 @@ svg{width:20px;height:20px;display:block}
 .cm-map-ctl button[data-cmloc].off{color:var(--ink3)}
 .cm-map-attr{position:absolute;left:8px;top:8px;z-index:3;max-width:calc(100% - 56px);font-size:8.5px;line-height:1.6;font-weight:600;
   color:#4C5754;background:rgba(255,255,255,.82);padding:2px 6px;border-radius:6px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 用自家中文提示取代 MapLibre 內建英文手勢提示 */
-.cm-map-live .maplibregl-cooperative-gesture-screen .maplibregl-desktop-message,
-.cm-map-live .maplibregl-cooperative-gesture-screen .maplibregl-mobile-message{display:none!important}
-.cm-map-live .maplibregl-cooperative-gesture-screen::after{content:"雙指縮放／移動地圖";font-size:12px;font-weight:750;color:#fff;letter-spacing:.02em;text-align:center}
-.cm-map-live .maplibregl-cooperative-gesture-screen{background:rgba(12,32,27,.66)}
+/* 手勢提示：單指移動、雙指縮放（MapLibre 內建英文提示一律隱藏） */
+.cm-map-live .maplibregl-cooperative-gesture-screen{display:none!important}
 /* 我的即時位置（沿用全站 .me-marker 樣式，箭頭跟隨手機朝向） */
 .cm-map-live .me-marker{z-index:6}
 /* 小地圖上箭頭要夠大夠清楚（付費賣點：一眼睇到自己面向邊） */
@@ -6472,10 +6469,13 @@ function cmMapInitLib(rec, leg, data, sig){
         zoom: 14,
         minZoom: 11,
         maxZoom: 19.5,
-        /* 可縮放：雙指縮放／移動（單指留給頁面滾動，唔會卡住成頁），
-           另外提供右上角 ＋／− 按鈕，一隻拇指都用到 */
+        /* 可操作地圖：單指拖動平移、雙指捏合縮放（同一般地圖 App 一致），
+           右上角另有 ＋／− 按鈕，一隻拇指都用到 */
         interactive: true,
-        cooperativeGestures: true,
+        cooperativeGestures: false,
+        dragPan: true,
+        touchZoomRotate: true,
+        scrollZoom: true,
         dragRotate: false,
         touchPitch: false,
         pitchWithRotate: false,
@@ -6695,7 +6695,7 @@ function commuteRouteMapsHtml(cfg, walk){
   return '<section class="cm-route-maps" aria-label="全程最短步行路線">'
     + '<div class="cm-sec-head"><div><span class="cm-sec-kicker">DOOR TO DOOR</span><h3>全程最短步行路線</h3></div>'
     + '<span class="cm-sec-badge">三源比對</span></div>'
-    + '<p class="cm-sec-sub">兩段都比對政府行人路網（含天橋、樓梯、行人隧道）、OSRM、Valhalla 嘅候選路線後取最短。地圖可雙指縮放，並顯示你嘅即時位置同朝向。</p>'
+    + '<p class="cm-sec-sub">兩段都比對政府行人路網（含天橋、樓梯、行人隧道）、OSRM、Valhalla 嘅候選路線後取最短。地圖可單指移動、雙指縮放，並顯示你嘅即時位置同朝向。</p>'
     + commuteLegCard('board', cfg, walk)
     + commuteLegCard('dest', cfg, walk)
     + '</section>';
