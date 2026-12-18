@@ -467,27 +467,33 @@ object WidgetRenderer {
                 views.setViewVisibility(ETA_UNIT_IDS[index], View.VISIBLE)
             }
             views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_arrive))
-            views.setTextViewText(ETA_LABEL_IDS[index], context.getString(R.string.widget_arrive_label))
+            // v2.12.2：正常有到站時間時唔再顯示「到站」兩個字，直接放大數字同「下班 N 分」
+            views.setViewVisibility(ETA_LABEL_IDS[index], View.GONE)
         } else {
             views.setTextViewText(ETA_NUM_IDS[index], if (disp == null) "…" else "—")
             views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
             views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
-            // 冇 「趕得上／趕唔切」膠囊之後，特殊狀態直接寫喺「到站」嗰個位，保持如實
+            // 特殊狀態（暫無班次／未能更新等）直接寫喺原本「到站」嗰個位，保持如實
             val label = when (disp?.verdict) {
                 "none" -> context.getString(R.string.widget_no_buses)
                 "error" -> context.getString(R.string.widget_verdict_error)
                 "unsupported" -> context.getString(R.string.widget_verdict_unsupported)
                 "noloc" -> context.getString(R.string.widget_verdict_noloc)
-                else -> context.getString(R.string.widget_arrive_label)
+                else -> ""
             }
-            views.setTextViewText(ETA_LABEL_IDS[index], label)
+            if (label.isBlank()) {
+                views.setViewVisibility(ETA_LABEL_IDS[index], View.GONE)
+            } else {
+                views.setViewVisibility(ETA_LABEL_IDS[index], View.VISIBLE)
+                views.setTextViewText(ETA_LABEL_IDS[index], label)
+            }
         }
 
         // 下一班資訊：只寫「下班 N 分」，唔再跟「· 趕得上／趕唔切」
         if (secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
             views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
-            views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
+            views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_ink2))
         } else {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.GONE)
         }

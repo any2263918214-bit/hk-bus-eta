@@ -184,7 +184,6 @@
                 android:gravity="end"
                 android:orientation="vertical">
 
-
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -199,7 +198,7 @@
                         android:maxLines="1"
                         android:text="…"
                         android:textColor="@color/widget_arrive"
-                        android:textSize="24sp"
+                        android:textSize="29sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -210,7 +209,7 @@
                         android:includeFontPadding="false"
                         android:text="@string/widget_eta_unit"
                         android:textColor="@color/widget_sub"
-                        android:textSize="11sp"
+                        android:textSize="13sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -223,7 +222,7 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_ink2"
-                    android:textSize="11sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -340,7 +339,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="27sp"
+                    android:textSize="29sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -351,7 +350,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="11.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -361,10 +360,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
-                android:text="@string/widget_arrive_label"
+                android:text=""
                 android:textColor="@color/widget_ink2"
                 android:textSize="11.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next1"
@@ -373,8 +373,8 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_sub"
-                android:textSize="10.5sp"
+                android:textColor="@color/widget_ink2"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -492,7 +492,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="27sp"
+                    android:textSize="29sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -503,7 +503,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="11.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -513,10 +513,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
-                android:text="@string/widget_arrive_label"
+                android:text=""
                 android:textColor="@color/widget_ink2"
                 android:textSize="11.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next2"
@@ -525,8 +526,8 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_sub"
-                android:textSize="10.5sp"
+                android:textColor="@color/widget_ink2"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -644,7 +645,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="27sp"
+                    android:textSize="29sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -655,7 +656,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="11.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -665,10 +666,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
-                android:text="@string/widget_arrive_label"
+                android:text=""
                 android:textColor="@color/widget_ink2"
                 android:textSize="11.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next3"
@@ -677,8 +679,8 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_sub"
-                android:textSize="10.5sp"
+                android:textColor="@color/widget_ink2"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -796,7 +798,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="27sp"
+                    android:textSize="29sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -807,7 +809,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="11.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -817,10 +819,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
-                android:text="@string/widget_arrive_label"
+                android:text=""
                 android:textColor="@color/widget_ink2"
                 android:textSize="11.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next4"
@@ -829,8 +832,8 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_sub"
-                android:textSize="10.5sp"
+                android:textColor="@color/widget_ink2"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -948,7 +951,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="27sp"
+                    android:textSize="29sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -959,7 +962,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="11.5sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -969,10 +972,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
-                android:text="@string/widget_arrive_label"
+                android:text=""
                 android:textColor="@color/widget_ink2"
                 android:textSize="11.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next5"
@@ -981,8 +985,8 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_sub"
-                android:textSize="10.5sp"
+                android:textColor="@color/widget_ink2"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>

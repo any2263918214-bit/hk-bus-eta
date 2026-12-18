@@ -54,8 +54,8 @@ internal object WidgetLogic {
         else -> 5
     }
 
-    /** 頂部「出門教練」嗰行實際高度約 72dp（v2.12.1 放大字體後同 widget_home.xml 預留）。 */
-    const val COMMUTE_BLOCK_DP = 72
+    /** 頂部「出門教練」嗰行實際高度約 76dp（v2.12.2 再放大到站時間後同 widget_home.xml 預留）。 */
+    const val COMMUTE_BLOCK_DP = 76
 
     /**
      * 開咗「顯示出門教練」時，要先扣咗頂部嗰行嘅高度，再用同一套門檻計收藏行數。
