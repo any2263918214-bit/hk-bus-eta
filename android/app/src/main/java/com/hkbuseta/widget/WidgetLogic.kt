@@ -54,13 +54,13 @@ internal object WidgetLogic {
         else -> 5
     }
 
-    /** 頂部「出門教練」嗰行實際高度約 64dp（同 widget_home.xml 預留）。 */
-    const val COMMUTE_BLOCK_DP = 64
+    /** 頂部「出門教練」嗰行實際高度約 72dp（v2.12.1 放大字體後同 widget_home.xml 預留）。 */
+    const val COMMUTE_BLOCK_DP = 72
 
     /**
      * 開咗「顯示出門教練」時，要先扣咗頂部嗰行嘅高度，再用同一套門檻計收藏行數。
      * 扣完唔夠 60dp（例如 4×2 嘅 110dp 小工具）就一行收藏都唔放，只顯示出門教練，
-     * 免得收藏行被裁切。180dp → 1 行、250dp → 2 行、320dp → 3 行、370dp → 4 行。
+     * 免得收藏行被裁切。180dp → 1 行、250dp → 2 行、320dp → 3 行、450dp → 5 行。
      */
     fun rowsForHeightWithCommute(heightDp: Int): Int {
         val rest = heightDp - COMMUTE_BLOCK_DP

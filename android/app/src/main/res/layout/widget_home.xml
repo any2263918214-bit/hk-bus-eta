@@ -39,7 +39,7 @@
             android:maxLines="1"
             android:text="@string/widget_name"
             android:textColor="@color/widget_ink"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
@@ -51,7 +51,7 @@
             android:maxLines="1"
             android:text="@string/widget_realtime"
             android:textColor="@color/widget_sub"
-            android:textSize="9sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
 
         <TextView
@@ -64,7 +64,7 @@
             android:maxLines="1"
             android:text="@string/widget_waiting"
             android:textColor="@color/widget_sub"
-            android:textSize="9sp" />
+            android:textSize="10sp" />
 
         <ImageButton
             android:id="@+id/widget_refresh"
@@ -84,8 +84,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="3dp"
-        android:paddingBottom="4dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -101,13 +101,13 @@
                 android:background="@drawable/widget_pill_bg"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingLeft="6dp"
-                android:paddingTop="1.5dp"
-                android:paddingRight="6dp"
-                android:paddingBottom="1.5dp"
+                android:paddingLeft="7dp"
+                android:paddingTop="2dp"
+                android:paddingRight="7dp"
+                android:paddingBottom="2dp"
                 android:text="@string/widget_commute_pill"
                 android:textColor="@color/widget_primary"
-                android:textSize="8.5sp"
+                android:textSize="10sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -119,40 +119,28 @@
                 android:maxLines="1"
                 android:text=""
                 android:textColor="@color/widget_ink"
-                android:textSize="10.5sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/commute_route_dest"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="3dp"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text=""
-                android:textColor="@color/widget_sub"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/commute_meta"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
+                android:layout_marginLeft="4dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:gravity="end"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text=""
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp" />
+                android:textSize="12.5sp" />
+
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:gravity="bottom"
             android:orientation="horizontal">
 
@@ -171,20 +159,20 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_primary"
-                    android:textSize="22sp"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/commute_sub"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_ink2"
-                    android:textSize="10.5sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -196,16 +184,6 @@
                 android:gravity="end"
                 android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/commute_eta_lbl"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="@string/widget_commute_next_label"
-                    android:textColor="@color/widget_sub"
-                    android:textSize="8.5sp"
-                    android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -221,7 +199,7 @@
                         android:maxLines="1"
                         android:text="…"
                         android:textColor="@color/widget_arrive"
-                        android:textSize="20sp"
+                        android:textSize="24sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -232,7 +210,7 @@
                         android:includeFontPadding="false"
                         android:text="@string/widget_eta_unit"
                         android:textColor="@color/widget_sub"
-                        android:textSize="9.5sp"
+                        android:textSize="11sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -245,7 +223,7 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_ink2"
-                    android:textSize="9sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -264,8 +242,8 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp">
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp">
 
         <TextView
             android:id="@+id/chip1"
@@ -277,7 +255,7 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="20sp"
+            android:textSize="21sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -301,7 +279,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -314,7 +292,7 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_ink"
-                    android:textSize="17sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -335,23 +313,8 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_sub"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
 
-                <TextView
-                    android:id="@+id/verdict1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="20dp"
-                    android:layout_marginLeft="6dp"
-                    android:background="@drawable/badge_muted"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:paddingLeft="7dp"
-                    android:paddingRight="7dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -377,7 +340,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="25sp"
+                    android:textSize="27sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -388,7 +351,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -400,7 +363,7 @@
                 android:includeFontPadding="false"
                 android:text="@string/widget_arrive_label"
                 android:textColor="@color/widget_ink2"
-                android:textSize="10.5sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -411,7 +374,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -444,7 +407,7 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="20sp"
+            android:textSize="21sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -468,7 +431,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -481,7 +444,7 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_ink"
-                    android:textSize="17sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -502,23 +465,8 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_sub"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
 
-                <TextView
-                    android:id="@+id/verdict2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="20dp"
-                    android:layout_marginLeft="6dp"
-                    android:background="@drawable/badge_muted"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:paddingLeft="7dp"
-                    android:paddingRight="7dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -544,7 +492,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="25sp"
+                    android:textSize="27sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -555,7 +503,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -567,7 +515,7 @@
                 android:includeFontPadding="false"
                 android:text="@string/widget_arrive_label"
                 android:textColor="@color/widget_ink2"
-                android:textSize="10.5sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -578,7 +526,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -611,7 +559,7 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="20sp"
+            android:textSize="21sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -635,7 +583,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -648,7 +596,7 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_ink"
-                    android:textSize="17sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -669,23 +617,8 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_sub"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
 
-                <TextView
-                    android:id="@+id/verdict3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="20dp"
-                    android:layout_marginLeft="6dp"
-                    android:background="@drawable/badge_muted"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:paddingLeft="7dp"
-                    android:paddingRight="7dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -711,7 +644,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="25sp"
+                    android:textSize="27sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -722,7 +655,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -734,7 +667,7 @@
                 android:includeFontPadding="false"
                 android:text="@string/widget_arrive_label"
                 android:textColor="@color/widget_ink2"
-                android:textSize="10.5sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -745,7 +678,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -778,7 +711,7 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="20sp"
+            android:textSize="21sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -802,7 +735,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -815,7 +748,7 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_ink"
-                    android:textSize="17sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -836,23 +769,8 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_sub"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
 
-                <TextView
-                    android:id="@+id/verdict4"
-                    android:layout_width="wrap_content"
-                    android:layout_height="20dp"
-                    android:layout_marginLeft="6dp"
-                    android:background="@drawable/badge_muted"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:paddingLeft="7dp"
-                    android:paddingRight="7dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -878,7 +796,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="25sp"
+                    android:textSize="27sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -889,7 +807,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -901,7 +819,7 @@
                 android:includeFontPadding="false"
                 android:text="@string/widget_arrive_label"
                 android:textColor="@color/widget_ink2"
-                android:textSize="10.5sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -912,7 +830,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -945,7 +863,7 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="20sp"
+            android:textSize="21sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -969,7 +887,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -982,7 +900,7 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_ink"
-                    android:textSize="17sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -1003,23 +921,8 @@
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_sub"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
 
-                <TextView
-                    android:id="@+id/verdict5"
-                    android:layout_width="wrap_content"
-                    android:layout_height="20dp"
-                    android:layout_marginLeft="6dp"
-                    android:background="@drawable/badge_muted"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:paddingLeft="7dp"
-                    android:paddingRight="7dp"
-                    android:text="更新中"
-                    android:textColor="@color/badge_muted_text"
-                    android:textSize="9sp"
-                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -1045,7 +948,7 @@
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_arrive"
-                    android:textSize="25sp"
+                    android:textSize="27sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -1056,7 +959,7 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_sub"
-                    android:textSize="10.5sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
@@ -1068,7 +971,7 @@
                 android:includeFontPadding="false"
                 android:text="@string/widget_arrive_label"
                 android:textColor="@color/widget_ink2"
-                android:textSize="10.5sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -1079,7 +982,7 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_sub"
-                android:textSize="9sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
@@ -1099,7 +1002,7 @@
         android:paddingBottom="10dp"
         android:text="@string/widget_empty"
         android:textColor="@color/widget_sub"
-        android:textSize="10.5sp"
+        android:textSize="11.5sp"
         android:visibility="gone" />
 
     <TextView
@@ -1111,7 +1014,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:textColor="@color/widget_sub"
-        android:textSize="9sp"
+        android:textSize="10sp"
         android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

@@ -9,7 +9,6 @@
     <string name="widget_refresh">重新整理班次</string>
     <string name="widget_minutes_short">%1$d 分</string>
     <string name="widget_next_short">下班 %1$d 分</string>
-    <string name="widget_next_with_verdict">下班 %1$d 分 · %2$s</string>
     <string name="widget_to">往</string>
     <string name="widget_realtime">實時</string>
     <string name="widget_delayed">已延遲</string>
@@ -22,13 +21,9 @@
     <string name="widget_updated_stale">更新於 %1$s · 稍舊</string>
     <string name="widget_updating">更新中…</string>
     <string name="widget_waiting">等待第一次更新…</string>
-    <string name="widget_verdict_ok">趕得上</string>
-    <string name="widget_verdict_tight">偏緊</string>
-    <string name="widget_verdict_miss">趕唔切</string>
     <string name="widget_verdict_noloc">先開 App 定位</string>
     <string name="widget_verdict_error">未能更新</string>
     <string name="widget_verdict_unsupported">未支援</string>
-    <string name="widget_verdict_wait">更新中</string>
 
     <string name="widget_config_title">設定小工具</string>
     <string name="widget_config_hint">揀呢個小工具要顯示嘅收藏班次（可多選）</string>
@@ -40,11 +35,7 @@
 
     <!-- v2.12：同一個小工具頂部可選嗰行「出門教練」（Pro 能力，目前內測免費） -->
     <string name="widget_commute_pill">出門教練</string>
-    <string name="widget_commute_next_label">下一班</string>
     <string name="widget_commute_to">往 %1$s</string>
-    <string name="widget_commute_meta_walk">去站 %1$d 分</string>
-    <string name="widget_commute_meta_ride">車程 %1$d 分</string>
-    <string name="widget_commute_meta_post">落車 %1$d 分</string>
     <string name="widget_commute_go">而家走</string>
     <string name="widget_commute_wait">等 %1$d 分鐘</string>
     <string name="widget_commute_tight">偏緊 · 即刻走</string>
@@ -54,22 +45,22 @@
     <string name="widget_commute_nowalk">未能計算步行</string>
     <string name="widget_commute_notime">未能判斷</string>
     <string name="widget_commute_nodestwalk">計算落車步行…</string>
-    <string name="widget_commute_loading">讀取到站時間…</string>
+    <string name="widget_commute_loading">讀取中…</string>
     <string name="widget_commute_unset">未設定出門教練</string>
     <string name="widget_commute_badconfig">出門教練設定有誤</string>
     <string name="widget_commute_sub_deadline">%1$s 前到 %2$s</string>
     <string name="widget_commute_sub_wait">%1$s 先出門 · %2$s 前到</string>
-    <string name="widget_commute_sub_past">已過 %1$s 截止時間</string>
-    <string name="widget_commute_sub_late">下一班要 %1$s 先到（遲 %2$d 分）</string>
-    <string name="widget_commute_sub_toosoon">下一班 %1$d 分到 · 行去要 %2$d 分</string>
-    <string name="widget_commute_sub_noeta">官方暫時未有預報 · 撳一下重試</string>
-    <string name="widget_commute_sub_failed">未能連接官方資料 · 撳一下重試</string>
-    <string name="widget_commute_sub_nowalk">打開 App 更新定位</string>
-    <string name="widget_commute_sub_notime">未有官方行車時間</string>
-    <string name="widget_commute_sub_nodestwalk">打開 App 完成計算</string>
-    <string name="widget_commute_sub_loading">正在向官方查詢到站時間…</string>
-    <string name="widget_commute_sub_unset">撳一下打開 App 設定</string>
-    <string name="widget_commute_sub_badconfig">打開 App 重新設定</string>
+    <string name="widget_commute_sub_past">已過 %1$s</string>
+    <string name="widget_commute_sub_late">%1$s 到 · 遲 %2$d 分</string>
+    <string name="widget_commute_sub_toosoon">%1$d 分到 · 行去 %2$d 分</string>
+    <string name="widget_commute_sub_noeta">暫無預報 · 撳一下重試</string>
+    <string name="widget_commute_sub_failed">連接失敗 · 撳一下重試</string>
+    <string name="widget_commute_sub_nowalk">撳一下更新定位</string>
+    <string name="widget_commute_sub_notime">未有行車時間</string>
+    <string name="widget_commute_sub_nodestwalk">撳一下完成計算</string>
+    <string name="widget_commute_sub_loading">載入中…</string>
+    <string name="widget_commute_sub_unset">撳一下設定</string>
+    <string name="widget_commute_sub_badconfig">撳一下重新設定</string>
     <string name="widget_commute_eta_at">%1$s 到站</string>
     <string name="widget_commute_eta_update">%1$s 更新</string>
     <string name="widget_commute_eta_failed">更新失敗</string>

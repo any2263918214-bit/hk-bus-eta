@@ -79,9 +79,10 @@ class WidgetLogicTest {
         assertEquals(1, WidgetLogic.rowsForHeightWithCommute(180))
         assertEquals(2, WidgetLogic.rowsForHeightWithCommute(250))
         assertEquals(3, WidgetLogic.rowsForHeightWithCommute(320))
-        assertEquals(4, WidgetLogic.rowsForHeightWithCommute(370))
+        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(370))
+        assertEquals(5, WidgetLogic.rowsForHeightWithCommute(450))
         assertEquals(5, WidgetLogic.rowsForHeightWithCommute(500))
-        // 4×2 嘅 110dp：扣 64dp 後剩 46dp，唔夠位就寧願零行收藏，只顯示出門教練
+        // 4×2 嘅 110dp：扣 72dp 後剩 38dp，唔夠位就寧願零行收藏，只顯示出門教練
         assertEquals(0, WidgetLogic.rowsForWidget(0, 110, commute = true))
         assertEquals(2, WidgetLogic.rowsForWidget(0, 250, commute = true))
         assertEquals(1, WidgetLogic.rowsForWidget(1, 500, commute = true))

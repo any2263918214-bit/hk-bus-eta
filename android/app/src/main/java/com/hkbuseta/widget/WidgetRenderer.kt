@@ -34,9 +34,6 @@ object WidgetRenderer {
     private val STOP_IDS = intArrayOf(
         R.id.stop1, R.id.stop2, R.id.stop3, R.id.stop4, R.id.stop5
     )
-    private val VERDICT_IDS = intArrayOf(
-        R.id.verdict1, R.id.verdict2, R.id.verdict3, R.id.verdict4, R.id.verdict5
-    )
     private val ETA_NUM_IDS = intArrayOf(
         R.id.eta_num1, R.id.eta_num2, R.id.eta_num3, R.id.eta_num4, R.id.eta_num5
     )
@@ -270,7 +267,6 @@ object WidgetRenderer {
         if (snap == null) {
             views.setViewVisibility(R.id.commute_route_no, View.GONE)
             views.setViewVisibility(R.id.commute_route_dest, View.GONE)
-            views.setViewVisibility(R.id.commute_meta, View.GONE)
             views.setViewVisibility(R.id.commute_eta_col, View.GONE)
             views.setTextViewText(R.id.commute_dec, context.getString(R.string.widget_commute_unset))
             views.setTextColor(R.id.commute_dec, neutral)
@@ -278,7 +274,7 @@ object WidgetRenderer {
             return
         }
 
-        // 頂行：路線號 + 方向 + 「去站 · 車程 · 落車」數字
+        // 頂行：路線號 + 方向（v2.12.1 起唔再顯示「去站 / 車程 / 落車」細字，避免字太多）
         views.setViewVisibility(R.id.commute_route_no, View.VISIBLE)
         views.setTextViewText(R.id.commute_route_no, snap.routeNo)
         if (snap.routeDest.isBlank()) {
@@ -287,17 +283,6 @@ object WidgetRenderer {
             views.setViewVisibility(R.id.commute_route_dest, View.VISIBLE)
             views.setTextViewText(R.id.commute_route_dest, context.getString(R.string.widget_commute_to, snap.routeDest))
         }
-        val parts = ArrayList<String>()
-        snap.walkMin?.let { parts.add(context.getString(R.string.widget_commute_meta_walk, it)) }
-        snap.rideMin?.let { parts.add(context.getString(R.string.widget_commute_meta_ride, it)) }
-        if (snap.hasDest) snap.postWalkMin?.let { parts.add(context.getString(R.string.widget_commute_meta_post, it)) }
-        if (parts.isEmpty()) {
-            views.setViewVisibility(R.id.commute_meta, View.GONE)
-        } else {
-            views.setViewVisibility(R.id.commute_meta, View.VISIBLE)
-            views.setTextViewText(R.id.commute_meta, parts.joinToString(" · "))
-        }
-
         val (wd, nowMin) = CommuteLogic.hkNow(nowMs)
         val etasMin = if (eta == null || eta.failed) emptyList() else CommuteLogic.etaMinutes(eta.etasAt, nowMs)
         val firstEta: Int? = etasMin.firstOrNull()
@@ -487,56 +472,24 @@ object WidgetRenderer {
             views.setTextViewText(ETA_NUM_IDS[index], if (disp == null) "…" else "—")
             views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
             views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
-            val label = if (disp?.verdict == "none") {
-                context.getString(R.string.widget_no_buses)
-            } else {
-                context.getString(R.string.widget_arrive_label)
+            // 冇 「趕得上／趕唔切」膠囊之後，特殊狀態直接寫喺「到站」嗰個位，保持如實
+            val label = when (disp?.verdict) {
+                "none" -> context.getString(R.string.widget_no_buses)
+                "error" -> context.getString(R.string.widget_verdict_error)
+                "unsupported" -> context.getString(R.string.widget_verdict_unsupported)
+                "noloc" -> context.getString(R.string.widget_verdict_noloc)
+                else -> context.getString(R.string.widget_arrive_label)
             }
             views.setTextViewText(ETA_LABEL_IDS[index], label)
         }
 
-        // 下一班資訊（第一班趕唔切時尤其有用）
+        // 下一班資訊：只寫「下班 N 分」，唔再跟「· 趕得上／趕唔切」
         if (secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
-            val secondVerdict = WidgetLogic.liveVerdict(fav.walkMin, secondaryEta)
-            val (secondLabel, secondColor, _) = verdictUi(context, secondVerdict)
-            if (secondLabel.isNotBlank()) {
-                views.setTextViewText(
-                    ETA_NEXT_IDS[index],
-                    context.getString(R.string.widget_next_with_verdict, secondaryEta, secondLabel)
-                )
-                views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, secondColor))
-            } else {
-                views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
-                views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
-            }
+            views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
+            views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
         } else {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.GONE)
-        }
-
-        // 趕得上／偏緊／趕唔切 膠囊：每次重畫都按最新剩餘分鐘同步行時間重算
-        val verdictId = VERDICT_IDS[index]
-        if (disp == null) {
-            views.setViewVisibility(verdictId, View.VISIBLE)
-            views.setTextViewText(verdictId, context.getString(R.string.widget_verdict_wait))
-            views.setTextColor(verdictId, ContextCompat.getColor(context, R.color.badge_muted_text))
-            views.setInt(verdictId, "setBackgroundResource", R.drawable.badge_muted)
-        } else {
-            val currentVerdict = when {
-                primaryEta != null -> WidgetLogic.liveVerdict(fav.walkMin, primaryEta)
-                disp.verdict == "none" -> ""
-                disp.verdict == "ok" || disp.verdict == "tight" || disp.verdict == "miss" -> ""
-                else -> disp.verdict
-            }
-            val (resText, colorRes, bgRes) = verdictUi(context, currentVerdict)
-            if (resText.isBlank()) {
-                views.setViewVisibility(verdictId, View.GONE)
-            } else {
-                views.setViewVisibility(verdictId, View.VISIBLE)
-                views.setTextViewText(verdictId, resText)
-                views.setTextColor(verdictId, ContextCompat.getColor(context, colorRes))
-                views.setInt(verdictId, "setBackgroundResource", bgRes)
-            }
         }
 
         views.setOnClickPendingIntent(rowId, openRouteIntent(context, fav))
@@ -554,17 +507,6 @@ object WidgetRenderer {
         }
     }
 
-    private fun verdictUi(context: Context, verdict: String): Triple<String, Int, Int> {
-        return when (verdict) {
-            "ok" -> Triple(context.getString(R.string.widget_verdict_ok), R.color.badge_ok_text, R.drawable.badge_ok)
-            "tight" -> Triple(context.getString(R.string.widget_verdict_tight), R.color.badge_tight_text, R.drawable.badge_tight)
-            "miss" -> Triple(context.getString(R.string.widget_verdict_miss), R.color.badge_miss_text, R.drawable.badge_miss)
-            "noloc" -> Triple(context.getString(R.string.widget_verdict_noloc), R.color.widget_sub, R.drawable.badge_muted)
-            "error" -> Triple(context.getString(R.string.widget_verdict_error), R.color.badge_miss_text, R.drawable.badge_miss)
-            "unsupported" -> Triple(context.getString(R.string.widget_verdict_unsupported), R.color.widget_sub, R.drawable.badge_muted)
-            else -> Triple("", R.color.widget_sub, R.drawable.badge_muted)
-        }
-    }
 
     private fun rowsForWidgetHeight(config: WidgetConfig?, options: Bundle?): Int {
         val height = if (options != null) {
