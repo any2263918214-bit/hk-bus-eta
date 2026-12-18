@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/CUrCMXIA1y" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/i8KqhSJPPY" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "abfbca440db3c8ac87f8233292e38edab933a2c68f2ae3c6f707a7224368a047  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.1.apk
+          echo "18b91a31a81f58b42d2d97c367eb7e8c4a28bcd87d3a5d6f1a7a43445e0a380c  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.2.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/RjjTJSkFTU" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/yjJN2j8dw3" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "c97cdef866d82710d973e9dd5d2ee95434761dfce1388f662ff6070cd8839007  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.1.zip
+          echo "8f2b6820d4864277fd7d1360c1acda7e10d9aae2c8b4e6787cfb41cfa6aea97a  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.2.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.12.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.1 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.12.1" \
-            --notes "v2.12.1 is a widget polish release (free beta): less text, larger fonts. Favourite rows no longer show the 趕得上 / 偏緊 / 趕唔切 pill nor the '· 趕得上' suffix on the second-bus line (that line is now just 下班 N 分); special states such as 未能更新 / 未支援 / 先開 App 定位 / 暫無班次 are written directly in the ETA label slot instead. The optional 出門教練 row drops the whole '去站 3 分 · 車程 11 分 · 落車 4 分' meta line and the small 下一班 caption, and its hint lines are shorter (e.g. 已過 07:22 / 07:25 到 · 遲 3 分 / 暫無預報 · 撳一下重試 / 撳一下設定). Fonts are larger everywhere: 出門教練 decision 22→26sp, sub 10.5→12sp, next ETA 20→24sp, route 10.5→13sp; favourite rows destination 17→19sp, stop 13→14sp, ETA number 25→27sp, unit/label 10.5→11.5sp, second bus 9→10.5sp; title 13→14sp. Because of the bigger fonts the commute block reserves 72dp instead of 64dp (4x3 → 1 favourite row, 4x4 → 2, 4x5 → 3, 4x2 → commute only; stretch to ~450dp for 5 rows). Version 2.12.1 / versionCode 26. Embedded web assets unchanged (index.html cfd54374…, sw.js shell-v17). Signed with the same release certificate as v2.4.0-v2.12.0 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.12.2 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.2 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.12.2" \
+            --notes "v2.12.2 is a widget polish release (free beta): less text, bigger ETA numbers. Favourite rows no longer show the 到站 label under the ETA (only special states such as 未能更新 / 未支援 / 先開 App 定位 / 暫無班次 use that slot when there is no live ETA); ETA number 27→29sp, unit 11.5→12.5sp, and the 下班 N 分 line 10.5→13sp in darker ink. The commute row arrival time is enlarged to fill the empty space above it: next ETA number 24→29sp, unit 11→13sp, arrival clock 23:18 到站 11→13sp. The commute block reserves 76dp instead of 72dp; row counts are unchanged (4x2 commute only, 4x3 → 1 favourite row, 4x4 → 2, 4x4.5 → 3, ~450dp → 5). Version 2.12.2 / versionCode 27. Embedded web assets unchanged (index.html cfd54374…, sw.js shell-v17). Signed with the same release certificate as v2.4.0-v2.12.1 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.1 /tmp/nextbus-release-v2.12.1.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.2 /tmp/nextbus-release-v2.12.2.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.1 /tmp/nextbus-android-v2.12.1.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.2 /tmp/nextbus-android-v2.12.2.zip -R "$GITHUB_REPOSITORY" --clobber
