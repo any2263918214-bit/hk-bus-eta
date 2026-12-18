@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/75ED2SgwVb" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/6VigFguTHO" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "c3922f0c93a6b3d59214a98102e320930122916953d886a1c3cbe4af466d71ac  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.8.1.apk
+          echo "a43fcdbc17778e5697a5759eece4d980bf4522ef90956ed62dca10a3894bb09f  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.8.2.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/SBu84NppiP" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/TXybTCXkHr" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "daa6ef0067ac72c567e2a60e4d16db0d307c5eb1e1c7f46a5c15dd6d251f5679  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.8.1.zip
+          echo "2b04828c87904982c60edec88a9babb90518339d304fd299fc0e26d3910dcc5a  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.8.2.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.8.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.8.1 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.8.1" \
-            --notes "v2.8.1 layout refresh: syncs the reworked web app into the offline WebView asset — 3 tabs (nearby / My / routes), My hub with commute card + favorites + settings entry, clean pre-launch Pro page (no fake price or unlocked state), commute context sheet, and widget guide moved into Settings. Widget auto-refresh behaviour is unchanged from v2.8.0. versionCode 15. Signed with the same release certificate as v2.4.0-v2.8.0 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.8.2 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.8.2 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.8.2" \
+            --notes "v2.8.2 commute sheet redesign: reworked the '我的通勤' bottom sheet with drag handle, NEXT BUS PRO kicker, close button, large title + status pill, at-a-glance departure decision line, three Pro benefit icons, free-tier boundary note, and a single primary CTA; sheet buttons are now centered and use dark-mode-safe on-primary colour, with reduced-motion support and backdrop-click close. Embedded web asset synced to the latest web build. No Android behaviour changes from v2.8.1. versionCode 16. Signed with the same release certificate as v2.4.0-v2.8.1 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.8.1 /tmp/nextbus-release-v2.8.1.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.8.2 /tmp/nextbus-release-v2.8.2.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.8.1 /tmp/nextbus-android-v2.8.1.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.8.2 /tmp/nextbus-android-v2.8.2.zip -R "$GITHUB_REPOSITORY" --clobber
