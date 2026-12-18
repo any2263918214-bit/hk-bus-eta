@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/atiuR7qLKo" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/6ki6whFID6" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "46f2aa10249bce49aa8b024918fc9407f82f68e3771bea32ba9ee3ccedf34dc2  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.4.apk
+          echo "c33a1be88dd1e6c034c3b41b8b1f64ee9f1498beacebeb9c2a9cd458b92f095d  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.5.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/UBQXFUqWeK" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/jqC82ND7dR" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "1d6d35619eeb19c8af2f808fa9dc12266b3bea176fb858562e383ef713e45b07  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.4.zip
+          echo "ef8b5d510d9cb036fb69fa828b2bfe375ed4556d66d7cb600cdd7a4fbd833395  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.5.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.11.4 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.4 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.11.4" \
-            --notes "v2.11.4 fixes the walking map going blank after the route updates in place (free beta). v2.11.3 stopped remounting the map so the follow mode and pinch/pan survived while walking; side effect: if the user had zoomed to level 18 and then walked a few hundred metres, the new route could sit entirely outside the viewport and the map looked empty. The route update now projects both ends and re-fits the bounds only when neither end is visible; if the route still crosses the view, the user camera is left untouched, and follow mode is never interrupted. map_live_check.py asserts that after a 290 m move at least one route point projects inside the canvas; with the re-fit disabled __cmDebug.visible('board') drops to 0 and the test fails. Embedded web asset synced (shell-v15). versionCode 23. Signed with the same release certificate as v2.4.0-v2.11.3 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.11.5 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.5 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.11.5" \
+            --notes "v2.11.5 actually fixes the board leg stuck on \"正在比對最短可行走路線…\" (free beta). v2.11.3 blamed GPS jitter in the cache key, but the key still carried the 3-decimal position and the 45 m \"do not recompute\" test compared against path[0], the node snapped onto the pedestrian network; inside housing estates that node is often 50-90 m away, so moved stayed above 45 and every render restarted the request. On top of that a failed attempt had no backoff and the 7 s request budget sat below the real compute time, so the card alternated spinner/failure forever. Fixes: cache key is the board stop only; distance is measured from the recorded origin; in-flight guard 20 s; 20 s failure backoff; 9 s budget aligned with the map watchdog and a late result still applies; last good board route persisted in bt.cmWalk.v1 so a cold start paints instantly; first available route is drawn immediately and replaced by the shortest when the three-source comparison finishes. tests/commute_walk_state_check.py covers all six states; the same test on v2.11.4 is still \"loading\" 16 s after the route API hangs, v2.11.5 turns that into an honest error at 9 s, and the first route paints in 0.8 s while pedestrian tiles stall. Live KMB+OSRM+Valhalla first paint went from 6.2 s to 2.2 s. Embedded web asset synced (shell-v16). versionCode 24. Signed with the same release certificate as v2.4.0-v2.11.4 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.4 /tmp/nextbus-release-v2.11.4.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.5 /tmp/nextbus-release-v2.11.5.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.4 /tmp/nextbus-android-v2.11.4.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.5 /tmp/nextbus-android-v2.11.5.zip -R "$GITHUB_REPOSITORY" --clobber
