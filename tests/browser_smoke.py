@@ -119,12 +119,25 @@ def main():
         assert page.locator("a[href='privacy.html']").count() == 1
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
 
-        # Commute contextual sheet opens from My card and leads to Pro.
+        # Commute contextual sheet opens from My card, closes cleanly, and leads to Pro.
         page.evaluate("location.hash='#/saved'")
         page.wait_for_selector(".commute-card", timeout=5000)
         page.click(".commute-card")
-        page.wait_for_selector(".sheet-mask", timeout=3000)
-        assert "我的通勤・準備中" in page.inner_text(".sheet-mask")
+        page.wait_for_selector(".commute-sheet", timeout=3000)
+        sheet_txt = page.inner_text(".commute-sheet")
+        for text in ("NEXT BUS PRO", "我的通勤", "準備中", "而家走", "等幾分鐘", "趕唔上",
+                     "出門教練", "尾班車保障", "Pro 通勤小組件", "尚未收費",
+                     "基本查詢同現有到站小組件照常免費", "了解 Pro", "知道了"):
+            assert text in sheet_txt, text
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+        page.click(".commute-sheet .cs-later")
+        page.wait_for_selector(".sheet-mask", state="detached", timeout=2000)
+        page.click(".commute-card")
+        page.wait_for_selector(".commute-sheet", timeout=3000)
+        page.locator(".sheet-mask").click(position={"x": 8, "y": 8})
+        page.wait_for_selector(".sheet-mask", state="detached", timeout=2000)
+        page.click(".commute-card")
+        page.wait_for_selector(".commute-sheet", timeout=3000)
         page.click(".sheet-mask [data-act='commutePro']")
         page.wait_for_selector(".pro-hero", timeout=5000)
 

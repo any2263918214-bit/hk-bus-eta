@@ -1,8 +1,8 @@
-# 下一班 — Android 桌面小組件（v2.8.1）
+# 下一班 — Android 桌面小組件（v2.8.2）
 
 「下一班」原生 Android 外殼 + 桌面小組件。現階段免費與 Pro 共用同一版本，全部功能開放，未接入付款、未做功能鎖。
 
-- 原生 App 以 WebView 載入 `https://any2263918214-bit.github.io/hk-bus-eta/`，網頁更新會即時反映喺 App。
+- 原生 App 以 WebView 載入 APK 內嵌的 `assets/www/index.html`（離線可開，版面隨 APK 版本更新）；對外分享按鈕開啟線上 GitHub Pages。
 - 桌面小組件顯示：**收藏班次到站時間（右邊大字）、趕得上／偏緊／趕唔切**；步行距離／時間唔再顯示，但背景仍用步行時間判斷趕唔趕得上。
 - 頂欄改為單行，主體班次字級加大；自動行數模式按小工具實際高度顯示，寧願少一行都唔裁切（預設 4×3 顯示 2 行，4×2 顯示 1 行）。
 - 第一班趕唔切時，同步顯示下一班 ETA 及下一班判斷。
@@ -16,7 +16,7 @@
 
 ### 1. 原生外殼 `MainActivity.kt`
 
-- WebView 載入線上 PWA，支援 localStorage、DOM Storage、JavaScript 與定位權限。
+- WebView 載入本地內嵌 web 資產，支援 localStorage、DOM Storage、JavaScript 與定位權限。
 - 返回鍵：WebView 有歷史就回上一個頁面，冇歷史就退出 App。
 - 解析桌面小工具 deep link，直接打開對應路線／站點詳情。
 - 開屏：品牌藍背景、白色巴士標誌、「下一班」品牌名、實時綠點與進度條；Android 12+ 系統啟動畫面使用同一品牌藍與 App 圖標；由桌面小工具深鏈開啟時跳過開屏。
@@ -24,7 +24,7 @@
   - `sync(json)`：接收網頁同步嘅收藏、步行分鐘、步行距離、網頁版 ETA 後備（payload `version: 3`）。
   - `requestWidgetRefresh()`：要求即時刷新。
   - `isPro()`：現階段固定 `true`（全部免費）。
-  - `appVersion()`：回傳 `2.8.1`。
+  - `appVersion()`：回傳 `2.8.2`。
 
 ### 2. 原生桌面小組件
 
