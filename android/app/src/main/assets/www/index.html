@@ -6488,6 +6488,8 @@ function cmMapInitLib(rec, leg, data, sig){
       return;
     }
     rec.map = map;
+    /* 只留平移／縮放：關掉雙指扭轉旋轉，避免手指一歪地圖就轉咗方向 */
+    try{ if(map.touchZoomRotate && map.touchZoomRotate.disableRotation) map.touchZoomRotate.disableRotation(); }catch(e){}
     map.on('load', function(){
       if(CM_MAPS[leg] !== rec || rec.sig !== sig) return;
       try{

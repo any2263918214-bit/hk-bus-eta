@@ -310,6 +310,29 @@ def main():
         z_after_pinch = page.evaluate("__cmDebug.zoom('board')")
         assert z_after_pinch - z_before_pinch > 0.25, (z_before_pinch, z_after_pinch)
 
+        # ---- 6c. two-finger twist must not rotate the map ----
+        import math as _m
+        r_in, r_out = 30, 80
+        cam_a = page.evaluate("__cmDebug.cam('board')")
+
+        def twist(deg_pairs):
+            pts = []
+            for i, (r, deg) in enumerate(deg_pairs):
+                a = _m.radians(deg)
+                pts.append((cx + r * _m.cos(a), cy + r * _m.sin(a)))
+            return pts
+
+        touch("touchStart", twist([(r_out, 0), (r_out, 180)]))
+        page.wait_for_timeout(50)
+        for step in range(1, 9):
+            d = 5 * step
+            touch("touchMove", twist([(r_out, d), (r_out, 180 + d)]))
+            page.wait_for_timeout(28)
+        touch("touchEnd", [])
+        page.wait_for_timeout(500)
+        cam_b = page.evaluate("__cmDebug.cam('board')")
+        assert abs(cam_b["bearing"]) < 0.5, (cam_a, cam_b)
+
         # ---- 7. camera survives a full re-render (20s ETA refresh path) ----
         z_before = page.evaluate("__cmDebug.zoom('board')")
         page.evaluate("window.dispatchEvent(new HashChangeEvent('hashchange'))")
