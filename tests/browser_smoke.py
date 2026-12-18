@@ -97,7 +97,7 @@ def main():
         page.evaluate("location.hash='#/pro'")
         page.wait_for_selector(".pro-hero", timeout=5000)
         body = page.inner_text("body")
-        assert "功能準備中 · 尚未收費" in body
+        assert "出門教練內測 · 尚未收費" in body
         for text in ("出門教練", "尾班車保障", "Pro 通勤小組件"):
             assert text in body, text
         for old in ("全部功能 · 已解鎖", "HK$18", "HK$128", "開啟設定與私隱"):
@@ -125,9 +125,8 @@ def main():
         page.click(".commute-card")
         page.wait_for_selector(".commute-sheet", timeout=3000)
         sheet_txt = page.inner_text(".commute-sheet")
-        for text in ("NEXT BUS PRO", "我的通勤", "準備中", "而家走", "等幾分鐘", "趕唔上",
-                     "出門教練", "尾班車保障", "Pro 通勤小組件", "尚未收費",
-                     "基本查詢同現有到站小組件照常免費", "了解 Pro", "知道了"):
+        for text in ("NEXT BUS PRO", "我的通勤", "內測免費", "而家走", "等幾分鐘", "趕唔上",
+                     "出門教練", "尾班車保障", "通勤小組件", "尚未收費", "開始設定", "知道了"):
             assert text in sheet_txt, text
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
         page.click(".commute-sheet .cs-later")
@@ -138,8 +137,15 @@ def main():
         page.wait_for_selector(".sheet-mask", state="detached", timeout=2000)
         page.click(".commute-card")
         page.wait_for_selector(".commute-sheet", timeout=3000)
-        page.click(".sheet-mask [data-act='commutePro']")
-        page.wait_for_selector(".pro-hero", timeout=5000)
+        # Hardware/browser back closes the sheet and keeps the underlying page.
+        page.go_back()
+        page.wait_for_selector(".sheet-mask", state="detached", timeout=2000)
+        assert page.evaluate("location.hash").startswith("#/saved")
+        page.click(".commute-card")
+        page.wait_for_selector(".commute-sheet", timeout=3000)
+        page.click(".sheet-mask [data-act='commuteStart']")
+        page.wait_for_selector(".cm-headline:has-text('出門前，一眼決定幾點走。')", timeout=5000)
+        assert page.evaluate("location.hash").startswith("#/commute")
 
         # Privacy policy page loads.
         r = page.request.get(base + "/privacy.html")

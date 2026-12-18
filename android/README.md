@@ -1,4 +1,4 @@
-# 下一班 — Android 桌面小組件（v2.8.2）
+# 下一班 — Android 桌面小組件（v2.9.0）
 
 「下一班」原生 Android 外殼 + 桌面小組件。現階段免費與 Pro 共用同一版本，全部功能開放，未接入付款、未做功能鎖。
 
@@ -24,7 +24,7 @@
   - `sync(json)`：接收網頁同步嘅收藏、步行分鐘、步行距離、網頁版 ETA 後備（payload `version: 3`）。
   - `requestWidgetRefresh()`：要求即時刷新。
   - `isPro()`：現階段固定 `true`（全部免費）。
-  - `appVersion()`：回傳 `2.8.2`。
+  - `appVersion()`：回傳 `2.9.0`。
 
 ### 2. 原生桌面小組件
 
