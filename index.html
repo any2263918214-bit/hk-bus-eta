@@ -1295,6 +1295,98 @@ svg{width:20px;height:20px;display:block}
 .cm-empty-hero{padding:4px 2px 0}
 .cm-empty-hero h2{margin:0;font-size:20px;line-height:1.32;font-weight:850;letter-spacing:-.03em;color:var(--ink)}
 .cm-empty-hero p{margin:8px 0 0;font-size:13px;line-height:1.68;color:var(--ink3)}
+
+/* v2.10：出門教練 · 全程最短步行路線圖 */
+.cm-metrics.four{grid-template-columns:repeat(4,minmax(0,1fr));padding:13px 2px}
+.cm-metrics.four .cm-metric{padding:0 8px}
+.cm-metrics.four .cm-metric-k{font-size:10px;letter-spacing:.01em}
+.cm-metrics.four .cm-metric-v{font-size:19px}
+.cm-metrics.four .cm-metric-sub{font-size:9.5px}
+.cm-route-maps{display:flex;flex-direction:column;gap:10px}
+.cm-sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:4px 2px 0}
+.cm-sec-kicker{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:850;letter-spacing:.15em;color:var(--primary)}
+.cm-sec-kicker::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--primary)}
+.cm-sec-head h3{margin:3px 0 0;font-size:18px;line-height:1.25;font-weight:850;letter-spacing:-.03em;color:var(--ink)}
+.cm-sec-badge{flex:none;padding:4px 8px;border-radius:8px;background:var(--primary-soft);color:var(--primary);font-size:9.5px;font-weight:800;letter-spacing:.02em}
+.cm-sec-sub{margin:0 2px 2px;font-size:11px;line-height:1.62;color:var(--ink3)}
+.cm-leg-card{background:var(--surface);border-radius:22px;padding:14px 14px 13px;border:1px solid rgba(233,237,231,.7);box-shadow:var(--shadow)}
+.cm-leg-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.cm-leg-no{width:28px;height:28px;border-radius:9px;background:var(--primary-soft);color:var(--primary);font-size:10.5px;font-weight:850;letter-spacing:.02em;display:grid;place-items:center;flex:none}
+.cm-leg-title{flex:1;min-width:0}
+.cm-leg-title b{display:block;font-size:14px;font-weight:800;letter-spacing:-.015em;color:var(--ink);line-height:1.38;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-leg-title span{display:block;margin-top:2px;font-size:10.5px;line-height:1.45;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-leg-stat{flex:none;text-align:right}
+.cm-leg-stat b{font-size:20px;font-weight:850;letter-spacing:-.045em;color:var(--primary);line-height:1.05}
+.cm-leg-stat em{font-style:normal;font-size:10px;font-weight:750;color:var(--ink3);margin-left:2px}
+.cm-leg-stat i{display:block;margin-top:2px;font-style:normal;font-size:10px;color:var(--ink3);line-height:1.35}
+.cm-map-slot{position:relative;height:178px;border-radius:16px;overflow:hidden;background:#E6EDE8;border:1px solid var(--line);isolation:isolate}
+.cm-map-live{position:absolute;inset:0;background:#E6EDE8}
+.cm-map-fallback{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .28s ease}
+.cm-map-live.ready .cm-map-fallback{opacity:0}
+.cm-map-canvas{position:absolute;inset:0}
+.cm-map-live .maplibregl-map{position:absolute;inset:0;background:transparent}
+.cm-map-live .maplibregl-canvas{outline:none}
+.cm-map-legend{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;gap:6px;z-index:2;pointer-events:none}
+.cm-map-legend span{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:8px;background:rgba(255,255,255,.93);font-size:9.5px;font-weight:750;color:var(--ink2);max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.cm-map-legend i{width:6px;height:6px;border-radius:50%;background:var(--primary);flex:none}
+.cm-map-legend span:last-child i{background:var(--ink)}
+.cm-map-slot-state{display:grid;place-items:center;background:var(--bg);border-style:dashed}
+.cm-map-state{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px;text-align:center}
+.cm-map-state svg{width:20px;height:20px;color:var(--primary)}
+.cm-map-state b{font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.4}
+.cm-map-state span{font-size:10.5px;line-height:1.55;color:var(--ink3);max-width:250px}
+.cm-map-state .cm-inline-link{margin-top:5px}
+.cm-leg-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;font-size:10.5px;line-height:1.5;color:var(--ink3)}
+.cm-leg-foot > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-src-badge{flex:none;padding:3px 7px;border-radius:7px;background:var(--primary-soft);color:var(--primary);font-size:9.5px;font-weight:800;white-space:nowrap}
+.cm-leg-cta{background:linear-gradient(158deg,#0C5748 0%,#0B6B59 58%,#095245 100%);color:#fff;border-color:transparent;box-shadow:0 18px 34px -24px rgba(11,107,89,.8)}
+.cm-leg-cta .cm-leg-no{background:rgba(255,255,255,.16);color:#fff}
+.cm-leg-cta .cm-leg-title b{color:#fff}
+.cm-leg-cta .cm-leg-title span{color:rgba(255,255,255,.72)}
+.cm-leg-cta .cm-sec-badge{background:rgba(255,255,255,.16);color:#fff}
+.cm-dest-unlock{display:flex;align-items:center;gap:11px;width:100%;padding:12px;border-radius:15px;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);color:#fff;text-align:left}
+.cm-dest-unlock:active{transform:scale(.99)}
+.cm-dest-unlock-ico{width:38px;height:38px;border-radius:12px;background:#fff;color:var(--primary);display:grid;place-items:center;flex:none}
+.cm-dest-unlock-ico svg{width:19px;height:19px}
+.cm-dest-unlock-main{flex:1;min-width:0}
+.cm-dest-unlock-main b{display:block;font-size:14px;font-weight:850;letter-spacing:-.01em;line-height:1.35}
+.cm-dest-unlock-main small{display:block;margin-top:2px;font-size:10.5px;line-height:1.5;color:rgba(255,255,255,.78)}
+.cm-dest-unlock svg{width:17px;height:17px;flex:none}
+.cm-dest-add{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:48px;padding:0 12px;border-radius:14px;border:1.5px dashed rgba(11,107,89,.38);background:var(--primary-soft);color:var(--primary);font:inherit;font-size:13px;font-weight:800}
+.cm-dest-add:active{transform:scale(.99)}
+.cm-dest-picked{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.cm-dest-picked-ico{width:34px;height:34px;border-radius:11px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.cm-dest-picked-ico svg{width:17px;height:17px}
+.cm-dest-picked-main{flex:1;min-width:0}
+.cm-dest-picked-main b{display:block;font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-dest-picked-main span{display:block;margin-top:2px;font-size:10.5px;line-height:1.45;color:var(--ink3)}
+.cm-dest-picked button{flex:none;min-height:36px;padding:0 11px;border-radius:10px;background:var(--surface);border:1px solid var(--line);color:var(--primary);font:inherit;font-size:12px;font-weight:800}
+/* 目的地搜尋半屏 */
+.cm-place-sheet{max-height:88vh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.cm-place-body{display:flex;flex-direction:column;min-height:0;padding:10px 18px 18px}
+.cm-place-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.cm-place-top h2{margin:5px 0 0;font-size:23px;line-height:1.2;font-weight:850;letter-spacing:-.035em;color:var(--ink)}
+.cm-place-lead{margin:8px 0 12px;font-size:11.5px;line-height:1.65;color:var(--ink3)}
+.cm-place-search{display:flex;align-items:center;gap:8px;height:50px;padding:0 13px;border-radius:15px;background:var(--bg);border:1.5px solid var(--line);flex:none}
+.cm-place-search:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+.cm-place-search svg{width:17px;height:17px;color:var(--ink3);flex:none}
+.cm-place-search input{flex:1;min-width:0;height:100%;border:0;background:transparent;outline:0;font:inherit;font-size:15px;font-weight:650;color:var(--ink)}
+.cm-place-search input::placeholder{color:var(--ink3);font-weight:500}
+.cm-place-list{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:min(46vh,380px);overflow:auto;-webkit-overflow-scrolling:touch;min-height:0}
+.cm-place-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-align:left}
+.cm-place-item:active{background:var(--bg)}
+.cm-place-item-ico{width:34px;height:34px;border-radius:11px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.cm-place-item-ico svg{width:17px;height:17px}
+.cm-place-item-main{flex:1;min-width:0}
+.cm-place-item-main b{display:block;font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.45;word-break:break-word}
+.cm-place-item-main span{display:block;margin-top:2px;font-size:10.5px;line-height:1.5;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-place-item-side{flex:none;text-align:right;font-size:10px;color:var(--ink3);line-height:1.5;max-width:78px}
+.cm-place-item-side em{display:block;font-style:normal;font-size:9.5px;font-weight:800;color:var(--primary)}
+.cm-place-state{padding:22px 12px;text-align:center;font-size:12px;line-height:1.65;color:var(--ink3)}
+.cm-place-state b{display:block;margin-bottom:4px;font-size:13.5px;font-weight:800;color:var(--ink)}
+.cm-place-state svg{width:20px;height:20px;color:var(--primary);margin:0 auto 6px;display:block}
+.cm-place-clear{width:100%;min-height:42px;margin-top:10px;border-radius:12px;background:transparent;color:#B43322;font:inherit;font-size:12px;font-weight:750;flex:none}
+
 @media (max-width:360px){
   .cm-headline{font-size:32px}
   .cm-metric{padding:0 8px}
@@ -1302,6 +1394,7 @@ svg{width:20px;height:20px;display:block}
   .cm-hero{padding:16px 16px 14px}
   .cm-btn{font-size:13px;padding:0 10px}
 }
+@media (max-width:360px){.cm-metrics.four .cm-metric{padding:0 6px}.cm-metrics.four .cm-metric-v{font-size:17.5px}.cm-leg-card{padding:13px 12px 12px}.cm-map-slot{height:164px}.cm-sec-head h3{font-size:17px}}
 .pro-status{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:8px 12px;border-radius:12px;
   background:rgba(255,255,255,.12);font-size:11.5px;font-weight:700;color:#EAF9F3;position:relative;z-index:1}
 .top-pill{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 10px;border-radius:12px;
@@ -3032,6 +3125,13 @@ const state = {
   commuteRide: null,
   commuteWalk: null,
   commuteWalkBusy: '',
+  commuteWalkSeq: 0,
+  commuteDestWalk: null,
+  commuteDestWalkSeq: 0,
+  commutePlaceQ: '',
+  commutePlaceRes: null,
+  commutePlaceSeq: 0,
+  commutePlaceCtx: '',
   commuteBusy: false
 };
 
@@ -3977,7 +4077,7 @@ function showCommuteSheet(){
     +   '<div class="cs-top"><span class="cs-kicker">NEXT BUS PRO</span>'
     +     '<button class="cs-close" type="button" data-act="closeSheet" aria-label="關閉">' + closeIco + '</button></div>'
     +   '<div class="cs-title-row"><h2 class="cs-title" id="commuteSheetTitle">我的通勤</h2><span class="cs-soon">內測免費</span></div>'
-    +   '<p class="cs-lead">設定返工／返學路線同最遲到達時間。</p>'
+    +   '<p class="cs-lead">設定返工／返學路線、目的地同最遲到達時間。</p>'
     +   '<div class="cs-answer" aria-label="出門前一眼睇清：而家走、等幾分鐘、定係趕唔上"><span>而家走</span><i>·</i><span>等幾分鐘</span><i>·</i><span class="cs-answer-em">趕唔上</span></div>'
     +   '<span class="cs-feats-label">通勤功能</span>'
     +   '<div class="cs-feats">'
@@ -5271,9 +5371,18 @@ function parseCommute(raw){
   let bufferMin = (raw.bufferMin === undefined || raw.bufferMin === null || raw.bufferMin === '') ? 0 : Number(raw.bufferMin);
   if(!Number.isInteger(bufferMin) || bufferMin < 0) bufferMin = 0;
   if(bufferMin > 30) bufferMin = 30;
+  let dest = null;
+  if(raw.dest && typeof raw.dest === 'object' && !Array.isArray(raw.dest)){
+    const dn = String(raw.dest.name || '').trim().slice(0, 80);
+    const dla = +raw.dest.la, dlo = +raw.dest.lo;
+    const dsrc = ['als', 'photon', 'osm', 'gps'].indexOf(raw.dest.src) > -1 ? raw.dest.src : 'other';
+    if(dn && isFinite(dla) && isFinite(dlo) && dla > 22.1 && dla < 22.6 && dlo > 113.8 && dlo < 114.5){
+      dest = {name: dn, la: dla, lo: dlo, src: dsrc};
+    }
+  }
   return {v: 1, routeKey: routeKey, bound: bound, boardStop: boardStop, alightStop: alightStop,
           deadline: String(raw.deadline), days: days.sort(function(a, b){ return a - b; }),
-          walkMode: walkMode, walkMin: walkMin, bufferMin: bufferMin,
+          walkMode: walkMode, walkMin: walkMin, bufferMin: bufferMin, dest: dest,
           savedAt: (raw.savedAt && isFinite(+raw.savedAt)) ? +raw.savedAt : 0};
 }
 /* 純函數：出門教練決策。wd 用 JS getUTCDay（0=日）；nowMin 為香港時間當日 0:00 起分鐘數 */
@@ -5282,7 +5391,7 @@ function commuteDecide(inp){
   const cfg = inp.cfg;
   const base = {state: 'unset', headline: '未設定', waitMin: null, etaMin: null, margin: null, arriveMin: null,
                 firstEtaMin: null, chosenEtaMin: null, earlierEtaMin: null, deadlineAbs: null,
-                deadlineMin: null, nowMin: +inp.nowMin || 0, walkMin: null, rideMin: null, passed: false,
+                deadlineMin: null, nowMin: +inp.nowMin || 0, walkMin: null, rideMin: null, postWalkMin: null, passed: false,
                 etas: [], reason: 'unset'};
   if(!cfg) return base;
   const dead0 = commuteDeadlineMin(cfg.deadline);
@@ -5326,7 +5435,17 @@ function commuteDecide(inp){
     return Object.assign(base, {state: 'miss', headline: '趕唔上', margin: etas[0] - need,
       etaMin: etas[0], reason: 'past_deadline'});
   }
-  const valid = etas.filter(function(m){ return nowMin + m + ride <= deadlineAbs + 0.001; });
+  let postWalk = 0;
+  if(cfg.dest){
+    postWalk = (inp.postWalkMin === null || inp.postWalkMin === undefined || !isFinite(+inp.postWalkMin) || +inp.postWalkMin < 0)
+      ? null : +inp.postWalkMin;
+    if(postWalk === null){
+      return Object.assign(base, {state: 'nodestwalk', headline: '計算落車後步行…', margin: etas[0] - need,
+        etaMin: etas[0], reason: 'nodestwalk'});
+    }
+    base.postWalkMin = postWalk;
+  }
+  const valid = etas.filter(function(m){ return nowMin + m + ride + postWalk <= deadlineAbs + 0.001; });
   if(!valid.length){
     return Object.assign(base, {state: 'miss', headline: '趕唔上', margin: etas[0] - need,
       etaMin: etas[0], reason: 'arrive_late'});
@@ -5334,13 +5453,13 @@ function commuteDecide(inp){
   const catchable = valid.filter(function(m){ return m - need >= -0.001; });
   if(!catchable.length){
     return Object.assign(base, {state: 'miss', headline: '趕唔上', margin: valid[0] - need,
-      etaMin: valid[0], arriveMin: nowMin + valid[0] + ride, reason: 'too_soon'});
+      etaMin: valid[0], arriveMin: nowMin + valid[0] + ride + postWalk, reason: 'too_soon'});
   }
   const chosen = catchable[0];
   const margin = chosen - need;
   const earlier = valid.filter(function(m){ return m < chosen - 0.001 && m - need < -0.001; });
   const out = Object.assign(base, {etaMin: chosen, chosenEtaMin: chosen, margin: margin,
-    arriveMin: nowMin + chosen + ride, earlierEtaMin: earlier.length ? earlier[0] : null});
+    arriveMin: nowMin + chosen + ride + postWalk, earlierEtaMin: earlier.length ? earlier[0] : null});
   if(margin >= 2 - 0.001){
     const wait = Math.floor(margin - 2 + 0.001);
     if(wait >= 1){
@@ -5522,6 +5641,22 @@ function commuteRideGet(cfg){
     status: res ? 'ok' : 'none', at: Date.now()};
   return state.commuteRide;
 }
+function commuteValidPath(path){
+  if(!Array.isArray(path) || path.length < 2) return false;
+  for(let i = 0; i < path.length; i++){
+    const pt = path[i];
+    if(!pt || !isFinite(+pt[0]) || !isFinite(+pt[1])) return false;
+  }
+  return true;
+}
+function commuteSrcLabel(src){
+  if(src === 'gov') return '政府行人路網';
+  if(src === 'osrm') return 'OSRM';
+  if(src === 'valhalla') return 'Valhalla';
+  if(src === 'same') return '落車即到';
+  return '';
+}
+/* 去程：用 WALK_ROUTE.best（政府行人路網 / OSRM / Valhalla 三源比較，取最短可行走路線） */
 function commuteEnsureWalk(cfg, force){
   if(!cfg || cfg.walkMode === 'manual' || !cfg.boardStop) return;
   const bs = DB.stopMap && DB.stopMap[cfg.boardStop];
@@ -5533,27 +5668,39 @@ function commuteEnsureWalk(cfg, force){
   const ttl = cur && cur.est ? 60000 : 180000;
   if(!force && cur && cur.key === pkey && Date.now() - cur.at < ttl) return;
   const fb = commuteFallbackWalk(p.la, p.lo, +bs.la, +bs.lo);
-  state.commuteWalk = {key: pkey, boardStop: cfg.boardStop, min: fb.min, dist: fb.dist, est: true, pending: true, at: Date.now()};
-  if(state.commuteWalkBusy === pkey) return;
+  const seq = (state.commuteWalkSeq || 0) + 1;
+  state.commuteWalkSeq = seq;
+  state.commuteWalk = {key: pkey, boardStop: cfg.boardStop, min: fb.min, dist: fb.dist, est: true, pending: true,
+    failed: false, at: Date.now(), path: null, via: [], src: ''};
   state.commuteWalkBusy = pkey;
-  const timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 4500); });
+  const timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 7000); });
   const req = Promise.resolve().then(function(){
-    if(!window.WALK_ROUTE || typeof WALK_ROUTE.table !== 'function') return null;
-    return WALK_ROUTE.table([+p.la, +p.lo], [[+bs.la, +bs.lo]]);
+    if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.best !== 'function') return null;
+    return WALK_ROUTE.best([+p.la, +p.lo], [+bs.la, +bs.lo]);
   }).catch(function(){ return null; });
   Promise.race([req, timeout]).then(function(res){
+    if(state.commuteWalkSeq !== seq) return;
     if(state.commuteWalkBusy === pkey) state.commuteWalkBusy = '';
     if(!state.commuteWalk || state.commuteWalk.key !== pkey) return;
-    const hit = Array.isArray(res) ? res[0] : null;
-    if(hit && isFinite(+hit.dist) && +hit.dist > 0){
-      state.commuteWalk.min = Math.max(1, Math.round(+hit.dist / 78));
-      state.commuteWalk.dist = Math.round(+hit.dist);
+    let ok = false;
+    if(res && commuteValidPath(res.path) && isFinite(+res.dist) && +res.dist > 0){
+      const dist = Math.round(+res.dist);
+      const min = (isFinite(+res.min) && +res.min > 0) ? +res.min : Math.max(1, Math.round(dist / 78));
+      state.commuteWalk.min = Math.max(1, Math.round(min));
+      state.commuteWalk.dist = dist;
       state.commuteWalk.est = false;
+      state.commuteWalk.path = res.path;
+      state.commuteWalk.via = Array.isArray(res.via) ? res.via.slice(0, 3) : [];
+      state.commuteWalk.src = ['gov', 'osrm', 'valhalla'].indexOf(res.src) > -1 ? res.src : '';
+      state.commuteWalk.failed = false;
       state.commuteWalk.at = Date.now();
+      ok = true;
     }
+    if(!ok) state.commuteWalk.failed = true;
     state.commuteWalk.pending = false;
     commuteRenderIfOn();
   });
+  commuteRenderIfOn();
 }
 function commuteWalkInfo(cfg){
   if(!cfg) return null;
@@ -5563,10 +5710,67 @@ function commuteWalkInfo(cfg){
   }
   const w = state.commuteWalk;
   if(w && w.boardStop === cfg.boardStop && Date.now() - w.at < 180000 && Number.isFinite(+w.min)){
-    return {min: +w.min, src: w.est ? 'est' : 'road', label: w.est ? '直線估算' : '沿路步行',
-      est: !!w.est, pending: !!w.pending, dist: w.dist};
+    return {min: +w.min, src: w.path ? 'road' : (w.est ? 'est' : 'road'),
+      label: w.path ? '沿路步行' : (w.pending ? '直線估算（計算中）' : (w.est ? '直線估算' : '沿路步行')),
+      est: !!w.est && !w.path, pending: !!w.pending, failed: !!w.failed, dist: w.dist,
+      path: w.path || null, via: w.via || [], routeSrc: w.src || ''};
   }
   return null;
+}
+/* 落車後：由下車站行去目的地，同樣用 WALK_ROUTE.best 取最短可行走路線 */
+function commuteDestWalkKey(cfg){
+  if(!cfg || !cfg.dest) return '';
+  return cfg.alightStop + '|' + (+cfg.dest.la).toFixed(5) + ',' + (+cfg.dest.lo).toFixed(5);
+}
+function commuteDestWalkInfo(cfg){
+  if(!cfg || !cfg.dest) return null;
+  const key = commuteDestWalkKey(cfg);
+  const d = state.commuteDestWalk;
+  if(!d || d.key !== key) return {status: 'idle', min: null, dist: null, path: null, via: [], src: ''};
+  return d;
+}
+function commuteEnsureDestWalk(cfg, force){
+  if(!cfg || !cfg.dest || !cfg.alightStop) return;
+  const bs = DB.stopMap && DB.stopMap[cfg.alightStop];
+  if(!bs || !isFinite(+bs.la) || !isFinite(+bs.lo)) return;
+  const dla = +cfg.dest.la, dlo = +cfg.dest.lo;
+  if(!isFinite(dla) || !isFinite(dlo)) return;
+  const key = commuteDestWalkKey(cfg);
+  const cur = state.commuteDestWalk;
+  if(!force && cur && cur.key === key){
+    if(cur.status === 'loading' || cur.status === 'ok') return;
+    if(cur.status === 'err' && cur.at && Date.now() - cur.at < 15000) return;
+  }
+  const seq = (state.commuteDestWalkSeq || 0) + 1;
+  state.commuteDestWalkSeq = seq;
+  state.commuteDestWalk = {key: key, status: 'loading', at: Date.now()};
+  commuteRenderIfOn();
+  const sd = commuteFallbackWalk(+bs.la, +bs.lo, dla, dlo);
+  if(sd.dist <= 15){
+    state.commuteDestWalk = {key: key, status: 'ok', min: 0, dist: sd.dist, path: [[+bs.la, +bs.lo], [dla, dlo]],
+      via: [], src: 'same', at: Date.now()};
+    commuteRenderIfOn();
+    return;
+  }
+  const timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 7000); });
+  const req = Promise.resolve().then(function(){
+    if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.best !== 'function') return null;
+    return WALK_ROUTE.best([+bs.la, +bs.lo], [dla, dlo]);
+  }).catch(function(){ return null; });
+  Promise.race([req, timeout]).then(function(res){
+    if(state.commuteDestWalkSeq !== seq) return;
+    if(!state.commuteDestWalk || state.commuteDestWalk.key !== key) return;
+    if(res && commuteValidPath(res.path) && isFinite(+res.dist) && +res.dist > 0){
+      const dist = Math.round(+res.dist);
+      const min = (isFinite(+res.min) && +res.min > 0) ? +res.min : Math.max(1, Math.round(dist / 78));
+      state.commuteDestWalk = {key: key, status: 'ok', min: Math.max(1, Math.round(min)), dist: dist,
+        path: res.path, via: Array.isArray(res.via) ? res.via.slice(0, 3) : [],
+        src: ['gov', 'osrm', 'valhalla'].indexOf(res.src) > -1 ? res.src : '', at: Date.now()};
+    } else {
+      state.commuteDestWalk = {key: key, status: 'err', at: Date.now()};
+    }
+    commuteRenderIfOn();
+  });
 }
 function commuteRenderIfOn(){
   if(onScreen('commute')) renderCoalesced('commute', null, 100);
@@ -5629,12 +5833,14 @@ function commuteEnsureDraft(params){
       days: base ? base.days.slice() : [1, 2, 3, 4, 5],
       walkMode: base ? base.walkMode : 'auto',
       walkMin: base ? base.walkMin : null,
-      bufferMin: base ? base.bufferMin : 0
+      bufferMin: base ? base.bufferMin : 0,
+      dest: base && base.dest ? Object.assign({}, base.dest) : null
     };
   } else if(edit && state.commute){
     const c = state.commute;
     d = {routeKey: c.routeKey, bound: c.bound, boardStop: c.boardStop, alightStop: c.alightStop,
-         deadline: c.deadline, days: c.days.slice(), walkMode: c.walkMode, walkMin: c.walkMin, bufferMin: c.bufferMin};
+         deadline: c.deadline, days: c.days.slice(), walkMode: c.walkMode, walkMin: c.walkMin, bufferMin: c.bufferMin,
+         dest: c.dest ? Object.assign({}, c.dest) : null};
   }
   state.commuteDraft = d;
   state.commuteDraftSig = sig;
@@ -5670,6 +5876,7 @@ function commuteEnsureView(params){
   commuteEnsureStops(cfg.routeKey, cfg.bound);
   commuteRideGet(cfg);
   commuteEnsureWalk(cfg, false);
+  commuteEnsureDestWalk(cfg, false);
   commuteEnsure(cfg, false);
 }
 function commuteHeader(sub, right){
@@ -5726,23 +5933,497 @@ function commuteEmptyState(){
     +   pickHtml
     + '</div>';
 }
+/* ===== v2.10：目的地搜尋半屏（香港郵政／政府 ALS 優先，Photon／OSM 後備） ===== */
+let commutePlaceTimer = 0;
+function cmWithTimeout(p, ms){
+  return new Promise(function(res){
+    let done = false;
+    const tid = setTimeout(function(){ if(!done){ done = true; res(null); } }, ms);
+    Promise.resolve(p).then(function(v){
+      if(done) return; done = true; clearTimeout(tid); res(v);
+    }, function(){ if(done) return; done = true; clearTimeout(tid); res(null); });
+  });
+}
+function commutePlaceNorm(list){
+  const seen = {}, out = [];
+  (list || []).forEach(function(x){
+    if(!x) return;
+    const la = +x.la, lo = +x.lo, dn = String(x.dn || '').trim();
+    if(!dn || !isFinite(la) || !isFinite(lo) || la < 22.1 || la > 22.6 || lo < 113.8 || lo > 114.5) return;
+    const k = la.toFixed(4) + ',' + lo.toFixed(4);
+    if(seen[k]) return;
+    seen[k] = 1;
+    out.push({dn: dn.slice(0, 80), sub: String(x.sub || '').trim().slice(0, 80), la: la, lo: lo,
+      src: x.src || '', rough: !!x.rough});
+  });
+  return out.slice(0, 6);
+}
+function commutePlaceListHtml(){
+  const res = state.commutePlaceRes || {st: 'idle', items: []};
+  const q = String(state.commutePlaceQ || '').trim();
+  if(res.st === 'busy'){
+    return '<div class="cm-place-state">' + I.spin + '<b>正在搜尋地址…</b>比對政府地址庫同地圖資料</div>';
+  }
+  if(res.st === 'ok' && res.items && res.items.length){
+    const d = state.commuteDraft;
+    const bs = d && d.alightStop && DB.stopMap ? DB.stopMap[d.alightStop] : null;
+    return res.items.map(function(it, i){
+      let distTxt = '';
+      if(bs && isFinite(+bs.la) && isFinite(+bs.lo)){
+        try{ distTxt = '距下車站 ' + fmtDist(distM({la: +bs.la, lo: +bs.lo}, {la: it.la, lo: it.lo})); }catch(e){}
+      }
+      const srcTxt = it.src === 'als' ? '官方地址' : (it.src === 'gps' ? '目前位置' : (it.src === 'cache' ? '已搜尋' : '地圖搜尋'));
+      const subLine = [it.sub || '香港', distTxt].filter(Boolean).join(' · ');
+      return '<button class="cm-place-item" type="button" data-act="commutePlacePick" data-i="' + i + '">'
+        + '<span class="cm-place-item-ico">' + I.pin + '</span>'
+        + '<span class="cm-place-item-main"><b>' + esc(it.dn) + '</b><span>' + esc(subLine) + '</span></span>'
+        + '<span class="cm-place-item-side"><em>' + esc(srcTxt) + '</em></span>'
+        + '</button>';
+    }).join('');
+  }
+  if(res.st === 'fail'){
+    return '<div class="cm-place-state"><b>找不到相符地點</b>可試輸入大廈名、屋苑名、街道門牌或地標名稱；亦可以用目前位置。</div>';
+  }
+  if(q.length === 1){
+    return '<div class="cm-place-state"><b>再輸入多少少</b>最少輸入兩個字先開始搜尋。</div>';
+  }
+  const p = pos();
+  return '<div class="cm-place-state" style="padding-bottom:10px"><b>搜尋香港地址或地點</b>例如「國際金融中心」、「香港大學」、「青衣城」</div>'
+    + '<div class="cm-place-quick">'
+    +   (p ? '<button class="cm-place-item" type="button" data-act="commutePlaceUsePos">'
+          + '<span class="cm-place-item-ico">' + I.pin + '</span>'
+          + '<span class="cm-place-item-main"><b>用目前位置</b><span>約 ' + (+p.la).toFixed(4) + ', ' + (+p.lo).toFixed(4) + '</span></span>'
+          + '<span class="cm-place-item-side"><em>定位</em>GPS</span></button>'
+        : '<div class="cm-place-state">未取得目前位置；允許定位後可用「目前位置」作目的地。</div>')
+    + '</div>';
+}
+function commutePlaceUpdateList(){
+  const box = document.getElementById('cmPlaceList');
+  if(box) box.innerHTML = commutePlaceListHtml();
+}
+function commutePlaceSearch(q){
+  const nq = String(q || '').trim();
+  const seq = (state.commutePlaceSeq || 0) + 1;
+  state.commutePlaceSeq = seq;
+  if(nq.length < 2){
+    state.commutePlaceRes = {q: nq, st: 'idle', items: []};
+    commutePlaceUpdateList();
+    return;
+  }
+  state.commutePlaceRes = {q: nq, st: 'busy', items: []};
+  commutePlaceUpdateList();
+  const cached = rpGeoCached(nq);
+  if(cached && cached.ok && ((Array.isArray(cached.cands) && cached.cands.length) || isFinite(+cached.la))){
+    let raw = [];
+    if(Array.isArray(cached.cands) && cached.cands.length){
+      raw = cached.cands.map(function(x){ return {dn: x.dn || nq, sub: x.sub || x.als || '', la: +x.la, lo: +x.lo, src: 'cache', rough: !!x.rough}; });
+    } else {
+      raw = [{dn: cached.dn || nq, sub: cached.als || '', la: +cached.la, lo: +cached.lo, src: 'cache', rough: !!cached.rough}];
+    }
+    const items = commutePlaceNorm(raw);
+    if(items.length){ state.commutePlaceRes = {q: nq, st: 'ok', items: items}; commutePlaceUpdateList(); return; }
+  }
+  (async function(){
+    let list = null, src = '';
+    try{ const a = await cmWithTimeout(rpALS(nq), 6500); if(Array.isArray(a) && a.length){ list = a; src = 'als'; } }catch(e){}
+    if(!list){ try{ const p = await cmWithTimeout(rpPhoton(nq), 6500); if(p && Array.isArray(p.cands) && p.cands.length){ list = p.cands; src = 'photon'; } }catch(e){} }
+    if(!list){ try{ const p = await cmWithTimeout(rpGeoOSM(nq), 6500); if(p && Array.isArray(p.cands) && p.cands.length){ list = p.cands; src = 'osm'; } }catch(e){} }
+    if(state.commutePlaceSeq !== seq) return;
+    const raw = (list || []).map(function(x){ return {dn: x.dn || x.name || nq, sub: x.sub || x.als || '', la: +x.la, lo: +x.lo, src: src, rough: !!x.rough}; });
+    const items = commutePlaceNorm(raw);
+    if(items.length){
+      state.commutePlaceRes = {q: nq, st: 'ok', items: items};
+      try{
+        rpGeoSave(nq, {ok: 1, la: items[0].la, lo: items[0].lo, dn: items[0].dn, rough: !!items[0].rough,
+          als: items[0].sub || '', cands: items.slice(0, 6)});
+      }catch(e){}
+    } else {
+      state.commutePlaceRes = {q: nq, st: 'fail', items: []};
+    }
+    commutePlaceUpdateList();
+  })();
+}
+function closeSheetClean(){
+  state.commutePlaceCtx = '';
+  closeSheetNow();
+  try{
+    const st = Object.assign({}, history.state || {});
+    delete st.btSheet;
+    history.replaceState(st, '', location.href);
+  }catch(e){}
+}
+function showCommutePlaceSheet(){
+  if(document.querySelector('.sheet-mask')) return;
+  const closeIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.8 6.8l10.4 10.4M17.2 6.8 6.8 17.2"/></svg>';
+  if(!state.commutePlaceRes) state.commutePlaceRes = {q: state.commutePlaceQ || '', st: 'idle', items: []};
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet-mask';
+  wrap.innerHTML = '<div class="sheet cm-place-sheet" role="dialog" aria-modal="true" aria-labelledby="cmPlaceTitle">'
+    + '<div class="cs-handle" aria-hidden="true"></div>'
+    + '<div class="cm-place-body">'
+    +   '<div class="cm-place-top"><div><span class="cs-kicker">DESTINATION</span><h2 id="cmPlaceTitle">落車後去邊度？</h2></div>'
+    +     '<button class="cs-close" type="button" data-act="closeSheet" aria-label="關閉">' + closeIco + '</button></div>'
+    +   '<p class="cm-place-lead">輸入香港地址、大廈、屋苑或地點名；會先查政府地址庫，再計落車後最短可行走路線。</p>'
+    +   '<div class="cm-place-search">' + I.search + '<input id="cmPlaceQ" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="例如：中環國際金融中心 / 香港大學" value="' + esc(state.commutePlaceQ || '') + '"></div>'
+    +   '<div class="cm-place-list" id="cmPlaceList">' + commutePlaceListHtml() + '</div>'
+    +   ((state.commuteDraft && state.commuteDraft.dest) || (state.commutePlaceCtx === 'dash' && state.commute && state.commute.dest) ? '<button class="cm-place-clear" type="button" data-act="commutePlaceClear">清除已選目的地</button>' : '')
+    + '</div></div>';
+  mountSheet(wrap);
+  wrap.addEventListener('click', function(e){ if(e.target === wrap) dismissSheet(); });
+  setTimeout(function(){
+    const inp = document.getElementById('cmPlaceQ');
+    if(inp && !inp.value) try{ inp.focus({preventScroll: true}); }catch(e){}
+  }, 180);
+  if(state.commutePlaceQ && String(state.commutePlaceQ).trim().length >= 2 && (!state.commutePlaceRes || state.commutePlaceRes.q !== String(state.commutePlaceQ).trim())) commutePlaceSearch(state.commutePlaceQ);
+}
+function commuteApplyDest(dest, clear){
+  const d = state.commuteDraft && !state.commuteDraft.__dash ? state.commuteDraft : null;
+  const dash = state.commutePlaceCtx === 'dash' || !d;
+  if(dash){
+    if(!state.commute) return;
+    const clean = parseCommute(Object.assign({}, state.commute, {dest: clear ? null : dest, savedAt: Date.now()}));
+    if(!clean){ toast('目的地格式有誤，請再試'); return; }
+    writeStore('bt.commute', clean);
+    state.commute = clean;
+    state.commuteDestWalk = null;
+    state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
+    state.commuteDraft = null;
+    state.commuteDraftSig = '';
+  } else {
+    d.dest = clear ? null : dest;
+  }
+  closeSheetClean();
+  render({keepScroll: true});
+  toast(clear ? '已清除目的地' : ('已設定目的地：' + dest.name));
+}
+/* ===== v2.10：全程最短步行路線圖（MapLibre 底圖 + SVG 即時後備） ===== */
+const CM_MAPS = {board: null, dest: null};
+let cmMapParkEl = null;
+function commuteMapData(leg){
+  const cfg = state.commute;
+  if(!cfg) return null;
+  if(leg === 'board'){
+    if(cfg.walkMode === 'manual') return {leg: 'board', status: 'manual'};
+    const bs = DB.stopMap && DB.stopMap[cfg.boardStop];
+    if(!bs || !isFinite(+bs.la) || !isFinite(+bs.lo)) return {leg: 'board', status: 'err'};
+    const p = pos();
+    if(!p || !isFinite(p.la) || !isFinite(p.lo)) return {leg: 'board', status: 'nopos'};
+    const w = state.commuteWalk;
+    if(!w || w.boardStop !== cfg.boardStop){
+      return {leg: 'board', status: 'loading', from: [+p.la, +p.lo], to: [+bs.la, +bs.lo]};
+    }
+    if(w.path && commuteValidPath(w.path) && !w.est){
+      return {leg: 'board', status: 'ok', path: w.path, dist: +w.dist, min: +w.min,
+        via: w.via || [], src: w.src || '', from: [+p.la, +p.lo], to: [+bs.la, +bs.lo],
+        fromLabel: '目前位置', toLabel: commuteStopName(cfg.boardStop)};
+    }
+    if(w.pending) return {leg: 'board', status: 'loading', from: [+p.la, +p.lo], to: [+bs.la, +bs.lo]};
+    return {leg: 'board', status: 'err'};
+  }
+  if(!cfg.dest) return {leg: 'dest', status: 'unset'};
+  const bs = DB.stopMap && DB.stopMap[cfg.alightStop];
+  if(!bs || !isFinite(+bs.la) || !isFinite(+bs.lo)) return {leg: 'dest', status: 'err'};
+  const key = commuteDestWalkKey(cfg);
+  const dw = state.commuteDestWalk;
+  const base = {leg: 'dest', from: [+bs.la, +bs.lo], to: [+cfg.dest.la, +cfg.dest.lo],
+    fromLabel: commuteStopName(cfg.alightStop), toLabel: cfg.dest.name};
+  if(dw && dw.key === key && dw.status === 'ok' && commuteValidPath(dw.path)){
+    return Object.assign(base, {status: 'ok', path: dw.path, dist: +dw.dist, min: +dw.min,
+      via: dw.via || [], src: dw.src || ''});
+  }
+  if(dw && dw.key === key && dw.status === 'err') return Object.assign(base, {status: 'err'});
+  return Object.assign(base, {status: 'loading'});
+}
+function commuteMapSvg(path, fromLabel, toLabel){
+  const W = 340, H = 168, PT = 20, PB = 38, PL = 18, PR = 18;
+  let minLa = 1e9, maxLa = -1e9, minLo = 1e9, maxLo = -1e9;
+  path.forEach(function(pt){
+    const la = +pt[0], lo = +pt[1];
+    if(la < minLa) minLa = la; if(la > maxLa) maxLa = la;
+    if(lo < minLo) minLo = lo; if(lo > maxLo) maxLo = lo;
+  });
+  const lat0 = (minLa + maxLa) / 2, kx = Math.cos(lat0 * Math.PI / 180);
+  const xs = path.map(function(pt){ return (+pt[1]) * kx; });
+  const ys = path.map(function(pt){ return -(+pt[0]); });
+  const minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+  const minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+  const dx = Math.max(maxX - minX, 1e-9), dy = Math.max(maxY - minY, 1e-9);
+  const sc = Math.min((W - PL - PR) / dx, (H - PT - PB) / dy);
+  const ox = PL + (W - PL - PR - dx * sc) / 2 - minX * sc;
+  const oy = PT + (H - PT - PB - dy * sc) / 2 - minY * sc;
+  const xy = path.map(function(pt, i){
+    return {x: Math.round((xs[i] * sc + ox) * 10) / 10, y: Math.round((ys[i] * sc + oy) * 10) / 10};
+  });
+  const pts = xy.map(function(q){ return q.x + ',' + q.y; }).join(' ');
+  const a = xy[0], b = xy[xy.length - 1];
+  return '<svg class="cm-map-fallback" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+    + '<rect width="' + W + '" height="' + H + '" fill="#E7EEE9"/>'
+    + '<path d="M-10 44 C 78 34, 176 60, 350 44" fill="none" stroke="#F5F8F5" stroke-width="11"/>'
+    + '<path d="M38 -8 C 62 58, 30 108, 50 180" fill="none" stroke="#F5F8F5" stroke-width="8"/>'
+    + '<path d="M232 -8 C 216 52, 264 108, 244 180" fill="none" stroke="#D4E0D8" stroke-width="1.4" stroke-dasharray="3 4"/>'
+    + '<polyline points="' + pts + '" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<polyline points="' + pts + '" fill="none" stroke="#0B6B59" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<circle cx="' + a.x + '" cy="' + a.y + '" r="5.4" fill="#FFFFFF" stroke="#0B6B59" stroke-width="3"/>'
+    + '<circle cx="' + b.x + '" cy="' + b.y + '" r="5.2" fill="#0B6B59" stroke="#FFFFFF" stroke-width="2.6"/>'
+    + '</svg>';
+}
+function cmMapParkContainer(){
+  if(!cmMapParkEl){
+    cmMapParkEl = document.createElement('div');
+    cmMapParkEl.id = 'cmMapPark';
+    cmMapParkEl.style.cssText = 'position:fixed;left:-9999px;top:0;width:340px;height:180px;visibility:hidden;pointer-events:none;overflow:hidden;';
+    document.body.appendChild(cmMapParkEl);
+  }
+  return cmMapParkEl;
+}
+function commuteMapsPark(){
+  const park = cmMapParkContainer();
+  Object.keys(CM_MAPS).forEach(function(k){
+    const rec = CM_MAPS[k];
+    if(rec && rec.el && rec.el.parentNode && rec.el.parentNode.id !== 'cmMapPark') park.appendChild(rec.el);
+  });
+}
+function cmDestroyMap(leg){
+  const rec = CM_MAPS[leg];
+  if(!rec) return;
+  try{ if(rec.fallbackTimer) clearTimeout(rec.fallbackTimer); }catch(e){}
+  try{ if(rec.map) rec.map.remove(); }catch(e){}
+  try{ if(rec.el && rec.el.parentNode) rec.el.parentNode.removeChild(rec.el); }catch(e){}
+  CM_MAPS[leg] = null;
+}
+function commuteMapsDispose(){
+  Object.keys(CM_MAPS).forEach(function(k){ cmDestroyMap(k); });
+}
+function commuteMapsParkOrDispose(isCommute){
+  if(isCommute) commuteMapsPark(); else commuteMapsDispose();
+}
+function cmMapStyleUrl(){
+  try{ if(typeof pdStyleUrl === 'function') return pdStyleUrl(); }catch(e){}
+  return 'https://tiles.openfreemap.org/styles/liberty';
+}
+function cmMapInitLib(rec, leg, data, sig){
+  if(!rec || CM_MAPS[leg] !== rec) return;
+  if(typeof pdLoadLib !== 'function'){
+    rec.el.dataset.mapState = 'fallback';
+    return;
+  }
+  pdLoadLib().then(function(ok){
+    if(CM_MAPS[leg] !== rec) return;
+    if(!ok || typeof maplibregl === 'undefined'){
+      rec.el.dataset.mapState = 'fallback';
+      return;
+    }
+    const canvas = rec.el.querySelector('.cm-map-canvas');
+    if(!canvas) return;
+    let map = null;
+    try{
+      map = new maplibregl.Map({
+        container: canvas,
+        style: cmMapStyleUrl(),
+        center: [+data.path[0][1], +data.path[0][0]],
+        zoom: 14,
+        interactive: false,
+        attributionControl: false,
+        fadeDuration: 0
+      });
+    }catch(err){
+      rec.el.dataset.mapState = 'fallback';
+      return;
+    }
+    rec.map = map;
+    map.on('load', function(){
+      if(CM_MAPS[leg] !== rec || rec.sig !== sig) return;
+      try{
+        const coords = data.path.map(function(p){ return [+p[1], +p[0]]; });
+        map.addSource('cmwalk', {type: 'geojson', data: {type: 'Feature', properties: {},
+          geometry: {type: 'LineString', coordinates: coords}}});
+        map.addLayer({id: 'cmwalk-case', type: 'line', source: 'cmwalk',
+          layout: {'line-cap': 'round', 'line-join': 'round'},
+          paint: {'line-color': '#FFFFFF', 'line-width': 7, 'line-opacity': 0.95}});
+        map.addLayer({id: 'cmwalk-line', type: 'line', source: 'cmwalk',
+          layout: {'line-cap': 'round', 'line-join': 'round'},
+          paint: {'line-color': '#0B6B59', 'line-width': 4.2, 'line-opacity': 1}});
+        map.addSource('cmwalk-ends', {type: 'geojson', data: {type: 'FeatureCollection', features: [
+          {type: 'Feature', properties: {role: 'start'}, geometry: {type: 'Point', coordinates: coords[0]}},
+          {type: 'Feature', properties: {role: 'end'}, geometry: {type: 'Point', coordinates: coords[coords.length - 1]}}
+        ]}});
+        map.addLayer({id: 'cmwalk-ends-halo', type: 'circle', source: 'cmwalk-ends',
+          paint: {'circle-radius': 7.2, 'circle-color': '#FFFFFF', 'circle-opacity': 0.96}});
+        map.addLayer({id: 'cmwalk-ends-start', type: 'circle', source: 'cmwalk-ends',
+          filter: ['==', ['get', 'role'], 'start'],
+          paint: {'circle-radius': 4.4, 'circle-color': '#FFFFFF', 'circle-stroke-width': 2.6, 'circle-stroke-color': '#0B6B59'}});
+        map.addLayer({id: 'cmwalk-ends-end', type: 'circle', source: 'cmwalk-ends',
+          filter: ['==', ['get', 'role'], 'end'],
+          paint: {'circle-radius': 5.2, 'circle-color': '#0B6B59', 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF'}});
+        const b = new maplibregl.LngLatBounds();
+        coords.forEach(function(c){ b.extend(c); });
+        map.fitBounds(b, {padding: {top: 26, bottom: 32, left: 26, right: 26}, duration: 0, maxZoom: 17});
+        rec.el.dataset.mapState = 'ready';
+        rec.el.classList.add('ready');
+        if(rec.fallbackTimer) clearTimeout(rec.fallbackTimer);
+        map.resize();
+      }catch(err){
+        rec.el.dataset.mapState = 'fallback';
+      }
+    });
+    map.on('error', function(){ /* 底圖失敗時保留 SVG 路線 */ });
+    rec.fallbackTimer = setTimeout(function(){
+      if(rec.el && !rec.el.classList.contains('ready')) rec.el.dataset.mapState = 'fallback';
+    }, 8000);
+  }).catch(function(){
+    if(CM_MAPS[leg] === rec) rec.el.dataset.mapState = 'fallback';
+  });
+}
+function commuteMapMountSlot(leg, slot, data){
+  const sig = leg + '|' + data.path.length + '|' + (+data.dist) + '|' + (data.src || '') + '|'
+    + (+data.path[0][0]).toFixed(5) + ',' + (+data.path[0][1]).toFixed(5) + '|'
+    + (+data.path[data.path.length - 1][0]).toFixed(5) + ',' + (+data.path[data.path.length - 1][1]).toFixed(5);
+  let rec = CM_MAPS[leg];
+  if(rec && rec.sig === sig && rec.el){
+    if(rec.el.parentNode !== slot) slot.appendChild(rec.el);
+    if(rec.map){ try{ rec.map.resize(); }catch(e){} }
+    return;
+  }
+  cmDestroyMap(leg);
+  const el = document.createElement('div');
+  el.className = 'cm-map-live';
+  el.dataset.mapState = 'loading';
+  el.innerHTML = commuteMapSvg(data.path, data.fromLabel, data.toLabel)
+    + '<div class="cm-map-canvas"></div>'
+    + '<div class="cm-map-legend"><span><i></i>' + esc(data.fromLabel) + '</span><span><i></i>' + esc(data.toLabel) + '</span></div>';
+  slot.appendChild(el);
+  rec = {el: el, sig: sig, map: null, fallbackTimer: 0};
+  CM_MAPS[leg] = rec;
+  cmMapInitLib(rec, leg, data, sig);
+}
+function commuteMapsAfterRender(){
+  ['board', 'dest'].forEach(function(leg){
+    const data = commuteMapData(leg);
+    const slot = document.getElementById(leg === 'board' ? 'cmMapBoard' : 'cmMapDest');
+    if(!data || data.status !== 'ok' || !slot){
+      cmDestroyMap(leg);
+      return;
+    }
+    commuteMapMountSlot(leg, slot, data);
+  });
+}
+function commuteMapSlotHtml(leg, data){
+  const id = leg === 'board' ? 'cmMapBoard' : 'cmMapDest';
+  if(data.status === 'ok') return '<div class="cm-map-slot" id="' + id + '" data-cm-map="' + leg + '"></div>';
+  if(data.status === 'loading'){
+    return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state">' + I.spin
+      + '<b>正在比對最短可行走路線…</b><span>比較政府行人路網、OSRM 同 Valhalla，取最短可行走路線</span></div></div>';
+  }
+  if(data.status === 'nopos'){
+    return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state"><b>未取得目前位置</b>'
+      + '<span>允許定位後，自動畫出由你位置到上車站嘅最短可行走路線。</span>'
+      + '<button type="button" class="cm-inline-link" data-act="commuteLocate">用目前位置</button></div></div>';
+  }
+  if(data.status === 'manual'){
+    return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state"><b>手動填寫步行時間</b>'
+      + '<span>而家係手動分鐘，冇計算路線圖；改用「自動（定位）」就會畫出最短路線。</span>'
+      + '<button type="button" class="cm-inline-link" data-act="go" data-href="#/commute?edit=1">改為自動定位</button></div></div>';
+  }
+  return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state"><b>未能取得最短步行路線</b>'
+    + '<span>唔會用直線當路線；請檢查網絡後重試。</span>'
+    + '<button type="button" class="cm-inline-link" data-act="commuteRetryLeg" data-leg="' + leg + '">重試</button></div></div>';
+}
+function commuteLegCard(leg, cfg, walk){
+  if(leg === 'board'){
+    const data = commuteMapData('board');
+    const ok = data && data.status === 'ok';
+    const min = ok ? data.min : (walk ? walk.min : null);
+    const dist = ok ? data.dist : (walk ? walk.dist : null);
+    const stat = (min !== null && min !== undefined && isFinite(+min))
+      ? '<div class="cm-leg-stat"><b>' + Math.round(+min) + '</b><em>分鐘</em>' + (dist ? '<i>約 ' + esc(fmtDist(dist)) + '</i>' : '') + '</div>'
+      : '<div class="cm-leg-stat"><b>—</b><i>' + (data && data.status === 'nopos' ? '待定位' : '計算中') + '</i></div>';
+    let foot = '';
+    if(ok){
+      const via = (data.via || []).filter(Boolean);
+      foot = '<div class="cm-leg-foot"><span>' + (via.length ? '途經 ' + esc(via.join(' · ')) : '已選最短可行走路線') + '</span>'
+        + '<span class="cm-src-badge">' + esc(commuteSrcLabel(data.src) || '最短路線') + '</span></div>';
+    } else if(data && data.status === 'loading'){
+      foot = '<div class="cm-leg-foot"><span>比對政府行人路網／OSRM／Valhalla</span><span class="cm-src-badge">計算中</span></div>';
+    } else if(data && data.status === 'manual'){
+      foot = '<div class="cm-leg-foot"><span>手動填寫步行時間，未計算路線圖</span><span class="cm-src-badge">手動</span></div>';
+    } else if(data && data.status === 'nopos'){
+      foot = '<div class="cm-leg-foot"><span>開啟定位後自動計算最短路線</span><span class="cm-src-badge">未定位</span></div>';
+    } else {
+      foot = '<div class="cm-leg-foot"><span>路線圖失敗；趕車判斷暫用直線估算</span><span class="cm-src-badge">重試</span></div>';
+    }
+    return '<article class="cm-leg-card" data-leg="board">'
+      + '<div class="cm-leg-head"><span class="cm-leg-no">01</span>'
+      + '<div class="cm-leg-title"><b>出門 → 上車站</b><span>目前位置 → ' + esc(commuteStopName(cfg.boardStop)) + '</span></div>'
+      + stat + '</div>'
+      + commuteMapSlotHtml('board', data)
+      + foot + '</article>';
+  }
+  if(!cfg.dest){
+    return '<article class="cm-leg-card cm-leg-cta" data-leg="dest">'
+      + '<div class="cm-leg-head"><span class="cm-leg-no">02</span>'
+      + '<div class="cm-leg-title"><b>落車站 → 目的地</b><span>設定後即計落車後最短步行路線</span></div>'
+      + '<span class="cm-sec-badge">未設定</span></div>'
+      + '<button class="cm-dest-unlock" type="button" data-act="commutePlaceOpen">'
+      + '<span class="cm-dest-unlock-ico">' + I.pin + '</span>'
+      + '<span class="cm-dest-unlock-main"><b>設定目的地</b><small>輸入地址或地點，連落車後步行時間一齊計入最遲出發判斷</small></span>'
+      + I.arrow + '</button></article>';
+  }
+  const data = commuteMapData('dest');
+  const ok = data && data.status === 'ok';
+  const stat = ok
+    ? '<div class="cm-leg-stat"><b>' + Math.round(+data.min) + '</b><em>分鐘</em>' + (data.dist ? '<i>約 ' + esc(fmtDist(data.dist)) + '</i>' : '') + '</div>'
+    : '<div class="cm-leg-stat"><b>' + (data && data.status === 'loading' ? '…' : '—') + '</b><i>' + (data && data.status === 'loading' ? '計算中' : '未能計算') + '</i></div>';
+  let foot = '';
+  if(ok){
+    const via = (data.via || []).filter(Boolean);
+    const viaTxt = data.src === 'same' ? '落車即到目的地' : (via.length ? '途經 ' + via.join(' · ') : '已選最短可行走路線');
+    foot = '<div class="cm-leg-foot"><span>' + esc(viaTxt) + '</span>'
+      + '<span class="cm-src-badge">' + esc(commuteSrcLabel(data.src) || '最短路線') + '</span></div>';
+  } else if(data && data.status === 'loading'){
+    foot = '<div class="cm-leg-foot"><span>比對政府行人路網／OSRM／Valhalla</span><span class="cm-src-badge">計算中</span></div>';
+  } else {
+    foot = '<div class="cm-leg-foot"><span>未能取得落車後最短步行路線</span><span class="cm-src-badge">重試</span></div>';
+  }
+  return '<article class="cm-leg-card" data-leg="dest">'
+    + '<div class="cm-leg-head"><span class="cm-leg-no">02</span>'
+    + '<div class="cm-leg-title"><b>落車站 → 目的地</b><span>' + esc(commuteStopName(cfg.alightStop)) + ' → ' + esc(cfg.dest.name) + '</span></div>'
+    + stat + '</div>'
+    + commuteMapSlotHtml('dest', data)
+    + foot + '</article>';
+}
+function commuteRouteMapsHtml(cfg, walk){
+  return '<section class="cm-route-maps" aria-label="全程最短步行路線">'
+    + '<div class="cm-sec-head"><div><span class="cm-sec-kicker">DOOR TO DOOR</span><h3>全程最短步行路線</h3></div>'
+    + '<span class="cm-sec-badge">三源比對</span></div>'
+    + '<p class="cm-sec-sub">兩段都以可行走路線比對後取最短距離；路線圖按實際路徑繪製，計算失敗會如實提示，不用直線冒充。</p>'
+    + commuteLegCard('board', cfg, walk)
+    + commuteLegCard('dest', cfg, walk)
+    + '</section>';
+}
 function commuteDetailText(d, cfg, now, ride, walk, data, stale, loading){
   const buffer = cfg.bufferMin ? '＋預留 ' + cfg.bufferMin + ' 分鐘' : '';
+  const destWalk = (cfg.dest && d.postWalkMin !== null && d.postWalkMin !== undefined) ? +d.postWalkMin : null;
+  const destWalkTxt = destWalk !== null ? (destWalk > 0 ? ' · 落車行 ' + destWalk + ' 分鐘' : ' · 落車即到') : '';
+  const arriveTxt = function(){
+    return (cfg.dest && d.arriveMin !== null && d.arriveMin !== undefined && isFinite(+d.arriveMin))
+      ? ' · 預計 ' + commuteClock(d.arriveMin) + ' 到 ' + (cfg.dest.name || '目的地') : '';
+  };
   if(loading) return '正在向官方查詢實時到站時間…';
   if(d.state === 'go' || d.state === 'wait' || d.state === 'tight'){
     const lead = d.earlierEtaMin !== null ? '早一班 ' + d.earlierEtaMin + ' 分鐘到站，趕唔切 · ' : '';
     if(d.state === 'wait'){
-      return lead + '等多 ' + d.waitMin + ' 分鐘先出門 · 下一班 ' + d.chosenEtaMin + ' 分鐘到站 · 仲有 ' + d.margin + ' 分鐘淨';
+      return lead + '等多 ' + d.waitMin + ' 分鐘先出門 · 下一班 ' + d.chosenEtaMin + ' 分鐘到站' + destWalkTxt + arriveTxt() + ' · 仲有 ' + d.margin + ' 分鐘淨';
     }
     if(d.state === 'tight'){
-      return lead + '下一班 ' + d.chosenEtaMin + ' 分鐘到站 · 行 ' + walk.min + ' 分鐘' + buffer + ' · 只剩 ' + d.margin + ' 分鐘淨';
+      return lead + '下一班 ' + d.chosenEtaMin + ' 分鐘到站 · 行 ' + walk.min + ' 分鐘' + buffer + destWalkTxt + arriveTxt() + ' · 只剩 ' + d.margin + ' 分鐘淨';
     }
-    return lead + '下一班 ' + d.chosenEtaMin + ' 分鐘到站 · 行 ' + walk.min + ' 分鐘' + buffer + ' · 仲有 ' + d.margin + ' 分鐘淨';
+    return lead + '下一班 ' + d.chosenEtaMin + ' 分鐘到站 · 行 ' + walk.min + ' 分鐘' + buffer + destWalkTxt + arriveTxt() + ' · 仲有 ' + d.margin + ' 分鐘淨';
   }
   if(d.state === 'miss'){
     if(d.reason === 'past_deadline') return '已過最遲到達時間 ' + cfg.deadline;
     if(d.reason === 'arrive_late'){
-      const arrive = ride && ride.min !== null ? '，到目的地約 ' + commuteClock(d.nowMin + (d.firstEtaMin || 0) + ride.min) : '';
+      const pw = (cfg.dest && d.postWalkMin !== null && d.postWalkMin !== undefined) ? +d.postWalkMin : 0;
+      const arrive = ride && ride.min !== null ? '，到目的地約 ' + commuteClock(d.nowMin + (d.firstEtaMin || 0) + ride.min + pw) : '';
       return '下一班 ' + d.firstEtaMin + ' 分鐘到站' + arrive + '，遲過最遲 ' + cfg.deadline;
     }
     if(d.reason === 'too_soon'){
@@ -5763,6 +6444,9 @@ function commuteDetailText(d, cfg, now, ride, walk, data, stale, loading){
     if(cfg.walkMode === 'auto' && !pos()) return '未取得目前位置；請允許定位，或撳「修改設定」手動填寫步行時間';
     return '未能計算步行時間；請重新定位或手動填寫';
   }
+  if(d.state === 'nodestwalk'){
+    return '未能計算落車後步行時間；請檢查網絡後撳「更新」重試，或修改設定清除目的地。';
+  }
   if(d.state === 'notime'){
     return '未有官方行車時間，只顯示到站時間'
       + (d.firstEtaMin !== null ? ' · 下一班 ' + d.firstEtaMin + ' 分鐘到站' : '')
@@ -5782,6 +6466,10 @@ function commuteViewDashboard(cfg, params){
   }
   const ride = commuteRideGet(cfg);
   const walk = commuteWalkInfo(cfg);
+  const destInfo = cfg.dest ? commuteDestWalkInfo(cfg) : null;
+  const destLoading = !!(cfg.dest && (!destInfo || destInfo.status === 'idle' || destInfo.status === 'loading'));
+  const destErr = !!(cfg.dest && destInfo && destInfo.status === 'err');
+  const destOk = !!(cfg.dest && destInfo && destInfo.status === 'ok' && isFinite(+destInfo.min));
   const dkey = [cfg.routeKey, cfg.bound, cfg.boardStop, cfg.alightStop].join('|');
   const data = state.commuteData && state.commuteData.key === dkey ? state.commuteData : null;
   const stale = !!(data && data.err === '1');
@@ -5790,13 +6478,22 @@ function commuteViewDashboard(cfg, params){
   const loading = !data;
   const now = hkParts();
   const nowMin = now.h * 60 + now.m;
-  const d = commuteDecide({cfg: cfg, wd: now.wd, nowMin: nowMin, etas: etas, walkMin: walk ? walk.min : null, rideMin: ride.min});
-  const isNeutral = loading || ['off', 'noeta', 'nowalk', 'notime', 'unset'].indexOf(d.state) > -1;
+  const d = commuteDecide({cfg: cfg, wd: now.wd, nowMin: nowMin, etas: etas, walkMin: walk ? walk.min : null,
+    rideMin: ride.min, postWalkMin: cfg.dest ? (destOk ? destInfo.min : null) : 0});
+  const isNeutral = loading || ['off', 'noeta', 'nowalk', 'notime', 'unset', 'nodestwalk'].indexOf(d.state) > -1;
   const heroClass = 'cm-hero' + (isNeutral ? ' neutral' : '') + (d.state === 'miss' ? ' st-miss' : (d.state === 'tight' ? ' st-tight' : ''));
   const pillMap = {go: '出門教練', wait: '出門教練', tight: '時間偏緊', miss: '趕唔上', off: '今日休息',
-    noeta: '到站資料', nowalk: '步行未設定', notime: '只顯示 ETA', unset: '未設定'};
-  const headline = loading ? '讀取到站時間…' : d.headline;
-  const sub = commuteDetailText(d, cfg, now, ride, walk, data, stale, loading);
+    noeta: '到站資料', nowalk: '步行未設定', notime: '只顯示 ETA', unset: '未設定', nodestwalk: '落車步行'};
+  let headline = loading ? '讀取到站時間…' : d.headline;
+  if(!loading && cfg.dest){
+    if(destLoading) headline = '計算落車後步行…';
+    else if(destErr) headline = '未能計算落車後步行';
+  }
+  let sub = commuteDetailText(d, cfg, now, ride, walk, data, stale, loading);
+  if(!loading && cfg.dest){
+    if(destLoading) sub = '正在比對政府行人路網、OSRM 同 Valhalla 嘅最短可行走路線…';
+    else if(destErr) sub = '未能取得落車後最短步行路線；請檢查網絡後撳「更新」重試。';
+  }
   const stopName = commuteStopName(cfg.alightStop);
   const stamp = data ? ((stale ? '更新失敗 · 上次 ' : '更新於 ') + hkClock(data.at)) : (state.commuteBusy ? '讀取中…' : '尚未更新');
   const chips = (!loading && data && etas.length)
@@ -5813,8 +6510,13 @@ function commuteViewDashboard(cfg, params){
   const walkSub = walk ? walk.label : (cfg.walkMode === 'manual' ? '未填寫' : (pos() ? '計算中…' : '未取得位置'));
   const rideSub = ride.status === 'ok' ? '官方班次表'
     : (ride.status === 'loading' ? '讀取站序…' : (ride.status === 'err' ? '站序讀取失敗' : '官方未提供'));
+  const destMetric = destOk ? Math.round(+destInfo.min) + ' 分' : '—';
+  const destSub = !cfg.dest ? '未設定' : (destOk
+    ? (destInfo.dist && +destInfo.dist > 0 ? '約 ' + fmtDist(destInfo.dist) : '落車即到')
+    : (destErr ? '計算失敗' : '計算中…'));
   const actions = '<button class="cm-btn ghost" type="button" data-act="commuteRefresh">' + I.refresh + '<span>更新</span></button>'
     + '<button class="cm-btn primary" type="button" data-act="go" data-href="#/commute?edit=1"><span>修改設定</span></button>';
+  const goalName = cfg.dest ? cfg.dest.name : stopName;
   return commuteHeader('出門教練 · 內測免費', '<button class="icon-btn" type="button" data-act="commuteRefresh" aria-label="立即更新到站時間">' + I.refresh + '</button>')
     + '<div class="cm-wrap">'
     +   '<section class="' + heroClass + '">'
@@ -5826,15 +6528,17 @@ function commuteViewDashboard(cfg, params){
     +     '<div class="cm-headline">' + esc(headline) + '</div>'
     +     '<div class="cm-sub">' + esc(sub) + '</div>'
     +     chips
-    +     '<div class="cm-hero-foot"><span>最遲 ' + esc(cfg.deadline) + ' 前到 ' + esc(stopName) + '</span><span>' + esc(commuteFmtDays(cfg.days)) + '</span></div>'
+    +     '<div class="cm-hero-foot"><span>最遲 ' + esc(cfg.deadline) + ' 前到 ' + esc(goalName) + '</span><span>' + esc(commuteFmtDays(cfg.days)) + '</span></div>'
     +   '</section>'
-    +   '<section class="cm-metrics" aria-label="通勤數據">'
+    +   '<section class="cm-metrics four" aria-label="通勤數據">'
     +     '<div class="cm-metric"><span class="cm-metric-k">下一班</span><span class="cm-metric-v">' + (firstEta !== null ? Math.round(firstEta) + ' 分' : '—') + '</span><span class="cm-metric-sub">' + esc(etaSub) + '</span></div>'
-    +     '<div class="cm-metric"><span class="cm-metric-k">步行</span><span class="cm-metric-v">' + (walk ? walk.min + ' 分' : '—') + '</span><span class="cm-metric-sub">' + esc(walkSub) + '</span></div>'
+    +     '<div class="cm-metric"><span class="cm-metric-k">去站步行</span><span class="cm-metric-v">' + (walk ? walk.min + ' 分' : '—') + '</span><span class="cm-metric-sub">' + esc(walkSub) + '</span></div>'
     +     '<div class="cm-metric"><span class="cm-metric-k">行車</span><span class="cm-metric-v">' + (ride.min !== null ? ride.min + ' 分' : '—') + '</span><span class="cm-metric-sub">' + esc(rideSub) + '</span></div>'
+    +     '<div class="cm-metric"><span class="cm-metric-k">落車步行</span><span class="cm-metric-v">' + destMetric + '</span><span class="cm-metric-sub">' + esc(destSub) + '</span></div>'
     +   '</section>'
+    +   commuteRouteMapsHtml(cfg, walk)
     +   '<div class="cm-actions">' + actions + '</div>'
-    +   '<div class="cm-foot">ETAs 直接來自營辦商官方實時預報；行車時間按運輸署班次表逐站偏移估算，未有官方行車時間時只顯示到站時間、不承諾到達。出門判斷只作參考，請預留緩衝。</div>'
+    +   '<div class="cm-foot">ETAs 直接來自營辦商官方實時預報；行車時間按運輸署班次表逐站偏移估算；兩段步行路線會比對政府行人路網、OSRM 同 Valhalla，取最短可行走路線，失敗時如實提示、不以直線冒充。出門判斷只作參考，請預留緩衝。</div>'
     + '</div>';
 }
 function commuteViewForm(draft, params){
@@ -5906,10 +6610,10 @@ function commuteViewForm(draft, params){
     } else if(info){
       walkHtml = '<div class="cm-inline"><span><b>' + esc(info.label) + '約 ' + info.min + ' 分鐘</b><span>'
         + (info.dist !== null && info.dist !== undefined ? '約 ' + esc(fmtDist(info.dist)) : '')
-        + (info.pending ? ' · 正在計算沿路路線…' : (info.est ? ' · 未能取得沿路路線，先用估算' : ' · 按目前位置')) + '</span></span>'
+        + (info.pending ? ' · 正在比對最短可行走路線…' : (info.est ? ' · 未能取得可行走路線，先用估算' : ' · 按目前位置')) + '</span></span>'
         + '<button type="button" class="cm-inline-link" data-act="commuteLocate">重新定位</button></div>';
     } else {
-      walkHtml = '<div class="cm-inline"><span><b>正在計算步行時間…</b><span>會先用估算，再更新沿路路線</span></span></div>';
+      walkHtml = '<div class="cm-inline"><span><b>正在計算步行時間…</b><span>會先用估算，再比對最短可行走路線</span></span></div>';
     }
   }
   const isEdit = !params.r && params.edit === '1' && !!state.commute;
@@ -5922,6 +6626,15 @@ function commuteViewForm(draft, params){
     +     '<div class="cm-field"><label class="cm-label" for="cmAlight">下車站</label>'
     +       '<select id="cmAlight" class="cm-select" data-cm="alight"' + (bi < 0 ? ' disabled' : '') + '>' + alightOpts + '</select>'
     +       '<p class="cm-hint">只可以揀上車站之後嘅站；行車時間會用官方班次表逐站偏移估算。</p></div>'
+    +     '<div class="cm-field"><span class="cm-label">落車後目的地（可選）</span>'
+    +       (draft.dest
+             ? '<div class="cm-dest-picked"><span class="cm-dest-picked-ico">' + I.pin + '</span>'
+               + '<div class="cm-dest-picked-main"><b>' + esc(draft.dest.name) + '</b><span>落車後最短步行路線同時間會計入判斷</span></div>'
+               + '<button type="button" data-act="commutePlaceOpen">更改</button></div>'
+               + '<p class="cm-hint">最遲到達時間會以目的地計，包括落車後步行時間。</p>'
+             : '<button type="button" class="cm-dest-add" data-act="commutePlaceOpen">' + I.pin + '<span>設定目的地（地址／大廈／地點）</span></button>'
+               + '<p class="cm-hint">設定後會顯示落車後最短可行走路線圖，並把步行時間計入最遲出發判斷。</p>')
+    +     '</div>'
     +     '<div class="cm-field"><label class="cm-label" for="cmDeadline">最遲到達時間</label>'
     +       '<input id="cmDeadline" class="cm-input" type="time" data-cm="deadline" value="' + esc(draft.deadline || '') + '" required>'
     +       '<p class="cm-hint">用 24 小時制，例如返工 09:00、返學 08:15。</p></div>'
@@ -5996,7 +6709,7 @@ function commuteSaveDraft(){
   }
   const clean = parseCommute({v: 1, routeKey: d.routeKey, bound: d.bound, boardStop: d.boardStop,
     alightStop: d.alightStop, deadline: d.deadline, days: days, walkMode: d.walkMode,
-    walkMin: walkMin, bufferMin: buf, savedAt: Date.now()});
+    walkMin: walkMin, bufferMin: buf, dest: d.dest || null, savedAt: Date.now()});
   if(!clean){ toast('設定格式有誤，請再檢查'); return; }
   writeStore('bt.commute', clean);
   state.commute = clean;
@@ -6004,6 +6717,8 @@ function commuteSaveDraft(){
   state.commuteDraftSig = '';
   state.commuteData = null;
   state.commuteRide = null;
+  state.commuteDestWalk = null;
+  state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
   go('#/commute');
   toast('已儲存通勤設定');
 }
@@ -6171,7 +6886,7 @@ function viewSettings(){
     + '<section class="section">'
     +   '<div class="section-head"><h2>Pro 與小組件</h2><span>出門教練 · 內測免費</span></div>'
     +   '<div class="card">'
-    +     '<div class="set-item"><div><b>下一班 Pro</b><span>出門教練已喺「我的通勤」內測免費；尾班車保障、Pro 通勤小組件準備中，現有免費功能繼續開放。</span></div></div>'
+    +     '<div class="set-item"><div><b>下一班 Pro</b><span>出門教練（包括目的地同兩段最短步行路線圖）已喺「我的通勤」內測免費；尾班車保障、Pro 通勤小組件準備中，現有免費功能繼續開放。</span></div></div>'
     +     '<div class="set-btns"><button class="set-btn ghost" type="button" data-act="go" data-href="#/pro">了解 Pro</button></div>'
     +     '<details class="set-details">'
     +       '<summary>Android 桌面小組件使用說明</summary>'
@@ -6237,7 +6952,7 @@ function viewPro(){
     widget: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21h8M12 18v3M7 9h10M7 12.5h6"/></svg>'
   };
   const feats = [
-    ['coach', '出門教練', '設定返工／返學路線同最遲到達時間；按官方 ETA、步行時間同緩衝，直接話你知「而家走、等 X 分鐘、定係趕唔上」。'],
+    ['coach', '出門教練', '設定返工／返學路線、目的地同最遲到達時間；按官方 ETA、去站步行、行車同落車後最短步行路線，直接話你知「而家走、等 X 分鐘、定係趕唔上」，仲有兩段最短步行路線圖。'],
     ['last', '尾班車保障', '主路線尾班車倒數；臨近、已過或冇班次時提示，並提供同一站嘅備選路線 ETA。'],
     ['widget', 'Pro 通勤小組件', '免費基礎小組件保留；Pro 加「主路線 + 備選路線 + 出門判斷」通勤面板，唔使開 App 都知幾時出門。']
   ];
@@ -6276,8 +6991,8 @@ function viewPro(){
     + '<section class="section">'
     +   '<div class="section-head"><h2>推出後會點用</h2><span>三步完成出門決策</span></div>'
     +   '<div class="card pro-steps">'
-    +     '<div class="pro-step">喺「我的」→「我的通勤」設定單程返工／返學路線：上車站、下車站、最遲到達時間同預留緩衝。</div>'
-    +     '<div class="pro-step">出門前打開 App，直接睇「而家走／等 X 分鐘／偏緊／趕唔上」；Pro 通勤小組件下一步推出。</div>'
+    +     '<div class="pro-step">喺「我的」→「我的通勤」設定單程返工／返學路線：上車站、下車站、目的地、最遲到達時間同預留緩衝。</div>'
+    +     '<div class="pro-step">出門前打開 App，直接睇「而家走／等 X 分鐘／偏緊／趕唔上」，同埋去站、落車後兩段最短步行路線圖；Pro 通勤小組件下一步推出。</div>'
     +     '<div class="pro-step">ETA 變動會每 20 秒自動更新判斷；尾班車保障下一步接入。</div>'
     +   '</div>'
     + '</section>'
@@ -10205,6 +10920,7 @@ function render(opts){
 
   const ae0=document.activeElement;
   const pqF=(ae0 && ae0.id==='pq')? {v:ae0.value, s:ae0.selectionStart, e:ae0.selectionEnd} : null;
+  if(r.view === 'commute') commuteMapsPark(); else commuteMapsDispose();
   screen.classList.toggle('anim', !opts.keepScroll);
   screen.innerHTML = html;
   initDestMarquee(screen);
@@ -10223,6 +10939,7 @@ function render(opts){
   }
   if(window.GeoRoute) window.GeoRoute.afterRender(r);
   if(r.view==='plandet') pdMapLater();
+  if(r.view==='commute') commuteMapsAfterRender();
 
   /* 站序／地圖就緒後再跳；若站序還沒到，下一次 render 會再試 */
   if(state.needJump){
@@ -10370,6 +11087,24 @@ function setTheme(){
   if(meta) meta.setAttribute('content', '#F4F5F1');
 }
 
+document.addEventListener('input', function(e){
+  if(!e.target || e.target.id !== 'cmPlaceQ') return;
+  const q = e.target.value || '';
+  state.commutePlaceQ = q;
+  clearTimeout(commutePlaceTimer);
+  const nq = String(q).trim();
+  if(nq.length < 2){
+    state.commutePlaceSeq = (state.commutePlaceSeq || 0) + 1;
+    state.commutePlaceRes = {q: nq, st: 'idle', items: []};
+    commutePlaceUpdateList();
+    return;
+  }
+  state.commutePlaceRes = {q: nq, st: 'busy', items: []};
+  commutePlaceUpdateList();
+  commutePlaceTimer = setTimeout(function(){
+    if(document.getElementById('cmPlaceQ')) commutePlaceSearch(q);
+  }, 340);
+});
 document.addEventListener('click', function(e){
   const el = e.target.closest('[data-act]');
   if(!el) return;
@@ -10434,6 +11169,51 @@ document.addEventListener('click', function(e){
     if(!rk) return;
     go('#/commute?r=' + encodeURIComponent(rk) + '&b=' + (el.dataset.b === 'I' ? 'I' : 'O'));
   }
+  else if(act === 'commutePlaceOpen'){
+    const h = parseHash();
+    if(h.view === 'commute' && state.commuteDraft && !state.commuteDraft.__dash){
+      state.commutePlaceCtx = 'form';
+    } else if(state.commute){
+      state.commutePlaceCtx = 'dash';
+    } else {
+      return;
+    }
+    showCommutePlaceSheet();
+  }
+  else if(act === 'commutePlacePick'){
+    const i = +el.dataset.i;
+    const res = state.commutePlaceRes;
+    const item = res && res.items ? res.items[i] : null;
+    if(!item) return;
+    if(state.commutePlaceCtx !== 'dash' && !(state.commuteDraft && !state.commuteDraft.__dash)) return;
+    const dest = {name: String(item.dn || '').trim().slice(0, 80), la: +item.la, lo: +item.lo,
+      src: ['als', 'photon', 'osm'].indexOf(item.src) > -1 ? item.src : 'other'};
+    if(!dest.name || !isFinite(dest.la) || !isFinite(dest.lo)) return;
+    commuteApplyDest(dest, false);
+  }
+  else if(act === 'commutePlaceUsePos'){
+    const p = pos();
+    if(!p || !isFinite(p.la) || !isFinite(p.lo)){ toast('未取得目前位置，請先允許定位'); return; }
+    commuteApplyDest({name: '目前位置', la: +p.la, lo: +p.lo, src: 'gps'}, false);
+  }
+  else if(act === 'commutePlaceClear'){
+    commuteApplyDest(null, true);
+  }
+  else if(act === 'commuteRetryLeg'){
+    const cfg = state.commute;
+    if(!cfg) return;
+    const leg = el.dataset.leg === 'board' ? 'board' : 'dest';
+    if(leg === 'board'){
+      state.commuteWalkBusy = '';
+      commuteEnsureWalk(cfg, true);
+    } else {
+      state.commuteDestWalk = null;
+      state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
+      commuteEnsureDestWalk(cfg, true);
+    }
+    render({keepScroll: true});
+    toast('正在重試最短步行路線');
+  }
   else if(act === 'commuteDay'){
     const d = state.commuteDraft;
     if(!d) return;
@@ -10467,7 +11247,8 @@ document.addEventListener('click', function(e){
     state.commuteBusy = false;
     commuteEnsure(cfg, true);
     commuteEnsureWalk(cfg, true);
-    toast('正在更新到站時間');
+    commuteEnsureDestWalk(cfg, true);
+    toast('正在更新到站時間同步行路線');
     render({keepScroll: true});
   }
   else if(act === 'commuteSave'){ commuteSaveDraft(); }
@@ -10477,6 +11258,9 @@ document.addEventListener('click', function(e){
     try{ localStorage.removeItem('bt.commute'); }catch(e){}
     state.commute = null; state.commuteDraft = null; state.commuteDraftSig = '';
     state.commuteData = null; state.commuteRide = null; state.commuteWalk = null;
+    state.commuteWalkBusy = ''; state.commuteWalkSeq = (state.commuteWalkSeq || 0) + 1;
+    state.commuteDestWalk = null; state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
+    state.commutePlaceQ = ''; state.commutePlaceRes = null; state.commutePlaceSeq = (state.commutePlaceSeq || 0) + 1;
     try{ history.replaceState({btIdx: curNavIdx()}, '', '#/saved'); }catch(e){ location.hash = '#/saved'; }
     toast('已移除通勤設定');
     render();
