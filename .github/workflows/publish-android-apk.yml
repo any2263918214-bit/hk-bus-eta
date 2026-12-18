@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/25973x1lQx" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/n6iSY3yuYt" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "8e2646ee2145cca8f9e7f723bdb50871bca9322135244a6be27de4ab8236e1d8  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.0.apk
+          echo "7e09d648b3d067aa94c0cccce6ba334ecef1cb07c17fb7a3495f4cf22d3fbd19  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.1.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/aOwW46Yt49" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/YQivVTefqq" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "c51a1108eceb04cff26a2c9a6fea98debd60bad056c03e7804697c68bdb0a1d7  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.0.zip
+          echo "4d8e660daf3f023ed7dddeb866ca1c3a2f40d719722d81c8bf848ade3fb7b383  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.1.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.11.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.0 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.11.0" \
-            --notes "v2.11.0 commute coach maps (free beta): both walking-route maps are now interactive - pinch zoom, one-finger pan, +/- buttons and a locate button that follows the live position; a blue arrow shows the device heading (compass first, then GPS course, then movement bearing) and counter-rotates with the map so it always points where the user faces; each leg remembers its own camera across 20s ETA re-renders; the government pedestrian network is now searched twice (narrow corridor first, widened corridor when the result looks like a detour, shortest of the two wins) so footbridges, stairs, underpasses and back alleys are included; leftover malformed official street names display as 後巷; long destination labels truncate inside the map instead of overflowing. Adds tests/map_live_check.py. Embedded web asset synced to the latest web build (shell-v11). versionCode 19. Signed with the same release certificate as v2.4.0-v2.10.0 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.11.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.1 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.11.1" \
+            --notes "v2.11.1 map gestures (free beta): the two commute walking-route maps now behave like a normal map app - one finger drags to pan, two fingers pinch to zoom, desktop wheel zooms, and the +/- buttons stay for one-handed use. The MapLibre cooperative-gesture mode is off and its translucent hint overlay is removed, so the map is no longer covered by a grey layer. Dragging still leaves follow mode immediately, and double-tap zoom, pinch and drag do not fight each other. tests/map_live_check.py now drives real touch events (CDP Input.dispatchTouchEvent) and asserts the camera centre really moves on a one-finger drag and the zoom level really rises on a two-finger spread; a negative control with cooperativeGestures enabled confirms the assertion catches regressions. Embedded web asset synced to the latest web build (shell-v12). versionCode 20. Signed with the same release certificate as v2.4.0-v2.11.0 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.0 /tmp/nextbus-release-v2.11.0.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.1 /tmp/nextbus-release-v2.11.1.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.0 /tmp/nextbus-android-v2.11.0.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.1 /tmp/nextbus-android-v2.11.1.zip -R "$GITHUB_REPOSITORY" --clobber
