@@ -54,17 +54,20 @@ internal object WidgetLogic {
         else -> 5
     }
 
-    /** 頂部「出門教練」嗰行實際高度約 76dp（v2.12.2 再放大到站時間後同 widget_home.xml 預留）。 */
-    const val COMMUTE_BLOCK_DP = 76
-
     /**
-     * 開咗「顯示出門教練」時，要先扣咗頂部嗰行嘅高度，再用同一套門檻計收藏行數。
-     * 扣完唔夠 60dp（例如 4×2 嘅 110dp 小工具）就一行收藏都唔放，只顯示出門教練，
-     * 免得收藏行被裁切。180dp → 1 行、250dp → 2 行、320dp → 3 行、450dp → 5 行。
+     * 開咗「顯示出門教練」時按實際量度高度計收藏行數：
+     * 卡片固定部分（上下留白＋標題＋出門教練行）約 84dp，每行收藏約 48dp，
+     * 再預留約 8dp 安全距離，避免任何字體縮放／launcher 差異下被裁切。
+     * 110dp → 0 行（4×2 只顯示出門教練）、180dp → 1 行、245dp → 3 行、320dp → 4 行、370dp → 5 行。
+     * v2.12.3：之前門檻太保守，245dp 高嘅小工具只放 2 行，下面留咗一大截透明空位。
      */
-    fun rowsForHeightWithCommute(heightDp: Int): Int {
-        val rest = heightDp - COMMUTE_BLOCK_DP
-        return if (rest < 60) 0 else rowsForHeight(rest)
+    fun rowsForHeightWithCommute(heightDp: Int): Int = when {
+        heightDp < 146 -> 0
+        heightDp < 194 -> 1
+        heightDp < 242 -> 2
+        heightDp < 290 -> 3
+        heightDp < 338 -> 4
+        else -> 5
     }
 
     /** 按小工具實際高度與使用者上限計顯示行數；高度未知時用上限或預設（3 行，有出門教練就 2 行）。 */

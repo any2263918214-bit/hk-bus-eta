@@ -77,14 +77,17 @@ class WidgetLogicTest {
     @Test fun commuteBlockTakesOneRowOfSpace() {
         assertEquals(0, WidgetLogic.rowsForHeightWithCommute(110))
         assertEquals(1, WidgetLogic.rowsForHeightWithCommute(180))
-        assertEquals(2, WidgetLogic.rowsForHeightWithCommute(250))
-        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(320))
-        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(370))
+        assertEquals(2, WidgetLogic.rowsForHeightWithCommute(241))
+        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(242))
+        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(245))
+        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(250))
+        assertEquals(4, WidgetLogic.rowsForHeightWithCommute(320))
+        assertEquals(5, WidgetLogic.rowsForHeightWithCommute(370))
         assertEquals(5, WidgetLogic.rowsForHeightWithCommute(450))
         assertEquals(5, WidgetLogic.rowsForHeightWithCommute(500))
-        // 4×2 嘅 110dp：扣 76dp 後剩 34dp，唔夠位就寧願零行收藏，只顯示出門教練
+        // 4×2 嘅 110dp：唔夠位就寧願零行收藏，只顯示出門教練；245dp 用盡高度放 3 行，冇透明空位
         assertEquals(0, WidgetLogic.rowsForWidget(0, 110, commute = true))
-        assertEquals(2, WidgetLogic.rowsForWidget(0, 250, commute = true))
+        assertEquals(3, WidgetLogic.rowsForWidget(0, 250, commute = true))
         assertEquals(1, WidgetLogic.rowsForWidget(1, 500, commute = true))
         assertEquals(2, WidgetLogic.rowsForWidget(2, 500, commute = true))
         assertEquals(2, WidgetLogic.rowsForWidget(0, null, commute = true))

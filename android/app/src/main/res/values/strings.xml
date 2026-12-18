@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">下一班</string>
     <string name="widget_name">下一班 · 我的班次</string>
+    <!-- 小工具喺桌面下面嘅標籤：用零寬空格令 launcher 唔顯示「下一班」字樣 -->
+    <string name="widget_label_blank">&#8203;</string>
     <string name="widget_desc">顯示收藏班次的到站時間同趕車判斷，可每個小工具獨立揀班次</string>
     <string name="widget_title">我的班次</string>
     <string name="widget_empty">打開「下一班」App 收藏班次\n返到桌面就會自動顯示</string>
