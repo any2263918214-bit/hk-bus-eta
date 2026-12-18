@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/ug5lu3qBBx" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/HLLgFfEwUC" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "35b386ff9984053f4d0ec93a3761067c3694249510c0a7e33242740fe899c354  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.2.apk
+          echo "5d1314015bdb8df20538ab8f96e1837e92b057c8d80fad8069d91c6e9e5c71cd  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.3.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/18STSbXGsW" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/xWt1bG6OyU" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "5ef89bd19a8af23f88ff79437f1225418b13f10db717084ea4ede7de20a61b93  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.2.zip
+          echo "4a146a13d595972728304b3705af7e02f247fd7939a2fd59af587f64015496f0  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.3.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.11.2 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.2 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.11.2" \
-            --notes "v2.11.2 map gestures locked to pan + zoom (free beta): two-finger twist is disabled through touchZoomRotate.disableRotation(), so the map always stays north-up and never spins when the fingers drift during a pinch; single-finger pan, pinch zoom, double-tap, wheel zoom and the +/- buttons all stay. The live-position arrow still counter-rotates against the map bearing. tests/map_live_check.py adds a twist regression: CDP simulates a 40-degree two-finger twist and asserts bearing stays 0; removing disableRotation() makes the same assertion fail with bearing -28, so the test is proven to catch the regression. Embedded web asset synced to the latest web build (shell-v13). versionCode 21. Signed with the same release certificate as v2.4.0-v2.11.1 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.11.3 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.3 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.11.3" \
+            --notes "v2.11.3 fixes the board leg stuck on the walking-route spinner (free beta). Root cause: the walking route cache key was the current position rounded to 3 decimals, so standing still with a few metres of GPS jitter crossed a 0.001-degree grid line about every 111 m, opened a new request, bumped the sequence number and discarded every earlier result - the first leg never left loading. Fix: recompute only after moving 45 m from the previous route start, never reopen the same request within 12 s, keep the last good route on screen while recomputing (labelled as updating), and turn a request older than 9 s into a real error with retry instead of spinning forever. The map now also updates the route in place instead of remounting, so follow mode and the user pinch/pan survive while walking. map_live_check.py adds two regressions: ten 30 m jitters must keep the leg in ok and never fall back to loading, and a deliberately slowed route must keep the previous line with the updating flag; disabling the fallback turns the status back to loading and fails the test. Embedded web asset synced (shell-v14). versionCode 22. Signed with the same release certificate as v2.4.0-v2.11.2 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.2 /tmp/nextbus-release-v2.11.2.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.3 /tmp/nextbus-release-v2.11.3.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.2 /tmp/nextbus-android-v2.11.2.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.3 /tmp/nextbus-android-v2.11.3.zip -R "$GITHUB_REPOSITORY" --clobber
