@@ -55,7 +55,8 @@ gh secret set RELEASE_KEY_PASSWORD -R any2263918214-bit/hk-bus-eta < <(head -1 k
 
 ## 5. 版本指紋（v2.11.5）
 
-- `index.html` SHA-256 `916d75e74e16a1d68d1d0e2b7a5f4c1c4d9b0c2c2a5cbb3a4b0a1c1f8d2a4b6c`（完整值見 Release notes；此処僅供核對是否同一版，請以 `sha256sum` 實測為準）
-- `sw.js` 外殼快取 `shell-v16`
-- Android `versionCode 24` / `versionName 2.11.5`，APK 證書 SHA-256 仍為 `e4c980c7…84cd`
+- `index.html` SHA-256 `916d75e74e16a1d68d56cf1b3b45cfe2f5ebfae969b415d2e7429c6aa75b3099`
+- `sw.js` SHA-256 `52c254664b816e34f28899f29aa3cfbfdc9abc4a72f2b5b8773291d188c4cc37`（外殼快取 `shell-v16`）
+- APK `c33a1be88dd1e6c034c3b41b8b1f64ee9f1498beacebeb9c2a9cd458b92f095d`，Android `versionCode 24` / `versionName 2.11.5`，證書 SHA-256 仍為 `e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd`
+- 工程 zip `ef8b5d510d9cb036fb69fa828b2bfe375ed4556d66d7cb600cdd7a4fbd833395`
 - 新回歸測試 `tests/commute_walk_state_check.py`（6 段，全部通過）
