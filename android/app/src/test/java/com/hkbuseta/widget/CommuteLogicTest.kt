@@ -18,8 +18,14 @@ class CommuteLogicTest {
         walkMin: Int? = 5,
         rideMin: Int? = 20,
         postWalkMin: Int? = null,
-        hasDest: Boolean = false
-    ) = CommuteLogic.decide(deadline, days, bufferMin, wd, nowMin, etasIn, walkMin, rideMin, postWalkMin, hasDest)
+        hasDest: Boolean = false,
+        hasReturn: Boolean = false,
+        offWork: String = "",
+        retEtasIn: List<Int>? = null,
+        retWalkMin: Int? = null,
+        firstReturnAbs: Int? = null
+    ) = CommuteLogic.decide(deadline, days, bufferMin, wd, nowMin, etasIn, walkMin, rideMin,
+        postWalkMin, hasDest, hasReturn, offWork, retEtasIn, retWalkMin, firstReturnAbs)
 
     @Test fun deadlineParsing() {
         assertEquals(540, CommuteLogic.deadlineMin("09:00"))
@@ -101,10 +107,84 @@ class CommuteLogicTest {
         assertEquals(110, r.firstEtaMin)
     }
 
-    @Test fun pastDeadline() {
-        val r = decide(nowMin = 600)
-        assertEquals("miss", r.state)
-        assertEquals("past_deadline", r.reason)
+    @Test fun workingAtAndAfterDeadline() {
+        val at = decide(nowMin = 540)
+        assertEquals("working", at.state)
+        assertEquals("working", at.reason)
+        val mid = decide(nowMin = 600)
+        assertEquals("working", mid.state)
+        assertEquals(540, mid.deadlineAbs)
+    }
+
+    @Test fun returnLoadingUntilEtaFetched() {
+        val r = decide(nowMin = 1080, offWork = "18:00", hasReturn = true,
+            retEtasIn = null, retWalkMin = 4)
+        assertEquals("retloading", r.state)
+        assertEquals("retloading", r.reason)
+    }
+
+    @Test fun returnFirstBusCountsWalkFromOffWork() {
+        val r = decide(nowMin = 1080, offWork = "18:00", hasReturn = true,
+            retEtasIn = listOf(10, 30), retWalkMin = 4)
+        assertEquals("return", r.state)
+        assertEquals(1090, r.retFirstAbs)
+        assertEquals(10, r.retWaitMin)
+        assertEquals(10, r.retEtaMin)
+    }
+
+    @Test fun returnSkipsBusLeavingBeforeWalkDone() {
+        val r = decide(nowMin = 1080, offWork = "18:00", hasReturn = true,
+            retEtasIn = listOf(2, 10), retWalkMin = 4)
+        assertEquals("return", r.state)
+        assertEquals(1090, r.retFirstAbs)
+    }
+
+    @Test fun returnSameMinuteIsReady() {
+        val r = decide(nowMin = 1090, offWork = "18:00", hasReturn = true,
+            retEtasIn = listOf(10, 30), retWalkMin = 4, firstReturnAbs = 1090)
+        assertEquals("return", r.state)
+        assertEquals(0, r.retWaitMin)
+    }
+
+    @Test fun restAfterFirstReturnBusPassed() {
+        val r = decide(nowMin = 1091, offWork = "18:00", hasReturn = true,
+            retEtasIn = listOf(10, 30), retWalkMin = 4, firstReturnAbs = 1090)
+        assertEquals("rest", r.state)
+        assertEquals("ret_passed", r.reason)
+    }
+
+    @Test fun restWhenNoReturnBuses() {
+        val r = decide(nowMin = 1085, offWork = "18:00", hasReturn = true,
+            retEtasIn = emptyList(), retWalkMin = 4)
+        assertEquals("rest", r.state)
+        assertEquals("ret_none", r.reason)
+    }
+
+    @Test fun restOnColdStartLateProtectsFirstBus() {
+        val r = decide(nowMin = 1200, offWork = "18:00", hasReturn = true,
+            retEtasIn = listOf(5), retWalkMin = 4)
+        assertEquals("rest", r.state)
+        assertEquals("ret_late", r.reason)
+    }
+
+    @Test fun restWithoutReturnConfig() {
+        val r = decide(nowMin = 1080, offWork = "18:00", hasReturn = false,
+            retEtasIn = null, retWalkMin = 0)
+        assertEquals("rest", r.state)
+        assertEquals("ret_nocfg", r.reason)
+    }
+
+    @Test fun invalidOffWorkEarlierThanDeadlineIgnored() {
+        val r = decide(nowMin = 540, offWork = "08:00", hasReturn = true,
+            retEtasIn = emptyList(), retWalkMin = 0)
+        assertEquals("working", r.state)
+        assertNull(r.offWorkAbs)
+    }
+
+    @Test fun hkDateKeyUsesHongKongCalendarDay() {
+        val ms = ZonedDateTime.of(2026, 12, 18, 23, 5, 0, 0, ZoneId.of("Asia/Hong_Kong"))
+            .toInstant().toEpochMilli()
+        assertEquals("2026-12-18", CommuteLogic.hkDateKey(ms))
     }
 
     @Test fun offOnNonCommuteDay() {

@@ -21,6 +21,10 @@ class WidgetUpdateWorker(
         // v2.12：任何一個小工具開咗「顯示出門教練」而且有通勤設定，就順手抓通勤路線 ETA（最多 6 班）。
         val commute = WidgetStore.getCommute(ctx)
         val needCommute = commute != null && WidgetStore.anyWidgetShowsCommute(ctx)
+        val needRet = needCommute && commute != null && commute.offWork.isNotBlank() &&
+            CommuteLogic.deadlineMin(commute.offWork) != null &&
+            commute.retRouteKey.isNotBlank() && commute.retBoardStop.isNotBlank() &&
+            commute.retBoardStopId.isNotBlank() && commute.retRouteNo.isNotBlank()
         if (favorites.isEmpty() && !needCommute) {
             WidgetRenderer.renderAll(ctx)
             return Result.success()
@@ -29,12 +33,19 @@ class WidgetUpdateWorker(
         val now = System.currentTimeMillis()
         val previous = WidgetStore.getSnapshots(ctx)
         val prevCommuteEta = WidgetStore.getCommuteEta(ctx)
+        val prevRetEta = WidgetStore.getCommuteRetEta(ctx)
         // 只開同今次收藏數相稱嘅執行緒；最多 5 行時用 5 條並行，比固定 4 條更快完成亮屏即時刷新。
-        val executor = Executors.newFixedThreadPool((favorites.size + (if (needCommute) 1 else 0)).coerceIn(1, 5))
+        val pool = favorites.size + (if (needCommute) 1 else 0) + (if (needRet) 1 else 0)
+        val executor = Executors.newFixedThreadPool(pool.coerceIn(1, 5))
         val out = ArrayList<WidgetDisplay>()
         try {
             val commuteFuture = if (needCommute && commute != null) {
                 executor.submit<CommuteEta> { fetchCommuteEta(commute, prevCommuteEta, now) }
+            } else {
+                null
+            }
+            val retFuture = if (needRet && commute != null) {
+                executor.submit<CommuteEta> { fetchReturnEta(commute, prevRetEta, now) }
             } else {
                 null
             }
@@ -57,6 +68,14 @@ class WidgetUpdateWorker(
                     if (eta != null) WidgetStore.saveCommuteEta(ctx, eta)
                 } catch (e: Exception) {
                     Log.w("NextBusWidget", "commute eta future failed", e)
+                }
+            }
+            if (retFuture != null) {
+                try {
+                    val eta = retFuture.get()
+                    if (eta != null) WidgetStore.saveCommuteRetEta(ctx, eta)
+                } catch (e: Exception) {
+                    Log.w("NextBusWidget", "commute return eta future failed", e)
                 }
             }
         } finally {
@@ -115,6 +134,44 @@ class WidgetUpdateWorker(
         }
         if (!supported) return CommuteEta(emptyList(), now, failed = true)
         // 網絡失敗：10 分鐘內嘅舊結果照用，否則清空 ETA 並標明更新失敗（唔好攞過期班次亂判斷）
+        if (prev != null && prev.etasAt.isNotEmpty() && !prev.failed && now - prev.updatedAt <= 10 * 60_000L) return prev
+        return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: now, failed = true)
+    }
+
+    /** 用獨立返程設定抓下班／放學上車站嘅官方實時 ETA（最多 6 班）。 */
+    private fun fetchReturnEta(snap: CommuteSnapshot, prev: CommuteEta?, now: Long): CommuteEta {
+        val fav = WidgetFavorite(
+            key = "commuteRet",
+            routeKey = snap.retRouteKey,
+            co = snap.retCo,
+            routeNo = snap.retRouteNo,
+            bound = snap.retBound,
+            stopKey = snap.retBoardStop,
+            stopId = snap.retBoardStopId,
+            stopName = snap.retBoardName,
+            dest = snap.retRouteDest,
+            destEn = snap.retDestEn,
+            routeId = snap.retRouteId,
+            routeSeq = snap.retRouteSeq,
+            href = "",
+            walkMin = null,
+            walkDist = null,
+            webEta = null,
+            webEtaAt = 0L
+        )
+        val supported = EtaClient.supports(snap.retCo) && snap.retBoardStopId.isNotBlank()
+        val res = if (supported) {
+            try {
+                EtaClient.fetchList(fav, 6)
+            } catch (e: Exception) {
+                Log.w("NextBusWidget", "commute return ETA failed", e)
+                null
+            }
+        } else {
+            null
+        }
+        if (res != null) return CommuteEta(etasAt = res, updatedAt = now, failed = false)
+        if (!supported) return CommuteEta(emptyList(), now, failed = true)
         if (prev != null && prev.etasAt.isNotEmpty() && !prev.failed && now - prev.updatedAt <= 10 * 60_000L) return prev
         return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: now, failed = true)
     }

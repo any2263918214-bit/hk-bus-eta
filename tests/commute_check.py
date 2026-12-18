@@ -147,6 +147,7 @@ def main():
             nowalk: k({walkMin:null}),
             notime: k({rideMin:null}),
             past: k({nowMin:600}),
+            atDeadline: k({nowMin:540}),
             buffer: k({cfg:Object.assign({}, cfg, {bufferMin:4}), etas:[10]}),
             earlier: k({etas:[3,10]}),
             crossMid: C.decide({cfg:Object.assign({}, cfg, {deadline:'00:10'}), nowMin:1410, wd:5, walkMin:5, rideMin:20, etas:[10]}),
@@ -162,11 +163,54 @@ def main():
         assert res["noeta"]["state"] == "noeta", res["noeta"]
         assert res["nowalk"]["state"] == "nowalk", res["nowalk"]
         assert res["notime"]["state"] == "notime", res["notime"]
-        assert res["past"]["state"] == "miss" and res["past"]["reason"] == "past_deadline", res["past"]
+        assert res["past"]["state"] == "working" and res["past"]["headline"] == "上班中", res["past"]
+        assert res["atDeadline"]["state"] == "working", res["atDeadline"]
         assert res["buffer"]["state"] == "tight", res["buffer"]
         assert res["earlier"]["state"] == "wait" and res["earlier"]["waitMin"] == 3 and res["earlier"]["earlierEtaMin"] == 3, res["earlier"]
         assert res["crossMid"]["state"] == "wait", res["crossMid"]
         assert res["parse"]["bufferMin"] == 30, res["parse"]
+
+        # --- pure assertions: v2.12.6 working / return-first / rest phases ---
+        phase = page.evaluate("""() => {
+          const C = window.NextBusCommute;
+          const base = {deadline:'09:00', offWork:'18:00', days:[5], bufferMin:0, walkMode:'manual', walkMin:5,
+            ret:{routeKey:'KMB.95', bound:'O', boardStop:'KMB|b', walkMin:4}};
+          const k = (inp) => C.decide(Object.assign({cfg:base, nowMin:1080, wd:5, walkMin:5, rideMin:20, etas:[],
+            retEtas:null, retWalkMin:4, firstReturnAbs:null}, inp));
+          const parsed = C.parse({v:1, routeKey:'KMB.95', bound:'O', boardStop:'KMB|a', alightStop:'KMB|b',
+            deadline:'09:00', offWork:'18:00', ret:{routeKey:'KMB.95', bound:'I', boardStop:'KMB|c', walkMin:6},
+            days:[5], walkMode:'manual', walkMin:5, bufferMin:0});
+          return {
+            beforeDeadline: k({nowMin:500, etas:[10]}),
+            workingAt: k({nowMin:540}),
+            workingMid: k({nowMin:600}),
+            retLoading: k({nowMin:1080, retEtas:null}),
+            retFirst: k({nowMin:1080, retEtas:[10,30]}),
+            retSkipEarly: k({nowMin:1080, retEtas:[2,10]}),
+            retSameMinute: k({nowMin:1090, retEtas:[5], firstReturnAbs:1090}),
+            restPassed: k({nowMin:1091, retEtas:[10,30], firstReturnAbs:1090}),
+            restNoBus: k({nowMin:1080, retEtas:[]}),
+            restLate: k({nowMin:1200, retEtas:[5]}),
+            restNoCfg: C.decide(Object.assign({cfg:Object.assign({}, base, {ret:null}), nowMin:1080, wd:5, walkMin:5, rideMin:20, etas:[], retEtas:[], retWalkMin:0, firstReturnAbs:null})),
+            offDay: k({wd:6, nowMin:600}),
+            badOffBeforeDeadline: C.decide(Object.assign({cfg:Object.assign({}, base, {offWork:'08:00'}), nowMin:540, wd:5, walkMin:5, rideMin:20, etas:[]})),
+            parsed: parsed
+          };
+        }""")
+        assert phase["beforeDeadline"]["state"] == "wait" and phase["beforeDeadline"]["waitMin"] == 3, phase["beforeDeadline"]
+        assert phase["workingAt"]["state"] == "working" and phase["workingAt"]["headline"] == "上班中", phase["workingAt"]
+        assert phase["workingMid"]["state"] == "working", phase["workingMid"]
+        assert phase["retLoading"]["state"] == "retloading", phase["retLoading"]
+        assert phase["retFirst"]["state"] == "return" and phase["retFirst"]["retFirstAbs"] == 1090 and phase["retFirst"]["retWaitMin"] == 10, phase["retFirst"]
+        assert phase["retSkipEarly"]["state"] == "return" and phase["retSkipEarly"]["retFirstAbs"] == 1090, phase["retSkipEarly"]
+        assert phase["retSameMinute"]["state"] == "return" and phase["retSameMinute"]["retWaitMin"] == 0, phase["retSameMinute"]
+        assert phase["restPassed"]["state"] == "rest" and phase["restPassed"]["headline"] == "休息中" and phase["restPassed"]["reason"] == "ret_passed", phase["restPassed"]
+        assert phase["restNoBus"]["state"] == "rest" and phase["restNoBus"]["reason"] == "ret_none", phase["restNoBus"]
+        assert phase["restLate"]["state"] == "rest" and phase["restLate"]["reason"] == "ret_late", phase["restLate"]
+        assert phase["restNoCfg"]["state"] == "rest" and phase["restNoCfg"]["reason"] == "ret_nocfg", phase["restNoCfg"]
+        assert phase["offDay"]["state"] == "off", phase["offDay"]
+        assert phase["badOffBeforeDeadline"]["state"] == "working", phase["badOffBeforeDeadline"]
+        assert phase["parsed"]["offWork"] == "18:00" and phase["parsed"]["ret"]["routeKey"] == "KMB.95" and phase["parsed"]["ret"]["bound"] == "I" and phase["parsed"]["ret"]["walkMin"] == 6, phase["parsed"]
 
         # --- empty state -> form ---
         page.evaluate("location.hash='#/commute'")

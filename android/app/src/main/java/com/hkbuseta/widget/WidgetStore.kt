@@ -188,6 +188,19 @@ data class CommuteSnapshot(
     val destName: String = "",
     val hasDest: Boolean = false,
     val deadline: String = "",
+    val offWork: String = "",
+    val retRouteKey: String = "",
+    val retCo: String = "",
+    val retRouteNo: String = "",
+    val retBound: String = "",
+    val retRouteDest: String = "",
+    val retDestEn: String = "",
+    val retRouteId: String = "",
+    val retRouteSeq: Int = 0,
+    val retBoardStop: String = "",
+    val retBoardStopId: String = "",
+    val retBoardName: String = "",
+    val retWalkMin: Int = 0,
     val days: List<Int> = emptyList(),
     val bufferMin: Int = 0,
     val walkMin: Int? = null,
@@ -217,6 +230,19 @@ data class CommuteSnapshot(
             .put("destName", destName)
             .put("hasDest", hasDest)
             .put("deadline", deadline)
+            .put("offWork", offWork)
+            .put("retRouteKey", retRouteKey)
+            .put("retCo", retCo)
+            .put("retRouteNo", retRouteNo)
+            .put("retBound", retBound)
+            .put("retRouteDest", retRouteDest)
+            .put("retDestEn", retDestEn)
+            .put("retRouteId", retRouteId)
+            .put("retRouteSeq", retRouteSeq)
+            .put("retBoardStop", retBoardStop)
+            .put("retBoardStopId", retBoardStopId)
+            .put("retBoardName", retBoardName)
+            .put("retWalkMin", retWalkMin)
             .put("days", d)
             .put("bufferMin", bufferMin)
             .put("walkEst", walkEst)
@@ -253,6 +279,19 @@ data class CommuteSnapshot(
                 destName = o.optString("destName"),
                 hasDest = o.optBoolean("hasDest", false),
                 deadline = o.optString("deadline"),
+                offWork = o.optString("offWork"),
+                retRouteKey = o.optString("retRouteKey"),
+                retCo = o.optString("retCo"),
+                retRouteNo = o.optString("retRouteNo"),
+                retBound = o.optString("retBound"),
+                retRouteDest = o.optString("retRouteDest"),
+                retDestEn = o.optString("retDestEn"),
+                retRouteId = o.optString("retRouteId"),
+                retRouteSeq = o.optInt("retRouteSeq", 0),
+                retBoardStop = o.optString("retBoardStop"),
+                retBoardStopId = o.optString("retBoardStopId"),
+                retBoardName = o.optString("retBoardName"),
+                retWalkMin = o.optInt("retWalkMin", 0).coerceIn(0, 60),
                 days = days,
                 bufferMin = o.optInt("bufferMin", 0).coerceIn(0, 30),
                 walkMin = commuteIntOrNull(o, "walkMin"),
@@ -314,6 +353,8 @@ object WidgetStore {
     private const val KEY_LAST_SYNC = "lastSyncAt"
     private const val KEY_COMMUTE = "commute"
     private const val KEY_COMMUTE_ETA = "commuteEta"
+    private const val KEY_COMMUTE_RET_ETA = "commuteRetEta"
+    private const val KEY_COMMUTE_RET_FIRST = "commuteRetFirst"
     private const val KEY_CONFIG_PREFIX = "widget_cfg_"
 
     private fun prefs(context: Context) =
@@ -357,6 +398,8 @@ object WidgetStore {
                 if (c == null) {
                     edit.remove(KEY_COMMUTE)
                     edit.remove(KEY_COMMUTE_ETA)
+                    edit.remove(KEY_COMMUTE_RET_ETA)
+                    edit.remove(KEY_COMMUTE_RET_FIRST)
                 } else {
                     val snap = CommuteSnapshot.fromJson(c)
                     if (snap.routeKey.isBlank() || snap.boardStopId.isBlank() || snap.routeNo.isBlank() ||
@@ -364,6 +407,8 @@ object WidgetStore {
                     ) {
                         edit.remove(KEY_COMMUTE)
                         edit.remove(KEY_COMMUTE_ETA)
+                        edit.remove(KEY_COMMUTE_RET_ETA)
+                        edit.remove(KEY_COMMUTE_RET_FIRST)
                     } else {
                         var merged = snap
                         val prev = getCommute(context)
@@ -372,6 +417,15 @@ object WidgetStore {
                         if (!same) {
                             // 改咗路線／方向／上車站：舊路線嘅官方 ETA 唔可以再顯示喺新設定上面
                             edit.remove(KEY_COMMUTE_ETA)
+                        }
+                        val sameRet = prev != null && prev.offWork == snap.offWork &&
+                            prev.retRouteKey == snap.retRouteKey && prev.retBound == snap.retBound &&
+                            prev.retBoardStop == snap.retBoardStop && prev.retBoardStopId == snap.retBoardStopId &&
+                            prev.retWalkMin == snap.retWalkMin
+                        if (!sameRet) {
+                            // 返程設定一改，舊返程 ETA 同「第一班」紀錄即作廢
+                            edit.remove(KEY_COMMUTE_RET_ETA)
+                            edit.remove(KEY_COMMUTE_RET_FIRST)
                         }
                         if (same && prev != null) {
                             // 一次半次攞唔到定位／行車時間，唔好將舊有有效數值洗成 null
@@ -412,6 +466,41 @@ object WidgetStore {
             CommuteEta.fromJson(JSONObject(raw))
         } catch (e: Exception) {
             null
+        }
+    }
+
+    fun saveCommuteRetEta(context: Context, eta: CommuteEta) {
+        prefs(context).edit().putString(KEY_COMMUTE_RET_ETA, eta.toJson().toString()).apply()
+    }
+
+    fun getCommuteRetEta(context: Context): CommuteEta? {
+        val raw = prefs(context).getString(KEY_COMMUTE_RET_ETA, null) ?: return null
+        return try {
+            CommuteEta.fromJson(JSONObject(raw))
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** 讀取今日已確認嘅「下班第一班」絕對分鐘；設定簽名或日期一變就當冇紀錄。 */
+    fun getReturnFirst(context: Context, sig: String, day: String): Int? {
+        val raw = prefs(context).getString(KEY_COMMUTE_RET_FIRST, null) ?: return null
+        return try {
+            val o = JSONObject(raw)
+            if (o.optString("sig") != sig || o.optString("day") != day) return null
+            if (!o.has("abs")) return null
+            o.getInt("abs")
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun saveReturnFirst(context: Context, sig: String, day: String, abs: Int) {
+        try {
+            val o = JSONObject().put("sig", sig).put("day", day).put("abs", abs)
+            prefs(context).edit().putString(KEY_COMMUTE_RET_FIRST, o.toString()).apply()
+        } catch (e: Exception) {
+            // ignore
         }
     }
 

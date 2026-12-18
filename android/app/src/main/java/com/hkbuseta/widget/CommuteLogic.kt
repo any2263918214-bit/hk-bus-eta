@@ -21,12 +21,19 @@ internal object CommuteLogic {
         val earlierEtaMin: Int? = null,
         val deadlineAbs: Int? = null,
         val deadlineMin: Int? = null,
+        val offWorkAbs: Int? = null,
+        val offWorkMin: Int? = null,
         val walkMin: Int? = null,
         val rideMin: Int? = null,
         val postWalkMin: Int? = null,
         val passed: Boolean = false,
         val etas: List<Int> = emptyList(),
-        val reason: String = "unset"
+        val reason: String = "unset",
+        val retEtas: List<Int> = emptyList(),
+        val retFirstAbs: Int? = null,
+        val retWaitMin: Int? = null,
+        val retEtaMin: Int? = null,
+        val retWalkMin: Int? = null
     )
 
     private val DEADLINE_RE = Regex("^([01]\\d|2[0-3]):([0-5]\\d)$")
@@ -35,6 +42,14 @@ internal object CommuteLogic {
     fun deadlineMin(s: String): Int? {
         val m = DEADLINE_RE.matchEntire(s.trim()) ?: return null
         return m.groupValues[1].toInt() * 60 + m.groupValues[2].toInt()
+    }
+
+    /** 香港時區日曆日（yyyy-MM-dd），用嚟分開每日第一班返程車狀態。 */
+    fun hkDateKey(nowMs: Long): String {
+        val cal = Calendar.getInstance(TimeZone.getTimeZone("Asia/Hong_Kong"), Locale.US)
+        cal.timeInMillis = nowMs
+        return String.format(Locale.US, "%04d-%02d-%02d",
+            cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
     }
 
     /** 分鐘 → "HH:MM"（跨日自動繞回 0–1439）。 */
@@ -78,17 +93,57 @@ internal object CommuteLogic {
         walkMin: Int?,
         rideMin: Int?,
         postWalkMin: Int?,
-        hasDest: Boolean
+        hasDest: Boolean,
+        hasReturn: Boolean = false,
+        offWork: String = "",
+        retEtasIn: List<Int>? = null,
+        retWalkMin: Int? = null,
+        firstReturnAbs: Int? = null
     ): Result {
         val base = Result()
         val dead0 = deadlineMin(deadline) ?: return base
         var deadlineAbs = dead0
         if (nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
-        val passed = nowMin > deadlineAbs
-        val b0 = base.copy(deadlineAbs = deadlineAbs, deadlineMin = dead0, passed = passed)
+        val passed = nowMin >= deadlineAbs
+        val off0 = deadlineMin(offWork)
+        var offAbs: Int? = null
+        if (off0 != null && off0 > dead0) {
+            var oa = off0
+            if (oa <= deadlineAbs) oa += 1440
+            offAbs = oa
+        }
+        val b0 = base.copy(deadlineAbs = deadlineAbs, deadlineMin = dead0, passed = passed,
+            offWorkMin = off0, offWorkAbs = offAbs)
         if (days.isEmpty() || (wd in 0..6 && days.indexOf(wd) == -1)) {
             return b0.copy(state = "off", reason = "off")
         }
+        /* v2.12.6：下班／放學後只顯示準時放工仍趕得上嘅第一班返程車；過後／冇車 → 休息中 */
+        if (offAbs != null && nowMin >= offAbs) {
+            if (!hasReturn) return b0.copy(state = "rest", reason = "ret_nocfg")
+            val rw = if (retWalkMin != null && retWalkMin >= 0) retWalkMin else 0
+            val readyAt = offAbs + rw
+            val rawRet = retEtasIn?.filter { it >= 0 }?.sorted() ?: emptyList()
+            val uniqRet = ArrayList<Int>()
+            for (m in rawRet) if (uniqRet.isEmpty() || uniqRet[uniqRet.size - 1] != m) uniqRet.add(m)
+            var rt = b0.copy(retWalkMin = rw)
+            if (retEtasIn != null) rt = rt.copy(retEtas = uniqRet.take(6))
+            var firstAbs: Int? = if (firstReturnAbs != null && firstReturnAbs >= readyAt) firstReturnAbs else null
+            if (firstAbs == null) {
+                if (retEtasIn == null) return rt.copy(state = "retloading", reason = "retloading")
+                if (nowMin > readyAt + 60) return rt.copy(state = "rest", reason = "ret_late")
+                for (m in uniqRet) {
+                    val abs = nowMin + m
+                    if (abs >= readyAt) { firstAbs = abs; break }
+                }
+                if (firstAbs == null) return rt.copy(state = "rest", reason = "ret_none")
+            }
+            if (nowMin > firstAbs) return rt.copy(state = "rest", reason = "ret_passed")
+            val wait = maxOf(0, firstAbs - nowMin)
+            return rt.copy(state = "return", reason = "return", retFirstAbs = firstAbs,
+                retWaitMin = wait, retEtaMin = wait)
+        }
+        /* v2.12.6：到達返工／返學時間 → 上班中 */
+        if (nowMin >= deadlineAbs) return b0.copy(state = "working", reason = "working")
         val sorted = etasIn.filter { it >= -1 }.map { if (it < 0) 0 else it }.sorted()
         val etas = ArrayList<Int>()
         for (m in sorted) if (etas.isEmpty() || etas[etas.size - 1] != m) etas.add(m)
@@ -105,9 +160,6 @@ internal object CommuteLogic {
         val b3 = b2.copy(rideMin = ride)
         if (ride == null) {
             return b3.copy(state = "notime", margin = first - need, etaMin = first, reason = "notime")
-        }
-        if (passed) {
-            return b3.copy(state = "miss", margin = first - need, etaMin = first, reason = "past_deadline")
         }
         var postWalk = 0
         if (hasDest) {

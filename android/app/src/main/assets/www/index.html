@@ -3162,7 +3162,11 @@ const state = {
   commutePlaceRes: null,
   commutePlaceSeq: 0,
   commutePlaceCtx: '',
-  commuteBusy: false
+  commuteBusy: false,
+  commuteRetStops: null,
+  commuteRetData: null,
+  commuteRetBusy: false,
+  commuteRetPick: false
 };
 
 /* ===================== 空狀態／收班判斷 =====================
@@ -4437,7 +4441,7 @@ function viewRoute(rKey, params){
   const head = '<header class="topbar">'
     + '<button class="back-btn" data-act="back" aria-label="返回">' + I.back + '</button>'
     + '<div class="t-title"><strong>' + esc(rno(rKey)) + ' · 往 ' + esc(info.dest) + '</strong><span>' + esc(subTxt) + '</span></div>'
-    + '<button class="top-pill" data-act="commuteAdd" aria-label="設為我的通勤">+ 通勤</button>'
+    + '<button class="top-pill" data-act="commuteAdd" aria-label="' + (state.commuteRetPick ? '設為下班返程' : '設為我的通勤') + '">' + (state.commuteRetPick ? '+ 返程' : '+ 通勤') + '</button>'
     + '<button class="icon-btn" data-act="star" data-no="' + esc(rKey) + '" aria-label="收藏">' + (saved ? I.starFill : I.star) + '</button>'
     + '</header>';
 
@@ -5401,6 +5405,21 @@ function parseCommute(raw){
   let bufferMin = (raw.bufferMin === undefined || raw.bufferMin === null || raw.bufferMin === '') ? 0 : Number(raw.bufferMin);
   if(!Number.isInteger(bufferMin) || bufferMin < 0) bufferMin = 0;
   if(bufferMin > 30) bufferMin = 30;
+  let offWork = '';
+  const offRaw = String(raw.offWork || '');
+  const offMinP = commuteDeadlineMin(offRaw);
+  if(offMinP !== null && offMinP > commuteDeadlineMin(raw.deadline)) offWork = offRaw;
+  let ret = null;
+  if(offWork && raw.ret && typeof raw.ret === 'object' && !Array.isArray(raw.ret)){
+    const rrKey = normRouteKey(raw.ret.routeKey);
+    const rBound = raw.ret.bound === 'I' ? 'I' : (raw.ret.bound === 'O' ? 'O' : '');
+    const rBoard = String(raw.ret.boardStop || '');
+    const rw = Number(raw.ret.walkMin);
+    if(rrKey && rrKey.indexOf('.') > 0 && rBound && /^[A-Z]+\|.+/.test(rBoard) &&
+       Number.isInteger(rw) && rw >= 0 && rw <= 60){
+      ret = {routeKey: rrKey, bound: rBound, boardStop: rBoard, walkMin: rw};
+    }
+  }
   let dest = null;
   if(raw.dest && typeof raw.dest === 'object' && !Array.isArray(raw.dest)){
     const dn = String(raw.dest.name || '').trim().slice(0, 80);
@@ -5411,7 +5430,7 @@ function parseCommute(raw){
     }
   }
   return {v: 1, routeKey: routeKey, bound: bound, boardStop: boardStop, alightStop: alightStop,
-          deadline: String(raw.deadline), days: days.sort(function(a, b){ return a - b; }),
+          deadline: String(raw.deadline), offWork: offWork, ret: ret, days: days.sort(function(a, b){ return a - b; }),
           walkMode: walkMode, walkMin: walkMin, bufferMin: bufferMin, dest: dest,
           savedAt: (raw.savedAt && isFinite(+raw.savedAt)) ? +raw.savedAt : 0};
 }
@@ -5421,8 +5440,10 @@ function commuteDecide(inp){
   const cfg = inp.cfg;
   const base = {state: 'unset', headline: '未設定', waitMin: null, etaMin: null, margin: null, arriveMin: null,
                 firstEtaMin: null, chosenEtaMin: null, earlierEtaMin: null, deadlineAbs: null,
-                deadlineMin: null, nowMin: +inp.nowMin || 0, walkMin: null, rideMin: null, postWalkMin: null, passed: false,
-                etas: [], reason: 'unset'};
+                deadlineMin: null, offWorkAbs: null, offWorkMin: null, nowMin: +inp.nowMin || 0,
+                walkMin: null, rideMin: null, postWalkMin: null, passed: false,
+                etas: [], reason: 'unset', retEtas: [], retFirstAbs: null, retWaitMin: null, retEtaMin: null,
+                retWalkMin: null};
   if(!cfg) return base;
   const dead0 = commuteDeadlineMin(cfg.deadline);
   if(dead0 === null) return base;
@@ -5432,12 +5453,75 @@ function commuteDecide(inp){
   base.deadlineAbs = deadlineAbs;
   base.deadlineMin = dead0;
   base.nowMin = nowMin;
-  base.passed = nowMin > deadlineAbs + 0.001;
+  base.passed = nowMin >= deadlineAbs - 0.001;
   const days = Array.isArray(cfg.days) ? cfg.days.map(Number) : [];
   const wd = Number(inp.wd);
   if(!days.length || (isFinite(wd) && days.indexOf(wd) === -1)){
     return Object.assign(base, {state: 'off', headline: '今日唔係通勤日', reason: 'off'});
   }
+  const off0 = commuteDeadlineMin(cfg.offWork);
+  let offAbs = null;
+  if(off0 !== null){
+    offAbs = off0;
+    if(offAbs <= deadlineAbs) offAbs += 1440;
+  }
+  base.offWorkAbs = offAbs;
+  base.offWorkMin = off0;
+
+  /* ===== v2.12.6：下班／放學後 =====
+     只顯示「準時下班／放學後仍趕得上嘅第一班返程車」；第一班過後／冇車 → 休息中。
+     firstReturnAbs 由呼叫方按日曆日持久化，避免下一班被誤當成第一班。 */
+  if(offAbs !== null && nowMin >= offAbs - 0.001){
+    let retWalk = (inp.retWalkMin === null || inp.retWalkMin === undefined || !isFinite(+inp.retWalkMin) || +inp.retWalkMin < 0)
+      ? null : +inp.retWalkMin;
+    if(retWalk === null && cfg.ret) retWalk = Math.max(0, +cfg.ret.walkMin || 0);
+    if(retWalk === null) retWalk = 0;
+    const retWalkVal = retWalk;
+    if(!cfg.ret || !cfg.ret.routeKey || !cfg.ret.boardStop){
+      return Object.assign(base, {state: 'rest', headline: '休息中', reason: 'ret_nocfg'});
+    }
+    const rt = Object.assign(base, {retWalkMin: retWalkVal});
+    const readyAt = offAbs + retWalkVal;
+    if(Array.isArray(inp.retEtas)){
+      const rawRet = inp.retEtas.map(Number)
+        .filter(function(x){ return isFinite(x) && x >= 0; })
+        .sort(function(a, b){ return a - b; });
+      const uniqRet = [];
+      rawRet.forEach(function(m){ if(!uniqRet.length || Math.abs(m - uniqRet[uniqRet.length - 1]) > 0.001) uniqRet.push(m); });
+      rt.retEtas = uniqRet.slice(0, 6);
+    }
+    const frIn = (inp.firstReturnAbs === null || inp.firstReturnAbs === undefined || !isFinite(+inp.firstReturnAbs))
+      ? null : +inp.firstReturnAbs;
+    let firstAbs = (frIn !== null && frIn >= readyAt - 0.001) ? frIn : null;
+    if(firstAbs === null){
+      if(!Array.isArray(inp.retEtas)){
+        return Object.assign(rt, {state: 'retloading', headline: '讀取下班班次…', reason: 'retloading'});
+      }
+      /* 冷啟動保護：未見過第一班，而已經過咗放工後一段合理候車窗，就唔好將之後一班當成第一班 */
+      if(nowMin > readyAt + 60 + 0.001){
+        return Object.assign(rt, {state: 'rest', headline: '休息中', reason: 'ret_late'});
+      }
+      for(let i = 0; i < rt.retEtas.length; i++){
+        const abs = nowMin + rt.retEtas[i];
+        if(abs >= readyAt - 0.001){ firstAbs = abs; break; }
+      }
+      if(firstAbs === null){
+        return Object.assign(rt, {state: 'rest', headline: '休息中', reason: 'ret_none'});
+      }
+    }
+    if(nowMin > firstAbs + 0.001){
+      return Object.assign(rt, {state: 'rest', headline: '休息中', reason: 'ret_passed'});
+    }
+    const wait = Math.max(0, firstAbs - nowMin);
+    return Object.assign(rt, {state: 'return', headline: '下班第一班', reason: 'return',
+      retFirstAbs: firstAbs, retWaitMin: wait, retEtaMin: wait});
+  }
+
+  /* ===== v2.12.6：到達返工／返學時間 → 上班中 ===== */
+  if(nowMin >= deadlineAbs - 0.001){
+    return Object.assign(base, {state: 'working', headline: '上班中', reason: 'working'});
+  }
+
   const rawEtas = Array.isArray(inp.etas) ? inp.etas.map(Number)
     .filter(function(x){ return isFinite(x) && x >= -1; })
     .map(function(x){ return Math.max(0, x); })
@@ -5460,10 +5544,6 @@ function commuteDecide(inp){
   if(ride === null){
     return Object.assign(base, {state: 'notime', headline: '未能判斷', margin: etas[0] - need,
       etaMin: etas[0], reason: 'notime'});
-  }
-  if(base.passed){
-    return Object.assign(base, {state: 'miss', headline: '趕唔上', margin: etas[0] - need,
-      etaMin: etas[0], reason: 'past_deadline'});
   }
   let postWalk = 0;
   if(cfg.dest){
@@ -5632,30 +5712,33 @@ function commuteFetchStops(rKey, bound){
       .sort(function(a, b){ return a.seq - b.seq; });
   });
 }
-function commuteEnsureStops(rKey, bound){
+function commuteEnsureStops(rKey, bound, which){
   if(!rKey || !DB.byRoute || !DB.byRoute[rKey]) return;
+  const field = which === 'ret' ? 'commuteRetStops' : 'commuteStops';
   const key = commuteStopsKey(rKey, bound);
-  const cur = state.commuteStops;
+  const cur = state[field];
   if(cur && cur.key === key){
     if(cur.loading || (cur.list && cur.list.length)) return;
     /* 失敗後 10 秒內唔自動重試，避免 render → 失敗 → render 無限打官方接口；用戶可按「重試」 */
     if(cur.err && Date.now() - (cur.at || 0) < 10000) return;
   }
-  state.commuteStops = {key: key, list: null, loading: true, err: '', at: Date.now()};
+  state[field] = {key: key, list: null, loading: true, err: '', at: Date.now()};
   commuteFetchStops(rKey, bound).then(function(list){
-    if(!state.commuteStops || state.commuteStops.key !== key) return;
-    state.commuteStops = {key: key, list: list, loading: false, err: list.length ? '' : 'empty', at: Date.now()};
-    if(state.commuteRide && state.commuteRide.key.indexOf(key + '|') !== 0) state.commuteRide = null;
-    const cmNow = state.commute;
-    if(cmNow && list && list.length && commuteStopsKey(cmNow.routeKey, cmNow.bound) === key){
-      /* 站序一到，行車時間就計得；即刻推一次小工具，唔使等下一次 render */
-      try{ commuteRideGet(cmNow); }catch(e){}
-      if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
+    if(!state[field] || state[field].key !== key) return;
+    state[field] = {key: key, list: list, loading: false, err: list.length ? '' : 'empty', at: Date.now()};
+    if(which !== 'ret'){
+      if(state.commuteRide && state.commuteRide.key.indexOf(key + '|') !== 0) state.commuteRide = null;
+      const cmNow = state.commute;
+      if(cmNow && list && list.length && commuteStopsKey(cmNow.routeKey, cmNow.bound) === key){
+        /* 站序一到，行車時間就計得；即刻推一次小工具，唔使等下一次 render */
+        try{ commuteRideGet(cmNow); }catch(e){}
+        if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
+      }
     }
     commuteRenderIfOn();
   }).catch(function(){
-    if(!state.commuteStops || state.commuteStops.key !== key) return;
-    state.commuteStops = {key: key, list: null, loading: false, err: 'on', at: Date.now()};
+    if(!state[field] || state[field].key !== key) return;
+    state[field] = {key: key, list: null, loading: false, err: 'on', at: Date.now()};
     commuteRenderIfOn();
   });
 }
@@ -6089,6 +6172,67 @@ function commuteEnsure(cfg, force){
     commuteRenderIfOn();
   });
 }
+/* ===== v2.12.6：下班／放學返程 ETA 同「第一班」持久化 =====
+   返程完全由用戶獨立設定路線／方向／上車站（唔假設循環線），所以所有路線都通用。 */
+function commuteRetKey(cfg){
+  if(!cfg || !cfg.ret) return '';
+  return [cfg.ret.routeKey, cfg.ret.bound, cfg.ret.boardStop].join('|');
+}
+function commuteRetSig(cfg){
+  if(!cfg || !cfg.offWork || !cfg.ret) return '';
+  return [cfg.routeKey, cfg.bound, cfg.boardStop, cfg.alightStop, cfg.deadline, cfg.offWork,
+    cfg.ret.routeKey, cfg.ret.bound, cfg.ret.boardStop, cfg.ret.walkMin, cfg.savedAt || 0].join('|');
+}
+const CM_RET_FIRST_LS = 'bt.commuteRetFirst.v1';
+function commuteRetFirstGet(cfg){
+  const sig = commuteRetSig(cfg);
+  if(!sig) return null;
+  try{
+    const o = JSON.parse(localStorage.getItem(CM_RET_FIRST_LS) || 'null');
+    if(!o || o.sig !== sig || o.day !== hkParts().key || !isFinite(+o.abs)) return null;
+    return +o.abs;
+  }catch(e){ return null; }
+}
+function commuteRetFirstPut(cfg, abs){
+  const sig = commuteRetSig(cfg);
+  if(!sig || !isFinite(+abs)) return;
+  try{ localStorage.setItem(CM_RET_FIRST_LS, JSON.stringify({sig: sig, day: hkParts().key, abs: +abs})); }catch(e){}
+}
+function commuteEnsureRet(cfg, force){
+  if(!cfg || !cfg.offWork || !cfg.ret) return;
+  const r = cfg.ret;
+  if(!r.routeKey || !r.boardStop) return;
+  const key = [r.routeKey, r.bound, r.boardStop].join('|');
+  const cur = state.commuteRetData && state.commuteRetData.key === key ? state.commuteRetData : null;
+  if(!force && cur){
+    if(cur.err !== '1' && Date.now() - cur.at < 15000) return;
+    if(cur.err === '1' && cur.tryAt && Date.now() - cur.tryAt < 15000) return;
+  }
+  if(state.commuteRetBusy) return;
+  state.commuteRetBusy = true;
+  stopEtaList(r.boardStop, !!force).then(function(rows){
+    const seen = {}, list = [];
+    (rows || []).forEach(function(e){
+      if(e.routeKey !== r.routeKey || e.dir !== r.bound || !e.eta) return;
+      const eta = String(e.eta);
+      if(seen[eta]) return;
+      seen[eta] = 1;
+      const m = minsLeft(e.eta);
+      if(m === null) return;
+      list.push(Math.max(0, m));
+    });
+    list.sort(function(a, b){ return a - b; });
+    const uniq = [];
+    list.forEach(function(m){ if(!uniq.length || uniq[uniq.length - 1] !== m) uniq.push(m); });
+    state.commuteRetData = {key: key, at: Date.now(), tryAt: Date.now(), etas: uniq, err: ''};
+  }).catch(function(){
+    state.commuteRetData = {key: key, at: cur ? cur.at : Date.now(), tryAt: Date.now(), etas: cur ? cur.etas : [], err: '1'};
+    try{ if(window.NextBusDiag) NextBusDiag.add('commute', '未能更新下班返程 ETA', 'stop-eta'); }catch(e){}
+  }).finally(function(){
+    state.commuteRetBusy = false;
+    commuteRenderIfOn();
+  });
+}
 function commuteEnsureDraft(params){
   params = params || {};
   const qR = params.r ? normRouteKey(params.r) : '';
@@ -6108,6 +6252,8 @@ function commuteEnsureDraft(params){
       boardStop: qS || (base ? base.boardStop : ''),
       alightStop: base ? (qS && !sameBoard ? '' : base.alightStop) : '',
       deadline: base ? base.deadline : '',
+      offWork: base ? (base.offWork || '') : '',
+      ret: base && base.ret ? Object.assign({}, base.ret) : null,
       days: base ? base.days.slice() : [1, 2, 3, 4, 5],
       walkMode: base ? base.walkMode : 'auto',
       walkMin: base ? base.walkMin : null,
@@ -6117,7 +6263,8 @@ function commuteEnsureDraft(params){
   } else if(edit && state.commute){
     const c = state.commute;
     d = {routeKey: c.routeKey, bound: c.bound, boardStop: c.boardStop, alightStop: c.alightStop,
-         deadline: c.deadline, days: c.days.slice(), walkMode: c.walkMode, walkMin: c.walkMin, bufferMin: c.bufferMin,
+         deadline: c.deadline, offWork: c.offWork || '', ret: c.ret ? Object.assign({}, c.ret) : null,
+         days: c.days.slice(), walkMode: c.walkMode, walkMin: c.walkMin, bufferMin: c.bufferMin,
          dest: c.dest ? Object.assign({}, c.dest) : null};
   }
   state.commuteDraft = d;
@@ -6146,6 +6293,7 @@ function commuteEnsureView(params){
       commuteNormalizeDraft(draft, st.list);
       commuteEnsureWalk(draft, false);
     }
+    if(draft.ret && draft.ret.routeKey && draft.ret.bound) commuteEnsureStops(draft.ret.routeKey, draft.ret.bound, 'ret');
     return;
   }
   const cfg = state.commute;
@@ -6156,6 +6304,10 @@ function commuteEnsureView(params){
   commuteEnsureWalk(cfg, false);
   commuteEnsureDestWalk(cfg, false);
   commuteEnsure(cfg, false);
+  if(cfg.offWork && cfg.ret){
+    if(DB.byRoute[cfg.ret.routeKey]) commuteEnsureStops(cfg.ret.routeKey, cfg.ret.bound, 'ret');
+    commuteEnsureRet(cfg, false);
+  }
 }
 function commuteHeader(sub, right){
   return '<header class="topbar">'
@@ -6186,6 +6338,7 @@ function commuteRoutePicks(){
   return out.slice(0, 5);
 }
 function commuteEmptyState(){
+  state.commuteRetPick = false;
   const picks = commuteRoutePicks();
   const pickHtml = picks.length
     ? '<section class="section" style="padding-top:4px"><div class="section-head"><h2>由最近／收藏路線開始</h2><span>' + picks.length + ' 條</span></div>'
@@ -7045,6 +7198,22 @@ function commuteDetailText(d, cfg, now, ride, walk, data, stale, loading){
       ? ' · 預計 ' + commuteClock(d.arriveMin) + ' 到 ' + (cfg.dest.name || '目的地') : '';
   };
   if(loading) return '正在向官方查詢實時到站時間…';
+  if(d.state === 'working'){
+    return '已到返工／返學時間 ' + cfg.deadline + (cfg.offWork ? ' · 下班／放學時間 ' + cfg.offWork : '');
+  }
+  if(d.state === 'rest'){
+    if(d.reason === 'ret_passed') return '下班第一班已過 · 今日通勤結束';
+    if(d.reason === 'ret_late') return '已過下班／放學趕車時間 · 休息中';
+    if(d.reason === 'ret_none') return '下班／放學後暫時冇可趕上班次';
+    return '已到下班／放學時間 ' + (cfg.offWork || '');
+  }
+  if(d.state === 'retloading') return '正在查詢下班／放學返程到站時間…';
+  if(d.state === 'return'){
+    const rName = cfg.ret ? commuteStopName(cfg.ret.boardStop) : '返程站';
+    const walkTxt = (d.retWalkMin !== null && d.retWalkMin !== undefined) ? ' · 放工行 ' + d.retWalkMin + ' 分鐘到 ' + rName : '';
+    const waitTxt = d.retWaitMin <= 0 ? '即將到站' : '仲有 ' + Math.round(d.retWaitMin) + ' 分鐘';
+    return '下班第一班 ' + commuteClock(d.retFirstAbs) + ' 到站 · ' + waitTxt + walkTxt;
+  }
   if(d.state === 'go' || d.state === 'wait' || d.state === 'tight'){
     const lead = d.earlierEtaMin !== null ? '早一班 ' + d.earlierEtaMin + ' 分鐘到站，趕唔切 · ' : '';
     if(d.state === 'wait'){
@@ -7091,6 +7260,7 @@ function commuteDetailText(d, cfg, now, ride, walk, data, stale, loading){
   return '';
 }
 function commuteViewDashboard(cfg, params){
+  state.commuteRetPick = false;
   const row = commuteRow(cfg.routeKey, cfg.bound);
   const co = rco(cfg.routeKey);
   if(!row){
@@ -7114,35 +7284,65 @@ function commuteViewDashboard(cfg, params){
   const loading = !data;
   const now = hkParts();
   const nowMin = now.h * 60 + now.m;
+  const retKey = commuteRetKey(cfg);
+  const retData = (cfg.offWork && cfg.ret && state.commuteRetData && state.commuteRetData.key === retKey) ? state.commuteRetData : null;
+  const firstRetAbs = commuteRetFirstGet(cfg);
   const d = commuteDecide({cfg: cfg, wd: now.wd, nowMin: nowMin, etas: etas, walkMin: walk ? walk.min : null,
-    rideMin: ride.min, postWalkMin: cfg.dest ? (destOk ? destInfo.min : null) : 0});
-  const isNeutral = loading || ['off', 'noeta', 'nowalk', 'notime', 'unset', 'nodestwalk'].indexOf(d.state) > -1;
+    rideMin: ride.min, postWalkMin: cfg.dest ? (destOk ? destInfo.min : null) : 0,
+    retEtas: retData ? retData.etas.slice() : null,
+    retWalkMin: cfg.ret ? cfg.ret.walkMin : 0,
+    firstReturnAbs: firstRetAbs});
+  if(d.retFirstAbs !== null && d.retFirstAbs !== undefined && d.retFirstAbs !== firstRetAbs){
+    commuteRetFirstPut(cfg, d.retFirstAbs);
+  }
+  const clockPhase = ['working', 'rest', 'return', 'retloading'].indexOf(d.state) > -1;
+  const morningLoading = loading && !clockPhase;
+  const isNeutral = morningLoading || clockPhase && d.state !== 'return' || ['off', 'noeta', 'nowalk', 'notime', 'unset', 'nodestwalk'].indexOf(d.state) > -1;
   const heroClass = 'cm-hero' + (isNeutral ? ' neutral' : '') + (d.state === 'miss' ? ' st-miss' : (d.state === 'tight' ? ' st-tight' : ''));
   const pillMap = {go: '出門教練', wait: '出門教練', tight: '時間偏緊', miss: '趕唔上', off: '今日休息',
-    noeta: '到站資料', nowalk: '步行未設定', notime: '只顯示 ETA', unset: '未設定', nodestwalk: '落車步行'};
-  let headline = loading ? '讀取到站時間…' : d.headline;
-  if(!loading && cfg.dest){
+    noeta: '到站資料', nowalk: '步行未設定', notime: '只顯示 ETA', unset: '未設定', nodestwalk: '落車步行',
+    working: '上班中', rest: '休息中', return: '下班第一班', retloading: '下班班次'};
+  let headline = morningLoading ? '讀取到站時間…' : d.headline;
+  if(!morningLoading && cfg.dest && !clockPhase){
     if(destLoading) headline = '計算落車後步行…';
     else if(destErr) headline = '未能計算落車後步行';
   }
-  let sub = commuteDetailText(d, cfg, now, ride, walk, data, stale, loading);
-  if(!loading && cfg.dest){
+  let sub = commuteDetailText(d, cfg, now, ride, walk, data, stale, morningLoading);
+  if(!morningLoading && cfg.dest && !clockPhase){
     if(destLoading) sub = '正在比對政府行人路網、OSRM 同 Valhalla 嘅最短可行走路線…';
     else if(destErr) sub = '未能取得落車後最短步行路線；請檢查網絡後撳「更新」重試。';
   }
   const stopName = commuteStopName(cfg.alightStop);
   const stamp = data ? ((stale ? '更新失敗 · 上次 ' : '更新於 ') + hkClock(data.at)) : (state.commuteBusy ? '讀取中…' : '尚未更新');
-  const chips = (!loading && data && etas.length)
-    ? '<div class="cm-etas">' + etas.slice(0, 4).map(function(m){
+  let chips = '';
+  if(d.state === 'return' && d.retEtas && d.retEtas.length){
+    chips = '<div class="cm-etas">' + d.retEtas.slice(0, 4).map(function(m){
+      const abs = nowMin + m;
+      const isChosen = d.retFirstAbs !== null && d.retFirstAbs !== undefined && Math.abs(abs - d.retFirstAbs) < 0.001;
+      const isOff = d.retFirstAbs !== null && d.retFirstAbs !== undefined && abs < d.retFirstAbs - 0.001;
+      return '<span class="cm-eta-chip' + (isChosen ? ' on' : (isOff ? ' off' : '')) + '"><b>' + Math.round(m) + '</b>分</span>';
+    }).join('') + '</div>';
+  } else if(!loading && data && etas.length && !clockPhase){
+    chips = '<div class="cm-etas">' + etas.slice(0, 4).map(function(m){
         const isChosen = d.chosenEtaMin === m;
         const isOff = !!(walk && m < (walk.min + (cfg.bufferMin || 0))) || (ride.min !== null && d.state === 'miss' && d.reason !== 'past_deadline' && m === d.firstEtaMin);
         return '<span class="cm-eta-chip' + (isChosen ? ' on' : (isOff ? ' off' : '')) + '"><b>' + Math.round(m) + '</b>分</span>';
-      }).join('') + '</div>'
-    : '';
-  const firstEta = (!loading && etas.length) ? etas[0] : null;
-  const etaSub = loading ? '讀取中…'
-    : (firstEta !== null ? commuteClock(nowMin + firstEta) + ' 到站'
-      : (stale ? '未能更新' : '暫無預報'));
+      }).join('') + '</div>';
+  }
+  const firstEta = d.state === 'return'
+    ? (d.retWaitMin !== null && d.retWaitMin !== undefined ? Math.max(0, d.retWaitMin) : null)
+    : ((!morningLoading && !clockPhase && etas.length) ? etas[0] : null);
+  let etaSub;
+  if(d.state === 'return'){
+    etaSub = commuteClock(d.retFirstAbs) + ' 到站';
+  } else if(d.state === 'working'){ etaSub = '上班中';
+  } else if(d.state === 'rest'){ etaSub = '休息中';
+  } else if(d.state === 'retloading'){ etaSub = '讀取中…';
+  } else {
+    etaSub = loading ? '讀取中…'
+      : (firstEta !== null ? commuteClock(nowMin + firstEta) + ' 到站'
+        : (stale ? '未能更新' : '暫無預報'));
+  }
   const walkSub = walk ? walk.label : (cfg.walkMode === 'manual' ? '未填寫' : (pos() ? '計算中…' : '未取得位置'));
   const rideSub = ride.status === 'ok'
     ? (ride.official ? '官方行車時間' : '班次表估算')
@@ -7166,10 +7366,10 @@ function commuteViewDashboard(cfg, params){
     +     '<div class="cm-headline">' + esc(headline) + '</div>'
     +     '<div class="cm-sub">' + esc(sub) + '</div>'
     +     chips
-    +     '<div class="cm-hero-foot"><span>最遲 ' + esc(cfg.deadline) + ' 前到 ' + esc(goalName) + '</span><span>' + esc(commuteFmtDays(cfg.days)) + '</span></div>'
+    +     '<div class="cm-hero-foot"><span>最遲 ' + esc(cfg.deadline) + ' 前到 ' + esc(goalName) + (cfg.offWork ? ' · 下班 ' + esc(cfg.offWork) : '') + '</span><span>' + esc(commuteFmtDays(cfg.days)) + '</span></div>'
     +   '</section>'
     +   '<section class="cm-metrics four" aria-label="通勤數據">'
-    +     '<div class="cm-metric"><span class="cm-metric-k">下一班</span><span class="cm-metric-v">' + (firstEta !== null ? Math.round(firstEta) + ' 分' : '—') + '</span><span class="cm-metric-sub">' + esc(etaSub) + '</span></div>'
+    +     '<div class="cm-metric"><span class="cm-metric-k">' + (d.state === 'return' ? '下班第一班' : '下一班') + '</span><span class="cm-metric-v">' + (firstEta !== null ? (firstEta <= 1 && d.state === 'return' ? '即將' : Math.round(firstEta) + ' 分') : '—') + '</span><span class="cm-metric-sub">' + esc(etaSub) + '</span></div>'
     +     '<div class="cm-metric"><span class="cm-metric-k">去站步行</span><span class="cm-metric-v">' + (walk ? walk.min + ' 分' : '—') + '</span><span class="cm-metric-sub">' + esc(walkSub) + '</span></div>'
     +     '<div class="cm-metric"><span class="cm-metric-k">行車</span><span class="cm-metric-v">' + (ride.min !== null ? ride.min + ' 分' : '—') + '</span><span class="cm-metric-sub">' + esc(rideSub) + '</span></div>'
     +     '<div class="cm-metric"><span class="cm-metric-k">落車步行</span><span class="cm-metric-v">' + destMetric + '</span><span class="cm-metric-sub">' + esc(destSub) + '</span></div>'
@@ -7255,6 +7455,46 @@ function commuteViewForm(draft, params){
     }
   }
   const isEdit = !params.r && params.edit === '1' && !!state.commute;
+  state.commuteRetPick = false;
+  let retHtml = '';
+  if(draft.ret){
+    const rr = commuteRow(draft.ret.routeKey, draft.ret.bound);
+    const rRk = draft.ret.routeKey, rBound = draft.ret.bound;
+    const rStKey = commuteStopsKey(rRk, rBound);
+    const rSt = state.commuteRetStops;
+    const rLoading = !rSt || rSt.key !== rStKey || rSt.loading;
+    const rErr = !!(rSt && rSt.key === rStKey && !rSt.loading && (rSt.err || !rSt.list || !rSt.list.length));
+    let boardSel = '';
+    if(rLoading){
+      boardSel = '<div class="cm-loading">' + I.spin + '<span>正在讀取返程站序，稍等…</span></div>';
+    } else if(rErr){
+      boardSel = '<div class="cm-inline"><span><b>未能讀取返程站序</b><span>請檢查網絡再試</span></span>'
+        + '<button type="button" class="cm-inline-link" data-act="commuteRetStopsRetry">重試</button></div>';
+    } else {
+      let opts = '<option value="">請揀返程上車站</option>';
+      rSt.list.forEach(function(stop){
+        opts += '<option value="' + esc(stop.key) + '"' + (stop.key === draft.ret.boardStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
+      });
+      boardSel = '<select id="cmRetBoard" class="cm-select" data-cm="retBoard">' + opts + '</select>';
+    }
+    retHtml = '<div class="cm-card" style="margin-top:12px">'
+      + '<div class="cm-route-card" style="padding:0 0 10px;border:0">' + (rr
+        ? '<div class="cm-route-main"><b>' + chip(rno(rRk), rco(rRk)) + ' 往 ' + esc(rr.dest || '') + '</b>'
+          + '<span>' + esc(rr.orig || '') + ' 開出 · 返程</span></div>'
+        : '<div class="cm-route-main"><b>返程路線資料未載入</b></div>') + '</div>'
+      + boardSel
+      + '<div class="cm-field" style="margin-top:10px"><label class="cm-label" for="cmRetWalk">放工／放學行去車站（分鐘）</label>'
+      + '<input id="cmRetWalk" class="cm-input" type="number" inputmode="numeric" min="0" max="60" step="1" value="'
+      + (Number.isInteger(draft.ret.walkMin) ? draft.ret.walkMin : 0) + '" data-cm="retWalk">'
+      + '<p class="cm-hint">由公司／學校行去返程上車站所需分鐘（0–60）。用嚟計你準時放工後行到車站，仲趕唔趕得上第一班車。</p></div>'
+      + '<button type="button" class="cm-btn ghost" style="margin-top:4px" data-act="commuteRetPickStart">更換返程路線</button>'
+      + '</div>';
+  } else {
+    retHtml = '<div class="cm-card" style="margin-top:12px">'
+      + '<button type="button" class="cm-dest-add" data-act="commuteRetPickStart">' + I.route + '<span>揀下班／放學返程路線</span></button>'
+      + '<p class="cm-hint">所有路線通用：喺路線頁揀好方向，點選工作地點附近嘅站，再撳「+ 返程」。返程路線同上車站同去程完全獨立。</p>'
+      + '</div>';
+  }
   return top
     + '<div class="cm-form">'
     +   routeCard
@@ -7273,9 +7513,12 @@ function commuteViewForm(draft, params){
              : '<button type="button" class="cm-dest-add" data-act="commutePlaceOpen">' + I.pin + '<span>設定目的地（地址／大廈／地點）</span></button>'
                + '<p class="cm-hint">設定後會顯示落車後最短可行走路線圖，並把步行時間計入最遲出發判斷。</p>')
     +     '</div>'
-    +     '<div class="cm-field"><label class="cm-label" for="cmDeadline">最遲到達時間</label>'
+    +     '<div class="cm-field"><label class="cm-label" for="cmDeadline">返工／返學時間（最遲到達）</label>'
     +       '<input id="cmDeadline" class="cm-input" type="time" data-cm="deadline" value="' + esc(draft.deadline || '') + '" required>'
-    +       '<p class="cm-hint">用 24 小時制，例如返工 09:00、返學 08:15。</p></div>'
+    +       '<p class="cm-hint">用 24 小時制，例如返工 09:00、返學 08:15；到咗呢個時間會自動顯示「上班中」。</p></div>'
+    +     '<div class="cm-field"><label class="cm-label" for="cmOffWork">下班／放學時間（可選）</label>'
+    +       '<input id="cmOffWork" class="cm-input" type="time" data-cm="offWork" value="' + esc(draft.offWork || '') + '">'
+    +       '<p class="cm-hint">要遲過返工／返學時間。到咗呢個時間，只會顯示準時放工後仍趕得上嘅第一班返程車；第一班過後顯示「休息中」。</p></div>'
     +     '<div class="cm-field"><span class="cm-label">生效日</span><div class="cm-days" role="group" aria-label="生效日">' + daysHtml + '</div></div>'
     +     '<div class="cm-field"><span class="cm-label">去車站步行時間</span>'
     +       '<div class="cm-seg" role="group" aria-label="步行時間來源">'
@@ -7288,6 +7531,8 @@ function commuteViewForm(draft, params){
     +       '<input id="cmBuffer" class="cm-input" type="number" inputmode="numeric" min="0" max="30" step="1" value="' + (Number.isInteger(draft.bufferMin) ? draft.bufferMin : 0) + '" data-cm="buffer">'
     +       '<p class="cm-hint">預留執袋、鎖門時間（0–30 分鐘），會直接扣減趕車分鐘。</p></div>'
     +   '</div>'
+    +   '<div class="cm-sec-head" style="margin:16px 2px 6px"><div><h3>下班／放學返程</h3></div></div>'
+    +   retHtml
     +   '<div class="cm-form-actions">'
     +     '<button class="cm-save" type="button" data-act="commuteSave">儲存通勤</button>'
     +     '<button class="cm-cancel" type="button" data-act="commuteCancel">取消</button>'
@@ -7314,8 +7559,14 @@ function commuteSaveDraft(){
   }
   const dlEl = document.getElementById('cmDeadline');
   if(dlEl) d.deadline = dlEl.value || '';
+  const owEl = document.getElementById('cmOffWork');
+  if(owEl) d.offWork = owEl.value || '';
   const bfEl = document.getElementById('cmBuffer');
   if(bfEl) d.bufferMin = bfEl.value.trim() === '' ? 0 : Number(bfEl.value);
+  const rbEl = document.getElementById('cmRetBoard');
+  if(rbEl && d.ret) d.ret.boardStop = rbEl.value || '';
+  const rwEl = document.getElementById('cmRetWalk');
+  if(rwEl && d.ret) d.ret.walkMin = rwEl.value.trim() === '' ? 0 : Number(rwEl.value);
   if(d.walkMode === 'manual'){
     const wEl = document.getElementById('cmWalkMin');
     if(wEl) d.walkMin = wEl.value.trim() === '' ? null : Number(wEl.value);
@@ -7327,7 +7578,16 @@ function commuteSaveDraft(){
   }
   if(bi < 0){ toast('請揀上車站'); return; }
   if(ai < 0 || ai <= bi){ toast('請揀上車站之後嘅下車站'); return; }
-  if(commuteDeadlineMin(d.deadline) === null){ toast('請設定最遲到達時間'); return; }
+  if(commuteDeadlineMin(d.deadline) === null){ toast('請設定返工／返學時間'); return; }
+  const offMinCheck = d.offWork ? commuteDeadlineMin(d.offWork) : null;
+  if(d.offWork){
+    if(offMinCheck === null){ toast('下班／放學時間格式有誤'); return; }
+    if(offMinCheck <= commuteDeadlineMin(d.deadline)){ toast('下班／放學時間要遲過返工／返學時間'); return; }
+    if(!d.ret || !d.ret.routeKey || !d.ret.bound || !d.ret.boardStop){ toast('請揀下班／放學返程路線同上車站'); return; }
+    if(!Number.isInteger(d.ret.walkMin) || d.ret.walkMin < 0 || d.ret.walkMin > 60){
+      toast('放工／放學行去車站時間請填 0–60 分鐘整數'); return;
+    }
+  }
   const days = (d.days || []).map(Number).filter(function(x, i, a){
     return Number.isInteger(x) && x >= 0 && x <= 6 && a.indexOf(x) === i;
   }).sort(function(a, b){ return a - b; });
@@ -7346,7 +7606,9 @@ function commuteSaveDraft(){
     return;
   }
   const clean = parseCommute({v: 1, routeKey: d.routeKey, bound: d.bound, boardStop: d.boardStop,
-    alightStop: d.alightStop, deadline: d.deadline, days: days, walkMode: d.walkMode,
+    alightStop: d.alightStop, deadline: d.deadline,
+    offWork: d.offWork || '', ret: d.offWork ? d.ret : null,
+    days: days, walkMode: d.walkMode,
     walkMin: walkMin, bufferMin: buf, dest: d.dest || null, savedAt: Date.now()});
   if(!clean){ toast('設定格式有誤，請再檢查'); return; }
   writeStore('bt.commute', clean);
@@ -7354,6 +7616,9 @@ function commuteSaveDraft(){
   state.commuteDraft = null;
   state.commuteDraftSig = '';
   state.commuteData = null;
+  state.commuteRetData = null;
+  state.commuteRetBusy = false;
+  state.commuteRetPick = false;
   state.commuteRide = null;
   state.commuteDestWalk = null;
   state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
@@ -7367,7 +7632,8 @@ try{
     parse: parseCommute,
     rideLookup: commuteRideLookup,
     fallbackWalk: commuteFallbackWalk,
-    deadlineMin: commuteDeadlineMin
+    deadlineMin: commuteDeadlineMin,
+    snapshot: widgetCommuteSnapshot
   };
 }catch(e){}
 
@@ -11867,7 +12133,32 @@ document.addEventListener('click', function(e){
     if(h.view !== 'route' || !h.p1) return;
     const bound = (state.rData && state.rData.rKey === h.p1) ? state.rData.bound : (h.params.b === 'I' ? 'I' : 'O');
     const stop = h.params.s || state.focusStop || '';
+    if(state.commuteRetPick){
+      state.commuteRetPick = false;
+      let d = state.commuteDraft;
+      if(!d && state.commute){
+        const c = state.commute;
+        d = {routeKey: c.routeKey, bound: c.bound, boardStop: c.boardStop, alightStop: c.alightStop,
+          deadline: c.deadline, offWork: c.offWork || '', ret: c.ret ? Object.assign({}, c.ret) : null,
+          days: c.days.slice(), walkMode: c.walkMode, walkMin: c.walkMin, bufferMin: c.bufferMin,
+          dest: c.dest ? Object.assign({}, c.dest) : null};
+        state.commuteDraft = d;
+        state.commuteDraftSig = 'edit|' + c.routeKey + '|' + c.bound + '|' + (c.savedAt || 0);
+      }
+      if(d){
+        const prevWalk = d.ret && d.ret.walkMin !== undefined && d.ret.walkMin !== null ? d.ret.walkMin : 0;
+        d.ret = {routeKey: h.p1, bound: bound, boardStop: stop || '', walkMin: prevWalk};
+        state.commuteRetStops = null;
+      }
+      state.focusStop = '';
+      go('#/commute?edit=1');
+      return;
+    }
     go('#/commute?r=' + encodeURIComponent(h.p1) + '&b=' + bound + (stop ? '&s=' + encodeURIComponent(stop) : ''));
+  }
+  else if(act === 'commuteRetPickStart'){
+    state.commuteRetPick = true;
+    go('#/search');
   }
   else if(act === 'commutePickRoute'){
     const rk = normRouteKey(el.dataset.r || '');
@@ -11944,26 +12235,34 @@ document.addEventListener('click', function(e){
     state.commuteRide = null;
     render({keepScroll: true});
   }
+  else if(act === 'commuteRetStopsRetry'){
+    state.commuteRetStops = null;
+    render({keepScroll: true});
+  }
   else if(act === 'commuteRefresh'){
     const cfg = state.commute;
     if(!cfg) return;
     try{ if(C.stop) delete C.stop[cfg.boardStop]; }catch(e){}
     state.commuteData = null;
+    state.commuteRetData = null;
+    state.commuteRetBusy = false;
     if(state.commuteRide && state.commuteRide.status === 'err') state.commuteRide = null;
     state.commuteBusy = false;
     commuteEnsure(cfg, true);
+    commuteEnsureRet(cfg, true);
     commuteEnsureWalk(cfg, true);
     commuteEnsureDestWalk(cfg, true);
     toast('正在更新到站時間同步行路線');
     render({keepScroll: true});
   }
   else if(act === 'commuteSave'){ commuteSaveDraft(); }
-  else if(act === 'commuteCancel'){ go('#/commute'); }
+  else if(act === 'commuteCancel'){ state.commuteRetPick = false; go('#/commute'); }
   else if(act === 'commuteClear'){
     if(!confirm('確定移除通勤設定？')) return;
-    try{ localStorage.removeItem('bt.commute'); }catch(e){}
+    try{ localStorage.removeItem('bt.commute'); localStorage.removeItem('bt.commuteRetFirst.v1'); }catch(e){}
     state.commute = null; state.commuteDraft = null; state.commuteDraftSig = '';
-    state.commuteData = null; state.commuteRide = null; state.commuteWalk = null;
+    state.commuteData = null; state.commuteRetData = null; state.commuteRetBusy = false; state.commuteRetPick = false;
+    state.commuteRide = null; state.commuteWalk = null;
     state.commuteWalkBusy = ''; state.commuteWalkSeq = (state.commuteWalkSeq || 0) + 1;
     state.commuteDestWalk = null; state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
     state.commutePlaceQ = ''; state.commutePlaceRes = null; state.commutePlaceSeq = (state.commutePlaceSeq || 0) + 1;
@@ -12368,10 +12667,18 @@ document.addEventListener('change', function(e){
       d.alightStop = t.value || '';
     } else if(f === 'deadline'){
       d.deadline = t.value || '';
+    } else if(f === 'offWork'){
+      d.offWork = t.value || '';
+      render({keepScroll: true});
     } else if(f === 'buffer'){
       d.bufferMin = t.value.trim() === '' ? 0 : Number(t.value);
     } else if(f === 'walk'){
       d.walkMin = t.value.trim() === '' ? null : Number(t.value);
+    } else if(f === 'retBoard'){
+      if(d.ret) d.ret.boardStop = t.value || '';
+      render({keepScroll: true});
+    } else if(f === 'retWalk'){
+      if(d.ret) d.ret.walkMin = t.value.trim() === '' ? 0 : Number(t.value);
     }
     return;
   }
@@ -12392,8 +12699,10 @@ screen.addEventListener('input', function(e){
   if(ct && ct.dataset && ct.dataset.cm && state.commuteDraft){
     const d = state.commuteDraft, f = ct.dataset.cm;
     if(f === 'deadline') d.deadline = ct.value || '';
+    else if(f === 'offWork') d.offWork = ct.value || '';
     else if(f === 'buffer') d.bufferMin = ct.value.trim() === '' ? 0 : Number(ct.value);
     else if(f === 'walk') d.walkMin = ct.value.trim() === '' ? null : Number(ct.value);
+    else if(f === 'retWalk' && d.ret) d.ret.walkMin = ct.value.trim() === '' ? 0 : Number(ct.value);
   }
   if(e.target && e.target.id === 'q'){
     state.search = e.target.value;
@@ -14420,6 +14729,8 @@ function widgetSig(){
     const cw = state.commuteWalk, cd = state.commuteDestWalk, cr = state.commuteRide;
     cmSig = [cm.routeKey, cm.bound, cm.boardStop, cm.alightStop, cm.deadline, (cm.days || []).join(''),
       cm.walkMode, cm.walkMin === null || cm.walkMin === undefined ? '' : cm.walkMin, cm.bufferMin,
+      cm.offWork || '',
+      cm.ret ? [cm.ret.routeKey, cm.ret.bound, cm.ret.boardStop, cm.ret.walkMin].join('~') : '',
       cm.dest ? (cm.dest.name + '@' + (+cm.dest.la).toFixed(4) + ',' + (+cm.dest.lo).toFixed(4)) : ''].join(',')
       + '|w' + (cw && cw.boardStop === cm.boardStop ? (cw.est ? 'e' : 'r') + (cw.pending ? 'p' : '') + cw.min : '')
       + '|d' + (cd && cd.status ? cd.status + (cd.min === undefined || cd.min === null ? '' : cd.min) : '')
@@ -14459,6 +14770,9 @@ function widgetCommuteSnapshot(){
     const s = String(key || '');
     return s.indexOf('|') > -1 ? s.slice(s.indexOf('|') + 1) : s;
   };
+  const rCfg = cfg.ret || null;
+  const retRow = (rCfg && commuteRow(rCfg.routeKey, rCfg.bound)) || {};
+  const retBs = (rCfg && DB.stopMap && DB.stopMap[rCfg.boardStop]) || {};
   let walkMin = null, walkEst = false;
   if(cfg.walkMode === 'manual'){
     if(cfg.walkMin !== null && cfg.walkMin !== undefined && isFinite(+cfg.walkMin)) walkMin = Math.max(0, Math.round(+cfg.walkMin));
@@ -14501,7 +14815,15 @@ function widgetCommuteSnapshot(){
     boardStop: cfg.boardStop, boardStopId: sidOf(cfg.boardStop), boardName: commuteStopName(cfg.boardStop),
     alightStop: cfg.alightStop, alightName: commuteStopName(cfg.alightStop),
     destName: cfg.dest ? String(cfg.dest.name || '') : '', hasDest: !!cfg.dest,
-    deadline: cfg.deadline, days: (cfg.days || []).slice(), bufferMin: cfg.bufferMin || 0,
+    deadline: cfg.deadline, offWork: cfg.offWork || '',
+    retRouteKey: rCfg ? rCfg.routeKey : '', retCo: rCfg ? (rco(rCfg.routeKey) || '') : '',
+    retRouteNo: rCfg ? (rno(rCfg.routeKey) || '') : '', retBound: rCfg ? rCfg.bound : '',
+    retRouteDest: retRow.dest || retRow.destTc || retRow.destEn || '', retDestEn: retRow.destEn || '',
+    retRouteId: retRow.routeId || '', retRouteSeq: retRow.gseq ? +retRow.gseq : 0,
+    retBoardStop: rCfg ? rCfg.boardStop : '', retBoardStopId: rCfg ? sidOf(rCfg.boardStop) : '',
+    retBoardName: rCfg ? (retBs.name || commuteStopName(rCfg.boardStop)) : '',
+    retWalkMin: rCfg ? (Number.isInteger(+rCfg.walkMin) ? +rCfg.walkMin : 0) : 0,
+    days: (cfg.days || []).slice(), bufferMin: cfg.bufferMin || 0,
     walkMin: walkMin, walkEst: walkEst, rideMin: rideMin, postWalkMin: postWalkMin,
     savedAt: cfg.savedAt || 0, syncedAt: Date.now()
   };

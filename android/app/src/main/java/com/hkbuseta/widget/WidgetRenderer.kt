@@ -279,6 +279,85 @@ object WidgetRenderer {
         val etasMin = if (eta == null || eta.failed) emptyList() else CommuteLogic.etaMinutes(eta.etasAt, nowMs)
         val firstEta: Int? = etasMin.firstOrNull()
 
+        val retEta = WidgetStore.getCommuteRetEta(context)
+        val retEtasMin = if (retEta == null || retEta.failed) emptyList() else CommuteLogic.etaMinutes(retEta.etasAt, nowMs)
+        val retCfgOk = snap.offWork.isNotBlank() && CommuteLogic.deadlineMin(snap.offWork) != null &&
+            snap.retRouteKey.isNotBlank() && snap.retBoardStop.isNotBlank() && snap.retBoardStopId.isNotBlank()
+        val retSig = listOf(
+            snap.deadline, snap.offWork, snap.retRouteKey, snap.retBound, snap.retBoardStop,
+            snap.retBoardStopId, snap.retWalkMin.toString(), snap.days.joinToString(","), snap.savedAt.toString()
+        ).joinToString("|")
+        val dayKey = CommuteLogic.hkDateKey(nowMs)
+        val storedFirst = if (retCfgOk) WidgetStore.getReturnFirst(context, retSig, dayKey) else null
+
+        val target = if (snap.hasDest && snap.destName.isNotBlank()) snap.destName else snap.alightName
+        val d = CommuteLogic.decide(
+            deadline = snap.deadline, days = snap.days, bufferMin = snap.bufferMin,
+            wd = wd, nowMin = nowMin, etasIn = etasMin,
+            walkMin = snap.walkMin, rideMin = snap.rideMin, postWalkMin = snap.postWalkMin,
+            hasDest = snap.hasDest,
+            hasReturn = retCfgOk, offWork = snap.offWork,
+            retEtasIn = if (retCfgOk) (if (retEta == null) null else retEtasMin) else null,
+            retWalkMin = snap.retWalkMin, firstReturnAbs = storedFirst
+        )
+        if (d.state == "return" && d.retFirstAbs != null && d.retFirstAbs != storedFirst) {
+            WidgetStore.saveReturnFirst(context, retSig, dayKey, d.retFirstAbs)
+        }
+        val deadlineClock = CommuteLogic.clock(d.deadlineAbs ?: 0)
+
+        // v2.12.6：上班中／下班第一班／休息中／讀取下班班次 — 依時鐘判斷，唔受早上 ETA 未返嚟或失敗影響
+        val clockPhase = d.state == "working" || d.state == "rest" || d.state == "retloading" || d.state == "return"
+        if (clockPhase) {
+            when (d.state) {
+                "return" -> {
+                    val wait = d.retWaitMin ?: 0
+                    val arr = CommuteLogic.clock(nowMin + wait)
+                    views.setViewVisibility(R.id.commute_eta_col, View.VISIBLE)
+                    if (wait <= 1) {
+                        views.setTextViewText(R.id.commute_eta_num, context.getString(R.string.widget_eta_imminent))
+                        views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
+                    } else {
+                        views.setTextViewText(R.id.commute_eta_num, wait.toString())
+                        views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
+                    }
+                    views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_arrive))
+                    views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
+                    views.setTextViewText(R.id.commute_eta_at, context.getString(R.string.widget_commute_eta_at, arr))
+                    setDec(views, context, context.getString(R.string.widget_commute_return), primary)
+                    views.setTextViewText(R.id.commute_sub, if (wait <= 1)
+                        context.getString(R.string.widget_commute_sub_return_soon, arr)
+                    else
+                        context.getString(R.string.widget_commute_sub_return, arr, wait))
+                }
+                "working" -> {
+                    views.setViewVisibility(R.id.commute_eta_col, View.GONE)
+                    setDec(views, context, context.getString(R.string.widget_commute_working), neutral)
+                    val offMin = d.offWorkMin
+                    views.setTextViewText(R.id.commute_sub, if (offMin != null)
+                        context.getString(R.string.widget_commute_sub_working_off, deadlineClock, CommuteLogic.clock(offMin))
+                    else
+                        context.getString(R.string.widget_commute_sub_working, deadlineClock))
+                }
+                "retloading" -> {
+                    views.setViewVisibility(R.id.commute_eta_col, View.GONE)
+                    setDec(views, context, context.getString(R.string.widget_commute_retloading), neutral)
+                    views.setTextViewText(R.id.commute_sub, context.getString(R.string.widget_commute_sub_retloading))
+                }
+                else -> {
+                    views.setViewVisibility(R.id.commute_eta_col, View.GONE)
+                    setDec(views, context, context.getString(R.string.widget_commute_rest), neutral)
+                    val sub = when (d.reason) {
+                        "ret_passed" -> context.getString(R.string.widget_commute_sub_rest_passed)
+                        "ret_late" -> context.getString(R.string.widget_commute_sub_rest_late)
+                        "ret_none" -> context.getString(R.string.widget_commute_sub_rest_none)
+                        else -> context.getString(R.string.widget_commute_sub_rest_nocfg)
+                    }
+                    views.setTextViewText(R.id.commute_sub, sub)
+                }
+            }
+            return
+        }
+
         // 右列：下一班（同收藏行一致：<= 1 分鐘顯示「即將」；已過站嗰班會自動由下一班補上）
         views.setViewVisibility(R.id.commute_eta_col, View.VISIBLE)
         when {
@@ -342,14 +421,6 @@ object WidgetRenderer {
             return
         }
 
-        val target = if (snap.hasDest && snap.destName.isNotBlank()) snap.destName else snap.alightName
-        val d = CommuteLogic.decide(
-            deadline = snap.deadline, days = snap.days, bufferMin = snap.bufferMin,
-            wd = wd, nowMin = nowMin, etasIn = etasMin,
-            walkMin = snap.walkMin, rideMin = snap.rideMin, postWalkMin = snap.postWalkMin,
-            hasDest = snap.hasDest
-        )
-        val deadlineClock = CommuteLogic.clock(d.deadlineAbs ?: 0)
         when (d.state) {
             "go" -> {
                 setDec(views, context, context.getString(R.string.widget_commute_go), primary)

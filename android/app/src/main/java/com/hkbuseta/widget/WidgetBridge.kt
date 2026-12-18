@@ -33,6 +33,8 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
         if (s == null) return ""
         return listOf(
             s.routeKey, s.bound, s.boardStop, s.boardStopId, s.routeNo, s.deadline,
+            s.offWork, s.retRouteKey, s.retBound, s.retBoardStop, s.retBoardStopId,
+            s.retWalkMin.toString(),
             s.days.joinToString(","), s.bufferMin.toString(), s.savedAt.toString(),
             s.hasDest.toString(), s.destName
         ).joinToString("|")

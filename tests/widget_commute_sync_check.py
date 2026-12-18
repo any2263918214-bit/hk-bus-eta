@@ -142,7 +142,9 @@ def main():
         # ---------- 1. manual walk, no destination ----------
         cfg1 = {"v": 1, "routeKey": "KMB.95", "bound": "O",
                 "boardStop": "KMB|" + board["id"], "alightStop": "KMB|" + alight["id"],
-                "deadline": "23:59", "days": [0, 1, 2, 3, 4, 5, 6],
+                "deadline": "09:00", "days": [0, 1, 2, 3, 4, 5, 6],
+                "offWork": "18:00",
+                "ret": {"routeKey": "KMB.95", "bound": "O", "boardStop": "KMB|" + alight["id"], "walkMin": 4},
                 "walkMode": "manual", "walkMin": 5, "bufferMin": 2, "dest": None, "savedAt": 1700000000000}
         open_with(cfg1)
         c1 = wait_commute(lambda c: c.get("rideMin") is not None)
@@ -154,8 +156,12 @@ def main():
         assert c1["walkMin"] == 5 and c1["walkEst"] is False, c1
         assert c1["rideMin"] == exp_ride, (c1["rideMin"], exp_ride)
         assert c1["postWalkMin"] == 0 and c1["hasDest"] is False and c1["destName"] == "", c1
-        assert c1["deadline"] == "23:59" and c1["bufferMin"] == 2 and len(c1["days"]) == 7, c1
+        assert c1["deadline"] == "09:00" and c1["bufferMin"] == 2 and len(c1["days"]) == 7, c1
         assert c1["savedAt"] == 1700000000000 and c1["syncedAt"] > 0, c1
+        assert c1["offWork"] == "18:00" and c1["retRouteKey"] == "KMB.95" and c1["retBound"] == "O", c1
+        assert c1["retBoardStop"] == "KMB|" + alight["id"] and c1["retBoardStopId"] == alight["id"], c1
+        assert c1["retBoardName"] == alight["name"] and c1["retWalkMin"] == 4, c1
+        assert c1["retCo"] == "KMB" and c1["retRouteNo"] == "95" and c1["retRouteDest"] == "海貴路公共運輸交匯處", c1
         print("  ok 1  manual walk + ride from official KMB journey time:", c1["rideMin"], "min")
 
         # ---------- 2. auto walk + destination -> walk/postWalk never null ----------
