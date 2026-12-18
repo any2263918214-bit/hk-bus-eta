@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/n6iSY3yuYt" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/ug5lu3qBBx" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "7e09d648b3d067aa94c0cccce6ba334ecef1cb07c17fb7a3495f4cf22d3fbd19  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.1.apk
+          echo "35b386ff9984053f4d0ec93a3761067c3694249510c0a7e33242740fe899c354  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.11.2.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/YQivVTefqq" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/18STSbXGsW" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "4d8e660daf3f023ed7dddeb866ca1c3a2f40d719722d81c8bf848ade3fb7b383  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.1.zip
+          echo "5ef89bd19a8af23f88ff79437f1225418b13f10db717084ea4ede7de20a61b93  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.11.2.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.11.1 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.1 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.11.1" \
-            --notes "v2.11.1 map gestures (free beta): the two commute walking-route maps now behave like a normal map app - one finger drags to pan, two fingers pinch to zoom, desktop wheel zooms, and the +/- buttons stay for one-handed use. The MapLibre cooperative-gesture mode is off and its translucent hint overlay is removed, so the map is no longer covered by a grey layer. Dragging still leaves follow mode immediately, and double-tap zoom, pinch and drag do not fight each other. tests/map_live_check.py now drives real touch events (CDP Input.dispatchTouchEvent) and asserts the camera centre really moves on a one-finger drag and the zoom level really rises on a two-finger spread; a negative control with cooperativeGestures enabled confirms the assertion catches regressions. Embedded web asset synced to the latest web build (shell-v12). versionCode 20. Signed with the same release certificate as v2.4.0-v2.11.0 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.11.2 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.11.2 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.11.2" \
+            --notes "v2.11.2 map gestures locked to pan + zoom (free beta): two-finger twist is disabled through touchZoomRotate.disableRotation(), so the map always stays north-up and never spins when the fingers drift during a pinch; single-finger pan, pinch zoom, double-tap, wheel zoom and the +/- buttons all stay. The live-position arrow still counter-rotates against the map bearing. tests/map_live_check.py adds a twist regression: CDP simulates a 40-degree two-finger twist and asserts bearing stays 0; removing disableRotation() makes the same assertion fail with bearing -28, so the test is proven to catch the regression. Embedded web asset synced to the latest web build (shell-v13). versionCode 21. Signed with the same release certificate as v2.4.0-v2.11.1 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.1 /tmp/nextbus-release-v2.11.1.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.2 /tmp/nextbus-release-v2.11.2.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.11.1 /tmp/nextbus-android-v2.11.1.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.11.2 /tmp/nextbus-android-v2.11.2.zip -R "$GITHUB_REPOSITORY" --clobber
