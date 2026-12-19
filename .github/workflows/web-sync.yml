@@ -25,12 +25,12 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/UvIRi3t0Sw" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/pqV12HLAMB" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "8fad16aa3d3c0bd458fe68b05adca3fce1ed3794b15d7826a18418103301b6fc  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "670a07079effc2601bc8e0d25df3e131adf9bbcf91c689d40e3a6804f35c4c07  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
@@ -98,6 +98,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf web-stage
           git add -A
-          git commit -m "chore(release): sync web and Android v2.12.19 (boarding confirm + official ETA rescue)" || true
+          git commit -m "chore(release): sync web and Android v2.12.20 (miss prompt + parallel official ETA compare)" || true
           git pull --rebase --autostash origin main
           git push
