@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/kmA0lbFCf5" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/R4M5KhYirg" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "254889a76b69428a51efe1bc46f0241ef2e8366a71ce1f4643f82f688642ad87  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.6.apk
+          echo "7337dce1349e1bded996365ee3c0a561ce03aec74b98b714bab57a3d1c783d71  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.7.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/2SRQvSHL93" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/c69lTbSYJ9" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "ee56b5081eeea7e51cdc2b085e296e6c094f779788305b1c9bcd4583d997096a  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.6.zip
+          echo "b47301b24950e1e6b30e199a5b95a280d1efbd305a9edda31aa1d259e95ee0de  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.7.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.12.6 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.6 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.12.6" \
-            --notes "v2.12.6 (free beta): 出門教練 adds clock-based phases — 上班中 after the configured work/school deadline; 下班第一班 after the off-work time for the first return bus catchable after walking from work; 休息中 once that first bus has passed or no catchable bus exists. Return commute is fully independent and works for all routes (circular and non-circular): pick any return route/direction/boarding stop via + 返程 and set walk minutes. The daily first-return bus is persisted so later buses are never mislabelled as first. Android widget fetches the return stop ETA separately and shows the same state machine. Version 2.12.6 / versionCode 31. Embedded web assets synced (index.html 24a4dace…, sw.js shell-v19). Signed with the same release certificate as v2.4.0-v2.12.5 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.12.7 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.7 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.12.7" \
+            --notes "v2.12.7 (free beta): 全程最短步行路線 becomes a swipeable two-page pager — 上班 page shows 起點→上車站 and 落車站→目的地 (company/school); 下班 page shows 公司／學校→返程上車站 and 返程落車站→回家. Added 返程落車站 and 回家目的地 settings (optional, works for circular and non-circular routes, backwards compatible with v2.12.6 configs). All four legs compare 政府行人路網／OSRM／Valhalla and show MapLibre maps. Tap tabs or swipe left/right to switch pages. Version 2.12.7 / versionCode 32. Embedded web assets synced (index.html 98b5cf8b…, sw.js shell-v20). Signed with the same release certificate as v2.4.0-v2.12.6 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.6 /tmp/nextbus-release-v2.12.6.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.7 /tmp/nextbus-release-v2.12.7.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.6 /tmp/nextbus-android-v2.12.6.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.7 /tmp/nextbus-android-v2.12.7.zip -R "$GITHUB_REPOSITORY" --clobber
