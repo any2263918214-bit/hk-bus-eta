@@ -36,14 +36,14 @@ jobs:
           cp /tmp/nextbus-android-project.zip /tmp/release-assets/nextbus-android-v2.12.21.zip
           ls -lh /tmp/release-assets
 
-      - name: Create or update GitHub Release
+      - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          TAG="android-v2.12.21"
+          TAG="android-v2.12.21-2"
           BODY=$(cat <<'EOF'
-          ## 下一班 v2.12.21 (Android)
+          ## 下一班 v2.12.21 (Android) 更新版
 
           - Pro 出門教練：到站 60 秒「上到車未？」詢問；未回應預設趕上
           - 按「不是」後並行搜同線下一班＋附近站最快官方 ETA
@@ -54,14 +54,9 @@ jobs:
           - Web 版同步：https://any2263918214-bit.github.io/hk-bus-eta/
           EOF
           )
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release delete "$TAG" --yes --cleanup-tag
-            sleep 3
-          fi
           gh release create "$TAG" \
-            --title "下一班 v2.12.21 (Android)" \
-            --notes "$BODY"
-          gh release upload "$TAG" \
+            --title "下一班 v2.12.21 (Android) 更新版" \
+            --notes "$BODY" \
             /tmp/release-assets/nextbus-release-v2.12.21.apk \
             /tmp/release-assets/nextbus-android-v2.12.21.zip
           gh release view "$TAG" --json url,assets
