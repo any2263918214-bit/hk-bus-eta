@@ -6,11 +6,14 @@
     <color name="splash_bg_bottom">#1D53D6</color>
     <color name="splash_live">#10B981</color>
     <color name="ic_launcher_background">#2463EB</color>
-    <!-- v2.12.10 深色煙熏玻璃小工具：文字純白三檔 100% / 68% / 42% -->
+    <!-- v2.12.15 字體優化：主文字純白、標題 98%、次文字 84%、方向 64%／86%、次班 label 82% 柔藍 -->
     <color name="widget_glass_text_primary">#FFFFFFFF</color>
-    <color name="widget_glass_text_secondary">#D9FFFFFF</color>
-    <color name="widget_glass_text_tertiary">#99FFFFFF</color>
-    <color name="widget_eta_blue">#5AB0FF</color>
+    <color name="widget_glass_text_title">#FAF4F7FB</color>
+    <color name="widget_glass_text_secondary">#D6EAF0F8</color>
+    <color name="widget_glass_text_tertiary">#A3EAF0F8</color>
+    <color name="widget_glass_text_dest">#DBEAF0F8</color>
+    <color name="widget_next_label">#D1BCD9F8</color>
+    <color name="widget_eta_blue">#5DB3FF</color>
     <color name="widget_eta_blue_soft">#A8D4FF</color>
     <color name="widget_glass_edge">#24FFFFFF</color>
     <color name="widget_glass_divider">#1FFFFFFF</color>

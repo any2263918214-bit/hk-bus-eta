@@ -10,6 +10,12 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.text.style.TypefaceSpan
 import android.util.Log
 import android.util.TypedValue
 import android.view.View
@@ -18,6 +24,7 @@ import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * 把收藏同小工具快照畫成 RemoteViews。
@@ -503,14 +510,14 @@ object WidgetRenderer {
         }
     }
 
-    /** 判斷字（上班中／而家走／偏緊／趕唔上…）用超粗字，按實際字寬自動揀最大字級，最多 46sp，唔會截字。 */
+    /** 判斷字（上班中／而家走／偏緊／趕唔上…）用超粗字，按實際字寬自動揀最大字級，最多 44sp，唔會截字。 */
     private fun fitDecSp(context: Context, text: String): Float {
         val dm = context.resources.displayMetrics
         val maxPx = 220f * dm.density
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
         }
-        val sizes = floatArrayOf(46f, 44f, 42f, 40f, 38f, 36f, 34f, 32f, 30f, 28f, 26f, 24f, 22f, 20f)
+        val sizes = floatArrayOf(44f, 42f, 40f, 38f, 36f, 34f, 32f, 30f, 28f, 26f, 24f, 22f, 20f)
         for (sp in sizes) {
             paint.textSize = sp * dm.scaledDensity
             if (paint.measureText(text) <= maxPx) return sp
@@ -522,6 +529,36 @@ object WidgetRenderer {
         views.setTextViewText(R.id.commute_dec, text)
         views.setTextColor(R.id.commute_dec, color)
         views.setTextViewTextSize(R.id.commute_dec, TypedValue.COMPLEX_UNIT_SP, fitDecSp(context, text))
+    }
+
+    /** v2.12.15：「次班 N 分」拆三段——label 13.5sp Medium 82% 柔藍、number 15sp Bold 等寬 #A8D4FF、unit 13.5sp Medium。 */
+    private fun styledNextText(context: Context, eta: Int): CharSequence {
+        val raw = context.getString(R.string.widget_next_short, eta)
+        val num = eta.toString()
+        val start = raw.indexOf(num)
+        if (start < 0) return raw
+        val end = start + num.length
+        val x = context.resources.displayMetrics.scaledDensity
+        val labelColor = ContextCompat.getColor(context, R.color.widget_next_label)
+        val valueColor = ContextCompat.getColor(context, R.color.widget_eta_blue_soft)
+        val out = SpannableString(raw)
+        fun span(what: Any, from: Int, to: Int) {
+            if (to > from) out.setSpan(what, from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        // label「次班」：13.5sp Medium、82% 柔藍
+        span(ForegroundColorSpan(labelColor), 0, start)
+        span(AbsoluteSizeSpan((13.5f * x).roundToInt(), false), 0, start)
+        span(TypefaceSpan("sans-serif-medium"), 0, start)
+        // number「19」：15sp Bold、等寬 #A8D4FF
+        span(ForegroundColorSpan(valueColor), start, end)
+        span(AbsoluteSizeSpan((15f * x).roundToInt(), false), start, end)
+        span(TypefaceSpan("sans-serif"), start, end)
+        span(StyleSpan(Typeface.BOLD), start, end)
+        // unit「分」：13.5sp Medium、等寬 #A8D4FF
+        span(ForegroundColorSpan(valueColor), end, raw.length)
+        span(AbsoluteSizeSpan((13.5f * x).roundToInt(), false), end, raw.length)
+        span(TypefaceSpan("sans-serif-medium"), end, raw.length)
+        return out
     }
 
     private fun bindRow(
@@ -585,10 +622,10 @@ object WidgetRenderer {
             }
         }
 
-        // 下一班資訊：只寫「次班 N 分」，唔再跟「· 趕得上／趕唔切」
+        // 下一班資訊：只寫「次班 N 分」；label／number／unit 三段字體層級，避免同主 ETA 爭
         if (secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
-            views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
+            views.setTextViewText(ETA_NEXT_IDS[index], styledNextText(context, secondaryEta))
             views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_eta_blue_soft))
         } else {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.GONE)

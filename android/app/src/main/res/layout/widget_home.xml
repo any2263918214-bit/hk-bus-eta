@@ -38,9 +38,11 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/widget_name"
-            android:textColor="@color/widget_glass_text_primary"
+            android:textColor="@color/widget_glass_text_title"
             android:textSize="15sp"
-            android:textStyle="bold" />
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.005"
+            />
 
         <TextView
             android:id="@+id/widget_realtime"
@@ -51,8 +53,10 @@
             android:maxLines="1"
             android:text="@string/widget_realtime"
             android:textColor="@color/widget_glass_text_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textSize="11.5sp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.01"
+            />
 
         <TextView
             android:id="@+id/widget_status"
@@ -64,8 +68,11 @@
             android:maxLines="1"
             android:text="@string/widget_waiting"
             android:textColor="@color/widget_glass_text_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textSize="11.5sp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.01"
+            android:fontFeatureSettings="tnum"
+            />
 
         <ImageButton
             android:id="@+id/widget_refresh"
@@ -111,8 +118,10 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_glass_text_primary"
-                    android:textSize="46sp"
-                    android:textStyle="bold" />
+                    android:textSize="44sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02"
+                    />
 
                 <TextView
                     android:id="@+id/commute_sub"
@@ -124,8 +133,11 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_glass_text_secondary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textSize="14.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.012"
+                    android:fontFeatureSettings="tnum"
+                    />
             </LinearLayout>
 
             <LinearLayout
@@ -151,8 +163,11 @@
                         android:maxLines="1"
                         android:text="…"
                         android:textColor="@color/widget_eta_blue"
-                        android:textSize="38sp"
-                        android:textStyle="bold" />
+                        android:textSize="36sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="-0.02"
+                        android:fontFeatureSettings="tnum"
+                        />
 
                     <TextView
                         android:id="@+id/commute_eta_unit"
@@ -162,9 +177,11 @@
                         android:includeFontPadding="false"
                         android:text="@string/widget_eta_unit"
                         android:textColor="@color/widget_eta_blue"
-                        android:textSize="17sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
+                        android:textSize="16sp"
+                        android:visibility="gone"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="0.01"
+                        />
                 </LinearLayout>
 
                 <TextView
@@ -175,8 +192,11 @@
                     android:maxLines="1"
                     android:text=""
                     android:textColor="@color/widget_glass_text_secondary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textSize="13.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.01"
+                    android:fontFeatureSettings="tnum"
+                    />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -207,8 +227,11 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:textSize="20.5sp"
+            android:textStyle="bold"
+            android:letterSpacing="-0.02"
+            android:fontFeatureSettings="tnum"
+            />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -226,8 +249,9 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_glass_text_primary"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:textSize="22sp"
+                android:textStyle="bold"
+                />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -244,8 +268,10 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textSize="12.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.02"
+                    />
 
                 <TextView
                     android:id="@+id/dest1"
@@ -256,9 +282,12 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_glass_text_secondary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/widget_glass_text_dest"
+                    android:textSize="14.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.012"
+                    android:fontFeatureSettings="tnum"
+                    />
             </LinearLayout>
         </LinearLayout>
 
@@ -286,7 +315,10 @@
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
                     android:textSize="36sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02"
+                    android:fontFeatureSettings="tnum"
+                    />
 
                 <TextView
                     android:id="@+id/eta_unit1"
@@ -296,9 +328,11 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:textSize="16sp"
+                    android:visibility="gone"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.01"
+                    />
             </LinearLayout>
 
             <TextView
@@ -309,8 +343,10 @@
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.01"
+                />
 
             <TextView
                 android:id="@+id/eta_next1"
@@ -320,9 +356,12 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_eta_blue_soft"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textSize="13.5sp"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.02"
+                android:fontFeatureSettings="tnum"
+                />
         </LinearLayout>
     </LinearLayout>
 
@@ -353,8 +392,11 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:textSize="20.5sp"
+            android:textStyle="bold"
+            android:letterSpacing="-0.02"
+            android:fontFeatureSettings="tnum"
+            />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -372,8 +414,9 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_glass_text_primary"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:textSize="22sp"
+                android:textStyle="bold"
+                />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -390,8 +433,10 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textSize="12.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.02"
+                    />
 
                 <TextView
                     android:id="@+id/dest2"
@@ -402,9 +447,12 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_glass_text_secondary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/widget_glass_text_dest"
+                    android:textSize="14.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.012"
+                    android:fontFeatureSettings="tnum"
+                    />
             </LinearLayout>
         </LinearLayout>
 
@@ -432,7 +480,10 @@
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
                     android:textSize="36sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02"
+                    android:fontFeatureSettings="tnum"
+                    />
 
                 <TextView
                     android:id="@+id/eta_unit2"
@@ -442,9 +493,11 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:textSize="16sp"
+                    android:visibility="gone"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.01"
+                    />
             </LinearLayout>
 
             <TextView
@@ -455,8 +508,10 @@
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.01"
+                />
 
             <TextView
                 android:id="@+id/eta_next2"
@@ -466,9 +521,12 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_eta_blue_soft"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textSize="13.5sp"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.02"
+                android:fontFeatureSettings="tnum"
+                />
         </LinearLayout>
     </LinearLayout>
 
@@ -499,8 +557,11 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:textSize="20.5sp"
+            android:textStyle="bold"
+            android:letterSpacing="-0.02"
+            android:fontFeatureSettings="tnum"
+            />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -518,8 +579,9 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_glass_text_primary"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:textSize="22sp"
+                android:textStyle="bold"
+                />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -536,8 +598,10 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textSize="12.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.02"
+                    />
 
                 <TextView
                     android:id="@+id/dest3"
@@ -548,9 +612,12 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_glass_text_secondary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/widget_glass_text_dest"
+                    android:textSize="14.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.012"
+                    android:fontFeatureSettings="tnum"
+                    />
             </LinearLayout>
         </LinearLayout>
 
@@ -578,7 +645,10 @@
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
                     android:textSize="36sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02"
+                    android:fontFeatureSettings="tnum"
+                    />
 
                 <TextView
                     android:id="@+id/eta_unit3"
@@ -588,9 +658,11 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:textSize="16sp"
+                    android:visibility="gone"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.01"
+                    />
             </LinearLayout>
 
             <TextView
@@ -601,8 +673,10 @@
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.01"
+                />
 
             <TextView
                 android:id="@+id/eta_next3"
@@ -612,9 +686,12 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_eta_blue_soft"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textSize="13.5sp"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.02"
+                android:fontFeatureSettings="tnum"
+                />
         </LinearLayout>
     </LinearLayout>
 
@@ -645,8 +722,11 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:textSize="20.5sp"
+            android:textStyle="bold"
+            android:letterSpacing="-0.02"
+            android:fontFeatureSettings="tnum"
+            />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -664,8 +744,9 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_glass_text_primary"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:textSize="22sp"
+                android:textStyle="bold"
+                />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -682,8 +763,10 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textSize="12.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.02"
+                    />
 
                 <TextView
                     android:id="@+id/dest4"
@@ -694,9 +777,12 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_glass_text_secondary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/widget_glass_text_dest"
+                    android:textSize="14.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.012"
+                    android:fontFeatureSettings="tnum"
+                    />
             </LinearLayout>
         </LinearLayout>
 
@@ -724,7 +810,10 @@
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
                     android:textSize="36sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02"
+                    android:fontFeatureSettings="tnum"
+                    />
 
                 <TextView
                     android:id="@+id/eta_unit4"
@@ -734,9 +823,11 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:textSize="16sp"
+                    android:visibility="gone"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.01"
+                    />
             </LinearLayout>
 
             <TextView
@@ -747,8 +838,10 @@
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.01"
+                />
 
             <TextView
                 android:id="@+id/eta_next4"
@@ -758,9 +851,12 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_eta_blue_soft"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textSize="13.5sp"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.02"
+                android:fontFeatureSettings="tnum"
+                />
         </LinearLayout>
     </LinearLayout>
 
@@ -791,8 +887,11 @@
             android:maxLines="1"
             android:text="—"
             android:textColor="@android:color/white"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:textSize="20.5sp"
+            android:textStyle="bold"
+            android:letterSpacing="-0.02"
+            android:fontFeatureSettings="tnum"
+            />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -810,8 +909,9 @@
                 android:maxLines="1"
                 android:text="—"
                 android:textColor="@color/widget_glass_text_primary"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:textSize="22sp"
+                android:textStyle="bold"
+                />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -828,8 +928,10 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textSize="12.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.02"
+                    />
 
                 <TextView
                     android:id="@+id/dest5"
@@ -840,9 +942,12 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_glass_text_secondary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/widget_glass_text_dest"
+                    android:textSize="14.5sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.012"
+                    android:fontFeatureSettings="tnum"
+                    />
             </LinearLayout>
         </LinearLayout>
 
@@ -870,7 +975,10 @@
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
                     android:textSize="36sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02"
+                    android:fontFeatureSettings="tnum"
+                    />
 
                 <TextView
                     android:id="@+id/eta_unit5"
@@ -880,9 +988,11 @@
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:textSize="16sp"
+                    android:visibility="gone"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.01"
+                    />
             </LinearLayout>
 
             <TextView
@@ -893,8 +1003,10 @@
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.01"
+                />
 
             <TextView
                 android:id="@+id/eta_next5"
@@ -904,9 +1016,12 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_eta_blue_soft"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+                android:textSize="13.5sp"
+                android:visibility="gone"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.02"
+                android:fontFeatureSettings="tnum"
+                />
         </LinearLayout>
     </LinearLayout>
 
