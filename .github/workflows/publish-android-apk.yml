@@ -39,7 +39,7 @@ jobs:
           cp /tmp/nextbus-android-project.zip /tmp/release-assets/nextbus-android-v2.12.21.zip
           ls -lh /tmp/release-assets
 
-      - name: Create GitHub Release
+      - name: Create or update GitHub Release
         run: |
           set -e
           TAG="android-v2.12.21-2"
@@ -55,10 +55,18 @@ jobs:
           - Web 版同步：https://any2263918214-bit.github.io/hk-bus-eta/
           EOF
           )
-          gh release create "$TAG" \
-            --target main \
-            --title "下一班 v2.12.21 (Android) 更新版" \
-            --notes "$BODY" \
-            /tmp/release-assets/nextbus-release-v2.12.21.apk \
-            /tmp/release-assets/nextbus-android-v2.12.21.zip
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              /tmp/release-assets/nextbus-release-v2.12.21.apk \
+              /tmp/release-assets/nextbus-android-v2.12.21.zip \
+              --clobber
+          else
+            gh release create "$TAG" \
+              --target main \
+              --title "下一班 v2.12.21 (Android) 更新版" \
+              --notes "$BODY" \
+              /tmp/release-assets/nextbus-release-v2.12.21.apk \
+              /tmp/release-assets/nextbus-android-v2.12.21.zip
+          fi
+          gh release delete "android-v2.12.21" --yes --cleanup-tag || true
           gh release view "$TAG" --json url,assets
