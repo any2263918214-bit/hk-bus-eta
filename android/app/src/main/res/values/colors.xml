@@ -6,6 +6,15 @@
     <color name="splash_bg_bottom">#1D53D6</color>
     <color name="splash_live">#10B981</color>
     <color name="ic_launcher_background">#2463EB</color>
+    <!-- v2.12.10 深色煙熏玻璃小工具：文字純白三檔 100% / 68% / 42% -->
+    <color name="widget_glass_text_primary">#FFFFFFFF</color>
+    <color name="widget_glass_text_secondary">#ADFFFFFF</color>
+    <color name="widget_glass_text_tertiary">#6BFFFFFF</color>
+    <color name="widget_glass_edge">#24FFFFFF</color>
+    <color name="widget_glass_divider">#1FFFFFFF</color>
+    <color name="widget_glass_empty_bg">#14FFFFFF</color>
+    <color name="widget_glass_empty_stroke">#1FFFFFFF</color>
+
     <color name="widget_surface">#FFFFFF</color>
     <color name="widget_row">#F4F8F5</color>
     <color name="widget_stroke">#E1E9E3</color>
@@ -35,11 +44,11 @@
     <color name="badge_muted_bg">#EEF1EF</color>
     <color name="badge_muted_text">#66716C</color>
 
-    <color name="chip_gmb">#2E7D32</color>
-    <color name="chip_kmb">#D7261E</color>
-    <color name="chip_ctb">#F5C400</color>
-    <color name="chip_lwb">#F58220</color>
-    <color name="chip_nlb">#00796B</color>
-    <color name="chip_mtr">#8E1B3A</color>
-    <color name="chip_default">#0B6B59</color>
+    <color name="chip_gmb">#662E7D32</color>
+    <color name="chip_kmb">#66D7261E</color>
+    <color name="chip_ctb">#66F5C400</color>
+    <color name="chip_lwb">#66F58220</color>
+    <color name="chip_nlb">#6600796B</color>
+    <color name="chip_mtr">#668E1B3A</color>
+    <color name="chip_default">#4D0B6B59</color>
 </resources>

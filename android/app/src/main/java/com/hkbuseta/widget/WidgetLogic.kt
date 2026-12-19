@@ -54,27 +54,101 @@ internal object WidgetLogic {
         else -> 5
     }
 
+    /* v2.12.10：小工具實際版式高度（dp，fontScale=1 對照 v2.12.8 實機截圖量度）。
+       出門教練固定區＝卡片上下 12＋標題列 max(22, 17.6×字級)＋出門教練行（判斷字 38sp/細字 14sp）≈ 101.3dp；
+       收藏行＝上下 3dp 留白＋max(路線牌 44dp, 中間目的地/站名, 右側 ETA 欄)。
+       右側有「下班 N 分」第二行時實測約 60.3dp；冇第二行時約 50dp。
+       Launcher 實際高度有機會同 options 差幾 dp，所以計算容量／填滿時都預留 FILL_SAFETY_DP。 */
+    const val FILL_SAFETY_DP = 6f
+
+    private fun safeFontScale(fontScale: Float): Float = fontScale.coerceIn(0.85f, 1.6f)
+
+    fun commuteFixedHeightDp(fontScale: Float): Float {
+        val s = safeFontScale(fontScale)
+        return 18f + maxOf(22f, 17.6f * s) + 61.3f * s
+    }
+
+    fun noCommuteFixedHeightDp(fontScale: Float): Float {
+        val s = safeFontScale(fontScale)
+        return 12f + maxOf(22f, 17.6f * s)
+    }
+
+    /** 收藏行實際高度（dp）：預設用最保守嘅「有第二班 ETA」情況計容量，避免裁切。 */
+    fun favoriteRowHeightDp(
+        fontScale: Float,
+        hasSecondaryEta: Boolean = true,
+        hasEtaLabel: Boolean = false
+    ): Float {
+        val s = safeFontScale(fontScale)
+        val centerText = 42.5f * s + 1f
+        val etaNum = 37.8f * s
+        val etaExtra = when {
+            hasSecondaryEta -> 16.5f * s
+            hasEtaLabel -> 14.8f * s
+            else -> 0f
+        }
+        return 6f + maxOf(44f, centerText, etaNum + etaExtra)
+    }
+
+    fun footerHeightDp(fontScale: Float): Float {
+        val s = safeFontScale(fontScale)
+        return 2f + 13f * s
+    }
+
+    /** 相對於 OPTION_APPWIDGET_MIN_HEIGHT／MAX_HEIGHT：直屏高度用 maxHeight，橫屏高度用 minHeight。 */
+    fun widgetHeightDp(minHeightDp: Int, maxHeightDp: Int, landscape: Boolean): Int {
+        val minH = if (minHeightDp > 0) minHeightDp else 0
+        val maxH = if (maxHeightDp > 0) maxHeightDp else 0
+        val preferred = if (landscape) minH else maxH
+        return when {
+            preferred > 0 -> preferred
+            minH > 0 -> minH
+            maxH > 0 -> maxH
+            else -> 0
+        }
+    }
+
     /**
      * 開咗「顯示出門教練」時按實際量度高度計收藏行數：
-     * 卡片固定部分（上下留白＋標題＋出門教練行）約 84dp，每行收藏約 48dp，
-     * 再預留約 8dp 安全距離，避免任何字體縮放／launcher 差異下被裁切。
-     * 110dp → 0 行（4×2 只顯示出門教練）、180dp → 1 行、245dp → 3 行、320dp → 4 行、370dp → 5 行。
-     * v2.12.3：之前門檻太保守，245dp 高嘅小工具只放 2 行，下面留咗一大截透明空位。
+     * 固定區約 101.3dp，每行收藏按最保守情況（有「下班 N 分」第二行）約 60.3dp，再預留 6dp 安全距離。
+     * v2.12.10：用實機版式高度取代舊保守門檻，避免字體放大後多放一行被裁切；
+     * 110dp → 0 行（4×2 只顯示出門教練）、180dp → 1 行、288dp → 3 行、349dp → 4 行、409dp → 5 行。
      */
-    fun rowsForHeightWithCommute(heightDp: Int): Int = when {
-        heightDp < 146 -> 0
-        heightDp < 194 -> 1
-        heightDp < 242 -> 2
-        heightDp < 290 -> 3
-        heightDp < 338 -> 4
-        else -> 5
+    fun rowsForHeightWithCommute(heightDp: Int, fontScale: Float = 1f): Int {
+        if (heightDp <= 0) return 0
+        val row = favoriteRowHeightDp(fontScale)
+        val usable = heightDp - commuteFixedHeightDp(fontScale) - FILL_SAFETY_DP
+        if (usable < row) return 0
+        return (usable / row).toInt().coerceIn(0, MAX_ROWS)
+    }
+
+    /**
+     * v2.12.10 方案 A：小工具格位通常高過實際內容（例如 4×3 格只有 2 條收藏）。
+     * 按每條已顯示收藏行嘅實際基礎高度（有冇第二班 ETA／狀態字）計出多出高度，
+     * 平均分配到各行嘅上下 padding，令白卡填滿格位、消除底部空白；
+     * 高度不足或冇收藏行時回傳全 0，唔會犧牲原有行數或裁切內容。
+     */
+    fun fillRowExtraPaddingDp(
+        heightDp: Int,
+        rowBaseHeightsDp: List<Float>,
+        commute: Boolean,
+        footerVisible: Boolean = false,
+        fontScale: Float = 1f
+    ): List<Int> {
+        if (heightDp <= 0 || rowBaseHeightsDp.isEmpty()) return List(rowBaseHeightsDp.size) { 0 }
+        val fixed = if (commute) commuteFixedHeightDp(fontScale) else noCommuteFixedHeightDp(fontScale)
+        val footer = if (footerVisible) footerHeightDp(fontScale) else 0f
+        val spare = heightDp - fixed - rowBaseHeightsDp.sum() - footer - FILL_SAFETY_DP
+        if (spare <= 0f) return List(rowBaseHeightsDp.size) { 0 }
+        val perRow = (spare / rowBaseHeightsDp.size).toInt().coerceAtLeast(0)
+        return List(rowBaseHeightsDp.size) { perRow }
     }
 
     /** 按小工具實際高度與使用者上限計顯示行數；高度未知時用上限或預設（3 行，有出門教練就 2 行）。 */
-    fun rowsForWidget(maxRows: Int?, heightDp: Int?, commute: Boolean = false): Int {
+    fun rowsForWidget(maxRows: Int?, heightDp: Int?, commute: Boolean = false, fontScale: Float = 1f): Int {
         val limit = if (maxRows != null && maxRows in 1..MAX_ROWS) maxRows else 0
         if (heightDp != null && heightDp > 0) {
-            val byHeight = if (commute) rowsForHeightWithCommute(heightDp) else rowsForHeight(heightDp)
+            val byHeight = if (commute) rowsForHeightWithCommute(heightDp, fontScale) else rowsForHeight(heightDp)
             return if (limit in 1..MAX_ROWS) minOf(byHeight, limit) else byHeight
         }
         return if (limit in 1..MAX_ROWS) limit else if (commute) 2 else minOf(3, MAX_ROWS)

@@ -38,7 +38,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/widget_name"
-            android:textColor="@color/widget_ink"
+            android:textColor="@color/widget_glass_text_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -50,7 +50,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/widget_realtime"
-            android:textColor="@color/widget_state_good"
+            android:textColor="@color/widget_glass_text_secondary"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -63,7 +63,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="@string/widget_waiting"
-            android:textColor="@color/widget_status"
+            android:textColor="@color/widget_glass_text_secondary"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -109,7 +109,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
-                    android:textColor="@color/widget_primary"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="36sp"
                     android:textStyle="bold" />
 
@@ -122,7 +122,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
-                    android:textColor="@color/widget_status"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -148,7 +148,7 @@
                         android:includeFontPadding="false"
                         android:maxLines="1"
                         android:text="…"
-                        android:textColor="@color/widget_arrive"
+                        android:textColor="@color/widget_glass_text_primary"
                         android:textSize="35sp"
                         android:textStyle="bold" />
 
@@ -159,7 +159,7 @@
                         android:layout_marginLeft="2dp"
                         android:includeFontPadding="false"
                         android:text="@string/widget_eta_unit"
-                        android:textColor="@color/widget_ink2"
+                        android:textColor="@color/widget_glass_text_secondary"
                         android:textSize="15sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
@@ -172,7 +172,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text=""
-                    android:textColor="@color/widget_status"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -183,7 +183,7 @@
         android:id="@+id/commute_div"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/widget_line"
+        android:background="@color/widget_glass_divider"
         android:visibility="gone" />
 
     <LinearLayout
@@ -228,7 +228,7 @@
                     android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
-                    android:textColor="@color/widget_sub"
+                    android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -241,7 +241,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="21sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -262,7 +262,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -290,7 +290,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
-                    android:textColor="@color/widget_arrive"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="32sp"
                     android:textStyle="bold" />
 
@@ -301,7 +301,7 @@
                     android:layout_marginLeft="2dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -313,7 +313,7 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:text=""
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -325,7 +325,7 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -336,7 +336,7 @@
         android:id="@+id/divider1"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/widget_line"
+        android:background="@color/widget_glass_divider"
         android:visibility="gone" />
 
     <LinearLayout
@@ -382,7 +382,7 @@
                     android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
-                    android:textColor="@color/widget_sub"
+                    android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -395,7 +395,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="21sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -416,7 +416,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -444,7 +444,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
-                    android:textColor="@color/widget_arrive"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="32sp"
                     android:textStyle="bold" />
 
@@ -455,7 +455,7 @@
                     android:layout_marginLeft="2dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -467,7 +467,7 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:text=""
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -479,7 +479,7 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -490,7 +490,7 @@
         android:id="@+id/divider2"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/widget_line"
+        android:background="@color/widget_glass_divider"
         android:visibility="gone" />
 
     <LinearLayout
@@ -536,7 +536,7 @@
                     android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
-                    android:textColor="@color/widget_sub"
+                    android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -549,7 +549,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="21sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -570,7 +570,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -598,7 +598,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
-                    android:textColor="@color/widget_arrive"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="32sp"
                     android:textStyle="bold" />
 
@@ -609,7 +609,7 @@
                     android:layout_marginLeft="2dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -621,7 +621,7 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:text=""
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -633,7 +633,7 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -644,7 +644,7 @@
         android:id="@+id/divider3"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/widget_line"
+        android:background="@color/widget_glass_divider"
         android:visibility="gone" />
 
     <LinearLayout
@@ -690,7 +690,7 @@
                     android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
-                    android:textColor="@color/widget_sub"
+                    android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -703,7 +703,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="21sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -724,7 +724,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -752,7 +752,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
-                    android:textColor="@color/widget_arrive"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="32sp"
                     android:textStyle="bold" />
 
@@ -763,7 +763,7 @@
                     android:layout_marginLeft="2dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -775,7 +775,7 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:text=""
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -787,7 +787,7 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -798,7 +798,7 @@
         android:id="@+id/divider4"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/widget_line"
+        android:background="@color/widget_glass_divider"
         android:visibility="gone" />
 
     <LinearLayout
@@ -844,7 +844,7 @@
                     android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
-                    android:textColor="@color/widget_sub"
+                    android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -857,7 +857,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="21sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -878,7 +878,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -906,7 +906,7 @@
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
-                    android:textColor="@color/widget_arrive"
+                    android:textColor="@color/widget_glass_text_primary"
                     android:textSize="32sp"
                     android:textStyle="bold" />
 
@@ -917,7 +917,7 @@
                     android:layout_marginLeft="2dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
-                    android:textColor="@color/widget_ink2"
+                    android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -929,7 +929,7 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:text=""
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="12.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -941,7 +941,7 @@
                 android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_ink2"
+                android:textColor="@color/widget_glass_text_secondary"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -961,7 +961,7 @@
         android:paddingRight="12dp"
         android:paddingBottom="10dp"
         android:text="@string/widget_empty"
-        android:textColor="@color/widget_sub"
+        android:textColor="@color/widget_glass_text_secondary"
         android:textSize="12.5sp"
         android:visibility="gone" />
 
@@ -973,7 +973,7 @@
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:textColor="@color/widget_sub"
+        android:textColor="@color/widget_glass_text_tertiary"
         android:textSize="11sp"
         android:visibility="gone" />
     </LinearLayout>

@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
@@ -99,7 +100,9 @@ object WidgetRenderer {
         }
         val config = WidgetStore.getConfig(context, appWidgetId)
         val showCommute = config?.showCommute == true
-        val maxRows = rowsForWidgetHeight(config, options)
+        val fontScale = context.resources.configuration.fontScale
+        val heightDp = widgetHeightDp(context, options)
+        val maxRows = rowsForWidgetHeight(config, heightDp, fontScale)
 
         views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
 
@@ -111,6 +114,8 @@ object WidgetRenderer {
         }
         // 嚴格跟返小工具實際高度顯示行數，唔再強制 2 行；否則 4×2 會裁咗第二行。
         val shown = pool.take(maxRows)
+        // 4×2（約 110dp）只夠放 1 行，唔加 footer 以免底線文字被裁切。
+        val footerVisible = maxRows > 1 && shown.isNotEmpty() && pool.size > shown.size
 
         // 更新時間／紅點只計呢個小工具真正顯示嘅收藏，唔好攞其他小工具或隱藏收藏嘅時間。
         val displayedSnaps = shown.mapNotNull { snapshots[it.key] }
@@ -152,14 +157,11 @@ object WidgetRenderer {
             else -> context.getString(R.string.widget_waiting)
         }
         views.setTextViewText(R.id.widget_status, statusText)
-        // v2.12.8：狀態字用深色；逾時用深琥珀、錯誤用深紅，唔再用淺灰。
-        val statusColor = when {
-            refreshing -> R.color.widget_status
-            updatedAt > 0L && ageMin >= 15L -> R.color.widget_state_tight
-            updatedAt <= 0L && hasError -> R.color.widget_state_miss
-            else -> R.color.widget_status
-        }
-        views.setTextColor(R.id.widget_status, ContextCompat.getColor(context, statusColor))
+        // v2.12.10 深色煙熏玻璃：狀態文字統一用第二檔 68% 白，唔再喺深底上用深色字。
+        views.setTextColor(
+            R.id.widget_status,
+            ContextCompat.getColor(context, R.color.widget_glass_text_secondary)
+        )
 
         // 紅點同「實時」只在目前顯示嘅資料夠新而且冇錯誤時先出現；
         // 等待第一次更新時唔顯示「實時」；超過 15 分鐘即明示已延遲。
@@ -176,12 +178,12 @@ object WidgetRenderer {
             !fresh -> {
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
                 views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_delayed))
-                views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_state_tight))
+                views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             }
             else -> {
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
                 views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_realtime))
-                views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_state_good))
+                views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             }
         }
 
@@ -214,9 +216,13 @@ object WidgetRenderer {
             }
         } else {
             views.setViewVisibility(R.id.widget_empty, View.GONE)
+            // v2.12.10 方案 A：格位高過實際內容（例如 4×3 只有 2 條收藏）時，
+            // 先按每行實際內容（有冇第二班 ETA）取得基礎高度，再將多出高度平均分到
+            // 已顯示收藏行嘅上下留白，白卡填滿格位、消除底部空白，亦唔會過度填充裁切。
+            val rowBaseHeights = ArrayList<Float>(shown.size)
             for (i in 0 until MAX_ROWS) {
                 if (i < shown.size) {
-                    bindRow(context, views, i, shown[i], snapshots[shown[i].key])
+                    rowBaseHeights.add(bindRow(context, views, i, shown[i], snapshots[shown[i].key]))
                 } else {
                     views.setViewVisibility(ROW_IDS[i], View.GONE)
                 }
@@ -227,10 +233,15 @@ object WidgetRenderer {
                     )
                 }
             }
+            val extraPads = WidgetLogic.fillRowExtraPaddingDp(
+                heightDp ?: 0, rowBaseHeights, showCommute, footerVisible, fontScale
+            )
+            for (i in extraPads.indices) {
+                applyRowFillPadding(context, views, ROW_IDS[i], extraPads[i])
+            }
         }
 
-        // 4×2（約 110dp）只夠放 1 行，唔加 footer 以免底線文字被裁切。
-        if (maxRows > 1 && shown.isNotEmpty() && pool.size > shown.size) {
+        if (footerVisible) {
             views.setViewVisibility(R.id.widget_footer, View.VISIBLE)
             views.setTextViewText(
                 R.id.widget_footer,
@@ -272,10 +283,11 @@ object WidgetRenderer {
         views.setViewVisibility(R.id.commute_div, View.VISIBLE)
         views.setOnClickPendingIntent(R.id.commute_block, openCommuteIntent(context))
 
-        val neutral = ContextCompat.getColor(context, R.color.widget_state_neutral)
-        val primary = ContextCompat.getColor(context, R.color.widget_state_good)
-        val tightColor = ContextCompat.getColor(context, R.color.widget_state_tight)
-        val missColor = ContextCompat.getColor(context, R.color.widget_state_miss)
+        // 深色玻璃風格：只用純白三檔透明度；中性／未設定用 68%，主要判斷用 100%。
+        val neutral = ContextCompat.getColor(context, R.color.widget_glass_text_secondary)
+        val primary = ContextCompat.getColor(context, R.color.widget_glass_text_primary)
+        val tightColor = ContextCompat.getColor(context, R.color.widget_glass_text_primary)
+        val missColor = ContextCompat.getColor(context, R.color.widget_glass_text_primary)
 
         if (snap == null) {
             views.setViewVisibility(R.id.commute_eta_col, View.GONE)
@@ -330,7 +342,7 @@ object WidgetRenderer {
                         views.setTextViewText(R.id.commute_eta_num, wait.toString())
                         views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
                     }
-                    views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_arrive))
+                    views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_primary))
                     views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
                     views.setTextViewText(R.id.commute_eta_at, context.getString(R.string.widget_commute_eta_at, arr))
                     setDec(views, context, context.getString(R.string.widget_commute_return), primary)
@@ -379,7 +391,7 @@ object WidgetRenderer {
                     views.setTextViewText(R.id.commute_eta_num, firstEta.toString())
                     views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
                 }
-                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_arrive))
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_primary))
                 views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
                 views.setTextViewText(
                     R.id.commute_eta_at,
@@ -390,20 +402,20 @@ object WidgetRenderer {
                 // 第一次更新未返嚟
                 views.setTextViewText(R.id.commute_eta_num, "…")
                 views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
-                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_sub))
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
                 views.setViewVisibility(R.id.commute_eta_at, View.GONE)
             }
             eta.failed -> {
                 views.setTextViewText(R.id.commute_eta_num, "—")
                 views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
-                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_eta_dim))
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
                 views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
                 views.setTextViewText(R.id.commute_eta_at, context.getString(R.string.widget_commute_eta_failed))
             }
             else -> {
                 views.setTextViewText(R.id.commute_eta_num, "—")
                 views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
-                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_eta_dim))
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
                 if (eta.updatedAt > 0L) {
                     views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
                     views.setTextViewText(
@@ -516,7 +528,7 @@ object WidgetRenderer {
         index: Int,
         fav: WidgetFavorite,
         disp: WidgetDisplay?
-    ) {
+    ): Float {
         val rowId = ROW_IDS[index]
         views.setViewVisibility(rowId, View.VISIBLE)
 
@@ -538,6 +550,7 @@ object WidgetRenderer {
         val eta1Live = WidgetLogic.liveMinutes(disp?.eta1At, disp?.eta1, now)
         val eta2Live = WidgetLogic.liveMinutes(disp?.eta2At, disp?.eta2, now)
         val (primaryEta, secondaryEta) = WidgetLogic.promoteEtas(eta1Live, eta2Live)
+        var hasEtaLabel = false
         if (primaryEta != null) {
             if (primaryEta <= 1) {
                 views.setTextViewText(ETA_NUM_IDS[index], context.getString(R.string.widget_eta_imminent))
@@ -546,13 +559,13 @@ object WidgetRenderer {
                 views.setTextViewText(ETA_NUM_IDS[index], primaryEta.toString())
                 views.setViewVisibility(ETA_UNIT_IDS[index], View.VISIBLE)
             }
-            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_arrive))
+            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_glass_text_primary))
             // v2.12.2：正常有到站時間時唔再顯示「到站」兩個字，直接放大數字同「下班 N 分」
             views.setViewVisibility(ETA_LABEL_IDS[index], View.GONE)
         } else {
             views.setTextViewText(ETA_NUM_IDS[index], if (disp == null) "…" else "—")
             views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
-            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_sub))
+            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             // 特殊狀態（暫無班次／未能更新等）直接寫喺原本「到站」嗰個位，保持如實
             val label = when (disp?.verdict) {
                 "none" -> context.getString(R.string.widget_no_buses)
@@ -564,6 +577,7 @@ object WidgetRenderer {
             if (label.isBlank()) {
                 views.setViewVisibility(ETA_LABEL_IDS[index], View.GONE)
             } else {
+                hasEtaLabel = true
                 views.setViewVisibility(ETA_LABEL_IDS[index], View.VISIBLE)
                 views.setTextViewText(ETA_LABEL_IDS[index], label)
             }
@@ -573,39 +587,62 @@ object WidgetRenderer {
         if (secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
             views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
-            views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_ink2))
+            views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
         } else {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.GONE)
         }
 
         views.setOnClickPendingIntent(rowId, openRouteIntent(context, fav))
+        return WidgetLogic.favoriteRowHeightDp(
+            fontScale = context.resources.configuration.fontScale,
+            hasSecondaryEta = secondaryEta != null,
+            hasEtaLabel = hasEtaLabel
+        )
     }
 
     private fun chipStyle(co: String): Pair<Int, Int> {
+        // 玻璃風格路線牌：全部用半透明品牌底色＋白字，唔再喺黃底上用深色字。
         return when (co.uppercase(Locale.US)) {
-            "KMB" -> R.drawable.chip_kmb to android.R.color.white
-            "CTB" -> R.drawable.chip_ctb to R.color.widget_chip_dark
-            "LWB" -> R.drawable.chip_lwb to android.R.color.white
-            "NLB" -> R.drawable.chip_nlb to android.R.color.white
-            "GMB" -> R.drawable.chip_gmb to android.R.color.white
-            "MTR" -> R.drawable.chip_mtr to android.R.color.white
-            else -> R.drawable.chip_default to android.R.color.white
+            "KMB" -> R.drawable.chip_kmb to R.color.widget_glass_text_primary
+            "CTB" -> R.drawable.chip_ctb to R.color.widget_glass_text_primary
+            "LWB" -> R.drawable.chip_lwb to R.color.widget_glass_text_primary
+            "NLB" -> R.drawable.chip_nlb to R.color.widget_glass_text_primary
+            "GMB" -> R.drawable.chip_gmb to R.color.widget_glass_text_primary
+            "MTR" -> R.drawable.chip_mtr to R.color.widget_glass_text_primary
+            else -> R.drawable.chip_default to R.color.widget_glass_text_primary
         }
     }
 
 
-    private fun rowsForWidgetHeight(config: WidgetConfig?, options: Bundle?): Int {
-        val height = if (options != null) {
-            val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-            val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-            if (minH > 0) minH else maxH
-        } else 0
+    /** 直屏用 maxHeight、橫屏用 minHeight；launcher 只其中一個有值時 fallback 另一個。 */
+    private fun widgetHeightDp(context: Context, options: Bundle?): Int? {
+        if (options == null) return null
+        val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val h = WidgetLogic.widgetHeightDp(minH, maxH, landscape)
+        return if (h > 0) h else null
+    }
+
+    private fun rowsForWidgetHeight(config: WidgetConfig?, heightDp: Int?, fontScale: Float): Int {
         // 開咗出門教練（Pro）就扣返頂部嗰行高度，免得收藏行被裁切
         return WidgetLogic.rowsForWidget(
             config?.maxRows,
-            if (height > 0) height else null,
-            config?.showCommute == true
+            heightDp,
+            config?.showCommute == true,
+            fontScale
         )
+    }
+
+    /** 將方案 A 計算出嘅額外高度平均加到收藏行上下 padding（每邊一半），內容保持垂直居中。 */
+    private fun applyRowFillPadding(context: Context, views: RemoteViews, rowId: Int, extraDp: Int) {
+        val half = extraDp / 2
+        val topDp = 3f + half
+        val bottomDp = 3f + (extraDp - half)
+        val dm = context.resources.displayMetrics
+        val topPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, topDp, dm).toInt()
+        val bottomPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, bottomDp, dm).toInt()
+        views.setViewPadding(rowId, 0, topPx, 0, bottomPx)
     }
 
     /** 點「出門教練」嗰行 → 打開 App 內「我的通勤」（#/commute）。 */
