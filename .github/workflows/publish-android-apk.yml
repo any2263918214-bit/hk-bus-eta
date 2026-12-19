@@ -8,53 +8,57 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: publish-android-apk
-  cancel-in-progress: false
-
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Download APK
+      - name: Download release assets
         run: |
           set -e
+          mkdir -p /tmp/release-assets
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/YHTshKXUEm" -o /tmp/nextbus-release.apk; then ok=1; break; fi
-            echo "apk attempt $i failed"; sleep 5
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/Ii1LfyeGz9" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            echo "apk attempt $i failed, retrying..."
+            sleep 5
           done
           test "$ok" -eq 1
-          echo "caf81bb1b1516f5497505b16d954d3a527660c60cf1b99a759aeb95742811b61  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.21.apk
-
-      - name: Download Android project zip
-        run: |
-          set -e
+          echo "cc4f7ad033b6ea75387eeae71f2dca8229f15f1d44d7ad06e5d2a814166976a0  /tmp/nextbus-release.apk" | sha256sum -c -
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/tdwd7QzFaZ" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
-            echo "zip attempt $i failed"; sleep 5
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/MmwxU7FYer" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            echo "zip attempt $i failed, retrying..."
+            sleep 5
           done
           test "$ok" -eq 1
-          echo "6f11ae269d146f41c01cc84cd3d8c936c39cf9c8160eebefe0b4846fbf1c036d  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.21.zip
+          echo "b16a8713fb0a91dc212844090ea57cbb9a4471f3fee9aa036eec8691b364a167  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-release.apk "/tmp/release-assets/下一班-v2.12.21.apk"
+          cp /tmp/nextbus-android-project.zip "/tmp/release-assets/下一班-Android工程-v2.12.21.zip"
+          ls -lh /tmp/release-assets
 
-      - name: Create release
+      - name: Create or update GitHub Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          gh release view android-v2.12.21 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.21 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.12.21" \
-            --notes "v2.12.21: 小工具追蹤卡單一路線牌＋睇地圖詳情實時地圖。結果卡／追蹤卡只保留一個路線 chip，主卡顯示官方 ETA、預計到達與仲有 N 分，後備班次只用一行文字比較（唔再重複兩個 235）。追蹤卡顯示上車站→落車站，新增「睇地圖詳情」開 App #/track：上車前實時 GPS＋最近可行走路線帶去上車站；上車後沿運輸署 CSDI 官方線形追蹤至落車站；落車後最近步行路線去目的地；四階段（上車前／已上車／已落車／已到達）＋結束追蹤。所有站點座標／ETA／線形／步行路線均用官方或真實路網，上車後凍結上車前最後一次官方 ETA，唔會將下一班車當成坐緊嗰班；來源失敗只提示不造假，MapLibre 不可用時退回真實座標 SVG。Android 單元測試 69 個全過；Playwright 以官方九巴 31 真實站點實測 #/track 四階段、官方 ETA、OSRM 步行、CSDI 線形。versionCode 46／versionName 2.12.21，可覆蓋安裝 v2.12.20。Signed with same release certificate (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          TAG="android-v2.12.21"
+          BODY=$(cat <<'EOF'
+          ## 下一班 v2.12.21 (Android)
 
-      - name: Upload APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.21 /tmp/nextbus-release-v2.12.21.apk -R "$GITHUB_REPOSITORY" --clobber
-
-      - name: Upload Android project
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.21 /tmp/nextbus-android-v2.12.21.zip -R "$GITHUB_REPOSITORY" --clobber
+          - Pro 出門教練：到站 60 秒「上到車未？」詢問；未回應預設趕上
+          - 按「不是」後並行搜同線下一班＋附近站最快官方 ETA
+          - 結果改為單一路線牌（不再重複顯示兩個 235），主卡／後備列／追蹤卡統一版式
+          - 追蹤卡顯示上車站→落車站；新增「睇地圖詳情」`#/track` 實時地圖
+          - 地圖：上車前實時 GPS＋最近步行去上車站；上車後沿官方 CSDI 線形；落車後最近步行去終點
+          - 官方路線線形 15 秒 timeout＋重試按鈕；上車後凍結上車前最後一次官方 ETA
+          - Web 版同步：https://any2263918214-bit.github.io/hk-bus-eta/
+          EOF
+          )
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --title "下一班 v2.12.21 (Android)" \
+            --notes "$BODY"
+          gh release upload "$TAG" \
+            "/tmp/release-assets/下一班-v2.12.21.apk" \
+            "/tmp/release-assets/下一班-Android工程-v2.12.21.zip" \
+            --clobber
+          gh release view "$TAG" --json url,assets
