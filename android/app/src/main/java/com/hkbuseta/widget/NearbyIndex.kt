@@ -217,15 +217,7 @@ internal object NearbySearch {
     private fun normName(s: String): String =
         s.lowercase().replace(Regex("[\\s,，、.。()（）\\-–—_·・/]"), "")
 
-    private fun destNameLike(a: String, b: String): Boolean {
-        val x = normName(a)
-        val y = normName(b)
-        if (x.isBlank() || y.isBlank()) return false
-        if (x == y) return true
-        val short = if (x.length <= y.length) x else y
-        if (short.length < 4) return false
-        return if (x.length <= y.length) y.startsWith(x) else x.startsWith(y)
-    }
+    private fun destNameLike(a: String, b: String): Boolean = EtaClient.destNameExact(a, b)
 
     private fun rowMatches(route: NearbyIndex.Route, row: EtaClient.OfficialEtaRow): Boolean {
         return when (route.co.uppercase()) {
@@ -239,6 +231,7 @@ internal object NearbySearch {
                 val seq = route.dir.toIntOrNull() ?: 0
                 row.routeId.trim() == route.gmbId.trim() && row.routeSeq == seq
             }
+            "MTR" -> row.route.trim().equals(route.routeNo.trim(), true)
             else -> false
         }
     }
@@ -418,6 +411,8 @@ internal object NearbySearch {
                 for (row in rows) {
                     if (!rowMatches(plan.route, row)) continue
                     for (t in row.etas) {
+                        // 官方標明「原定／預定班次」唔係實時 GPS，唔當佢係實時可趕班次
+                        if (t in row.nonRealtime) continue
                         // 幾秒前剛到站嘅官方 ETA 唔好當仲趕得切
                         if (t < nowMs - 15_000L) continue
                         val ev = BoardingLogic.evaluateTrip(

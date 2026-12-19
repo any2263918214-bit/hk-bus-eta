@@ -1,5 +1,16 @@
 # 更新記錄
 
+## 2026-12-20 · v2.12.23–24 真机修复：官方 ETA 诚实状态、备注、清新热区、附近索引与横屏
+
+- 离线／请求失败不再显示「實時」＋旧时间：抓取失败即时写入 error 快照并清空旧 ETA，标题显示「未能更新 · HH:mm」／「未能更新」并隐藏红点；新鲜度阈值收紧至 3 分钟，出门教练失败也计入；即时刷新 Worker 移除网络约束，离线也能立刻把状态标为失败，不再靠旧 `webEta` 缓存扮实时
+- 官方备注与特别班次：KMB/CTB/NLB/GMB 保留官方 `rmk_tc/rmk_en`、GMB `remarks_tc/remarks_en`；MTR Bus 解析 `routeStatusRemarkTitle/Content` 与 `isSuspended`；MTR 重铁解析仅接受官方 `status == 1`；「原定班次／未開出／Scheduled」标为预定班次（非实时）并用蓝字，停止服务／暂停服务／行车受阻如实显示，主班有备注时不再堆叠误导次班
+- 刷新热区：整个「实时／更新时间／刷新图示」区（约 111×18dp）均可点刷新，并对实时文字、更新时间、图示各自绑定同一刷新 PendingIntent；强停后点刷新用 `FLAG_INCLUDE_STOPPED_PACKAGES`，不再误开 App
+- 附近替代：索引加入 41 条 MTR Bus（官方 `mtr_bus_stops.csv` 站点、站序、stop ID），附近搜索支持 MTR Bus 实时 ETA（含停止服务／暂停服务备注）；NLB 终点改为正规化全等匹配，避免同号不同走法合并；GMB/KMB「未開出／原定班次」不当作实时班次参与赶车判断
+- 收藏行数按小工具实际高度与字体缩放计算；出门教练无 ETA 时不再重复显示更新时间；`BoardingSearchWorker` 加网络约束与 15 秒指数退避，离线时等有网再搜
+- App 横屏（高度 ≤600dp）铺满可用宽度不再居中留白；原生壳 WebView（UA `HKWidgetShell/`）隐藏「安装到主画面」按钮
+- 测试：新增 `EtaClientTest`，JVM 单元测试全部通过（含既有 73 项）；真机 OnePlus Android 16 验证离线失败态不再回弹实时、强停后刷新不误开 App、刷新文字/图示热区可点
+- versionCode 49／versionName 2.12.24，可直接覆盖安装旧版；正式签名证书不变
+
 ## 2026-12-20 · 真機修復：小工具「載入窗口小部件時出現問題」（v2.12.22）
 
 - 真機（OnePlus / Android 16）首次加入小工具即顯示「載入窗口小部件時出現問題」：`widget_home.xml` 的追蹤狀態條用了普通 `<View>` 做藍點，但 Android `RemoteViews` 只允許 `@RemoteView` 標註的元件（`android.view.View` 不在允許清單），桌面 inflate 時直接失敗

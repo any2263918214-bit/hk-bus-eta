@@ -44,6 +44,20 @@
             android:letterSpacing="0.005"
             />
 
+        <!-- 刷新點擊區：包住右側「實時／更新時間＋刷新圖示」，實際可點範圍遠大於原本 22dp 細圖示 -->
+        <LinearLayout
+            android:id="@+id/widget_refresh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="48dp"
+            android:minHeight="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="8dp"
+            android:paddingRight="2dp"
+            android:clickable="true"
+            android:focusable="true">
+
         <TextView
             android:id="@+id/widget_realtime"
             android:layout_width="wrap_content"
@@ -74,8 +88,8 @@
             android:fontFeatureSettings="tnum"
             />
 
-        <ImageButton
-            android:id="@+id/widget_refresh"
+        <ImageView
+            android:id="@+id/widget_refresh_icon"
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:layout_marginLeft="2dp"
@@ -84,6 +98,7 @@
             android:padding="4dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_refresh" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- v2.12 出門教練：同一個小工具頂部可選多一行（設定頁「顯示出門教練（Pro）」開關，預設隱藏） -->

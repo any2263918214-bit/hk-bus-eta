@@ -85,13 +85,19 @@ svg{width:20px;height:20px;display:block}
 @media (display-mode:standalone), (display-mode:fullscreen){
   .app{padding-top:env(safe-area-inset-top)}
 }
-@media (min-width:720px){
+@media (min-width:720px) and (min-height:600px){
   body{background:#DDE2DB}
   [data-theme="dark"] body{background:#050807}
   .app{height:min(880px,94dvh);max-width:412px;border-radius:40px;
     box-shadow:0 44px 90px -32px rgba(10,22,18,.5), 0 0 0 1px rgba(10,22,18,.07)}
 }
 
+/* 手機橫屏：內容撑滿可用寬度，唔好用桌面版 412px 居中卡片留大白邊 */
+@media (orientation:landscape) and (max-height:600px){
+  body{background:var(--bg)}
+  .shell{align-items:stretch}
+  .app{max-width:100%;height:100dvh;border-radius:0;box-shadow:none}
+}
 /* ===================== 滚动区 ===================== */
 .screen{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-bottom:14px;scrollbar-width:none}
 .screen.anim>*{animation:enter .38s cubic-bezier(.22,.75,.28,1) both}
@@ -4650,14 +4656,16 @@ function isStandalone(){
 }
 function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent || ''); }
 function isMobile(){ return /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(navigator.userAgent || ''); }
+/* Android 原生殼 WebView 已經係 App，唔需要再顯示「安裝到主畫面」按鈕 */
+function isNativeShell(){ return /HKWidgetShell\//i.test(navigator.userAgent || ''); }
 /* 豆包／飛書的預覽域會把 manifest 與 sw.js 302 到 CDN，跨域 + 轉址令 Chrome 永久判定「無法安裝」，
    在那種域下只能引導去正式部署地址安裝（同一份代碼，同源，可一鍵安裝）。 */
 function isPreviewHost(){ return /doubao\.link|feishu\.link/i.test(location.hostname || ''); }
 const OFFICIAL_URL = 'https://any2263918214-bit.github.io/hk-bus-eta/';
 function showInstallBtn(){
-  /* 已安裝（standalone）就不再顯示；其餘一律顯示：
-     可安裝直接彈系統框，不可安裝則彈出「逐項檢查／轉正式版」說明，不留死路 */
-  return !isStandalone();
+  /* 原生 App 殼、已安裝（standalone）就不再顯示；
+     其餘瀏覽器一律顯示：可安裝直接彈系統框，不可安裝則彈出「逐項檢查／轉正式版」說明，不留死路 */
+  return !isStandalone() && !isNativeShell();
 }
 function installBtnHTML(){
   if(!showInstallBtn()) return '';

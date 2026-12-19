@@ -136,42 +136,43 @@ object WidgetRenderer {
         // 4×2（約 110dp）只夠放 1 行，唔加 footer 以免底線文字被裁切。
         val footerVisible = !eventVisible && maxRows > 1 && shown.isNotEmpty() && pool.size > shown.size
 
-        // 更新時間／紅點只計呢個小工具真正顯示嘅收藏，唔好攞其他小工具或隱藏收藏嘅時間。
+        // 更新時間／紅點：計晒呢個小工具真正顯示嘅來源（收藏 + 已設定嘅出門教練），
+        // 任何一個失敗都唔可以當成「實時」；取最舊一個時間，避免用新鮮嗰行遮住過期嗰行。
         val displayedSnaps = shown.mapNotNull { snapshots[it.key] }
-        val favUpdatedAt = displayedSnaps.maxOfOrNull { it.updatedAt } ?: 0L
-        // v2.12：4×2 開咗出門教練之後只有出門教練、零行收藏，標題列嘅時間／「實時」要跟出門教練 ETA 計，
-        // 否則會永遠卡喺「等待更新」。
-        val commuteOnly = showCommute && shown.isEmpty()
-        val headerSnap = if (commuteOnly) WidgetStore.getCommute(context) else null
-        val headerEta = if (commuteOnly) WidgetStore.getCommuteEta(context) else null
-        val updatedAt = if (commuteOnly) (headerEta?.updatedAt ?: 0L) else favUpdatedAt
-        val hasError = shown.any {
+        val shownSnapsAligned = shown.map { snapshots[it.key] }
+        val commuteEtaNow = if (showCommute) WidgetStore.getCommuteEta(context) else null
+        val commuteConfigured = showCommute && visibleCommute != null
+        val times = ArrayList<Long>()
+        displayedSnaps.forEach { times.add(it.updatedAt) }
+        if (commuteConfigured) times.add(commuteEtaNow?.updatedAt ?: 0L)
+        val updatedAt = if (times.isEmpty()) 0L else times.minOrNull() ?: 0L
+        val hasError = displayedSnaps.any { it.verdict == "error" || it.verdict == "unsupported" } ||
+            (commuteConfigured && commuteEtaNow?.failed == true)
+        val anySource = shown.isNotEmpty() || commuteConfigured
+        val favReady = shown.isEmpty() || shown.all {
             val v = snapshots[it.key]?.verdict
-            v == "error" || v == "unsupported"
-        } || (commuteOnly && headerEta?.failed == true)
-        // 只有全部顯示中嘅收藏都已有可用快照，先可以話成個小工具「實時」。
-        val allReady = if (commuteOnly) {
-            headerSnap != null && headerEta != null && !headerEta.failed
-        } else {
-            shown.isNotEmpty() && shown.all {
-                val v = snapshots[it.key]?.verdict
-                v != null && v != "error" && v != "unsupported"
-            }
+            v != null && v != "error" && v != "unsupported"
         }
-        val ageMin = if (updatedAt > 0L) (nowMs - updatedAt) / 60_000L else Long.MAX_VALUE
-        val fresh = updatedAt > 0L && ageMin < 15L && allReady
+        val commuteReady = !commuteConfigured || (commuteEtaNow != null && !commuteEtaNow.failed)
+        val allReady = anySource && favReady && commuteReady
+        val ageMs = if (updatedAt > 0L) (nowMs - updatedAt).coerceAtLeast(0L) else Long.MAX_VALUE
+        val fresh = updatedAt > 0L && ageMs < 3 * 60_000L && allReady && !hasError
+        // 如果顯示嘅班次全部係官方「原定／預定／未開出」非實時班次，標題唔可以寫「實時」。
+        val snapsWithEta = displayedSnaps.filter { it.eta1At != null && it.verdict != "error" }
+        val allArrivalsScheduled = shown.isNotEmpty() && shownSnapsAligned.all { it != null } &&
+            snapsWithEta.isNotEmpty() && displayedSnaps.all { d ->
+                d.eta1At != null && d.scheduled1 && (d.eta2At == null || d.scheduled2)
+            }
 
+        val statusTime = if (updatedAt > 0L) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(updatedAt)) else ""
         val statusText = when {
             refreshing -> context.getString(R.string.widget_updating)
+            hasError -> if (updatedAt > 0L) context.getString(R.string.widget_failed_at, statusTime)
+                else context.getString(R.string.widget_verdict_error)
             updatedAt > 0L -> {
-                val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(updatedAt))
-                if (ageMin >= 15L) {
-                    context.getString(R.string.widget_updated_stale, time)
-                } else {
-                    context.getString(R.string.widget_updated_at, time)
-                }
+                if (ageMs >= 3 * 60_000L) context.getString(R.string.widget_updated_stale, statusTime)
+                else context.getString(R.string.widget_updated_at, statusTime)
             }
-            hasError -> context.getString(R.string.widget_verdict_error)
             else -> context.getString(R.string.widget_waiting)
         }
         views.setTextViewText(R.id.widget_status, statusText)
@@ -181,24 +182,28 @@ object WidgetRenderer {
             ContextCompat.getColor(context, R.color.widget_glass_text_secondary)
         )
 
-        // 紅點同「實時」只在目前顯示嘅資料夠新而且冇錯誤時先出現；
-        // 等待第一次更新時唔顯示「實時」；超過 15 分鐘即明示已延遲。
-        views.setViewVisibility(R.id.widget_live_dot, if (fresh) View.VISIBLE else View.GONE)
+        // 紅點同「實時」只在目前顯示嘅資料夠新（3 分鐘內）、全部成功而且唔係純預定班次時先出現；
+        // 失敗／離線即隱藏「實時」；超過 3 分鐘顯示「已延遲」。
         when {
-            hasError -> {
-                views.setViewVisibility(R.id.widget_realtime, View.GONE)
-                views.setTextViewText(R.id.widget_realtime, "")
-            }
-            updatedAt <= 0L || !allReady -> {
+            hasError || updatedAt <= 0L || !allReady -> {
+                views.setViewVisibility(R.id.widget_live_dot, View.GONE)
                 views.setViewVisibility(R.id.widget_realtime, View.GONE)
                 views.setTextViewText(R.id.widget_realtime, "")
             }
             !fresh -> {
+                views.setViewVisibility(R.id.widget_live_dot, View.GONE)
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
                 views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_delayed))
                 views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             }
+            allArrivalsScheduled -> {
+                views.setViewVisibility(R.id.widget_live_dot, View.GONE)
+                views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
+                views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_scheduled_only))
+                views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
+            }
             else -> {
+                views.setViewVisibility(R.id.widget_live_dot, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
                 views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_realtime))
                 views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
@@ -284,7 +289,14 @@ object WidgetRenderer {
         // 點小工具任意位置打開 App
         views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context))
         // 刷新掣：唔好被 root 點擊覆蓋，所以明確指定
-        views.setOnClickPendingIntent(R.id.widget_refresh, refreshIntent(context))
+        val refreshPi = refreshIntent(context)
+        views.setOnClickPendingIntent(R.id.widget_refresh, refreshPi)
+        // AppWidgetHostView 會將小朋友点击交畀最近可点元件的 PendingIntent；
+        // 所以實時標籤、更新時間同刷新圖示都要各自綁同一個刷新 PendingIntent，
+        // 否則點文字會跌返去 widget_root（開 App）而唔係刷新。
+        views.setOnClickPendingIntent(R.id.widget_realtime, refreshPi)
+        views.setOnClickPendingIntent(R.id.widget_status, refreshPi)
+        views.setOnClickPendingIntent(R.id.widget_refresh_icon, refreshPi)
 
         return views
     }
@@ -452,21 +464,11 @@ object WidgetRenderer {
                 views.setTextViewText(R.id.commute_eta_at, context.getString(R.string.widget_commute_eta_failed))
             }
             else -> {
+                // 官方成功但暫時冇班次：標題列已有全局更新時間，唔再重複顯示「HH:mm 更新」
                 views.setTextViewText(R.id.commute_eta_num, "—")
                 views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
                 views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
-                if (eta.updatedAt > 0L) {
-                    views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
-                    views.setTextViewText(
-                        R.id.commute_eta_at,
-                        context.getString(
-                            R.string.widget_commute_eta_update,
-                            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(eta.updatedAt))
-                        )
-                    )
-                } else {
-                    views.setViewVisibility(R.id.commute_eta_at, View.GONE)
-                }
+                views.setViewVisibility(R.id.commute_eta_at, View.GONE)
             }
         }
 
@@ -1042,7 +1044,35 @@ object WidgetRenderer {
         val now = System.currentTimeMillis()
         val eta1Live = WidgetLogic.liveMinutes(disp?.eta1At, disp?.eta1, now)
         val eta2Live = WidgetLogic.liveMinutes(disp?.eta2At, disp?.eta2, now)
-        val (primaryEta, secondaryEta) = WidgetLogic.promoteEtas(eta1Live, eta2Live)
+        val firstLive = eta1Live != null
+        val secondLive = eta2Live != null
+        val primaryEta = when {
+            firstLive -> eta1Live
+            secondLive -> eta2Live
+            else -> null
+        }
+        val secondaryEta = if (firstLive && secondLive) eta2Live else null
+        val primaryRemarkRaw = when {
+            firstLive -> disp?.remark1.orEmpty()
+            secondLive -> disp?.remark2.orEmpty()
+            else -> ""
+        }
+        val primaryScheduled = when {
+            firstLive -> disp?.scheduled1 == true
+            secondLive -> disp?.scheduled2 == true
+            else -> false
+        }
+        val secondaryRemarkRaw = if (firstLive && secondLive) disp?.remark2.orEmpty() else ""
+        fun shortRemark(raw: String, scheduled: Boolean): String {
+            val r = raw.trim()
+            if (r.isBlank()) return ""
+            if (scheduled) return "預定班次"
+            if (r.contains("受阻")) return "行車受阻"
+            if (r.contains("暫停")) return "暫停服務"
+            if (r.contains("停止") || r.contains("收班")) return "停止服務"
+            return r.take(5)
+        }
+        val primaryRemark = shortRemark(primaryRemarkRaw, primaryScheduled)
         var hasEtaLabel = false
         if (primaryEta != null) {
             if (primaryEta <= 1) {
@@ -1052,19 +1082,29 @@ object WidgetRenderer {
                 views.setTextViewText(ETA_NUM_IDS[index], primaryEta.toString())
                 views.setViewVisibility(ETA_UNIT_IDS[index], View.VISIBLE)
             }
-            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_eta_blue))
-            // v2.12.2：正常有到站時間時唔再顯示「到站」兩個字，直接放大數字同「下班 N 分」
-            views.setViewVisibility(ETA_LABEL_IDS[index], View.GONE)
+            val numberColor = if (primaryScheduled) R.color.widget_eta_blue_soft else R.color.widget_eta_blue
+            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, numberColor))
+            // 正常有實時到站時間：直接放大數字；若官方標明「原定／預定／未開出」，
+            // 在數字下方如實標示，唔會扮成實時 GPS。
+            if (primaryRemark.isNotBlank()) {
+                hasEtaLabel = true
+                views.setViewVisibility(ETA_LABEL_IDS[index], View.VISIBLE)
+                views.setTextViewText(ETA_LABEL_IDS[index], primaryRemark)
+            } else {
+                views.setViewVisibility(ETA_LABEL_IDS[index], View.GONE)
+            }
         } else {
             views.setTextViewText(ETA_NUM_IDS[index], if (disp == null) "…" else "—")
             views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
             views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
-            // 特殊狀態（暫無班次／未能更新等）直接寫喺原本「到站」嗰個位，保持如實
-            val label = when (disp?.verdict) {
-                "none" -> context.getString(R.string.widget_no_buses)
-                "error" -> context.getString(R.string.widget_verdict_error)
-                "unsupported" -> context.getString(R.string.widget_verdict_unsupported)
-                "noloc" -> context.getString(R.string.widget_verdict_noloc)
+            // 特殊狀態（暫無班次／未能更新／官方停止服務備註等）直接寫喺原本「到站」嗰個位，保持如實
+            val label = when {
+                disp == null -> ""
+                disp.verdict == "error" -> context.getString(R.string.widget_verdict_error)
+                disp.verdict == "unsupported" -> context.getString(R.string.widget_verdict_unsupported)
+                disp.note.isNotBlank() -> shortRemark(disp.note, false)
+                disp.verdict == "none" -> context.getString(R.string.widget_no_buses)
+                disp.verdict == "noloc" -> context.getString(R.string.widget_verdict_noloc)
                 else -> ""
             }
             if (label.isBlank()) {
@@ -1076,8 +1116,9 @@ object WidgetRenderer {
             }
         }
 
-        // 下一班資訊：只寫「次班 N 分」；label／number／unit 三段字體層級，避免同主 ETA 爭
-        if (secondaryEta != null) {
+        // 下一班資訊：只寫「次班 N 分」；如主班已有官方備註或次班有預定備註，唔堆疊兩行避免裁切／誤導
+        val showSecondary = secondaryEta != null && primaryRemark.isBlank() && secondaryRemarkRaw.isBlank()
+        if (showSecondary && secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
             if (compact) {
                 views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
@@ -1092,7 +1133,7 @@ object WidgetRenderer {
         views.setOnClickPendingIntent(rowId, openRouteIntent(context, fav))
         return WidgetLogic.favoriteRowHeightDp(
             fontScale = context.resources.configuration.fontScale,
-            hasSecondaryEta = secondaryEta != null,
+            hasSecondaryEta = showSecondary,
             hasEtaLabel = hasEtaLabel
         )
     }
@@ -1196,6 +1237,9 @@ object WidgetRenderer {
     private fun refreshIntent(context: Context): PendingIntent {
         val intent = Intent(context, BusWidgetProvider::class.java).apply {
             action = BusWidgetProvider.ACTION_REFRESH
+            // App 被強制停止後 package 處於 stopped state：明確允許喚醒已停止嘅包收刷新廣播，
+            // 否則第一次點刷新會跌落 root 點擊而打開 App。
+            addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
         }
         return PendingIntent.getBroadcast(
             context,

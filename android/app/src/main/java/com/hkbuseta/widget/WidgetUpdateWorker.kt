@@ -47,16 +47,20 @@ class WidgetUpdateWorker(
                 null
             }
             val futures = favorites.map { fav ->
-                executor.submit<WidgetDisplay> {
+                fav to executor.submit<WidgetDisplay> {
                     fetchDisplay(fav, previous[fav.key], now)
                 }
             }
-            for (future in futures) {
+            for ((fav, future) in futures) {
                 try {
                     out.add(future.get())
                 } catch (e: Exception) {
-                    // 單一收藏計算失敗唔影響其他收藏；記錄 logcat 方便排查
+                    // 單一收藏計算／網絡異常都要明確標失敗，唔可以靜靜保留舊快照扮「實時」
                     Log.w("NextBusWidget", "fetchDisplay future failed", e)
+                    out.add(WidgetDisplay(
+                        key = fav.key, eta1 = null, eta2 = null,
+                        verdict = "error", updatedAt = previous[fav.key]?.updatedAt ?: 0L
+                    ))
                 }
             }
             if (commuteFuture != null) {
@@ -122,8 +126,7 @@ class WidgetUpdateWorker(
             } else null
             if (res != null) return CommuteEta(etasAt = res, updatedAt = now, failed = false)
             if (!supported) return CommuteEta(emptyList(), now, failed = true)
-            if (prev != null && prev.etasAt.isNotEmpty() && !prev.failed && now - prev.updatedAt <= 10 * 60_000L) return prev
-            return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: now, failed = true)
+            return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: 0L, failed = true)
         }
         val fav = WidgetFavorite(
             key = "commute",
@@ -160,9 +163,8 @@ class WidgetUpdateWorker(
             return CommuteEta(etasAt = res, updatedAt = now, failed = false)
         }
         if (!supported) return CommuteEta(emptyList(), now, failed = true)
-        // 網絡失敗：10 分鐘內嘅舊結果照用，否則清空 ETA 並標明更新失敗（唔好攞過期班次亂判斷）
-        if (prev != null && prev.etasAt.isNotEmpty() && !prev.failed && now - prev.updatedAt <= 10 * 60_000L) return prev
-        return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: now, failed = true)
+        // 網絡失敗：清空 ETA 並標明更新失敗，保留最後成功時間畀標題顯示「資料截至 HH:mm」
+        return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: 0L, failed = true)
     }
 
     /** 用獨立返程設定抓下班／放學上車站嘅官方實時 ETA（最多 6 班）。 */
@@ -179,8 +181,7 @@ class WidgetUpdateWorker(
             } else null
             if (res != null) return CommuteEta(etasAt = res, updatedAt = now, failed = false)
             if (!supported) return CommuteEta(emptyList(), now, failed = true)
-            if (prev != null && prev.etasAt.isNotEmpty() && !prev.failed && now - prev.updatedAt <= 10 * 60_000L) return prev
-            return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: now, failed = true)
+            return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: 0L, failed = true)
         }
         val fav = WidgetFavorite(
             key = "commuteRet",
@@ -214,8 +215,7 @@ class WidgetUpdateWorker(
         }
         if (res != null) return CommuteEta(etasAt = res, updatedAt = now, failed = false)
         if (!supported) return CommuteEta(emptyList(), now, failed = true)
-        if (prev != null && prev.etasAt.isNotEmpty() && !prev.failed && now - prev.updatedAt <= 10 * 60_000L) return prev
-        return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: now, failed = true)
+        return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: 0L, failed = true)
     }
 
     private fun fetchDisplay(
@@ -223,58 +223,35 @@ class WidgetUpdateWorker(
         prev: WidgetDisplay?,
         now: Long
     ): WidgetDisplay {
-        var eta1At: Long? = null
-        var eta2At: Long? = null
-        var eta1: Int? = null
-        var eta2: Int? = null
-        var gotNative = false
-        var nativeFailed = false
-        var updatedAt = now
         val supported = EtaClient.supports(fav.co) && fav.stopId.isNotBlank()
-
-        if (supported) {
-            val res = try {
-                EtaClient.fetch(fav)
-            } catch (e: Exception) {
-                Log.w("NextBusWidget", "native ETA failed for ${fav.key}", e)
-                null
-            }
-            if (res != null) {
-                gotNative = true
-                eta1At = res.first
-                eta2At = res.second
-                eta1 = WidgetLogic.minsUntil(eta1At, now)
-                eta2 = WidgetLogic.minsUntil(eta2At, now)
-            } else {
-                nativeFailed = true
-            }
+        if (!supported) {
+            return WidgetDisplay(
+                key = fav.key, eta1 = null, eta2 = null,
+                verdict = "unsupported", updatedAt = prev?.updatedAt ?: 0L
+            )
         }
-
-        val webFresh = fav.webEta != null && now - fav.webEtaAt <= 15 * 60_000L
-        if (!gotNative) {
-            // 先保留最近一次原生快照（10 分鐘內，而且唔係錯誤）；佢通常比網頁後備更新，
-            // 亦唔會將「官方啱啱話冇班次」嘅結果蓋成舊網頁 ETA。
-            val prevUsable = prev != null && prev.updatedAt > 0L &&
-                now - prev.updatedAt <= 10 * 60_000L && prev.verdict != "error"
-            if (prevUsable && prev != null) return prev
-            if (webFresh && prev?.verdict != "none") {
-                // 少數接口暫時失敗時，用網頁同步過來 15 分鐘內嘅 ETA 做後備（轉成絕對時間）。
-                // 更新時間用網頁 ETA 嘅時間，唔好當成而家啱啱攞到嘅實時資料。
-                eta1 = fav.webEta
-                eta1At = fav.webEtaAt + (fav.webEta ?: 0).toLong() * 60_000L
-                eta2 = prev?.eta2
-                eta2At = prev?.eta2At
-                eta2 = if (eta2At != null) WidgetLogic.minsUntil(eta2At, now) else eta2
-                updatedAt = fav.webEtaAt
-            }
+        val result = try {
+            EtaClient.fetchDetailed(fav)
+        } catch (e: Exception) {
+            Log.w("NextBusWidget", "native ETA failed for ${fav.key}", e)
+            null
         }
-
+        if (result == null) {
+            // 官方接口失敗／離線：保留原本最後成功時間，明確標 error，唔用舊 ETA、唔用網頁舊快照扮實時
+            return WidgetDisplay(
+                key = fav.key, eta1 = null, eta2 = null,
+                verdict = "error", updatedAt = prev?.updatedAt ?: 0L
+            )
+        }
+        val valid = result.arrivals.filter { it.at >= now - 60_000L }.sortedBy { it.at }
+        val a1 = valid.getOrNull(0)
+        val a2 = valid.getOrNull(1)
+        val eta1At = a1?.at
+        val eta2At = a2?.at
+        val eta1 = WidgetLogic.minsUntil(eta1At, now)
+        val eta2 = WidgetLogic.minsUntil(eta2At, now)
         val verdict = when {
-            eta1 == null -> when {
-                nativeFailed -> "error"
-                !supported -> if (webFresh) "none" else "unsupported"
-                else -> "none"
-            }
+            eta1 == null -> "none"
             fav.walkMin == null -> "noloc"
             else -> WidgetLogic.verdictForMargin(eta1 - fav.walkMin)
         }
@@ -283,16 +260,20 @@ class WidgetUpdateWorker(
         } else {
             ""
         }
-
         return WidgetDisplay(
             key = fav.key,
             eta1 = eta1,
             eta2 = eta2,
             verdict = verdict,
             verdict2 = verdict2,
-            updatedAt = updatedAt,
+            updatedAt = now,
             eta1At = eta1At,
-            eta2At = eta2At
+            eta2At = eta2At,
+            remark1 = a1?.remark.orEmpty(),
+            remark2 = a2?.remark.orEmpty(),
+            scheduled1 = a1?.scheduled == true,
+            scheduled2 = a2?.scheduled == true,
+            note = result.note
         )
     }
 

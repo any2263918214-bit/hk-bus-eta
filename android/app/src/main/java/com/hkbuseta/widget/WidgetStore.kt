@@ -87,7 +87,14 @@ data class WidgetDisplay(
     val verdict2: String = "",
     val updatedAt: Long,
     val eta1At: Long? = null,
-    val eta2At: Long? = null
+    val eta2At: Long? = null,
+    /** 官方班次備註（例如「原定班次」「未開出」「行車受阻」），如實顯示唔當實時。 */
+    val remark1: String = "",
+    val remark2: String = "",
+    val scheduled1: Boolean = false,
+    val scheduled2: Boolean = false,
+    /** 官方無班次原因（例如港鐵巴士「停止服務」）。 */
+    val note: String = ""
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
@@ -99,6 +106,11 @@ data class WidgetDisplay(
         o.put("verdict", verdict)
         if (verdict2.isNotBlank()) o.put("verdict2", verdict2)
         o.put("updatedAt", updatedAt)
+        if (remark1.isNotBlank()) o.put("remark1", remark1)
+        if (remark2.isNotBlank()) o.put("remark2", remark2)
+        if (scheduled1) o.put("scheduled1", true)
+        if (scheduled2) o.put("scheduled2", true)
+        if (note.isNotBlank()) o.put("note", note)
         return o
     }
 
@@ -111,7 +123,12 @@ data class WidgetDisplay(
             verdict2 = o.optString("verdict2", ""),
             updatedAt = o.optLong("updatedAt", 0L),
             eta1At = optLongOrNull(o, "eta1At"),
-            eta2At = optLongOrNull(o, "eta2At")
+            eta2At = optLongOrNull(o, "eta2At"),
+            remark1 = o.optString("remark1", ""),
+            remark2 = o.optString("remark2", ""),
+            scheduled1 = o.optBoolean("scheduled1", false),
+            scheduled2 = o.optBoolean("scheduled2", false),
+            note = o.optString("note", "")
         )
 
         private fun optIntOrNull(o: JSONObject, name: String): Int? {
@@ -714,8 +731,21 @@ object WidgetStore {
                 val selected = config.selectedKeys.toSet()
                 if (selected.isEmpty()) favorites else favorites.filter { it.key in selected }
             }
-            // Renderer 任何高度／設定都唔會顯示超過 MAX_ROWS 行，取頭 MAX_ROWS 已覆蓋所有可能顯示的項目。
-            pool.take(WidgetLogic.MAX_ROWS).forEach { out[it.key] = it }
+            // 按呢個小工具實際高度／設定計真正顯示行數（同時考慮到站詢問事件模式），
+            // 只抓會顯示嘅收藏，避免每分鐘向官方 API 請求隱藏收藏。
+            val options = try { AppWidgetManager.getInstance(app)?.getAppWidgetOptions(id) } catch (e: Exception) { null }
+            val heightDp = if (options != null) {
+                val minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+                val maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+                val landscape = app.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                WidgetLogic.widgetHeightDp(minH, maxH, landscape).takeIf { it > 0 }
+            } else null
+            val fontScale = app.resources.configuration.fontScale
+            var rows = WidgetLogic.rowsForWidget(config?.maxRows, heightDp, config?.showCommute == true, fontScale)
+            if (config?.showCommute == true && heightDp != null) {
+                rows = maxOf(rows, BoardingLogic.rowsForEventHeight(heightDp, config.maxRows, fontScale))
+            }
+            pool.take(rows.coerceIn(0, WidgetLogic.MAX_ROWS)).forEach { out[it.key] = it }
         }
         return out.values.toList()
     }

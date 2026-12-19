@@ -173,6 +173,62 @@ def main():
         routes.append([op, no, d, gmb_id, dest_en, new_seq, cum, pickup, dropoff])
         stats["patterns"] += 1
 
+    # 港鐵巴士（官方 mtr_bus_stops.csv，內嵌 MTR_DATA）：補上附近替代嘅港鐵巴士路線。
+    # 站名／座標／站序／官方站 ID 全部嚟自官方站表；行車時間只係按站距估算（介面標明「預計」，
+    # 實時到站時間一律由 EtaClient 經官方 getSchedule 即時取得）。
+    mtr_bus_routes = 0
+    mtr_data = pack.get("MTR_DATA") or {}
+    mr_stops = mtr_data.get("stops") or []
+    mr_routes = mtr_data.get("routes") or []
+    mr_seq = mtr_data.get("seq") or {}
+    mr_coord = {}
+    for x in mr_stops:
+        try:
+            mr_coord[str(x[0])] = (x[1], float(x[2]), float(x[3]))
+        except Exception:
+            continue
+    mr_ref = {}
+    def mtr_stop_ref(sid):
+        if sid in mr_ref:
+            return mr_ref[sid]
+        info = mr_coord.get(sid)
+        if not info:
+            return None
+        nm, la, lo = info
+        pos = len(stop_list)
+        stop_list.append([nm, round(la, 6), round(lo, 6), [sid]])
+        mr_ref[sid] = pos
+        return pos
+    for r in mr_routes:
+        try:
+            no, d = str(r[0]), str(r[1])
+            seq_ids = mr_seq.get(str(no) + "|" + d) or []
+            if len(seq_ids) < 2:
+                continue
+            refs = []
+            ok = True
+            for sid in seq_ids:
+                ref = mtr_stop_ref(str(sid))
+                if ref is None:
+                    ok = False
+                    break
+                refs.append(ref)
+            if not ok:
+                continue
+            cum = [0]
+            for i in range(1, len(refs)):
+                a = stop_list[refs[i - 1]]
+                b = stop_list[refs[i]]
+                dist_km = math.hypot((a[1] - b[1]) * 111.32, (a[2] - b[2]) * 103.0)
+                seg_min = max(1, int(round(dist_km * 3.3)))
+                cum.append(cum[-1] + seg_min * 10)
+            d_code = "2" if d.upper() == "I" else "1"
+            routes.append(["MTR", no, d_code, "", str(r[3] if len(r) > 3 else ""), refs, cum, "", ""])
+            mtr_bus_routes += 1
+        except Exception:
+            continue
+    stats["mtrBusPatterns"] = mtr_bus_routes
+
     out = {
         "v": 1,
         "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -181,6 +237,7 @@ def main():
             "KMB/LWB official stop list data.etabus.gov.hk/v1/transport/kmb/stop",
             "CTB/NLB official stop data (CODATA in embedded pack)",
             "GMB official stop data (GMB_DATA in embedded pack)",
+            "MTR Bus official stop/route table (MTR_DATA, mtr_bus_stops.csv); ride times are distance-based estimates, live ETA from official getSchedule",
         ],
         "kmbStopListTimestamp": kmb_ts,
         "stops": stop_list,

@@ -2,7 +2,10 @@ package com.hkbuseta.widget
 
 import android.content.Context
 import android.util.Log
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
 import androidx.work.Data
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
@@ -263,8 +266,11 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
         private const val TAG = "NextBusWidget"
         private const val EXTRA_EVENT_ID = "event_id"
         fun enqueue(ctx: Context, eventId: Long) {
+            // 離線／網絡未恢復時排隊等有網先正式搜尋，唔好即刻寫成 network 失敗
             val req = OneTimeWorkRequestBuilder<BoardingSearchWorker>()
                 .setInputData(Data.Builder().putLong(EXTRA_EVENT_ID, eventId).build())
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, java.util.concurrent.TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(ctx.applicationContext).enqueue(req)
         }

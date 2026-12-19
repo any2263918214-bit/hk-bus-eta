@@ -12,10 +12,10 @@ import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * 原生直接向運輸署／九巴／小巴開放數據取實時 ETA。
- * 支援：KMB、LWB、CTB、NLB、GMB（綠色專線小巴）、MTR Bus（港鐵巴士）。
- * 回傳最早兩班嘅絕對到站時間（epoch 毫秒），由小工具按目前時間即時計算剩餘分鐘，
- * 咁小組件就可以每分鐘本地倒數，而唔係停留喺抓取當時嘅分鐘數。
+ * 原生直接向運輸署／九巴／小巴／港鐵開放數據取實時 ETA。
+ * 支援：KMB、LWB、CTB、NLB、GMB（綠色專線小巴）、MTR Bus（港鐵巴士）、MTR 重鐵。
+ * 回傳嘅每個到站時間都附帶官方備註（例如「原定班次」「未開出」），由小工具如實標示，
+ * 唔會將官方預定班次當成實時 GPS 班次。
  */
 object EtaClient {
     private const val KMB_STOP_ETA = "https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/"
@@ -24,6 +24,19 @@ object EtaClient {
     private const val GMB_STOP_ETA = "https://data.etagmb.gov.hk/eta/stop/"
     private const val MTR_BUS_SCHEDULE = "https://rt.data.gov.hk/v1/transport/mtr/bus/getSchedule"
     private const val MTR_NEXT_TRAIN = "https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php"
+
+    /** 單一到站時間：at = 官方 timestamp（epoch ms）；remark = 官方備註原文（已清理）；scheduled = 非實時預定班次。 */
+    data class EtaArrival(
+        val at: Long,
+        val remark: String = "",
+        val scheduled: Boolean = false
+    )
+
+    /** 一次官方查詢結果；note 用於官方無班次時的原因（例如港鐵巴士「停止服務」）。 */
+    data class EtaResult(
+        val arrivals: List<EtaArrival> = emptyList(),
+        val note: String = ""
+    )
 
     fun supports(co: String): Boolean {
         return co.trim().uppercase() in setOf("KMB", "LWB", "CTB", "NLB", "GMB", "MTR")
@@ -34,9 +47,8 @@ object EtaClient {
      * 冇班次回傳 Pair(null, null)，等 widget 顯示「暫無班次」而唔係「未能更新」。
      */
     fun fetch(fav: WidgetFavorite): Pair<Long?, Long?>? {
-        val times = fetchAll(fav) ?: return null
-        if (times.isEmpty()) return Pair(null, null)
-        val sorted = times.sorted().take(2)
+        val res = fetchDetailed(fav) ?: return null
+        val sorted = res.arrivals.map { it.at }.sorted().take(2)
         return Pair(sorted.getOrNull(0), sorted.getOrNull(1))
     }
 
@@ -46,16 +58,41 @@ object EtaClient {
      * 網絡／接口錯誤回傳 null；官方話冇班次回傳空 list。
      */
     fun fetchList(fav: WidgetFavorite, limit: Int = 6): List<Long>? {
-        val times = fetchAll(fav) ?: return null
-        return times.sorted().take(limit.coerceIn(1, 12))
+        val res = fetchDetailed(fav) ?: return null
+        return res.arrivals.map { it.at }.sorted().take(limit.coerceIn(1, 12))
+    }
+
+    /** 小工具用：保留官方備註與預定班次標記，最多回傳 2 班。 */
+    fun fetchDetailed(fav: WidgetFavorite): EtaResult? {
+        val co = fav.co.trim().uppercase()
+        if (!supports(co)) return null
+        val stopId = fav.stopId.trim()
+        if (stopId.isBlank()) return null
+        val now = System.currentTimeMillis()
+        val raw = when (co) {
+            "KMB", "LWB" -> fetchKmb(fav, now)
+            "CTB" -> fetchCtb(fav, now)
+            "NLB" -> fetchNlb(fav, now)
+            "GMB" -> fetchGmb(fav, now)
+            "MTR" -> fetchMtrBus(fav, now)
+            else -> null
+        } ?: return null
+        val sorted = raw.arrivals.sortedBy { it.at }.take(2)
+        return EtaResult(sorted, raw.note)
     }
 
     /**
      * v2.12.18 港鐵重鐵出門教練：抓指定綫／站官方下一班，只保留 valid!='N' 同指定終點站方向，
      * 回傳絕對到站 epoch 毫秒（ttnt 分鐘，同網頁 mtrNext 一致，唔做估算）。
-     * 網絡／接口錯誤回傳 null；官方話冇班次回傳空 list。
+     * 網絡／接口錯誤（包括官方 status != 1）回傳 null；官方成功但冇班次回傳空 list。
      */
     fun fetchMtrList(line: String, sta: String, dests: List<String>, limit: Int = 6): List<Long>? {
+        val arrivals = fetchMtrDetailed(line, sta, dests, limit) ?: return null
+        return arrivals.map { it.at }.sorted().take(limit.coerceIn(1, 12))
+    }
+
+    /** 港鐵重鐵：保留官方 valid 狀態；接口 status != 1 一律當失敗，唔會假裝「暫無班次」。 */
+    fun fetchMtrDetailed(line: String, sta: String, dests: List<String>, limit: Int = 6): List<EtaArrival>? {
         val ln = line.trim().uppercase()
         val st = sta.trim().uppercase()
         if (ln.isBlank() || st.isBlank()) return null
@@ -64,12 +101,12 @@ object EtaClient {
         val raw = getJson(url) ?: return null
         val root = raw as? JSONObject ?: return null
         val status = parseLong(root.opt("status"))
-        val data = root.optJSONObject("data")
-        val box = data?.optJSONObject(ln + "-" + st)
-        if (box == null) return if (status == 1L || status == 0L) emptyList() else emptyList()
+        if (status != 1L) return null
+        val data = root.optJSONObject("data") ?: return null
+        val box = data.optJSONObject(ln + "-" + st) ?: return emptyList()
         val allowed = dests.map { it.trim().uppercase() }.filter { it.isNotBlank() }.toSet()
         val now = System.currentTimeMillis()
-        val out = ArrayList<Long>()
+        val out = ArrayList<EtaArrival>()
         for (dir in listOf("UP", "DOWN")) {
             val arr = box.optJSONArray(dir) ?: continue
             for (i in 0 until arr.length()) {
@@ -79,10 +116,11 @@ object EtaClient {
                 if (allowed.isNotEmpty() && !allowed.contains(dest)) continue
                 val ttnt = parseLong(o.opt("ttnt")) ?: continue
                 if (ttnt < 0) continue
-                out.add(now + ttnt * 60_000L)
+                val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
+                out.add(EtaArrival(now + ttnt * 60_000L, remark, isScheduledRemark(remark)))
             }
         }
-        return out.sorted().take(limit.coerceIn(1, 12))
+        return out.sortedBy { it.at }.take(limit.coerceIn(1, 12))
     }
 
     /** 一個官方 stop-eta 回應內、某條路線／方向嘅實時到站時間（全部係官方 timestamp）。 */
@@ -92,18 +130,22 @@ object EtaClient {
         val dest: String,
         val routeId: String,
         val routeSeq: Int,
-        val etas: List<Long>
+        val etas: List<Long>,
+        /** 官方標明係預定／未開出班次嘅 timestamp：附近替代唔會當佢係實時可趕班次。 */
+        val nonRealtime: Set<Long> = emptySet()
     )
 
     /**
      * v2.12.19 附近站替代用：用一個官方 stop ID 取該站所有路線嘅實時 ETA。
-     * KMB/LWB 用九巴 stop-eta；CTB/NLB 用運輸署 batch stop-eta；GMB 用小巴 eta/stop。
+     * KMB/LWB 用九巴 stop-eta；CTB/NLB 用運輸署 batch stop-eta；GMB 用小巴 eta/stop；
+     * MTR 港鐵巴士用官方 getSchedule（stopId 格式例如 506-D010，前綴為路線號）。
      * 網絡／接口錯誤回傳 null；官方成功但冇資料回傳空 list。
      */
     fun fetchStopEtas(co: String, stopId: String, nowMs: Long): List<OfficialEtaRow>? {
         val c = co.trim().uppercase()
         val sid = stopId.trim()
         if (sid.isBlank()) return null
+        if (c == "MTR") return fetchMtrBusStopEtas(sid, nowMs)
         val url = when (c) {
             "KMB", "LWB" -> KMB_STOP_ETA + URLEncoder.encode(sid, "UTF-8")
             "CTB" -> CTB_BATCH_ETA + URLEncoder.encode(sid, "UTF-8")
@@ -115,18 +157,60 @@ object EtaClient {
         return parseStopEta(c, raw, nowMs)
     }
 
+    /** 港鐵巴士單站 ETA：官方 getSchedule 係整線班次，這裡抽出指定 busStopId 嘅班次。 */
+    private fun fetchMtrBusStopEtas(stopId: String, nowMs: Long): List<OfficialEtaRow>? {
+        val routeNo = if (stopId.contains("-")) stopId.substringBefore("-").trim() else ""
+        if (routeNo.isBlank()) return null
+        val raw = postJson(MTR_BUS_SCHEDULE, JSONObject()
+            .put("language", "zh")
+            .put("routeName", routeNo)
+            .toString()) ?: return null
+        val root = raw as? JSONObject ?: return null
+        val stops = root.optJSONArray("busStop") ?: return emptyList()
+        var target: JSONObject? = null
+        for (i in 0 until stops.length()) {
+            val s = stops.optJSONObject(i) ?: continue
+            if (s.optString("busStopId").trim() == stopId) {
+                target = s
+                break
+            }
+        }
+        if (target == null) return emptyList()
+        if (target.optString("isSuspended").trim() == "1") return emptyList()
+        val buses = target.optJSONArray("bus") ?: return emptyList()
+        val secs = ArrayList<Long>()
+        for (i in 0 until buses.length()) {
+            val b = buses.optJSONObject(i) ?: continue
+            val a = parseLong(b.opt("arrivalTimeInSecond"))
+            val d = parseLong(b.opt("departureTimeInSecond"))
+            var sec: Long? = null
+            if (a != null && a in 1..107_999L) sec = a
+            if (d != null && d in 1..107_999L && (sec == null || d < sec)) sec = d
+            if (sec != null) secs.add(nowMs + sec * 1000L)
+        }
+        if (secs.isEmpty()) return emptyList()
+        return listOf(OfficialEtaRow(routeNo, "", "", routeNo, 0, secs.distinct().sorted()))
+    }
+
     /** 公開畀 JVM 單元測試用官方回應格式驗證解析（唔需要連網）。 */
     internal fun parseStopEta(co: String, raw: Any?, nowMs: Long): List<OfficialEtaRow> {
         val c = co.trim().uppercase()
         val out = LinkedHashMap<String, OfficialEtaRow>()
         fun add(row: OfficialEtaRow) {
             val key = listOf(row.route, row.dir, row.dest, row.routeId, row.routeSeq.toString()).joinToString("|")
+            val keep = row.etas.filter { it >= nowMs - 120_000L }
             val prev = out[key]
             if (prev == null) {
-                out[key] = row.copy(etas = row.etas.filter { it >= nowMs - 120_000L }.sorted())
+                out[key] = row.copy(
+                    etas = keep.distinct().sorted(),
+                    nonRealtime = row.nonRealtime.filter { it in keep }.toSet()
+                )
             } else {
-                val merged = (prev.etas + row.etas).filter { it >= nowMs - 120_000L }.distinct().sorted()
-                out[key] = prev.copy(etas = merged)
+                val merged = (prev.etas + keep).distinct().sorted()
+                out[key] = prev.copy(
+                    etas = merged,
+                    nonRealtime = (prev.nonRealtime + row.nonRealtime).filter { it in merged }.toSet()
+                )
             }
         }
         if (c == "GMB") {
@@ -137,14 +221,17 @@ object EtaClient {
                 val rid = o.optString("route_id").trim()
                 val seq = o.optInt("route_seq", 0)
                 val times = ArrayList<Long>()
+                val nonReal = HashSet<Long>()
                 val etas = o.optJSONArray("eta") ?: continue
                 for (j in 0 until etas.length()) {
                     val x = etas.optJSONObject(j) ?: continue
                     val t = parseTime(x.optString("timestamp").trim()) ?: continue
                     times.add(t)
+                    val remark = cleanRemark(x.optString("remarks_tc"), x.optString("remarks_en"))
+                    if (isScheduledRemark(remark)) nonReal.add(t)
                 }
                 if (times.isEmpty()) continue
-                add(OfficialEtaRow(rid, seq.toString(), "", rid, seq, times))
+                add(OfficialEtaRow(rid, seq.toString(), "", rid, seq, times, nonReal))
             }
             return out.values.toList()
         }
@@ -156,79 +243,70 @@ object EtaClient {
             val t = parseEtaField(o) ?: continue
             val dir = if (c == "NLB") "" else normalizeDir(o.optString("dir"))
             val dest = o.optString("dest").trim()
-            add(OfficialEtaRow(route, dir, dest, "", 0, listOf(t)))
+            val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
+            val nonReal = if (isScheduledRemark(remark)) setOf(t) else emptySet()
+            add(OfficialEtaRow(route, dir, dest, "", 0, listOf(t), nonReal))
         }
         return out.values.toList()
     }
 
-    private fun fetchAll(fav: WidgetFavorite): List<Long>? {
-        val co = fav.co.trim().uppercase()
-        if (!supports(co)) return null
-        val stopId = fav.stopId.trim()
-        if (stopId.isBlank()) return null
-
-        val now = System.currentTimeMillis()
-        return when (co) {
-            "KMB", "LWB" -> fetchKmb(fav, now)
-            "CTB" -> fetchCtb(fav, now)
-            "NLB" -> fetchNlb(fav, now)
-            "GMB" -> fetchGmb(fav, now)
-            "MTR" -> fetchMtrBus(fav, now)
-            else -> null
-        }
-    }
-
-    private fun fetchKmb(fav: WidgetFavorite, now: Long): List<Long>? {
+    private fun fetchKmb(fav: WidgetFavorite, now: Long): EtaResult? {
         val raw = getJson(KMB_STOP_ETA + URLEncoder.encode(fav.stopId.trim(), "UTF-8")) ?: return null
         val arr = extractArray(raw)
-        val out = ArrayList<Long>()
+        val out = ArrayList<EtaArrival>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("route").trim() != fav.routeNo.trim()) continue
             val dir = normalizeDir(o.optString("dir"))
             if (dir.isNotBlank() && fav.bound.isNotBlank() && dir != fav.bound) continue
             val t = parseEtaField(o) ?: continue
-            if (t >= now - 60_000L) out.add(t)
+            if (t < now - 60_000L) continue
+            val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
+            out.add(EtaArrival(t, remark, isScheduledRemark(remark)))
         }
-        return out
+        return EtaResult(out)
     }
 
-    private fun fetchCtb(fav: WidgetFavorite, now: Long): List<Long>? {
+    private fun fetchCtb(fav: WidgetFavorite, now: Long): EtaResult? {
         val raw = getJson(CTB_BATCH_ETA + URLEncoder.encode(fav.stopId.trim(), "UTF-8")) ?: return null
         val arr = extractArray(raw)
-        val out = ArrayList<Long>()
+        val out = ArrayList<EtaArrival>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("route").trim() != fav.routeNo.trim()) continue
             val dir = normalizeDir(o.optString("dir"))
             if (dir.isNotBlank() && fav.bound.isNotBlank() && dir != fav.bound) continue
             val t = parseEtaField(o) ?: continue
-            if (t >= now - 60_000L) out.add(t)
+            if (t < now - 60_000L) continue
+            val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
+            out.add(EtaArrival(t, remark, isScheduledRemark(remark)))
         }
-        return out
+        return EtaResult(out)
     }
 
-    private fun fetchNlb(fav: WidgetFavorite, now: Long): List<Long>? {
+    private fun fetchNlb(fav: WidgetFavorite, now: Long): EtaResult? {
         val raw = getJson(NLB_BATCH_ETA + URLEncoder.encode(fav.stopId.trim(), "UTF-8")) ?: return null
         val arr = extractArray(raw)
-        val out = ArrayList<Long>()
+        val out = ArrayList<EtaArrival>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("route").trim() != fav.routeNo.trim()) continue
-            // NLB 冇 dir 欄位；用英文終點分辨同一路線號唔同走法（例如經沙咀懲教所）
-            if (fav.destEn.isNotBlank() && !destNameLike(fav.destEn, o.optString("dest"))) continue
+            // NLB 冇 dir 欄位；用英文終點精確分辨走法，唔用前綴（避免 Tong Fuk 與 Tong Fuk (to Shui Hau) 混在一起）
+            if (fav.destEn.isNotBlank() && !destNameExact(fav.destEn, o.optString("dest"))) continue
             val t = parseEtaField(o) ?: continue
-            if (t >= now - 60_000L) out.add(t)
+            if (t < now - 60_000L) continue
+            val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
+            out.add(EtaArrival(t, remark, isScheduledRemark(remark)))
         }
-        return out
+        return EtaResult(out)
     }
 
-    private fun fetchGmb(fav: WidgetFavorite, now: Long): List<Long>? {
+    private fun fetchGmb(fav: WidgetFavorite, now: Long): EtaResult? {
         val routeId = fav.routeId.trim()
         if (routeId.isBlank()) return null
         val raw = getJson(GMB_STOP_ETA + URLEncoder.encode(fav.stopId.trim(), "UTF-8")) ?: return null
         val arr = extractArray(raw)
-        val out = ArrayList<Long>()
+        val out = ArrayList<EtaArrival>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("route_id").trim() != routeId) continue
@@ -239,13 +317,15 @@ object EtaClient {
             for (j in 0 until etas.length()) {
                 val x = etas.optJSONObject(j) ?: continue
                 val t = parseTime(x.optString("timestamp").trim()) ?: continue
-                if (t >= now - 60_000L) out.add(t)
+                if (t < now - 60_000L) continue
+                val remark = cleanRemark(x.optString("remarks_tc"), x.optString("remarks_en"))
+                out.add(EtaArrival(t, remark, isScheduledRemark(remark)))
             }
         }
-        return out
+        return EtaResult(out)
     }
 
-    private fun fetchMtrBus(fav: WidgetFavorite, now: Long): List<Long>? {
+    private fun fetchMtrBus(fav: WidgetFavorite, now: Long): EtaResult? {
         val routeNo = fav.routeNo.trim()
         if (routeNo.isBlank()) return null
         val body = JSONObject()
@@ -254,7 +334,9 @@ object EtaClient {
             .toString()
         val raw = postJson(MTR_BUS_SCHEDULE, body) ?: return null
         val root = raw as? JSONObject ?: return null
-        val stops = root.optJSONArray("busStop") ?: return emptyList()
+        val routeNote = cleanRemark(root.optString("routeStatusRemarkTitle"), root.optString("routeStatusRemarkContent"))
+            .ifBlank { cleanRemark(root.optString("routeStatusRemarkContent"), "") }
+        val stops = root.optJSONArray("busStop") ?: return EtaResult(emptyList(), routeNote)
         var target: JSONObject? = null
         for (i in 0 until stops.length()) {
             val s = stops.optJSONObject(i) ?: continue
@@ -263,9 +345,10 @@ object EtaClient {
                 break
             }
         }
-        if (target == null) return emptyList()
-        val secs = ArrayList<Long>()
-        val buses = target.optJSONArray("bus") ?: return emptyList()
+        if (target == null) return EtaResult(emptyList(), routeNote)
+        if (target.optString("isSuspended").trim() == "1") return EtaResult(emptyList(), "暫停服務")
+        val buses = target.optJSONArray("bus") ?: return EtaResult(emptyList(), routeNote)
+        val out = ArrayList<EtaArrival>()
         for (i in 0 until buses.length()) {
             val b = buses.optJSONObject(i) ?: continue
             val a = parseLong(b.opt("arrivalTimeInSecond"))
@@ -273,13 +356,10 @@ object EtaClient {
             var sec: Long? = null
             if (a != null && a in 1..107_999L) sec = a
             if (d != null && d in 1..107_999L && (sec == null || d < sec)) sec = d
-            if (sec != null) secs.add(sec)
+            // 官方 arrivalTimeInSecond 係「由收到資料起計嘅秒數」；換算成絕對時間
+            if (sec != null) out.add(EtaArrival(now + sec * 1000L))
         }
-        // 官方 arrivalTimeInSecond 係「由收到資料起計嘅秒數」；同網頁一樣換算成絕對時間
-        val out = ArrayList<Long>()
-        val base = now
-        for (sec in secs) out.add(base + sec * 1000L)
-        return out
+        return EtaResult(out, routeNote)
     }
 
     private fun parseEtaField(o: JSONObject): Long? {
@@ -314,14 +394,26 @@ object EtaClient {
         return s.lowercase().replace(Regex("[\\s,，、.。()（）\\-–—_·・/]"), "")
     }
 
-    private fun destNameLike(a: String, b: String): Boolean {
+    /** NLB 終點精確匹配（正規化後全等），避免前缀匹配把同路線號唔同走法合併。 */
+    internal fun destNameExact(a: String, b: String): Boolean {
         val x = normName(a)
         val y = normName(b)
-        if (x.isBlank() || y.isBlank()) return false
-        if (x == y) return true
-        val short = if (x.length <= y.length) x else y
-        if (short.length < 4) return false
-        return if (x.length <= y.length) y.startsWith(x) else x.startsWith(y)
+        return x.isNotBlank() && x == y
+    }
+
+    internal fun cleanRemark(tc: String?, en: String?): String {
+        val a = (tc ?: "").trim()
+        val b = (en ?: "").trim()
+        val raw = if (a.isNotBlank()) a else b
+        return raw.replace(Regex("\\s+"), " ").take(10)
+    }
+
+    /** 官方文字標明「預定／原定／未開出／Scheduled」= 非實時班次；「行車受阻」等實時調整唔算。 */
+    internal fun isScheduledRemark(remark: String?): Boolean {
+        val r = (remark ?: "").trim().lowercase()
+        if (r.isBlank()) return false
+        val keys = listOf("原定", "預定", "未開出", "scheduled", "not yet departed", "預定班次")
+        return keys.any { r.contains(it) }
     }
 
     private fun parseLong(v: Any?): Long? {

@@ -385,8 +385,10 @@ object WidgetRefreshScheduler {
         if (!force && now - lastImmediateAt < minGapMs) return false
         lastImmediateAt = now
         return try {
+            // 即時／每分鐘刷新唔加 NetworkType.CONNECTED 約束：
+            // 離線時 Worker 都要即時跑一次，將快照標成 error（「未能更新」），
+            // 唔可以因為 WorkManager 排隊等網絡而繼續顯示舊資料扮「實時」。
             val req = OneTimeWorkRequestBuilder<WidgetUpdateWorker>()
-                .setConstraints(networkConstraints())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
                 .build()
             // 亮屏／手動刷新用 REPLACE 確保即時；分鐘 tick 用 KEEP，避免把正在跑的請求取消又重發。
