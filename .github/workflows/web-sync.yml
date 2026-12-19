@@ -25,12 +25,12 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/nFNZOFWZUS" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/huPzQxDQhY" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "8d9e6fa25728396fe8f3e31b57e2eaf051fedf59b643e40693bac9cc993cd202  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "5defee1904b568fecc17eaa616292717432923e1c0c83e2d5272084db9db52ae  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
@@ -90,6 +90,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf web-stage
           git add -A
-          git commit -m "chore(release): sync web and Android v2.12.11" || true
+          git commit -m "chore(release): sync web and Android v2.12.12" || true
           git pull --rebase --autostash origin main
           git push
