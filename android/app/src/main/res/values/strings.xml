@@ -10,7 +10,7 @@
     <string name="widget_selection_missing">所揀嘅收藏已經唔存在\n請打開 App 重新收藏</string>
     <string name="widget_refresh">重新整理班次</string>
     <string name="widget_minutes_short">%1$d 分</string>
-    <string name="widget_next_short">下班 %1$d 分</string>
+    <string name="widget_next_short">次班 %1$d 分</string>
     <string name="widget_to">往</string>
     <string name="widget_realtime">實時</string>
     <string name="widget_delayed">已延遲</string>
@@ -18,8 +18,8 @@
     <string name="widget_eta_imminent">即將</string>
     <string name="widget_no_buses">暫無班次</string>
     <string name="widget_more">仲有 %1$d 個收藏 · 打開 App 查看</string>
-    <string name="widget_updated_at">更新於 %1$s</string>
-    <string name="widget_updated_stale">更新於 %1$s · 稍舊</string>
+    <string name="widget_updated_at">%1$s</string>
+    <string name="widget_updated_stale">%1$s · 稍舊</string>
     <string name="widget_updating">更新中…</string>
     <string name="widget_waiting">等待第一次更新…</string>
     <string name="widget_verdict_noloc">先開 App 定位</string>
@@ -48,6 +48,7 @@
     <string name="widget_commute_unset">未設定出門教練</string>
     <string name="widget_commute_badconfig">出門教練設定有誤</string>
     <string name="widget_commute_working">上班中</string>
+    <string name="widget_commute_working_line">%1$s · %2$s 下班</string>
     <string name="widget_commute_rest">休息中</string>
     <string name="widget_commute_return">下班第一班</string>
     <string name="widget_commute_retloading">讀取下班班次…</string>

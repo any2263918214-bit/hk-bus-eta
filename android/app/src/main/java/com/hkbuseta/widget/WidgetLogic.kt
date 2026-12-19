@@ -43,9 +43,11 @@ internal object WidgetLogic {
     }
 
     /**
-     * 冇出門教練時按實際版式高度計行數：固定標題區約 34dp＋每行最保守 66.18dp
-     * （v2.12.11 到站數字 36sp＋下班 N 分 15sp）＋6dp 安全距離。
-     * 110dp→1 行、180dp→2 行、239dp→3 行、305dp→4 行、371dp→5 行。
+     * 冇出門教練時按實際版式高度計行數：
+     * 固定標題區＝卡片上下 12dp＋標題列 max(22dp, 20sp×字級)；
+     * 每行＝上下 margin 4dp＋內距 8dp＋max(路線牌 38dp, 站名 17sp＋副標 12sp, 右側 30sp ETA＋12sp 次班)。
+     * fontScale=1：固定區 34dp、有次班 ETA 嘅行 69.7dp、冇次班 52.5dp；另預留 6dp 安全距離。
+     * 110dp→1 行、180dp→2 行、250dp→3 行、319dp→4 行、389dp→5 行。
      */
     fun rowsForHeight(heightDp: Int, fontScale: Float = 1f): Int {
         if (heightDp <= 0) return 0
@@ -55,45 +57,56 @@ internal object WidgetLogic {
         return (usable / row).toInt().coerceIn(0, MAX_ROWS)
     }
 
-    /* v2.12.11：小工具實際版式高度（dp，fontScale=1 對照實機截圖量度）。
-       出門教練固定區＝卡片上下 12＋標題列 max(22, 17.6×字級)＋出門教練行（超粗判斷字 46sp/細字 15sp）≈ 112dp；
-       收藏行＝上下 3dp 留白＋max(路線牌 44dp, 中間目的地/站名, 右側 ETA 欄)。
-       右側 ETA 大字 36sp，有「下班 N 分」15sp 第二行時約 66.18dp；冇第二行時約 50dp。
+    /* v2.12.12：小工具實際版式高度（dp，fontScale=1 對照新排版）。
+       卡片上下 12dp＋標題列 max(22dp, 20×字級)；
+       收藏行＝上下 margin 4dp＋內距 8dp（上4下4）＋max(路線牌 38dp, 站名/副標, 右側 ETA 30sp＋次班 12sp)；
+       出門教練固定區＝標題區＋出門教練區 padding 6dp＋最保守右側 ETA 欄（30sp 數字＋12sp 到站鐘數）≈ 97.7dp。
        Launcher 實際高度有機會同 options 差幾 dp，所以計算容量／填滿時都預留 FILL_SAFETY_DP。 */
     const val FILL_SAFETY_DP = 6f
 
+    // 以 includeFontPadding=false 嘅保守行高係數（sp × 1.35）
+    private const val LINE_FACTOR = 1.35f
+
     private fun safeFontScale(fontScale: Float): Float = fontScale.coerceIn(0.85f, 1.6f)
+
+    private fun commuteBlockHeightDp(s: Float): Float {
+        // paddingTop 3 + paddingBottom 3 + 右側 ETA 欄（30sp 數字＋1dp＋12sp 到站鐘數）
+        return 6f + LINE_FACTOR * 30f * s + 1f + LINE_FACTOR * 12f * s
+    }
 
     fun commuteFixedHeightDp(fontScale: Float): Float {
         val s = safeFontScale(fontScale)
-        return 18f + maxOf(22f, 17.6f * s) + 72f * s
+        return noCommuteFixedHeightDp(s) + commuteBlockHeightDp(s)
     }
 
     fun noCommuteFixedHeightDp(fontScale: Float): Float {
         val s = safeFontScale(fontScale)
-        return 12f + maxOf(22f, 17.6f * s)
+        // 卡片上下 padding 12dp＋標題列（刷新掣 22dp / 15sp 標題 ×1.35）
+        return 12f + maxOf(22f, LINE_FACTOR * 15f * s)
     }
 
-    /** 收藏行實際高度（dp）：預設用最保守嘅「有第二班 ETA」情況計容量，避免裁切。 */
+    /** 收藏行實際高度（dp）：預設用最保守嘅「有次班 ETA」情況計容量，避免裁切。 */
     fun favoriteRowHeightDp(
         fontScale: Float,
         hasSecondaryEta: Boolean = true,
         hasEtaLabel: Boolean = false
     ): Float {
         val s = safeFontScale(fontScale)
-        val centerText = 42.5f * s + 1f
-        val etaNum = 42.48f * s
+        // 中間欄：站名 17sp＋margin 2dp＋「往 目的地」12sp
+        val centerText = LINE_FACTOR * 17f * s + 2f + LINE_FACTOR * 12f * s
+        // 右欄：倒數字 30sp＋次班 12sp（marginTop 1dp）或特殊狀態字 12sp
+        val etaNum = LINE_FACTOR * 30f * s
         val etaExtra = when {
-            hasSecondaryEta -> 17.7f * s
-            hasEtaLabel -> 14.75f * s
+            hasSecondaryEta -> 1f + LINE_FACTOR * 12f * s
+            hasEtaLabel -> LINE_FACTOR * 12f * s
             else -> 0f
         }
-        return 6f + maxOf(44f, centerText, etaNum + etaExtra)
+        return 12f + maxOf(38f, centerText, etaNum + etaExtra)
     }
 
     fun footerHeightDp(fontScale: Float): Float {
         val s = safeFontScale(fontScale)
-        return 2f + 13f * s
+        return 1f + LINE_FACTOR * 11f * s
     }
 
     /** 相對於 OPTION_APPWIDGET_MIN_HEIGHT／MAX_HEIGHT：直屏高度用 maxHeight，橫屏高度用 minHeight。 */
@@ -111,9 +124,8 @@ internal object WidgetLogic {
 
     /**
      * 開咗「顯示出門教練」時按實際量度高度計收藏行數：
-     * 固定區約 112dp，每行收藏按最保守情況（有「下班 N 分」第二行）約 66.18dp，再預留 6dp 安全距離。
-     * v2.12.11：到站字放大到 36sp、上班中放大到 46sp 後重新校準；
-     * 185dp → 1 行、251dp → 2 行、317dp → 3 行、383dp → 4 行、449dp → 5 行；110dp／180dp → 0 行。
+     * v2.12.12：固定區約 97.7dp（上班中收成一行、無 46sp 大字），每行最保守約 69.7dp，再預留 6dp 安全距離。
+     * 174dp → 1 行、244dp → 2 行、313dp → 3 行、383dp → 4 行、453dp → 5 行；110dp → 0 行。
      */
     fun rowsForHeightWithCommute(heightDp: Int, fontScale: Float = 1f): Int {
         if (heightDp <= 0) return 0
