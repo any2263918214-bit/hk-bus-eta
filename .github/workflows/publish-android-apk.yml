@@ -54,11 +54,14 @@ jobs:
           - Web 版同步：https://any2263918214-bit.github.io/hk-bus-eta/
           EOF
           )
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release delete "$TAG" --yes --cleanup-tag
+            sleep 3
+          fi
+          gh release create "$TAG" \
             --title "下一班 v2.12.21 (Android)" \
             --notes "$BODY"
           gh release upload "$TAG" \
             /tmp/release-assets/nextbus-release-v2.12.21.apk \
-            /tmp/release-assets/nextbus-android-v2.12.21.zip \
-            --clobber
+            /tmp/release-assets/nextbus-android-v2.12.21.zip
           gh release view "$TAG" --json url,assets
