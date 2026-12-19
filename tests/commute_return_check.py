@@ -123,9 +123,10 @@ def main():
         page.reload(wait_until="domcontentloaded")
         page.wait_for_function("window.NextBusCommute && window.__nextBusData", timeout=15000)
         page.wait_for_timeout(500)
-        page.evaluate("location.hash='#/commute?edit=1'")
-        page.wait_for_selector("#cmDeadline", timeout=8000)
-        page.wait_for_function("document.querySelectorAll('#cmBoard option').length >= 3", timeout=8000)
+        page.evaluate("location.hash='#/commute?edit=1&part=pm'")
+        page.wait_for_selector("#cmOffWork", timeout=8000)
+        assert page.locator("#cmDeadline").count() == 0, "下班設定頁不應混入上班欄位"
+        assert page.locator("[data-act='commuteRetPickStart']").count() >= 1
 
         # --- 1) configure off-work time + an explicit independent return route via route detail ---
         page.fill("#cmOffWork", "18:00")
@@ -138,13 +139,15 @@ def main():
         page.wait_for_selector("[data-act='commuteAdd']", timeout=10000)
         assert "+ 返程" in page.inner_text("[data-act='commuteAdd']"), page.inner_text("[data-act='commuteAdd']")
         page.click("[data-act='commuteAdd']")
-        page.wait_for_selector("#cmDeadline", timeout=8000)
+        page.wait_for_function("location.hash.indexOf('/commute?edit=1&part=pm') > -1", timeout=8000)
         page.wait_for_selector("#cmRetBoard", timeout=10000)
+        assert page.locator("#cmDeadline").count() == 0, "由返程路線返回後仍應是獨立下班設定頁"
         assert page.eval_on_selector("#cmRetBoard", "el => el.value") == ret_stop_key
         page.fill("#cmRetWalk", "4")
         page.click("[data-act='commuteSave']")
         page.wait_for_selector(".cm-hero", timeout=8000)
         saved = page.evaluate("JSON.parse(localStorage.getItem('bt.commute'))")
+        assert saved["deadline"] == "09:00", saved
         assert saved["offWork"] == "18:00", saved
         assert saved["ret"] and saved["ret"]["routeKey"] == "KMB.95" and saved["ret"]["bound"] == "O", saved
         assert saved["ret"]["boardStop"] == ret_stop_key and saved["ret"]["walkMin"] == 4, saved

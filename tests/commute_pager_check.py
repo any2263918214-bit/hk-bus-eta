@@ -207,10 +207,12 @@ def main():
         }""")
         page.wait_for_function("document.getElementById('cmPager').getAttribute('data-page') === 'pm'")
 
-        # Form: return alight stop select exists and persists.
-        page.evaluate("location.hash='#/commute?edit=1'")
+        # Form: PM settings page is separate and return alight stop select exists and persists.
+        page.evaluate("location.hash='#/commute?edit=1&part=pm'")
         page.wait_for_selector("#cmRetBoard", timeout=10000)
         page.wait_for_selector("#cmRetAlight", timeout=10000)
+        assert page.locator("#cmDeadline").count() == 0, "下班設定頁不應混入上班欄位"
+        assert "下班設定" in page.inner_text(".topbar .t-title"), page.inner_text(".topbar .t-title")
         assert page.eval_on_selector("#cmRetBoard", "el => el.value") == "KMB|" + stops[2]["id"]
         assert page.eval_on_selector("#cmRetAlight", "el => el.value") == "KMB|" + stops[5]["id"]
         if shot_dir:
@@ -231,7 +233,7 @@ def main():
         }""", timeout=15000)
 
         # Form home picker: open 更改, title is home context, clear home and save.
-        page.evaluate("location.hash='#/commute?edit=1'")
+        page.evaluate("location.hash='#/commute?edit=1&part=pm'")
         page.wait_for_selector(".cm-field [data-act='commutePlaceOpen'][data-home='1']", timeout=10000)
         page.click(".cm-field [data-act='commutePlaceOpen'][data-home='1']")
         page.wait_for_selector("#cmPlaceTitle", timeout=5000)

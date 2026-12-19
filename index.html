@@ -1233,11 +1233,14 @@ svg{width:20px;height:20px;display:block}
 .cm-metric-v{display:block;margin-top:5px;font-size:21px;line-height:1.15;font-weight:850;letter-spacing:-.035em;color:var(--ink)}
 .cm-metric-sub{display:block;margin-top:4px;font-size:10.5px;line-height:1.45;color:var(--ink3);word-break:break-word}
 .cm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cm-actions.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cm-actions.three .cm-btn{padding:0 6px;font-size:12.5px;min-height:48px}
 .cm-btn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:50px;padding:0 14px;border-radius:16px;
   font-size:14px;font-weight:800;letter-spacing:-.01em;text-align:center}
 .cm-btn svg{width:17px;height:17px;flex:none}
 .cm-btn.primary{background:var(--primary);color:var(--on-primary);box-shadow:0 14px 26px -18px rgba(11,107,89,.8)}
 .cm-btn.ghost{background:var(--surface);color:var(--primary);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.cm-btn.pm{background:#B5482F;color:#fff;box-shadow:0 14px 26px -18px rgba(181,72,47,.8)}
 .cm-btn:active{transform:scale(.985)}
 .cm-foot{padding:0 4px;font-size:11px;line-height:1.72;color:var(--ink3)}
 .cm-form{display:flex;flex-direction:column;gap:12px;padding:10px 16px 28px}
@@ -1376,10 +1379,29 @@ svg{width:20px;height:20px;display:block}
 .cm-page-title i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--primary);flex:none}
 .cm-pager-page[data-page="pm"] .cm-page-title i{background:#C24E38}
 .cm-page-sub{font-size:9.5px;font-weight:650;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-page-right{display:flex;align-items:center;gap:6px;min-width:0;justify-content:flex-end}
+.cm-page-edit{flex:none;min-height:30px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--primary);font:inherit;font-size:11px;font-weight:850;line-height:1}
+.cm-pager-page[data-page="pm"] .cm-page-edit{color:#9E3C27;border-color:rgba(181,72,47,.28)}
 .cm-pager-dots{display:flex;justify-content:center;align-items:center;gap:6px;padding:1px 0 0}
 .cm-pager-dot{display:inline-block;width:18px;height:5px;border-radius:99px;background:var(--line);transition:width .2s ease,background .2s ease;cursor:pointer}
 .cm-pager-dot.on{width:28px;background:var(--primary)}
 [data-theme="dark"] .cm-pager-tabs{background:var(--surface);border-color:rgba(255,255,255,.08)}
+/* v2.12.9：上班設定／下班設定獨立分頁 */
+.cm-mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:17px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.cm-mode-tab{min-height:52px;padding:7px 8px;border:0;border-radius:12px;background:transparent;color:var(--ink3);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.25}
+.cm-mode-tab b{font-size:14px;font-weight:850;letter-spacing:-.01em}
+.cm-mode-tab small{font-size:9.5px;font-weight:650;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cm-mode-tab.on.am{background:var(--primary);color:#fff;box-shadow:0 7px 16px -10px rgba(11,107,89,.7)}
+.cm-mode-tab.on.pm{background:#B5482F;color:#fff;box-shadow:0 7px 16px -10px rgba(181,72,47,.65)}
+.cm-mode-banner{display:flex;align-items:center;gap:12px;padding:14px 15px;border-radius:20px;background:var(--surface);border:1.5px solid var(--line);box-shadow:var(--shadow-sm)}
+.cm-mode-banner.am{border-color:rgba(11,107,89,.34)}
+.cm-mode-banner.pm{border-color:rgba(181,72,47,.34)}
+.cm-mode-badge{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none;color:#fff;font-size:16px;font-weight:900;letter-spacing:-.02em}
+.cm-mode-banner.am .cm-mode-badge{background:var(--primary)}
+.cm-mode-banner.pm .cm-mode-badge{background:#B5482F}
+.cm-mode-copy{flex:1;min-width:0}
+.cm-mode-copy b{display:block;font-size:17px;line-height:1.25;font-weight:850;letter-spacing:-.025em;color:var(--ink)}
+.cm-mode-copy span{display:block;margin-top:4px;font-size:11px;line-height:1.55;color:var(--ink2)}
 .cm-leg-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;font-size:10.5px;line-height:1.5;color:var(--ink3)}
 .cm-leg-foot > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-src-badge{flex:none;padding:3px 7px;border-radius:7px;background:var(--primary-soft);color:var(--primary);font-size:9.5px;font-weight:800;white-space:nowrap}
@@ -6392,10 +6414,20 @@ function commuteNormalizeDraft(d, stops){
   if(bi < 0){ d.boardStop = ''; d.alightStop = ''; return; }
   if(ai <= bi) d.alightStop = '';
 }
+function commuteFormPart(params){
+  params = params || (parseHash().params || {});
+  if(params.r || params.edit !== '1') return 'am';
+  return params.part === 'pm' ? 'pm' : 'am';
+}
 function commuteEnsureView(params){
   params = params || {};
+  const part = commuteFormPart(params);
   const draft = commuteEnsureDraft(params);
   if(draft){
+    if(part === 'pm'){
+      if(draft.ret && draft.ret.routeKey && draft.ret.bound) commuteEnsureStops(draft.ret.routeKey, draft.ret.bound, 'ret');
+      return;
+    }
     const key = commuteStopsKey(draft.routeKey, draft.bound);
     if(!DB.byRoute || !DB.byRoute[draft.routeKey]) return;
     commuteEnsureStops(draft.routeKey, draft.bound);
@@ -6427,6 +6459,18 @@ function commuteHeader(sub, right){
     + '<button class="back-btn" data-act="back" aria-label="返回">' + I.back + '</button>'
     + '<div class="t-title"><strong>我的通勤</strong><span>' + esc(sub) + '</span></div>'
     + (right || '') + '</header>';
+}
+function commuteFormChrome(part, inner){
+  const isPm = part === 'pm';
+  const tabs = '<div class="cm-mode-tabs" role="tablist" aria-label="上班下班設定">'
+    + '<button type="button" role="tab" class="cm-mode-tab am' + (!isPm ? ' on' : '') + '" aria-selected="' + (!isPm ? 'true' : 'false') + '" data-act="go" data-href="#/commute?edit=1&part=am"><b>上班設定</b><small>出門、上車站、返工／返學</small></button>'
+    + '<button type="button" role="tab" class="cm-mode-tab pm' + (isPm ? ' on' : '') + '" aria-selected="' + (isPm ? 'true' : 'false') + '" data-act="go" data-href="#/commute?edit=1&part=pm"><b>下班設定</b><small>下班時間、返程、回家</small></button>'
+    + '</div>';
+  const banner = isPm
+    ? '<div class="cm-mode-banner pm" data-mode-banner="pm"><span class="cm-mode-badge">下班</span><div class="cm-mode-copy"><b>而家設定：下班／放學</b><span>只設定下班時間、返程路線、落車站同回家目的地</span></div></div>'
+    : '<div class="cm-mode-banner am" data-mode-banner="am"><span class="cm-mode-badge">上班</span><div class="cm-mode-copy"><b>而家設定：上班／返學</b><span>只設定早上出門、上車站、落車站同公司／學校目的地</span></div></div>';
+  return commuteHeader((isPm ? '下班設定' : '上班設定') + ' · 內測免費')
+    + '<div class="cm-form">' + tabs + banner + inner + '</div>';
 }
 function commuteRoutePicks(){
   const out = [], seen = {};
@@ -7360,9 +7404,10 @@ function commuteMapSlotHtml(leg, data){
       + '<button type="button" class="cm-inline-link" data-act="commuteLocate">用目前位置</button></div></div>';
   }
   if(data.status === 'manual'){
+    const modeHref = '#/commute?edit=1&part=' + (String(leg).indexOf('ret') === 0 ? 'pm' : 'am');
     return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state"><b>手動填寫步行時間</b>'
       + '<span>而家係手動分鐘，冇計算路線圖；改用「自動（定位）」就會畫出最短路線。</span>'
-      + '<button type="button" class="cm-inline-link" data-act="go" data-href="#/commute?edit=1">改為自動定位</button></div></div>';
+      + '<button type="button" class="cm-inline-link" data-act="go" data-href="' + modeHref + '">改為自動定位</button></div></div>';
   }
   return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state"><b>未能取得最短步行路線</b>'
     + '<span>唔會用直線當路線；請檢查網絡後重試。</span>'
@@ -7436,7 +7481,7 @@ function commuteLegCard(leg, cfg, walk){
     const hasRet = !!(cfg.ret && cfg.ret.routeKey && cfg.ret.boardStop);
     if(!hasRet || !cfg.dest){
       const unlock = !hasRet
-        ? '<button class="cm-dest-unlock" type="button" data-act="go" data-href="#/commute?edit=1">'
+        ? '<button class="cm-dest-unlock" type="button" data-act="go" data-href="#/commute?edit=1&part=pm">'
           + '<span class="cm-dest-unlock-ico">' + I.route + '</span>'
           + '<span class="cm-dest-unlock-main"><b>設定下班／放學返程</b><small>揀返程路線同返程上車站</small></span>'
           + I.arrow + '</button>'
@@ -7481,12 +7526,12 @@ function commuteLegCard(leg, cfg, walk){
   if(!hasRet || !hasAlight || !hasHome){
     let unlock;
     if(!hasRet){
-      unlock = '<button class="cm-dest-unlock" type="button" data-act="go" data-href="#/commute?edit=1">'
+      unlock = '<button class="cm-dest-unlock" type="button" data-act="go" data-href="#/commute?edit=1&part=pm">'
         + '<span class="cm-dest-unlock-ico">' + I.route + '</span>'
         + '<span class="cm-dest-unlock-main"><b>設定下班／放學返程</b><small>先揀返程路線同上、落車站</small></span>'
         + I.arrow + '</button>';
     } else if(!hasAlight){
-      unlock = '<button class="cm-dest-unlock" type="button" data-act="go" data-href="#/commute?edit=1">'
+      unlock = '<button class="cm-dest-unlock" type="button" data-act="go" data-href="#/commute?edit=1&part=pm">'
         + '<span class="cm-dest-unlock-ico">' + I.route + '</span>'
         + '<span class="cm-dest-unlock-main"><b>設定返程落車站</b><small>揀返程落車站，先畫到落車後返屋企路線</small></span>'
         + I.arrow + '</button>';
@@ -7533,12 +7578,14 @@ function commuteRouteMapsHtml(cfg, walk){
     + '<button type="button" class="cm-pager-tab' + (page === 'pm' ? ' on' : '') + '" role="tab" aria-selected="' + (page === 'pm' ? 'true' : 'false') + '" data-act="commuteMapPage" data-page="pm"><b>下班</b><small>公司 → 返程站 → 回家</small></button>'
     + '</div>';
   const amPage = '<section class="cm-pager-page" data-page="am" aria-label="上班路線">'
-    + '<div class="cm-page-head"><div class="cm-page-title"><i></i>上班</div><span class="cm-page-sub">出門 → 上車站 → 公司／學校</span></div>'
+    + '<div class="cm-page-head"><div class="cm-page-title"><i></i>上班</div><div class="cm-page-right"><span class="cm-page-sub">出門 → 上車站 → 公司／學校</span>'
+    + '<button type="button" class="cm-page-edit" data-act="go" data-href="#/commute?edit=1&part=am" aria-label="設定上班通勤">設定</button></div></div>'
     + commuteLegCard('board', cfg, walk)
     + commuteLegCard('dest', cfg, walk)
     + '</section>';
   const pmPage = '<section class="cm-pager-page" data-page="pm" aria-label="下班路線">'
-    + '<div class="cm-page-head"><div class="cm-page-title"><i></i>下班</div><span class="cm-page-sub">公司 → 返程站 → 回家</span></div>'
+    + '<div class="cm-page-head"><div class="cm-page-title"><i></i>下班</div><div class="cm-page-right"><span class="cm-page-sub">公司 → 返程站 → 回家</span>'
+    + '<button type="button" class="cm-page-edit" data-act="go" data-href="#/commute?edit=1&part=pm" aria-label="設定下班通勤">設定</button></div></div>'
     + commuteLegCard('retboard', cfg, walk)
     + commuteLegCard('rethome', cfg, walk)
     + '</section>';
@@ -7636,7 +7683,8 @@ function commuteViewDashboard(cfg, params){
     return commuteHeader('出門教練 · 內測免費')
       + '<div class="cm-wrap"><div class="cm-err"><b>路線資料暫時未能載入</b>'
       + '<span>可能要重新連網更新路線資料；你嘅通勤設定仍然保留。</span>'
-      + '<button class="cm-btn ghost" type="button" data-act="go" data-href="#/commute?edit=1">修改設定</button>'
+      + '<button class="cm-btn ghost" type="button" data-act="go" data-href="#/commute?edit=1&part=am">修改上班設定</button>'
+      + '<button class="cm-btn ghost" type="button" data-act="go" data-href="#/commute?edit=1&part=pm">修改下班設定</button>'
       + '<button class="cm-clear" type="button" data-act="commuteClear">移除通勤設定</button></div></div>';
   }
   const ride = commuteRideGet(cfg);
@@ -7722,7 +7770,8 @@ function commuteViewDashboard(cfg, params){
     ? (destInfo.dist && +destInfo.dist > 0 ? '約 ' + fmtDist(destInfo.dist) : '落車即到')
     : (destErr ? '計算失敗' : '計算中…'));
   const actions = '<button class="cm-btn ghost" type="button" data-act="commuteRefresh">' + I.refresh + '<span>更新</span></button>'
-    + '<button class="cm-btn primary" type="button" data-act="go" data-href="#/commute?edit=1"><span>修改設定</span></button>';
+    + '<button class="cm-btn primary" type="button" data-act="go" data-href="#/commute?edit=1&part=am"><span>上班設定</span></button>'
+    + '<button class="cm-btn pm" type="button" data-act="go" data-href="#/commute?edit=1&part=pm"><span>下班設定</span></button>';
   const goalName = cfg.dest ? cfg.dest.name : stopName;
   return commuteHeader('出門教練 · 內測免費', '<button class="icon-btn" type="button" data-act="commuteRefresh" aria-label="立即更新到站時間">' + I.refresh + '</button>')
     + '<div class="cm-wrap">'
@@ -7744,19 +7793,88 @@ function commuteViewDashboard(cfg, params){
     +     '<div class="cm-metric"><span class="cm-metric-k">落車步行</span><span class="cm-metric-v">' + destMetric + '</span><span class="cm-metric-sub">' + esc(destSub) + '</span></div>'
     +   '</section>'
     +   commuteRouteMapsHtml(cfg, walk)
-    +   '<div class="cm-actions">' + actions + '</div>'
+    +   '<div class="cm-actions three">' + actions + '</div>'
     +   '<div class="cm-foot">ETAs 直接來自營辦商官方實時預報；九巴／龍運行車時間取自九巴官方逐站行車時間，其他營辦商按運輸署班次表估算；兩段步行路線會比對政府行人路網、OSRM 同 Valhalla，取最短可行走路線，失敗時如實提示、不以直線冒充。出門判斷只作參考，請預留緩衝。</div>'
     + '</div>';
 }
-function commuteViewForm(draft, params){
+function commuteRetFieldsHtml(draft){
+  const r = draft.ret;
+  if(!r){
+    return '<div class="cm-card" style="margin-top:4px">'
+      + '<button type="button" class="cm-dest-add" data-act="commuteRetPickStart">' + I.route + '<span>揀下班／放學返程路線</span></button>'
+      + '<p class="cm-hint">所有路線通用：喺路線頁揀好方向，點選工作地點附近嘅站，再撳「+ 返程」。返程路線同上車站同去程完全獨立，循環線同非循環線都適用。</p>'
+      + '</div>';
+  }
+  const optLabel = function(s){ return (s.seq < 10 ? '0' : '') + s.seq + '  ' + s.name; };
+  const rr = commuteRow(r.routeKey, r.bound);
+  const rRk = r.routeKey, rBound = r.bound;
+  const rStKey = commuteStopsKey(rRk, rBound);
+  const rSt = state.commuteRetStops;
+  const rLoading = !!(rr && (!rSt || rSt.key !== rStKey || rSt.loading));
+  const rErr = !!(rr && rSt && rSt.key === rStKey && !rSt.loading && (rSt.err || !rSt.list || !rSt.list.length));
+  let boardSel = '', alightSel = '';
+  if(!rr){
+    boardSel = '<div class="cm-inline"><span><b>返程路線資料未載入</b><span>可以更換返程路線，或返回上一頁再試</span></span></div>';
+  } else if(rLoading){
+    boardSel = '<div class="cm-loading">' + I.spin + '<span>正在讀取返程站序，稍等…</span></div>';
+  } else if(rErr){
+    boardSel = '<div class="cm-inline"><span><b>未能讀取返程站序</b><span>請檢查網絡再試</span></span>'
+      + '<button type="button" class="cm-inline-link" data-act="commuteRetStopsRetry">重試</button></div>';
+  } else {
+    let rbi = -1, rai = -1;
+    for(let i = 0; i < rSt.list.length; i++){
+      if(rSt.list[i].key === r.boardStop) rbi = i;
+      if(rSt.list[i].key === r.alightStop) rai = i;
+    }
+    if(rbi < 0) r.alightStop = '';
+    else if(rai <= rbi) r.alightStop = '';
+    let opts = '<option value="">請揀返程上車站</option>';
+    rSt.list.forEach(function(stop){
+      opts += '<option value="' + esc(stop.key) + '"' + (stop.key === r.boardStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
+    });
+    boardSel = '<select id="cmRetBoard" class="cm-select" data-cm="retBoard">' + opts + '</select>';
+    let aOpts = '<option value="">' + (rbi < 0 ? '請先揀返程上車站' : '請揀返程下車站（可選）') + '</option>';
+    if(rbi >= 0){
+      rSt.list.slice(rbi + 1).forEach(function(stop){
+        aOpts += '<option value="' + esc(stop.key) + '"' + (stop.key === r.alightStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
+      });
+    }
+    alightSel = '<div class="cm-field" style="margin-top:10px"><label class="cm-label" for="cmRetAlight">返程下車站</label>'
+      + '<select id="cmRetAlight" class="cm-select" data-cm="retAlight"' + (rbi < 0 ? ' disabled' : '') + '>' + aOpts + '</select>'
+      + '<p class="cm-hint">揀返程路線喺邊個站落車；第二頁「下班」會畫出落車站行返屋企嘅最短步行路線。</p></div>';
+  }
+  const homeHtml = r.home
+    ? '<div class="cm-field"><span class="cm-label">回家目的地（可選）</span>'
+      + '<div class="cm-dest-picked"><span class="cm-dest-picked-ico">' + I.pin + '</span>'
+      + '<div class="cm-dest-picked-main"><b>' + esc(r.home.name) + '</b><span>下班落車後最短步行路線同時間</span></div>'
+      + '<button type="button" data-act="commutePlaceOpen" data-home="1">更改</button></div>'
+      + '<p class="cm-hint">設定後「下班」頁會顯示落車站行返屋企嘅最短步行路線圖。</p></div>'
+    : '<div class="cm-field"><span class="cm-label">回家目的地（可選）</span>'
+      + '<button type="button" class="cm-dest-add" data-act="commutePlaceOpen" data-home="1">' + I.pin + '<span>設定回家目的地（地址／屋苑）</span></button>'
+      + '<p class="cm-hint">設定後「下班」頁會顯示落車站行返屋企嘅最短步行路線圖。</p></div>';
+  return '<div class="cm-card" style="margin-top:4px">'
+    + '<div class="cm-route-card" style="padding:0 0 10px;border:0">' + (rr
+      ? '<div class="cm-route-main"><b>' + chip(rno(rRk), rco(rRk)) + ' 往 ' + esc(rr.dest || '') + '</b>'
+        + '<span>' + esc(rr.orig || '') + ' 開出 · 返程</span></div>'
+      : '<div class="cm-route-main"><b>返程路線資料未載入</b></div>') + '</div>'
+    + boardSel
+    + alightSel
+    + '<div class="cm-field" style="margin-top:10px"><label class="cm-label" for="cmRetWalk">放工／放學行去車站（分鐘）</label>'
+    + '<input id="cmRetWalk" class="cm-input" type="number" inputmode="numeric" min="0" max="60" step="1" value="'
+    + (Number.isInteger(r.walkMin) ? r.walkMin : 0) + '" data-cm="retWalk">'
+    + '<p class="cm-hint">由公司／學校行去返程上車站所需分鐘（0–60）。用嚟計你準時放工後行到車站，仲趕唔趕得上第一班車。</p></div>'
+    + homeHtml
+    + '<button type="button" class="cm-btn ghost" style="margin-top:4px" data-act="commuteRetPickStart">更換返程路線</button>'
+    + '</div>';
+}
+function commuteViewAmForm(draft, params){
   params = params || {};
-  const top = commuteHeader('設定出門教練 · 內測免費');
   const row = commuteRow(draft.routeKey, draft.bound);
   const cancelHtml = '<div class="cm-form-actions"><button class="cm-cancel" type="button" data-act="commuteCancel">取消</button></div>';
   if(!row){
-    return top + '<div class="cm-wrap"><div class="cm-err"><b>找不到這條路線</b>'
+    return commuteFormChrome('am', '<div class="cm-err"><b>找不到這條路線</b>'
       + '<span>路線資料可能未載入或已更新，請返回再揀一次。</span>'
-      + '<button class="cm-btn ghost" type="button" data-act="commuteCancel">返回我的通勤</button></div></div>';
+      + '<button class="cm-btn ghost" type="button" data-act="commuteCancel">返回我的通勤</button></div>');
   }
   const co = rco(draft.routeKey);
   const coInfo = CO_INFO[opOfCo(co, rno(draft.routeKey))] || CO_INFO.KMB || {name: co};
@@ -7769,15 +7887,15 @@ function commuteViewForm(draft, params){
   const loading = !st || st.key !== key || st.loading;
   const err = st && st.key === key && !st.loading && st.err;
   if(loading){
-    return top + '<div class="cm-form">' + routeCard
+    return commuteFormChrome('am', routeCard
       + '<div class="cm-loading">' + I.spin + '<span>正在讀取官方站序，稍等…</span></div>'
-      + cancelHtml + '</div>';
+      + cancelHtml);
   }
   if(err || !st.list || !st.list.length){
-    return top + '<div class="cm-form">' + routeCard
+    return commuteFormChrome('am', routeCard
       + '<div class="cm-err"><b>未能讀取官方站序</b><span>未能向官方取得呢條路線嘅站點次序，可能係網絡問題；未取得站序前唔會亂估行車時間。</span>'
       + '<button class="cm-btn primary" type="button" data-act="commuteStopsRetry">重試</button></div>'
-      + cancelHtml + '</div>';
+      + cancelHtml);
   }
   const list = st.list;
   commuteNormalizeDraft(draft, list);
@@ -7825,117 +7943,90 @@ function commuteViewForm(draft, params){
   }
   const isEdit = !params.r && params.edit === '1' && !!state.commute;
   state.commuteRetPick = false;
-  let retHtml = '';
-  if(draft.ret){
-    const rr = commuteRow(draft.ret.routeKey, draft.ret.bound);
-    const rRk = draft.ret.routeKey, rBound = draft.ret.bound;
-    const rStKey = commuteStopsKey(rRk, rBound);
-    const rSt = state.commuteRetStops;
-    const rLoading = !rSt || rSt.key !== rStKey || rSt.loading;
-    const rErr = !!(rSt && rSt.key === rStKey && !rSt.loading && (rSt.err || !rSt.list || !rSt.list.length));
-    let boardSel = '', alightSel = '';
-    if(rLoading){
-      boardSel = '<div class="cm-loading">' + I.spin + '<span>正在讀取返程站序，稍等…</span></div>';
-    } else if(rErr){
-      boardSel = '<div class="cm-inline"><span><b>未能讀取返程站序</b><span>請檢查網絡再試</span></span>'
-        + '<button type="button" class="cm-inline-link" data-act="commuteRetStopsRetry">重試</button></div>';
-    } else {
-      let rbi = -1, rai = -1;
-      for(let i = 0; i < rSt.list.length; i++){
-        if(rSt.list[i].key === draft.ret.boardStop) rbi = i;
-        if(rSt.list[i].key === draft.ret.alightStop) rai = i;
-      }
-      if(rbi < 0) draft.ret.alightStop = '';
-      else if(rai <= rbi) draft.ret.alightStop = '';
-      let opts = '<option value="">請揀返程上車站</option>';
-      rSt.list.forEach(function(stop){
-        opts += '<option value="' + esc(stop.key) + '"' + (stop.key === draft.ret.boardStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
-      });
-      boardSel = '<select id="cmRetBoard" class="cm-select" data-cm="retBoard">' + opts + '</select>';
-      let aOpts = '<option value="">' + (rbi < 0 ? '請先揀返程上車站' : '請揀返程下車站（可選）') + '</option>';
-      if(rbi >= 0){
-        rSt.list.slice(rbi + 1).forEach(function(stop){
-          aOpts += '<option value="' + esc(stop.key) + '"' + (stop.key === draft.ret.alightStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
-        });
-      }
-      alightSel = '<div class="cm-field" style="margin-top:10px"><label class="cm-label" for="cmRetAlight">返程下車站</label>'
-        + '<select id="cmRetAlight" class="cm-select" data-cm="retAlight"' + (rbi < 0 ? ' disabled' : '') + '>' + aOpts + '</select>'
-        + '<p class="cm-hint">揀返程路線喺邊個站落車；第二頁「下班」會畫出落車站行返屋企嘅最短步行路線。</p></div>';
-    }
-    const homeHtml = draft.ret.home
-      ? '<div class="cm-field"><span class="cm-label">回家目的地（可選）</span>'
-        + '<div class="cm-dest-picked"><span class="cm-dest-picked-ico">' + I.pin + '</span>'
-        + '<div class="cm-dest-picked-main"><b>' + esc(draft.ret.home.name) + '</b><span>下班落車後最短步行路線同時間</span></div>'
-        + '<button type="button" data-act="commutePlaceOpen" data-home="1">更改</button></div>'
-        + '<p class="cm-hint">設定後「下班」頁會顯示落車站行返屋企嘅最短步行路線圖。</p></div>'
-      : '<div class="cm-field"><span class="cm-label">回家目的地（可選）</span>'
-        + '<button type="button" class="cm-dest-add" data-act="commutePlaceOpen" data-home="1">' + I.pin + '<span>設定回家目的地（地址／屋苑）</span></button>'
-        + '<p class="cm-hint">設定後「下班」頁會顯示落車站行返屋企嘅最短步行路線圖。</p></div>';
-    retHtml = '<div class="cm-card" style="margin-top:12px">'
-      + '<div class="cm-route-card" style="padding:0 0 10px;border:0">' + (rr
-        ? '<div class="cm-route-main"><b>' + chip(rno(rRk), rco(rRk)) + ' 往 ' + esc(rr.dest || '') + '</b>'
-          + '<span>' + esc(rr.orig || '') + ' 開出 · 返程</span></div>'
-        : '<div class="cm-route-main"><b>返程路線資料未載入</b></div>') + '</div>'
-      + boardSel
-      + alightSel
-      + '<div class="cm-field" style="margin-top:10px"><label class="cm-label" for="cmRetWalk">放工／放學行去車站（分鐘）</label>'
-      + '<input id="cmRetWalk" class="cm-input" type="number" inputmode="numeric" min="0" max="60" step="1" value="'
-      + (Number.isInteger(draft.ret.walkMin) ? draft.ret.walkMin : 0) + '" data-cm="retWalk">'
-      + '<p class="cm-hint">由公司／學校行去返程上車站所需分鐘（0–60）。用嚟計你準時放工後行到車站，仲趕唔趕得上第一班車。</p></div>'
-      + homeHtml
-      + '<button type="button" class="cm-btn ghost" style="margin-top:4px" data-act="commuteRetPickStart">更換返程路線</button>'
-      + '</div>';
-  } else {
-    retHtml = '<div class="cm-card" style="margin-top:12px">'
-      + '<button type="button" class="cm-dest-add" data-act="commuteRetPickStart">' + I.route + '<span>揀下班／放學返程路線</span></button>'
-      + '<p class="cm-hint">所有路線通用：喺路線頁揀好方向，點選工作地點附近嘅站，再撳「+ 返程」。返程路線同上車站同去程完全獨立。</p>'
-      + '</div>';
+  return commuteFormChrome('am',
+    routeCard
+    + '<div class="cm-card">'
+    +   '<div class="cm-field"><label class="cm-label" for="cmBoard">上車站</label>'
+    +     '<select id="cmBoard" class="cm-select" data-cm="board">' + boardOpts + '</select></div>'
+    +   '<div class="cm-field"><label class="cm-label" for="cmAlight">下車站</label>'
+    +     '<select id="cmAlight" class="cm-select" data-cm="alight"' + (bi < 0 ? ' disabled' : '') + '>' + alightOpts + '</select>'
+    +     '<p class="cm-hint">只可以揀上車站之後嘅站；九巴／龍運行車時間取自官方逐站行車時間，其他營辦商按班次表估算。</p></div>'
+    +   '<div class="cm-field"><span class="cm-label">落車後目的地（公司／學校）</span>'
+    +     (draft.dest
+           ? '<div class="cm-dest-picked"><span class="cm-dest-picked-ico">' + I.pin + '</span>'
+             + '<div class="cm-dest-picked-main"><b>' + esc(draft.dest.name) + '</b><span>落車後最短步行路線同時間會計入判斷</span></div>'
+             + '<button type="button" data-act="commutePlaceOpen">更改</button></div>'
+             + '<p class="cm-hint">最遲到達時間會以目的地計，包括落車後步行時間；呢個位置亦會做下班「公司 → 返程站」嘅起點。</p>'
+           : '<button type="button" class="cm-dest-add" data-act="commutePlaceOpen">' + I.pin + '<span>設定目的地（地址／大廈／地點）</span></button>'
+             + '<p class="cm-hint">設定後會顯示落車後最短可行走路線圖，並把步行時間計入最遲出發判斷；呢個位置亦會做下班「公司 → 返程站」嘅起點。</p>')
+    +   '</div>'
+    +   '<div class="cm-field"><label class="cm-label" for="cmDeadline">返工／返學時間（最遲到達）</label>'
+    +     '<input id="cmDeadline" class="cm-input" type="time" data-cm="deadline" value="' + esc(draft.deadline || '') + '" required>'
+    +     '<p class="cm-hint">用 24 小時制，例如返工 09:00、返學 08:15；到咗呢個時間會自動顯示「上班中」。</p></div>'
+    +   '<div class="cm-field"><span class="cm-label">生效日</span><div class="cm-days" role="group" aria-label="生效日">' + daysHtml + '</div></div>'
+    +   '<div class="cm-field"><span class="cm-label">去車站步行時間</span>'
+    +     '<div class="cm-seg" role="group" aria-label="步行時間來源">'
+    +       '<button type="button" class="' + (draft.walkMode === 'auto' ? 'on' : '') + '" data-act="commuteWalkMode" data-mode="auto">自動（定位）</button>'
+    +       '<button type="button" class="' + (draft.walkMode === 'manual' ? 'on' : '') + '" data-act="commuteWalkMode" data-mode="manual">手動填寫</button>'
+    +     '</div>'
+    +     walkHtml
+    +   '</div>'
+    +   '<div class="cm-field"><label class="cm-label" for="cmBuffer">出門前預留（分鐘）</label>'
+    +     '<input id="cmBuffer" class="cm-input" type="number" inputmode="numeric" min="0" max="30" step="1" value="' + (Number.isInteger(draft.bufferMin) ? draft.bufferMin : 0) + '" data-cm="buffer">'
+    +     '<p class="cm-hint">預留執袋、鎖門時間（0–30 分鐘），會直接扣減趕車分鐘。</p></div>'
+    + '</div>'
+    + '<p class="cm-hint" style="margin:0 4px">要設定下班／放學時間、返程路線同回家目的地？請切換上面「下班設定」分頁，兩邊分開設定。</p>'
+    + '<div class="cm-form-actions">'
+    +   '<button class="cm-save" type="button" data-act="commuteSave">儲存上班設定</button>'
+    +   '<button class="cm-cancel" type="button" data-act="commuteCancel">取消</button>'
+    +   (isEdit ? '<button class="cm-clear" type="button" data-act="commuteClear">移除通勤設定</button>' : '')
+    + '</div>'
+    + '<div class="cm-foot" style="text-align:center">出門教練而家內測免費；正式收費前會清楚列明。</div>'
+  );
+}
+function commuteViewRetForm(draft, params){
+  params = params || {};
+  const cancelHtml = '<div class="cm-form-actions"><button class="cm-cancel" type="button" data-act="commuteCancel">取消</button></div>';
+  if(!state.commute || !draft || !draft.routeKey){
+    return commuteFormChrome('pm', '<div class="cm-err"><b>未有上班通勤設定</b>'
+      + '<span>請先設定上班／返學通勤，再設定下班／放學返程。</span>'
+      + '<button class="cm-btn primary" type="button" data-act="go" data-href="#/commute?edit=1&part=am">去上班設定</button></div>'
+      + cancelHtml);
   }
-  return top
-    + '<div class="cm-form">'
-    +   routeCard
-    +   '<div class="cm-card">'
-    +     '<div class="cm-field"><label class="cm-label" for="cmBoard">上車站</label>'
-    +       '<select id="cmBoard" class="cm-select" data-cm="board">' + boardOpts + '</select></div>'
-    +     '<div class="cm-field"><label class="cm-label" for="cmAlight">下車站</label>'
-    +       '<select id="cmAlight" class="cm-select" data-cm="alight"' + (bi < 0 ? ' disabled' : '') + '>' + alightOpts + '</select>'
-    +       '<p class="cm-hint">只可以揀上車站之後嘅站；九巴／龍運行車時間取自官方逐站行車時間，其他營辦商按班次表估算。</p></div>'
-    +     '<div class="cm-field"><span class="cm-label">落車後目的地（可選）</span>'
-    +       (draft.dest
-             ? '<div class="cm-dest-picked"><span class="cm-dest-picked-ico">' + I.pin + '</span>'
-               + '<div class="cm-dest-picked-main"><b>' + esc(draft.dest.name) + '</b><span>落車後最短步行路線同時間會計入判斷</span></div>'
-               + '<button type="button" data-act="commutePlaceOpen">更改</button></div>'
-               + '<p class="cm-hint">最遲到達時間會以目的地計，包括落車後步行時間。</p>'
-             : '<button type="button" class="cm-dest-add" data-act="commutePlaceOpen">' + I.pin + '<span>設定目的地（地址／大廈／地點）</span></button>'
-               + '<p class="cm-hint">設定後會顯示落車後最短可行走路線圖，並把步行時間計入最遲出發判斷。</p>')
-    +     '</div>'
-    +     '<div class="cm-field"><label class="cm-label" for="cmDeadline">返工／返學時間（最遲到達）</label>'
-    +       '<input id="cmDeadline" class="cm-input" type="time" data-cm="deadline" value="' + esc(draft.deadline || '') + '" required>'
-    +       '<p class="cm-hint">用 24 小時制，例如返工 09:00、返學 08:15；到咗呢個時間會自動顯示「上班中」。</p></div>'
-    +     '<div class="cm-field"><label class="cm-label" for="cmOffWork">下班／放學時間（可選）</label>'
-    +       '<input id="cmOffWork" class="cm-input" type="time" data-cm="offWork" value="' + esc(draft.offWork || '') + '">'
-    +       '<p class="cm-hint">要遲過返工／返學時間。到咗呢個時間，只會顯示準時放工後仍趕得上嘅第一班返程車；第一班過後顯示「休息中」。</p></div>'
-    +     '<div class="cm-field"><span class="cm-label">生效日</span><div class="cm-days" role="group" aria-label="生效日">' + daysHtml + '</div></div>'
-    +     '<div class="cm-field"><span class="cm-label">去車站步行時間</span>'
-    +       '<div class="cm-seg" role="group" aria-label="步行時間來源">'
-    +         '<button type="button" class="' + (draft.walkMode === 'auto' ? 'on' : '') + '" data-act="commuteWalkMode" data-mode="auto">自動（定位）</button>'
-    +         '<button type="button" class="' + (draft.walkMode === 'manual' ? 'on' : '') + '" data-act="commuteWalkMode" data-mode="manual">手動填寫</button>'
-    +       '</div>'
-    +       walkHtml
-    +     '</div>'
-    +     '<div class="cm-field"><label class="cm-label" for="cmBuffer">出門前預留（分鐘）</label>'
-    +       '<input id="cmBuffer" class="cm-input" type="number" inputmode="numeric" min="0" max="30" step="1" value="' + (Number.isInteger(draft.bufferMin) ? draft.bufferMin : 0) + '" data-cm="buffer">'
-    +       '<p class="cm-hint">預留執袋、鎖門時間（0–30 分鐘），會直接扣減趕車分鐘。</p></div>'
-    +   '</div>'
-    +   '<div class="cm-sec-head" style="margin:16px 2px 6px"><div><h3>下班／放學返程</h3></div></div>'
-    +   retHtml
-    +   '<div class="cm-form-actions">'
-    +     '<button class="cm-save" type="button" data-act="commuteSave">儲存通勤</button>'
-    +     '<button class="cm-cancel" type="button" data-act="commuteCancel">取消</button>'
-    +     (isEdit ? '<button class="cm-clear" type="button" data-act="commuteClear">移除通勤設定</button>' : '')
-    +   '</div>'
-    +   '<div class="cm-foot" style="text-align:center">出門教練而家內測免費；正式收費前會清楚列明。</div>'
-    + '</div>';
+  state.commuteRetPick = false;
+  const companyHtml = draft.dest
+    ? '<div class="cm-card"><span class="cm-label">公司／學校位置</span>'
+      + '<div class="cm-dest-picked"><span class="cm-dest-picked-ico">' + I.pin + '</span>'
+      + '<div class="cm-dest-picked-main"><b>' + esc(draft.dest.name) + '</b><span>下班「公司 → 返程站」由呢度出發（同上班目的地共用）</span></div>'
+      + '<button type="button" data-act="go" data-href="#/commute?edit=1&part=am">更改</button></div></div>'
+    : '<div class="cm-card"><span class="cm-label">公司／學校位置</span>'
+      + '<div class="cm-inline" style="margin-top:0"><span><b>未設定公司／學校位置</b><span>下班「公司 → 返程站」需要先用上班「落車後目的地」做起點。</span></span>'
+      + '<button type="button" class="cm-inline-link" data-act="go" data-href="#/commute?edit=1&part=am">去設定</button></div></div>';
+  const offWorkHtml = '<div class="cm-card">'
+    + '<div class="cm-field" style="margin-top:0;padding-top:0;border-top:0"><label class="cm-label" for="cmOffWork">下班／放學時間</label>'
+    + '<input id="cmOffWork" class="cm-input" type="time" data-cm="offWork" value="' + esc(draft.offWork || '') + '" required>'
+    + '<p class="cm-hint">要遲過上班／返學時間（' + esc(draft.deadline || '未設定') + '）。到咗呢個時間，只會顯示準時放工後仍趕得上嘅第一班返程車；第一班過後其餘時間顯示「休息中」。</p></div></div>';
+  const dayOrder = [1, 2, 3, 4, 5, 6, 0];
+  const dayNames = dayOrder.filter(function(d){ return (draft.days || []).indexOf(d) > -1; })
+    .map(function(d){ return COMMUTE_DAYS[d] || ''; }).filter(Boolean).join('、');
+  const daysHtml = '<div class="cm-inline"><span><b>生效日：' + esc(dayNames || '未設定') + '</b><span>同上班設定共用；要改日子請去「上班設定」。</span></span>'
+    + '<button type="button" class="cm-inline-link" data-act="go" data-href="#/commute?edit=1&part=am">去更改</button></div>';
+  return commuteFormChrome('pm',
+    companyHtml
+    + offWorkHtml
+    + daysHtml
+    + '<div class="cm-sec-head" style="margin:6px 2px 0"><div><h3>下班／放學返程</h3></div></div>'
+    + commuteRetFieldsHtml(draft)
+    + '<div class="cm-form-actions">'
+    +   '<button class="cm-save" type="button" data-act="commuteSave">儲存下班設定</button>'
+    +   '<button class="cm-cancel" type="button" data-act="commuteCancel">取消</button>'
+    + '</div>'
+    + '<div class="cm-foot" style="text-align:center">所有路線通用（循環線／非循環線）；返程路線同上車站同去程完全獨立。</div>'
+  );
+}
+function commuteViewForm(draft, params){
+  params = params || {};
+  return commuteFormPart(params) === 'pm' ? commuteViewRetForm(draft, params) : commuteViewAmForm(draft, params);
 }
 function viewCommute(params){
   params = params || {};
@@ -7947,12 +8038,7 @@ function viewCommute(params){
 function commuteSaveDraft(){
   const d = state.commuteDraft;
   if(!d) return;
-  const st = state.commuteStops;
-  const key = commuteStopsKey(d.routeKey, d.bound);
-  if(!st || st.key !== key || !st.list || !st.list.length){
-    toast('官方站序仲未載入，請稍後再試');
-    return;
-  }
+  const part = commuteFormPart(parseHash().params);
   const dlEl = document.getElementById('cmDeadline');
   if(dlEl) d.deadline = dlEl.value || '';
   const owEl = document.getElementById('cmOffWork');
@@ -7969,27 +8055,50 @@ function commuteSaveDraft(){
     const wEl = document.getElementById('cmWalkMin');
     if(wEl) d.walkMin = wEl.value.trim() === '' ? null : Number(wEl.value);
   }
-  let bi = -1, ai = -1;
-  for(let i = 0; i < st.list.length; i++){
-    if(st.list[i].key === d.boardStop) bi = i;
-    if(st.list[i].key === d.alightStop) ai = i;
-  }
-  if(bi < 0){ toast('請揀上車站'); return; }
-  if(ai < 0 || ai <= bi){ toast('請揀上車站之後嘅下車站'); return; }
-  if(commuteDeadlineMin(d.deadline) === null){ toast('請設定返工／返學時間'); return; }
-  const offMinCheck = d.offWork ? commuteDeadlineMin(d.offWork) : null;
-  if(d.offWork){
-    if(offMinCheck === null){ toast('下班／放學時間格式有誤'); return; }
-    if(offMinCheck <= commuteDeadlineMin(d.deadline)){ toast('下班／放學時間要遲過返工／返學時間'); return; }
-    if(!d.ret || !d.ret.routeKey || !d.ret.bound || !d.ret.boardStop){ toast('請揀下班／放學返程路線同上車站'); return; }
+  if(part === 'am'){
+    const st = state.commuteStops;
+    const key = commuteStopsKey(d.routeKey, d.bound);
+    if(!st || st.key !== key || !st.list || !st.list.length){
+      toast('官方站序仲未載入，請稍後再試');
+      return;
+    }
+    let bi = -1, ai = -1;
+    for(let i = 0; i < st.list.length; i++){
+      if(st.list[i].key === d.boardStop) bi = i;
+      if(st.list[i].key === d.alightStop) ai = i;
+    }
+    if(bi < 0){ toast('請揀上車站'); return; }
+    if(ai < 0 || ai <= bi){ toast('請揀上車站之後嘅下車站'); return; }
+    if(commuteDeadlineMin(d.deadline) === null){ toast('請設定返工／返學時間'); return; }
+    if(d.offWork){
+      const offMinCheck = commuteDeadlineMin(d.offWork);
+      if(offMinCheck === null){ toast('下班／放學時間格式有誤'); return; }
+      if(offMinCheck <= commuteDeadlineMin(d.deadline)){ toast('下班／放學時間要遲過返工／返學時間，請去「下班設定」調整'); return; }
+    }
+  } else {
+    if(!d.routeKey || !d.boardStop || !d.alightStop || commuteDeadlineMin(d.deadline) === null){
+      toast('請先完成上班設定');
+      return;
+    }
+    if(commuteDeadlineMin(d.offWork) === null){ toast('請設定下班／放學時間'); return; }
+    if(commuteDeadlineMin(d.offWork) <= commuteDeadlineMin(d.deadline)){
+      toast('下班／放學時間要遲過上班／返學時間（' + d.deadline + '）');
+      return;
+    }
+    if(!d.ret || !d.ret.routeKey || !d.ret.bound || !d.ret.boardStop){
+      toast('請揀下班／放學返程路線同上車站');
+      return;
+    }
     if(!Number.isInteger(d.ret.walkMin) || d.ret.walkMin < 0 || d.ret.walkMin > 60){
-      toast('放工／放學行去車站時間請填 0–60 分鐘整數'); return;
+      toast('放工／放學行去車站時間請填 0–60 分鐘整數');
+      return;
     }
     if(d.ret.alightStop){
       const rSt = state.commuteRetStops;
       const rKey = commuteStopsKey(d.ret.routeKey, d.ret.bound);
       if(!rSt || rSt.key !== rKey || !rSt.list || !rSt.list.length){
-        toast('返程站序仲未載入，請稍後再試'); return;
+        toast('返程站序仲未載入，請稍後再試');
+        return;
       }
       let rbi = -1, rai = -1;
       for(let i = 0; i < rSt.list.length; i++){
@@ -8037,9 +8146,10 @@ function commuteSaveDraft(){
   state.commuteRetBoardWalkSeq = (state.commuteRetBoardWalkSeq || 0) + 1;
   state.commuteRetHomeWalk = null;
   state.commuteRetHomeWalkSeq = (state.commuteRetHomeWalkSeq || 0) + 1;
+  state.commuteMapPage = part === 'pm' ? 'pm' : 'am';
   if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
   go('#/commute');
-  toast('已儲存通勤設定');
+  toast(part === 'pm' ? '已儲存下班設定' : '已儲存上班設定');
 }
 try{
   window.NextBusCommute = {
@@ -12567,7 +12677,7 @@ document.addEventListener('click', function(e){
         state.commuteRetStops = null;
       }
       state.focusStop = '';
-      go('#/commute?edit=1');
+      go('#/commute?edit=1&part=pm');
       return;
     }
     go('#/commute?r=' + encodeURIComponent(h.p1) + '&b=' + bound + (stop ? '&s=' + encodeURIComponent(stop) : ''));
@@ -12691,7 +12801,12 @@ document.addEventListener('click', function(e){
     render({keepScroll: true});
   }
   else if(act === 'commuteSave'){ commuteSaveDraft(); }
-  else if(act === 'commuteCancel'){ state.commuteRetPick = false; go('#/commute'); }
+  else if(act === 'commuteCancel'){
+    const part = commuteFormPart(parseHash().params);
+    state.commuteRetPick = false;
+    if(part === 'pm') state.commuteMapPage = 'pm';
+    go('#/commute');
+  }
   else if(act === 'commuteClear'){
     if(!confirm('確定移除通勤設定？')) return;
     try{ localStorage.removeItem('bt.commute'); localStorage.removeItem('bt.commuteRetFirst.v1'); }catch(e){}
@@ -13107,7 +13222,6 @@ document.addEventListener('change', function(e){
       d.deadline = t.value || '';
     } else if(f === 'offWork'){
       d.offWork = t.value || '';
-      render({keepScroll: true});
     } else if(f === 'buffer'){
       d.bufferMin = t.value.trim() === '' ? 0 : Number(t.value);
     } else if(f === 'walk'){
