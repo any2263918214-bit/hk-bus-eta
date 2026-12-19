@@ -283,8 +283,8 @@ object WidgetRenderer {
         views.setViewVisibility(R.id.commute_div, View.VISIBLE)
         views.setOnClickPendingIntent(R.id.commute_block, openCommuteIntent(context))
 
-        // 深色玻璃風格：只用純白三檔透明度；中性／未設定用 68%，主要判斷用 100%。
-        val neutral = ContextCompat.getColor(context, R.color.widget_glass_text_secondary)
+        // v2.12.11：「上班中」等主要判斷全部用 100% 純白＋超粗字，唔再用灰白，確保一眼睇清。
+        val neutral = ContextCompat.getColor(context, R.color.widget_glass_text_primary)
         val primary = ContextCompat.getColor(context, R.color.widget_glass_text_primary)
         val tightColor = ContextCompat.getColor(context, R.color.widget_glass_text_primary)
         val missColor = ContextCompat.getColor(context, R.color.widget_glass_text_primary)
@@ -342,7 +342,7 @@ object WidgetRenderer {
                         views.setTextViewText(R.id.commute_eta_num, wait.toString())
                         views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
                     }
-                    views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_primary))
+                    views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_eta_blue))
                     views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
                     views.setTextViewText(R.id.commute_eta_at, context.getString(R.string.widget_commute_eta_at, arr))
                     setDec(views, context, context.getString(R.string.widget_commute_return), primary)
@@ -391,7 +391,7 @@ object WidgetRenderer {
                     views.setTextViewText(R.id.commute_eta_num, firstEta.toString())
                     views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
                 }
-                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_primary))
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_eta_blue))
                 views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
                 views.setTextViewText(
                     R.id.commute_eta_at,
@@ -503,12 +503,14 @@ object WidgetRenderer {
         }
     }
 
-    /** 判斷字（而家走／偏緊 · 即刻走／趕唔上…）按實際字寬自動揀最大字級，最多 38sp，唔會為咗大而截字。 */
+    /** 判斷字（上班中／而家走／偏緊／趕唔上…）用超粗字，按實際字寬自動揀最大字級，最多 46sp，唔會截字。 */
     private fun fitDecSp(context: Context, text: String): Float {
         val dm = context.resources.displayMetrics
-        val maxPx = 200f * dm.density
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
-        val sizes = floatArrayOf(38f, 36f, 34f, 32f, 30f, 28f, 26f, 24f, 22f, 20f)
+        val maxPx = 220f * dm.density
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        }
+        val sizes = floatArrayOf(46f, 44f, 42f, 40f, 38f, 36f, 34f, 32f, 30f, 28f, 26f, 24f, 22f, 20f)
         for (sp in sizes) {
             paint.textSize = sp * dm.scaledDensity
             if (paint.measureText(text) <= maxPx) return sp
@@ -559,7 +561,7 @@ object WidgetRenderer {
                 views.setTextViewText(ETA_NUM_IDS[index], primaryEta.toString())
                 views.setViewVisibility(ETA_UNIT_IDS[index], View.VISIBLE)
             }
-            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_glass_text_primary))
+            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_eta_blue))
             // v2.12.2：正常有到站時間時唔再顯示「到站」兩個字，直接放大數字同「下班 N 分」
             views.setViewVisibility(ETA_LABEL_IDS[index], View.GONE)
         } else {
@@ -587,7 +589,7 @@ object WidgetRenderer {
         if (secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
             views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
-            views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
+            views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_eta_blue_soft))
         } else {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.GONE)
         }

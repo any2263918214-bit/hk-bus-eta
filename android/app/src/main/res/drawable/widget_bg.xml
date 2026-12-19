@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 煙熏深色玻璃底：約 62% 不透明暖炭黑，上面略亮、下面略沉 -->
+    <!-- 煙熏深色玻璃底：約 76% 不透明暖炭黑，上面略亮、下面略沉 -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#AD15171E"
-                android:centerColor="#9E14161C"
-                android:endColor="#9413151B"
+                android:startColor="#CC171920"
+                android:centerColor="#C214161C"
+                android:endColor="#B813151B"
                 android:type="linear" />
             <corners android:radius="24dp" />
         </shape>
@@ -17,8 +17,8 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#14FFFFFF"
-                android:centerColor="#03FFFFFF"
+                android:startColor="#1AFFFFFF"
+                android:centerColor="#05FFFFFF"
                 android:endColor="#00FFFFFF"
                 android:type="linear" />
             <corners android:radius="24dp" />

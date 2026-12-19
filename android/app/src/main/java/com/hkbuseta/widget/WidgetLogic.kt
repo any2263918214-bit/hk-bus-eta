@@ -43,21 +43,22 @@ internal object WidgetLogic {
     }
 
     /**
-     * Android 4×2/4×3/4×4/4×5 的實際高度約 110/180/250/320dp。
-     * 每行實際約 52–60dp（含字體放大），所以閾值留安全距離，寧願少一行都唔好裁切。
+     * 冇出門教練時按實際版式高度計行數：固定標題區約 34dp＋每行最保守 66.18dp
+     * （v2.12.11 到站數字 36sp＋下班 N 分 15sp）＋6dp 安全距離。
+     * 110dp→1 行、180dp→2 行、239dp→3 行、305dp→4 行、371dp→5 行。
      */
-    fun rowsForHeight(heightDp: Int): Int = when {
-        heightDp < 160 -> 1
-        heightDp < 240 -> 2
-        heightDp < 305 -> 3
-        heightDp < 370 -> 4
-        else -> 5
+    fun rowsForHeight(heightDp: Int, fontScale: Float = 1f): Int {
+        if (heightDp <= 0) return 0
+        val row = favoriteRowHeightDp(fontScale)
+        val usable = heightDp - noCommuteFixedHeightDp(fontScale) - FILL_SAFETY_DP
+        if (usable < row) return 0
+        return (usable / row).toInt().coerceIn(0, MAX_ROWS)
     }
 
-    /* v2.12.10：小工具實際版式高度（dp，fontScale=1 對照 v2.12.8 實機截圖量度）。
-       出門教練固定區＝卡片上下 12＋標題列 max(22, 17.6×字級)＋出門教練行（判斷字 38sp/細字 14sp）≈ 101.3dp；
+    /* v2.12.11：小工具實際版式高度（dp，fontScale=1 對照實機截圖量度）。
+       出門教練固定區＝卡片上下 12＋標題列 max(22, 17.6×字級)＋出門教練行（超粗判斷字 46sp/細字 15sp）≈ 112dp；
        收藏行＝上下 3dp 留白＋max(路線牌 44dp, 中間目的地/站名, 右側 ETA 欄)。
-       右側有「下班 N 分」第二行時實測約 60.3dp；冇第二行時約 50dp。
+       右側 ETA 大字 36sp，有「下班 N 分」15sp 第二行時約 66.18dp；冇第二行時約 50dp。
        Launcher 實際高度有機會同 options 差幾 dp，所以計算容量／填滿時都預留 FILL_SAFETY_DP。 */
     const val FILL_SAFETY_DP = 6f
 
@@ -65,7 +66,7 @@ internal object WidgetLogic {
 
     fun commuteFixedHeightDp(fontScale: Float): Float {
         val s = safeFontScale(fontScale)
-        return 18f + maxOf(22f, 17.6f * s) + 61.3f * s
+        return 18f + maxOf(22f, 17.6f * s) + 72f * s
     }
 
     fun noCommuteFixedHeightDp(fontScale: Float): Float {
@@ -81,10 +82,10 @@ internal object WidgetLogic {
     ): Float {
         val s = safeFontScale(fontScale)
         val centerText = 42.5f * s + 1f
-        val etaNum = 37.8f * s
+        val etaNum = 42.48f * s
         val etaExtra = when {
-            hasSecondaryEta -> 16.5f * s
-            hasEtaLabel -> 14.8f * s
+            hasSecondaryEta -> 17.7f * s
+            hasEtaLabel -> 14.75f * s
             else -> 0f
         }
         return 6f + maxOf(44f, centerText, etaNum + etaExtra)
@@ -110,9 +111,9 @@ internal object WidgetLogic {
 
     /**
      * 開咗「顯示出門教練」時按實際量度高度計收藏行數：
-     * 固定區約 101.3dp，每行收藏按最保守情況（有「下班 N 分」第二行）約 60.3dp，再預留 6dp 安全距離。
-     * v2.12.10：用實機版式高度取代舊保守門檻，避免字體放大後多放一行被裁切；
-     * 110dp → 0 行（4×2 只顯示出門教練）、180dp → 1 行、288dp → 3 行、349dp → 4 行、409dp → 5 行。
+     * 固定區約 112dp，每行收藏按最保守情況（有「下班 N 分」第二行）約 66.18dp，再預留 6dp 安全距離。
+     * v2.12.11：到站字放大到 36sp、上班中放大到 46sp 後重新校準；
+     * 185dp → 1 行、251dp → 2 行、317dp → 3 行、383dp → 4 行、449dp → 5 行；110dp／180dp → 0 行。
      */
     fun rowsForHeightWithCommute(heightDp: Int, fontScale: Float = 1f): Int {
         if (heightDp <= 0) return 0
@@ -148,7 +149,7 @@ internal object WidgetLogic {
     fun rowsForWidget(maxRows: Int?, heightDp: Int?, commute: Boolean = false, fontScale: Float = 1f): Int {
         val limit = if (maxRows != null && maxRows in 1..MAX_ROWS) maxRows else 0
         if (heightDp != null && heightDp > 0) {
-            val byHeight = if (commute) rowsForHeightWithCommute(heightDp, fontScale) else rowsForHeight(heightDp)
+            val byHeight = if (commute) rowsForHeightWithCommute(heightDp, fontScale) else rowsForHeight(heightDp, fontScale)
             return if (limit in 1..MAX_ROWS) minOf(byHeight, limit) else byHeight
         }
         return if (limit in 1..MAX_ROWS) limit else if (commute) 2 else minOf(3, MAX_ROWS)

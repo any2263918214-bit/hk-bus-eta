@@ -51,16 +51,19 @@ class WidgetLogicTest {
     }
 
     @Test fun rowsForHeightThresholds() {
-        assertEquals(1, WidgetLogic.rowsForHeight(80))
+        // v2.12.11：每行最保守 66.18dp（36sp 到站數字＋15sp 下班 N 分）＋固定 34dp＋6dp 安全
+        assertEquals(0, WidgetLogic.rowsForHeight(80))
         assertEquals(1, WidgetLogic.rowsForHeight(110))
         assertEquals(1, WidgetLogic.rowsForHeight(159))
-        assertEquals(2, WidgetLogic.rowsForHeight(160))
+        assertEquals(1, WidgetLogic.rowsForHeight(160))
         assertEquals(2, WidgetLogic.rowsForHeight(180))
-        assertEquals(2, WidgetLogic.rowsForHeight(239))
+        assertEquals(2, WidgetLogic.rowsForHeight(238))
+        assertEquals(3, WidgetLogic.rowsForHeight(239))
         assertEquals(3, WidgetLogic.rowsForHeight(240))
         assertEquals(3, WidgetLogic.rowsForHeight(250))
         assertEquals(4, WidgetLogic.rowsForHeight(320))
-        assertEquals(5, WidgetLogic.rowsForHeight(370))
+        assertEquals(4, WidgetLogic.rowsForHeight(370))
+        assertEquals(5, WidgetLogic.rowsForHeight(371))
         assertEquals(5, WidgetLogic.rowsForHeight(500))
     }
 
@@ -75,31 +78,35 @@ class WidgetLogicTest {
     }
 
     @Test fun commuteBlockTakesOneRowOfSpace() {
-        // v2.12.10：固定區實際 101.3dp＋每行最保守 60.3dp（有第二班 ETA）＋6dp 安全距離
+        // v2.12.11：固定區 112dp（46sp 超粗上班中＋15sp 細字）＋每行最保守 66.18dp＋6dp 安全
         assertEquals(0, WidgetLogic.rowsForHeightWithCommute(110))
-        assertEquals(1, WidgetLogic.rowsForHeightWithCommute(180))
-        assertEquals(2, WidgetLogic.rowsForHeightWithCommute(241))
-        assertEquals(2, WidgetLogic.rowsForHeightWithCommute(250))
+        assertEquals(0, WidgetLogic.rowsForHeightWithCommute(180))
+        assertEquals(0, WidgetLogic.rowsForHeightWithCommute(184))
+        assertEquals(1, WidgetLogic.rowsForHeightWithCommute(185))
+        assertEquals(1, WidgetLogic.rowsForHeightWithCommute(241))
+        assertEquals(1, WidgetLogic.rowsForHeightWithCommute(250))
+        assertEquals(2, WidgetLogic.rowsForHeightWithCommute(251))
         assertEquals(2, WidgetLogic.rowsForHeightWithCommute(277))
-        assertEquals(2, WidgetLogic.rowsForHeightWithCommute(288))
-        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(289))
-        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(296))
+        assertEquals(2, WidgetLogic.rowsForHeightWithCommute(296))
+        assertEquals(2, WidgetLogic.rowsForHeightWithCommute(316))
+        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(317))
         assertEquals(3, WidgetLogic.rowsForHeightWithCommute(320))
-        assertEquals(4, WidgetLogic.rowsForHeightWithCommute(349))
-        assertEquals(4, WidgetLogic.rowsForHeightWithCommute(370))
-        assertEquals(5, WidgetLogic.rowsForHeightWithCommute(409))
+        assertEquals(3, WidgetLogic.rowsForHeightWithCommute(382))
+        assertEquals(4, WidgetLogic.rowsForHeightWithCommute(383))
+        assertEquals(4, WidgetLogic.rowsForHeightWithCommute(448))
+        assertEquals(5, WidgetLogic.rowsForHeightWithCommute(449))
         assertEquals(5, WidgetLogic.rowsForHeightWithCommute(450))
         assertEquals(5, WidgetLogic.rowsForHeightWithCommute(500))
-        // 4×2 嘅 110dp：唔夠位就寧願零行收藏，只顯示出門教練；250/277dp 放 2 行，296dp 放 3 行
+        // 110/180dp：唔夠位就寧願零行收藏，只顯示出門教練；296dp 放 2 行，317dp 放 3 行
         assertEquals(0, WidgetLogic.rowsForWidget(0, 110, commute = true))
-        assertEquals(2, WidgetLogic.rowsForWidget(0, 250, commute = true))
-        assertEquals(2, WidgetLogic.rowsForWidget(0, 277, commute = true))
-        assertEquals(3, WidgetLogic.rowsForWidget(0, 296, commute = true))
+        assertEquals(1, WidgetLogic.rowsForWidget(0, 250, commute = true))
+        assertEquals(2, WidgetLogic.rowsForWidget(0, 296, commute = true))
+        assertEquals(3, WidgetLogic.rowsForWidget(0, 317, commute = true))
         assertEquals(1, WidgetLogic.rowsForWidget(1, 500, commute = true))
         assertEquals(2, WidgetLogic.rowsForWidget(2, 500, commute = true))
         assertEquals(2, WidgetLogic.rowsForWidget(0, null, commute = true))
         assertEquals(4, WidgetLogic.rowsForWidget(4, null, commute = true))
-        // 關咗開關：同舊版完全一樣
+        // 關咗開關：110dp 1 行、180dp 2 行
         assertEquals(1, WidgetLogic.rowsForWidget(0, 110, commute = false))
         assertEquals(2, WidgetLogic.rowsForWidget(0, 180, commute = false))
     }
@@ -118,30 +125,30 @@ class WidgetLogicTest {
             WidgetLogic.favoriteRowHeightDp(1f, hasSecondaryEta = true),
             WidgetLogic.favoriteRowHeightDp(1f, hasSecondaryEta = true)
         )
-        assertEquals(60.3f, twoEtaRows[0], 0.01f)
+        assertEquals(66.18f, twoEtaRows[0], 0.01f)
         assertEquals(50f, WidgetLogic.favoriteRowHeightDp(1f, hasSecondaryEta = false), 0.01f)
-        // 296dp 格位、2 條有第二班 ETA：296 - 101.3 - 120.6 - 6 = 68.1dp，平均每行 +34dp
-        assertEquals(listOf(34, 34), WidgetLogic.fillRowExtraPaddingDp(296, twoEtaRows, commute = true))
-        // 250dp 格位、2 條：250 - 101.3 - 120.6 - 6 = 22.1dp，平均每行 +11dp
-        assertEquals(listOf(11, 11), WidgetLogic.fillRowExtraPaddingDp(250, twoEtaRows, commute = true))
+        // 296dp 格位、2 條有第二班 ETA：296 - 112 - 132.36 - 6 = 45.64dp，平均每行 +22dp
+        assertEquals(listOf(22, 22), WidgetLogic.fillRowExtraPaddingDp(296, twoEtaRows, commute = true))
+        // 260dp 格位、2 條：260 - 112 - 132.36 - 6 = 9.64dp，平均每行 +4dp
+        assertEquals(listOf(4, 4), WidgetLogic.fillRowExtraPaddingDp(260, twoEtaRows, commute = true))
         // 有 footer 時要先扣 footer 高度（15dp），唔好頂走底線字
-        assertEquals(listOf(26, 26), WidgetLogic.fillRowExtraPaddingDp(296, twoEtaRows, commute = true, footerVisible = true))
+        assertEquals(listOf(15, 15), WidgetLogic.fillRowExtraPaddingDp(296, twoEtaRows, commute = true, footerVisible = true))
         // 冇出門教練：110dp、1 行（冇第二班）→ 110 - 34 - 50 - 6 = 20dp
         assertEquals(listOf(20), WidgetLogic.fillRowExtraPaddingDp(110, listOf(50f), commute = false))
         // 一行有第二班、一行冇：按實際基礎高度計，剩餘平均分配
-        val mixed = listOf(60.3f, 50f)
-        assertEquals(listOf(39, 39), WidgetLogic.fillRowExtraPaddingDp(296, mixed, commute = true))
+        val mixed = listOf(66.18f, 50f)
+        assertEquals(listOf(30, 30), WidgetLogic.fillRowExtraPaddingDp(296, mixed, commute = true))
         // 高度不足／冇收藏行／未知高度 → 全部 0，唔會強行加大
-        assertEquals(listOf(0, 0, 0), WidgetLogic.fillRowExtraPaddingDp(200, List(3) { 60.3f }, commute = true))
+        assertEquals(listOf(0, 0, 0), WidgetLogic.fillRowExtraPaddingDp(200, List(3) { 66.18f }, commute = true))
         assertEquals(emptyList<Int>(), WidgetLogic.fillRowExtraPaddingDp(296, emptyList(), commute = true))
         assertEquals(listOf(0, 0), WidgetLogic.fillRowExtraPaddingDp(0, twoEtaRows, commute = true))
-        // 系統字體放大 1.3 倍：renderer 會傳入放大後嘅實際行高（76.59dp），填滿量相應減少
+        // 系統字體放大 1.3 倍：renderer 會傳入放大後嘅實際行高（84.23dp），填滿量相應減少
         val bigRow = listOf(
             WidgetLogic.favoriteRowHeightDp(1.3f, hasSecondaryEta = true),
             WidgetLogic.favoriteRowHeightDp(1.3f, hasSecondaryEta = true)
         )
-        assertEquals(76.59f, bigRow[0], 0.01f)
-        val bigFont = WidgetLogic.fillRowExtraPaddingDp(296, bigRow, commute = true, fontScale = 1.3f)
-        assertEquals(listOf(8, 8), bigFont)
+        assertEquals(84.23f, bigRow[0], 0.01f)
+        assertEquals(listOf(0, 0), WidgetLogic.fillRowExtraPaddingDp(296, bigRow, commute = true, fontScale = 1.3f))
+        assertEquals(listOf(10, 10), WidgetLogic.fillRowExtraPaddingDp(330, bigRow, commute = true, fontScale = 1.3f))
     }
 }
