@@ -21,11 +21,11 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/V9FcvYvn0M" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/XAnapgGeEe" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "f8a4b622f7e0b310d598aadb09bc34f81e8e07477cb4d6e38f9d04099559ae53  /tmp/nextbus-release.apk" | sha256sum -c -
+          echo "4ec2aa808c361a36c66c5a483266f5feab5e8f7924696e5ea37487870b0a2235  /tmp/nextbus-release.apk" | sha256sum -c -
           cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.18.apk
 
       - name: Download Android project zip
@@ -33,11 +33,11 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/W0d1sCWlQF" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/vBSisySaQU" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "590df8aeaded26e4d7827b6c3c4bc34093adb6065ce7aed9329485b9df1849c4  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          echo "1b2661e016c3d0bbc83d157e6fdf109c0ef797310cfe3a49d6645b3ebcc17d4a  /tmp/nextbus-android-project.zip" | sha256sum -c -
           cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.18.zip
 
       - name: Create release
