@@ -18207,6 +18207,12 @@ function widgetCommuteSnapshot(){
   if(rFirst && !rFirstBus){
     try{ retDests = commuteMtrAllowedDests(rFirst) || []; }catch(e){ retDests = []; }
   }
+  /* v2.12.19：附近站替代需要官方站點座標（原本上車站同目的地）做步行距離估算 */
+  const boardPt = (DB.stopMap && DB.stopMap[commuteLegBoardKey(first)]) || {};
+  const boardLa = isFinite(+boardPt.la) && +boardPt.la ? +boardPt.la : null;
+  const boardLo = isFinite(+boardPt.lo) && +boardPt.lo ? +boardPt.lo : null;
+  const destLa = (cfg.dest && isFinite(+cfg.dest.la) && +cfg.dest.la) ? +cfg.dest.la : null;
+  const destLo = (cfg.dest && isFinite(+cfg.dest.lo) && +cfg.dest.lo) ? +cfg.dest.lo : null;
   return {
     /* 舊版單一巴士欄位：第一程係巴士時照填，港鐵行程則留空（由 firstKind/firstLine/firstStation 接手） */
     routeKey: firstBus ? first.routeKey : '', co: firstBus ? (rco(first.routeKey) || '') : '',
@@ -18215,6 +18221,7 @@ function widgetCommuteSnapshot(){
     destEn: firstBus ? (row.destEn || '') : '',
     routeId: firstBus ? (row.routeId || '') : '', routeSeq: firstBus && row.gseq ? +row.gseq : 0,
     boardStop: commuteLegBoardKey(first), boardStopId: sidOf(commuteLegBoardKey(first)), boardName: boardName,
+    boardLa: boardLa, boardLo: boardLo, destLa: destLa, destLo: destLo,
     alightStop: commuteLegAlightKey(last), alightName: alightName,
     destName: cfg.dest ? String(cfg.dest.name || '') : '', hasDest: !!cfg.dest,
     deadline: cfg.deadline, offWork: cfg.offWork || '',

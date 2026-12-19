@@ -87,6 +87,17 @@ class WidgetUpdateWorker(
             out.forEach { merged[it.key] = it }
             WidgetStore.saveSnapshots(ctx, merged.values.toList())
         }
+        // v2.12.19：到站確認＋補救狀態機（全部用啱啱取得嘅官方 ETA）
+        try {
+            val now2 = System.currentTimeMillis()
+            BoardingManager.expireIfDue(ctx, now2)
+            if (commute != null) {
+                BoardingManager.maybeTrigger(ctx, commute, WidgetStore.getCommuteEta(ctx), now2)
+            }
+            BoardingManager.refreshTracking(ctx, now2)
+        } catch (e: Exception) {
+            Log.w("NextBusWidget", "boarding state update failed", e)
+        }
         WidgetRenderer.renderAll(ctx)
         // 失敗會寫入 verdict=error 快照並顯示「未能更新」；下一分鐘 tick／再次亮屏自然會再試，
         // 唔用 WorkManager retry 避免斷網時 15 秒一輪重試造成耗電同重複 API 請求。

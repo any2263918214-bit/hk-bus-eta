@@ -102,6 +102,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     fun clearLocalData(): Boolean {
         RideWatchService.stop(appContext)
         RideWatchService.cancelNotifications(appContext)
+        BoardingManager.cancelAll(appContext)
         WidgetRefreshScheduler.cancelAll(appContext)
         try {
             appContext.getSharedPreferences("nextbus_ride_watch", Context.MODE_PRIVATE).edit().clear().apply()

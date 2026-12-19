@@ -85,6 +85,82 @@ object EtaClient {
         return out.sorted().take(limit.coerceIn(1, 12))
     }
 
+    /** 一個官方 stop-eta 回應內、某條路線／方向嘅實時到站時間（全部係官方 timestamp）。 */
+    data class OfficialEtaRow(
+        val route: String,
+        val dir: String,
+        val dest: String,
+        val routeId: String,
+        val routeSeq: Int,
+        val etas: List<Long>
+    )
+
+    /**
+     * v2.12.19 附近站替代用：用一個官方 stop ID 取該站所有路線嘅實時 ETA。
+     * KMB/LWB 用九巴 stop-eta；CTB/NLB 用運輸署 batch stop-eta；GMB 用小巴 eta/stop。
+     * 網絡／接口錯誤回傳 null；官方成功但冇資料回傳空 list。
+     */
+    fun fetchStopEtas(co: String, stopId: String, nowMs: Long): List<OfficialEtaRow>? {
+        val c = co.trim().uppercase()
+        val sid = stopId.trim()
+        if (sid.isBlank()) return null
+        val url = when (c) {
+            "KMB", "LWB" -> KMB_STOP_ETA + URLEncoder.encode(sid, "UTF-8")
+            "CTB" -> CTB_BATCH_ETA + URLEncoder.encode(sid, "UTF-8")
+            "NLB" -> NLB_BATCH_ETA + URLEncoder.encode(sid, "UTF-8")
+            "GMB" -> GMB_STOP_ETA + URLEncoder.encode(sid, "UTF-8")
+            else -> return null
+        }
+        val raw = getJson(url) ?: return null
+        return parseStopEta(c, raw, nowMs)
+    }
+
+    /** 公開畀 JVM 單元測試用官方回應格式驗證解析（唔需要連網）。 */
+    internal fun parseStopEta(co: String, raw: Any?, nowMs: Long): List<OfficialEtaRow> {
+        val c = co.trim().uppercase()
+        val out = LinkedHashMap<String, OfficialEtaRow>()
+        fun add(row: OfficialEtaRow) {
+            val key = listOf(row.route, row.dir, row.dest, row.routeId, row.routeSeq.toString()).joinToString("|")
+            val prev = out[key]
+            if (prev == null) {
+                out[key] = row.copy(etas = row.etas.filter { it >= nowMs - 120_000L }.sorted())
+            } else {
+                val merged = (prev.etas + row.etas).filter { it >= nowMs - 120_000L }.distinct().sorted()
+                out[key] = prev.copy(etas = merged)
+            }
+        }
+        if (c == "GMB") {
+            val arr = extractArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                if (o.has("enabled") && !o.optBoolean("enabled", true)) continue
+                val rid = o.optString("route_id").trim()
+                val seq = o.optInt("route_seq", 0)
+                val times = ArrayList<Long>()
+                val etas = o.optJSONArray("eta") ?: continue
+                for (j in 0 until etas.length()) {
+                    val x = etas.optJSONObject(j) ?: continue
+                    val t = parseTime(x.optString("timestamp").trim()) ?: continue
+                    times.add(t)
+                }
+                if (times.isEmpty()) continue
+                add(OfficialEtaRow(rid, seq.toString(), "", rid, seq, times))
+            }
+            return out.values.toList()
+        }
+        val arr = extractArray(raw)
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val route = o.optString("route").trim()
+            if (route.isBlank()) continue
+            val t = parseEtaField(o) ?: continue
+            val dir = if (c == "NLB") "" else normalizeDir(o.optString("dir"))
+            val dest = o.optString("dest").trim()
+            add(OfficialEtaRow(route, dir, dest, "", 0, listOf(t)))
+        }
+        return out.values.toList()
+    }
+
     private fun fetchAll(fav: WidgetFavorite): List<Long>? {
         val co = fav.co.trim().uppercase()
         if (!supports(co)) return null

@@ -46,5 +46,7 @@ class NextBusApplication : Application() {
         super.onCreate()
         WidgetRefreshScheduler.registerScreenReceiver(this, screenReceiver)
         WidgetRefreshScheduler.onProcessStart(this)
+        // v2.12.19：如果進程被殺期間 60 秒上車確認已過期，一開進程即補記「推定趕上」
+        try { BoardingManager.expireIfDue(this, System.currentTimeMillis()) } catch (e: Exception) { }
     }
 }

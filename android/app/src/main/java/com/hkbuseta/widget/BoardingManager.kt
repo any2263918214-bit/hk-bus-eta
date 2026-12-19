@@ -1,0 +1,376 @@
+package com.hkbuseta.widget
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.util.Log
+import androidx.work.Data
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+
+/**
+ * v2.12.19 上到車未？狀態機（Android 編排層）。
+ *
+ *  - 到站：WidgetUpdateWorker 收到官方 ETA 後呼叫 maybeTrigger()，建立 60 秒 PROMPT；
+ *  - 「是」：確認趕上；
+ *  - 60 秒無回覆：AlarmManager 精確 alarm + Worker/time tick 雙重保險 → 推定趕上；
+ *  - 「不是」：立即轉 SEARCHING，交 BoardingSearchWorker 用官方 ETA 搵同線下一班／附近站替代；
+ *  - 追蹤：每分鐘用官方 ETA 更新，到站再問一次「上到車未？」。
+ */
+internal object BoardingManager {
+    private const val TAG = "NextBusWidget"
+    const val ACTION_YES = "com.hkbuseta.widget.action.BOARDING_YES"
+    const val ACTION_NO = "com.hkbuseta.widget.action.BOARDING_NO"
+    const val ACTION_TIMEOUT = "com.hkbuseta.widget.action.BOARDING_TIMEOUT"
+    const val ACTION_DISMISS = "com.hkbuseta.widget.action.BOARDING_DISMISS"
+    const val ACTION_TRACK = "com.hkbuseta.widget.action.BOARDING_TRACK"
+    const val EXTRA_EVENT_ID = "event_id"
+    private const val REQ_EXPIRY = 9320
+
+    fun sigOf(snap: CommuteSnapshot): String = listOf(
+        snap.savedAt.toString(), snap.routeKey, snap.co, snap.routeNo, snap.bound,
+        snap.boardStop, snap.boardStopId, snap.deadline, snap.offWork, snap.retRouteKey,
+        snap.retBoardStopId, snap.retWalkMin?.toString() ?: "", snap.days.joinToString(","),
+        snap.bufferMin.toString(), snap.firstKind, snap.firstLine, snap.firstStation,
+        snap.destName, snap.boardLa.toString(), snap.boardLo.toString(),
+        snap.destLa.toString(), snap.destLo.toString()
+    ).joinToString("|")
+
+    fun routeLabel(co: String, routeNo: String): String =
+        if (co.isBlank() || co == "MTR") routeNo else "$co $routeNo"
+
+    /** 而家係咪仲喺出門時段（通勤日、未到返工時間、未到放工返回時段）——只有呢段時間先顯示上車事件。 */
+    fun isOutboundWindow(snap: CommuteSnapshot?, nowMs: Long): Boolean {
+        if (snap == null) return false
+        val (wd, nowMin) = CommuteLogic.hkNow(nowMs)
+        if (snap.days.isEmpty() || snap.days.indexOf(wd) == -1) return false
+        val dead0 = CommuteLogic.deadlineMin(snap.deadline) ?: return false
+        val deadlineAbs = BoardingLogic.deadlineAbs(snap.deadline, nowMin) ?: return false
+        if (nowMin >= deadlineAbs) return false
+        val off0 = CommuteLogic.deadlineMin(snap.offWork)
+        if (off0 != null && off0 > dead0) {
+            var offAbs = off0
+            if (offAbs <= deadlineAbs) offAbs += 1440
+            if (nowMin >= offAbs) return false
+        }
+        return true
+    }
+
+    /** 顯示用事件：自動檢查簽名／日期；PROMPT 過期而 alarm 未處理時直接以「推定趕上」示人。 */
+    fun visibleEvent(context: Context, snap: CommuteSnapshot?, nowMs: Long): BoardingEvent? {
+        val ev = WidgetStore.getBoardingEvent(context) ?: return null
+        if (snap == null || ev.sig != sigOf(snap)) return null
+        if (ev.dayKey != CommuteLogic.hkDateKey(nowMs)) return null
+        if (!BoardingLogic.isEntryPhase(ev.phase)) return null
+        if (ev.phase == BoardingLogic.PHASE_PROMPT && nowMs >= ev.expiresAt) {
+            return ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
+        }
+        return ev
+    }
+
+    /** 過期未答 → 推定趕上（持久化 + 收 alarm + 重畫）。 */
+    fun expireIfDue(context: Context, nowMs: Long): Boolean {
+        val ev = WidgetStore.getBoardingEvent(context) ?: return false
+        if (ev.phase != BoardingLogic.PHASE_PROMPT) return false
+        if (nowMs < ev.expiresAt) return false
+        saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
+        return true
+    }
+
+    /** 官方 ETA 更新後呼叫：判斷係咪有班次剛到站，要唔要開 60 秒詢問。 */
+    fun maybeTrigger(context: Context, snap: CommuteSnapshot?, eta: CommuteEta?, nowMs: Long): Boolean {
+        expireIfDue(context, nowMs)
+        if (snap == null || eta == null || eta.failed || eta.etasAt.isEmpty()) return false
+        // 只信 2 分鐘內嘅官方 ETA 更新；網絡故障時保留嘅舊 ETA 唔可以用嚟開 60 秒詢問
+        if (eta.updatedAt <= 0L || nowMs - eta.updatedAt > 2 * 60_000L) return false
+        if (!WidgetStore.anyWidgetShowsCommute(context)) return false
+        // 只有返工／返學（出門）時段先問；時鐘狀態（上班中／下班／休息）唔打擾
+        if (!isOutboundWindow(snap, nowMs)) return false
+        val (_, nowMin) = CommuteLogic.hkNow(nowMs)
+        val deadlineAbs = BoardingLogic.deadlineAbs(snap.deadline, nowMin) ?: return false
+        val ride = snap.rideMin ?: return false
+        if (ride <= 0) return false
+        val post = snap.postWalkMin ?: if (snap.hasDest) null else 0
+        if (post == null || post < 0) return false
+        val sig = sigOf(snap)
+        val day = CommuteLogic.hkDateKey(nowMs)
+        val stored = WidgetStore.getBoardingEvent(context)
+        val prev = if (stored != null && stored.sig == sig && stored.dayKey == day) stored else null
+        val deadlineAt = BoardingLogic.deadlineAtMs(deadlineAbs, nowMs)
+        val tripAt = BoardingLogic.shouldPrompt(prev, day, sig, eta.etasAt, nowMs, deadlineAbs, nowMin, ride, post, deadlineAt)
+            ?: return false
+
+        val isMtr = snap.firstKind == "mtr"
+        val co = if (isMtr) "MTR" else snap.co.trim().uppercase()
+        val routeNo = if (isMtr) snap.firstLine else snap.routeNo
+        var routeDest = snap.routeDest.trim()
+        if (isMtr && routeDest.isBlank()) {
+            routeDest = snap.firstDests.firstOrNull().orEmpty().let { if (it.isBlank()) "" else "往 $it" }
+        }
+        if (routeNo.isBlank() || snap.boardName.isBlank() && snap.firstStation.isBlank()) return false
+        val boardName = snap.boardName.ifBlank { snap.firstStation }
+        val ev = BoardingEvent(
+            id = nowMs,
+            sig = sig,
+            dayKey = day,
+            phase = BoardingLogic.PHASE_PROMPT,
+            tripAt = tripAt,
+            promptedAt = nowMs,
+            expiresAt = nowMs + BoardingLogic.PROMPT_WINDOW_MS,
+            deadlineAbs = deadlineAbs,
+            deadlineAt = deadlineAt,
+            co = co,
+            routeNo = routeNo,
+            bound = snap.bound,
+            routeDest = routeDest,
+            boardStopName = boardName,
+            boardStopId = snap.boardStopId,
+            firstKind = snap.firstKind,
+            firstLine = snap.firstLine,
+            firstStation = snap.firstStation,
+            firstDests = snap.firstDests,
+            routeId = snap.routeId,
+            routeSeq = snap.routeSeq,
+            destEn = snap.destEn,
+            destName = snap.destName,
+            walkMin = snap.walkMin ?: 0,
+            bufferMin = snap.bufferMin,
+            rideMin = ride,
+            postWalkMin = post,
+            originLat = snap.boardLa,
+            originLon = snap.boardLo,
+            destLat = snap.destLa,
+            destLon = snap.destLo
+        )
+        WidgetStore.saveBoardingEvent(context, ev)
+        scheduleExpiry(context, ev.expiresAt, ev.id)
+        BoardingNotifier.cancel(context)
+        WidgetRenderer.renderAll(context)
+        return true
+    }
+
+    fun onYes(context: Context, eventId: Long) {
+        val ev = current(context, eventId) ?: return
+        if (ev.phase != BoardingLogic.PHASE_PROMPT) return
+        val now = System.currentTimeMillis()
+        val next = if (now >= ev.expiresAt) ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
+        else ev.copy(phase = BoardingLogic.PHASE_BOARDED_CONFIRMED)
+        saveAndRender(context, next, cancelAlarm = true)
+    }
+
+    fun onNo(context: Context, eventId: Long) {
+        val ev = current(context, eventId) ?: return
+        if (ev.phase != BoardingLogic.PHASE_PROMPT) return
+        val now = System.currentTimeMillis()
+        if (now >= ev.expiresAt) {
+            saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
+            return
+        }
+        val searching = ev.copy(phase = BoardingLogic.PHASE_SEARCHING, reason = "")
+        saveAndRender(context, searching, cancelAlarm = true)
+        BoardingSearchWorker.enqueue(context, ev.id)
+    }
+
+    fun onTimeout(context: Context, eventId: Long) {
+        val ev = current(context, eventId) ?: return
+        if (ev.phase != BoardingLogic.PHASE_PROMPT) return
+        saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
+    }
+
+    fun onDismiss(context: Context, eventId: Long) {
+        val ev = current(context, eventId) ?: return
+        val now = System.currentTimeMillis()
+        if (ev.phase == BoardingLogic.PHASE_PROMPT && now >= ev.expiresAt) {
+            saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
+            return
+        }
+        BoardingNotifier.cancel(context)
+        saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = ev.result, reason = ""), cancelAlarm = true)
+    }
+
+    fun onTrack(context: Context, eventId: Long) {
+        val ev = current(context, eventId) ?: return
+        if (ev.phase != BoardingLogic.PHASE_SAME_NEXT && ev.phase != BoardingLogic.PHASE_ALT_FOUND) return
+        val trip = ev.result ?: return
+        if (trip.etaAt <= 0L) return
+        BoardingNotifier.cancel(context)
+        val tracking = ev.copy(
+            phase = BoardingLogic.PHASE_TRACKING,
+            tripAt = trip.etaAt,
+            promptedAt = System.currentTimeMillis(),
+            result = trip,
+            reason = ""
+        )
+        saveAndRender(context, tracking, cancelAlarm = true)
+    }
+
+    /**
+     * 追蹤中嘅班次每分鐘用官方 ETA 更新；一到站就轉 PROMPT 再問「上到車未？」。
+     * 官方失敗／冇班次就保留上次官方結果，唔會自製時間。
+     */
+    fun refreshTracking(context: Context, nowMs: Long): Boolean {
+        val ev = WidgetStore.getBoardingEvent(context) ?: return false
+        if (ev.phase != BoardingLogic.PHASE_TRACKING) return false
+        val snap = WidgetStore.getCommute(context)
+        if (snap == null || ev.sig != sigOf(snap) || ev.dayKey != CommuteLogic.hkDateKey(nowMs)) return false
+        val trip = ev.result ?: return false
+        val etas = fetchTrackedEtas(ev, trip) ?: return false
+        val upcoming = etas.filter { it >= nowMs - 20_000L }.sorted()
+        if (upcoming.isEmpty()) return false
+        val t = upcoming.first()
+        val arrivalAt = t + trip.rideMin * 60_000L + trip.postWalkMin * 60_000L
+        val slack = Math.floorDiv(ev.deadlineAt - arrivalAt, 60_000L).toInt()
+        val updatedTrip = trip.copy(etaAt = t, arrivalAt = arrivalAt, slackMin = slack)
+        if (nowMs >= t - 10_000L && nowMs <= t + 75_000L) {
+            val prompt = ev.copy(
+                phase = BoardingLogic.PHASE_PROMPT,
+                tripAt = t,
+                promptedAt = nowMs,
+                expiresAt = nowMs + BoardingLogic.PROMPT_WINDOW_MS,
+                result = updatedTrip,
+                reason = ""
+            )
+            WidgetStore.saveBoardingEvent(context, prompt)
+            scheduleExpiry(context, prompt.expiresAt, prompt.id)
+            WidgetRenderer.renderAll(context)
+            return true
+        }
+        WidgetStore.saveBoardingEvent(context, ev.copy(tripAt = t, result = updatedTrip))
+        return true
+    }
+
+    fun onBoot(context: Context) {
+        val ev = WidgetStore.getBoardingEvent(context) ?: return
+        val now = System.currentTimeMillis()
+        if (ev.phase == BoardingLogic.PHASE_PROMPT) {
+            if (now >= ev.expiresAt) expireIfDue(context, now)
+            else scheduleExpiry(context, ev.expiresAt, ev.id)
+        }
+    }
+
+    fun cancelAll(context: Context) {
+        cancelAlarm(context)
+        BoardingNotifier.cancel(context)
+    }
+
+    /** 供 BoardingSearchWorker／refreshTracking 抓指定路線官方實時 ETA；失敗回 null（唔用舊／假資料）。 */
+    fun fetchTrackedEtas(ev: BoardingEvent, trip: BoardingTrip): List<Long>? {
+        return try {
+            if (trip.co == "MTR" || ev.firstKind == "mtr" && trip.kind == BoardingLogic.KIND_SAME) {
+                EtaClient.fetchMtrList(ev.firstLine, ev.firstStation, ev.firstDests, 6)
+            } else {
+                val fav = WidgetFavorite(
+                    key = "boardingTrack",
+                    routeKey = "${coKey(trip.co)}.${trip.routeNo}",
+                    co = trip.co,
+                    routeNo = trip.routeNo,
+                    bound = trip.bound,
+                    stopKey = "",
+                    stopId = trip.boardStopId,
+                    stopName = trip.boardStopName,
+                    dest = trip.routeDest,
+                    destEn = trip.destEn.ifBlank { ev.destEn },
+                    routeId = trip.gmbRouteId.ifBlank { ev.routeId },
+                    routeSeq = if (trip.gmbRouteSeq > 0) trip.gmbRouteSeq else ev.routeSeq,
+                    href = "",
+                    walkMin = null,
+                    walkDist = null,
+                    webEta = null,
+                    webEtaAt = 0L
+                )
+                EtaClient.fetchList(fav, 6)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "tracked ETA fetch failed", e)
+            null
+        }
+    }
+
+    fun fetchEventEtas(ev: BoardingEvent): List<Long>? {
+        return try {
+            if (ev.firstKind == "mtr") {
+                EtaClient.fetchMtrList(ev.firstLine, ev.firstStation, ev.firstDests, 6)
+            } else {
+                val fav = WidgetFavorite(
+                    key = "boardingOriginal",
+                    routeKey = "${coKey(ev.co)}.${ev.routeNo}",
+                    co = ev.co,
+                    routeNo = ev.routeNo,
+                    bound = ev.bound,
+                    stopKey = "",
+                    stopId = ev.boardStopId,
+                    stopName = ev.boardStopName,
+                    dest = ev.routeDest,
+                    destEn = ev.destEn,
+                    routeId = ev.routeId,
+                    routeSeq = ev.routeSeq,
+                    href = "",
+                    walkMin = null,
+                    walkDist = null,
+                    webEta = null,
+                    webEtaAt = 0L
+                )
+                EtaClient.fetchList(fav, 6)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "original route ETA fetch failed", e)
+            null
+        }
+    }
+
+    private fun coKey(co: String): String = when (co.trim().uppercase()) {
+        "LWB" -> "KMB" // 龍運 routeKey 喺網頁 DB 屬 KMB 系列；EtaClient 用 co 分流，routeKey 只作 cache key
+        else -> co.trim().uppercase()
+    }
+
+    private fun current(context: Context, id: Long): BoardingEvent? {
+        val ev = WidgetStore.getBoardingEvent(context) ?: return null
+        if (id != 0L && ev.id != id) return null
+        return ev
+    }
+
+    private fun saveAndRender(context: Context, ev: BoardingEvent, cancelAlarm: Boolean) {
+        WidgetStore.saveBoardingEvent(context, ev)
+        if (cancelAlarm) cancelAlarm(context)
+        WidgetRenderer.renderAll(context)
+    }
+
+    fun scheduleExpiry(context: Context, atMs: Long, eventId: Long) {
+        try {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val pi = expiryIntent(context, eventId)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+            } else {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+            }
+        } catch (e: SecurityException) {
+            try {
+                val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+                am?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, expiryIntent(context, eventId))
+            } catch (_: Exception) { }
+        } catch (e: Exception) {
+            Log.w(TAG, "schedule boarding expiry failed", e)
+        }
+    }
+
+    fun cancelAlarm(context: Context) {
+        try {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            am.cancel(expiryIntent(context, 0L))
+        } catch (e: Exception) { }
+    }
+
+    private fun expiryIntent(context: Context, eventId: Long): PendingIntent {
+        val i = Intent(context, BoardingActionReceiver::class.java).apply {
+            action = ACTION_TIMEOUT
+            putExtra(EXTRA_EVENT_ID, eventId)
+        }
+        return PendingIntent.getBroadcast(
+            context, REQ_EXPIRY, i,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+}

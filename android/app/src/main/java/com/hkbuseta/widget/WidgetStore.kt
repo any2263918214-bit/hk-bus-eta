@@ -183,6 +183,10 @@ data class CommuteSnapshot(
     val boardStop: String = "",
     val boardStopId: String,
     val boardName: String = "",
+    val boardLa: Double = Double.NaN,
+    val boardLo: Double = Double.NaN,
+    val destLa: Double = Double.NaN,
+    val destLo: Double = Double.NaN,
     val alightStop: String = "",
     val alightName: String = "",
     val destName: String = "",
@@ -250,7 +254,9 @@ data class CommuteSnapshot(
             .put("boardStop", boardStop)
             .put("boardStopId", boardStopId)
             .put("boardName", boardName)
-            .put("alightStop", alightStop)
+        if (!boardLa.isNaN() && !boardLo.isNaN()) o.put("boardLa", boardLa).put("boardLo", boardLo)
+        if (!destLa.isNaN() && !destLo.isNaN()) o.put("destLa", destLa).put("destLo", destLo)
+        o.put("alightStop", alightStop)
             .put("alightName", alightName)
             .put("destName", destName)
             .put("hasDest", hasDest)
@@ -309,6 +315,10 @@ data class CommuteSnapshot(
                 boardStop = o.optString("boardStop"),
                 boardStopId = o.optString("boardStopId"),
                 boardName = o.optString("boardName"),
+                boardLa = o.optDouble("boardLa", Double.NaN),
+                boardLo = o.optDouble("boardLo", Double.NaN),
+                destLa = o.optDouble("destLa", Double.NaN),
+                destLo = o.optDouble("destLo", Double.NaN),
                 alightStop = o.optString("alightStop"),
                 alightName = o.optString("alightName"),
                 destName = o.optString("destName"),
@@ -410,6 +420,8 @@ object WidgetStore {
     private const val KEY_COMMUTE_ETA = "commuteEta"
     private const val KEY_COMMUTE_RET_ETA = "commuteRetEta"
     private const val KEY_COMMUTE_RET_FIRST = "commuteRetFirst"
+    private const val KEY_BOARDING_EVENT = "boardingEvent"
+    private const val KEY_LAST_LOCATION = "lastLocation"
     private const val KEY_CONFIG_PREFIX = "widget_cfg_"
 
     private fun prefs(context: Context) =
@@ -455,6 +467,7 @@ object WidgetStore {
                     edit.remove(KEY_COMMUTE_ETA)
                     edit.remove(KEY_COMMUTE_RET_ETA)
                     edit.remove(KEY_COMMUTE_RET_FIRST)
+                    edit.remove(KEY_BOARDING_EVENT)
                 } else {
                     val snap = CommuteSnapshot.fromJson(c)
                     if (!snap.outboundConfigured()) {
@@ -462,6 +475,7 @@ object WidgetStore {
                         edit.remove(KEY_COMMUTE_ETA)
                         edit.remove(KEY_COMMUTE_RET_ETA)
                         edit.remove(KEY_COMMUTE_RET_FIRST)
+                        edit.remove(KEY_BOARDING_EVENT)
                     } else {
                         var merged = snap
                         val prev = getCommute(context)
@@ -471,8 +485,9 @@ object WidgetStore {
                             prev.routeKey == snap.routeKey && prev.bound == snap.bound &&
                             prev.boardStop == snap.boardStop && prev.boardStopId == snap.boardStopId
                         if (!same) {
-                            // 改咗路線／方向／上車站：舊路線嘅官方 ETA 唔可以再顯示喺新設定上面
+                            // 改咗路線／方向／上車站：舊路線嘅官方 ETA 同進行中嘅上車事件一齊作廢
                             edit.remove(KEY_COMMUTE_ETA)
+                            edit.remove(KEY_BOARDING_EVENT)
                         }
                         val sameRet = prev != null && prev.offWork == snap.offWork &&
                             prev.retMode == snap.retMode && prev.retFirstKind == snap.retFirstKind &&
@@ -499,10 +514,63 @@ object WidgetStore {
                     }
                 }
             }
+            // 網頁同步過來嘅目前位置（payload.location = {lat,lng}；畀「附近站替代」估算步行，唔會當作 ETA 資料）
+            val loc = root.optJSONObject("location")
+            if (loc != null) {
+                val la = loc.optDouble("lat", Double.NaN)
+                val lo = loc.optDouble("lng", Double.NaN)
+                if (!la.isNaN() && !lo.isNaN() && la in 22.0..22.6 && lo in 113.7..114.5) {
+                    val at = root.optLong("updatedAt", System.currentTimeMillis())
+                    edit.putString(KEY_LAST_LOCATION, JSONObject()
+                        .put("la", la).put("lo", lo).put("at", at).put("src", "web").toString())
+                }
+            }
             edit.apply()
             out.length()
         } catch (e: Exception) {
             -1
+        }
+    }
+
+    // ---------- 上車確認事件（v2.12.19） ----------
+    fun getBoardingEvent(context: Context): BoardingEvent? {
+        val raw = prefs(context).getString(KEY_BOARDING_EVENT, null) ?: return null
+        return try {
+            BoardingEvent.fromJson(JSONObject(raw))
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun saveBoardingEvent(context: Context, event: BoardingEvent?) {
+        val edit = prefs(context).edit()
+        if (event == null) edit.remove(KEY_BOARDING_EVENT) else edit.putString(KEY_BOARDING_EVENT, event.toJson().toString())
+        edit.apply()
+    }
+
+    // ---------- 最近位置（只用作估算步行去附近站） ----------
+    data class StoredLocation(val lat: Double, val lon: Double, val at: Long, val src: String)
+
+    fun saveLocation(context: Context, lat: Double, lon: Double, at: Long, src: String) {
+        if (lat.isNaN() || lon.isNaN() || lat !in 22.0..22.6 || lon !in 113.7..114.5) return
+        try {
+            prefs(context).edit().putString(KEY_LAST_LOCATION,
+                JSONObject().put("la", lat).put("lo", lon).put("at", at).put("src", src).toString()).apply()
+        } catch (e: Exception) {
+            // ignore
+        }
+    }
+
+    fun getLocation(context: Context): StoredLocation? {
+        val raw = prefs(context).getString(KEY_LAST_LOCATION, null) ?: return null
+        return try {
+            val o = JSONObject(raw)
+            val la = o.optDouble("la", Double.NaN)
+            val lo = o.optDouble("lo", Double.NaN)
+            if (la.isNaN() || lo.isNaN()) null
+            else StoredLocation(la, lo, o.optLong("at", 0L), o.optString("src", ""))
+        } catch (e: Exception) {
+            null
         }
     }
 

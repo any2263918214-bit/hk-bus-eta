@@ -1,5 +1,15 @@
 # 更新記錄
 
+## 2026-12-19 · 小工具到站確認「上到車未？」＋自動補救（v2.12.19）
+
+- 出門時段官方 ETA 剛到站（-75 秒至 +30 秒窗口、且仲趕得切最遲到達時間）時，小工具出門教練位置變成 60 秒到站確認：「上到車未？」、「是／不是」、藍色倒數＋進度條；下方保留原本兩條收藏路線；「是／不是」上方空白已按用戶截圖收窄
+- 按「是」或 60 秒無回覆（AlarmManager 精確 alarm 到期）→ 完成並當日同一設定不再問；按「不是」→ 先用官方 ETA 比較同線下一班（嚴格遲過已錯過班次 30 秒，已喺站所以步行 0 計），趕唔切／無班次再用 650 米內附近站＋目的地附近落車站官方 ETA 找最快趕得上嘅班次；結果顯示最早到達 badge、步行分鐘、預計到達、走盞，可追蹤或推送通知
+- 新增離線 `nearby_index.json.gz`：由運輸署 PT-GTFS（經網頁內嵌 pack）＋九巴／龍運官方站點清單建立，10,607 站節點、3,209 條路線 pattern；只含站名／座標／候選官方站 ID／官方班次表分站行車時間（估算，介面標「預計」），完全冇實時 ETA；KMB/LWB／CTB／NLB／GMB 附近替代先查官方實時 ETA，逐行核對營辦商／路線／方向／目的地／小巴 route_id+route_seq，只接受官方 ETA 確認趕得切嘅候選；失敗原因如實顯示，不造班次
+- 新增 `LocationHelper` 取 30 分鐘內最新有效位置（網頁同步 `location` 或原生 last-known，較新者優先），否則 fallback 上車站座標，全無如實講「未取得目前位置」
+- 網頁 `widgetCommuteSnapshot()` 新增 `boardLa/boardLo/destLa/destLo` 同步（缺值 null）；Android `CommuteSnapshot` 兼容讀寫，WebView asset 同步
+- 測試：Android 新增 `BoardingLogicTest`／`NearbySearchTest` 等共 62 個單元測試全過；`tools/verify_nearby_index.py` 靜態索引檢查通過；`tools/verify_nearby_official_live.py` 五個場景（旺角→尖沙咀、中環→銅鑼灣、沙田→九龍塘、西貢→九龍灣、荃灣→葵芳）用真實官方 API 實測找到趕得切候選；`widget_commute_sync_check.py`（加入座標斷言）、`commute_settings_v21218_check.py`、`commute_settings_v21217_check.py`、`verify_site.py`、`verify_p1.py`、`verify_ped_pilot.py` 全過
+- versionCode 44／versionName 2.12.19，可直接覆蓋安裝 v2.12.18；正式簽名證書不變；APK 內 asset 由 AGP 自動解壓成 `nearby_index.json`，`NearbyIndex` 同時支援 gzip 同 plain JSON 兩種格式
+
 ## 2026-12-19 · 出門教練＋通勤設定加入「港鐵直達」同「一次轉乘」：巴士／港鐵／轉乘共用同一行程摘要（v2.12.18）
 
 - 用戶指出出門教練只支援巴士，批准在 v2.12.17「行程摘要版」基礎上加入港鐵直達同一次轉乘；三種行程沿用同一個 `journey` 抽象（`mode: bus／mtr／transfer`，所有行程用 `legs[]`，最多支援轉乘 1 次）

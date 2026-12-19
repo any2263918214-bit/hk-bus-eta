@@ -10,6 +10,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.AbsoluteSizeSpan
@@ -109,7 +110,18 @@ object WidgetRenderer {
         val showCommute = config?.showCommute == true
         val fontScale = context.resources.configuration.fontScale
         val heightDp = widgetHeightDp(context, options)
-        val maxRows = rowsForWidgetHeight(config, heightDp, fontScale)
+        val nowMs = System.currentTimeMillis()
+        val visibleCommute = if (showCommute) WidgetStore.getCommute(context) else null
+        val boardingEvent = if (showCommute && BoardingManager.isOutboundWindow(visibleCommute, nowMs)) {
+            BoardingManager.visibleEvent(context, visibleCommute, nowMs)
+        } else null
+        val eventVisible = boardingEvent != null
+        val maxRows = if (eventVisible) {
+            val h = heightDp ?: 296
+            BoardingLogic.rowsForEventHeight(h, config?.maxRows, fontScale)
+        } else {
+            rowsForWidgetHeight(config, heightDp, fontScale)
+        }
 
         views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
 
@@ -122,7 +134,7 @@ object WidgetRenderer {
         // 嚴格跟返小工具實際高度顯示行數，唔再強制 2 行；否則 4×2 會裁咗第二行。
         val shown = pool.take(maxRows)
         // 4×2（約 110dp）只夠放 1 行，唔加 footer 以免底線文字被裁切。
-        val footerVisible = maxRows > 1 && shown.isNotEmpty() && pool.size > shown.size
+        val footerVisible = !eventVisible && maxRows > 1 && shown.isNotEmpty() && pool.size > shown.size
 
         // 更新時間／紅點只計呢個小工具真正顯示嘅收藏，唔好攞其他小工具或隱藏收藏嘅時間。
         val displayedSnaps = shown.mapNotNull { snapshots[it.key] }
@@ -146,7 +158,6 @@ object WidgetRenderer {
                 v != null && v != "error" && v != "unsupported"
             }
         }
-        val nowMs = System.currentTimeMillis()
         val ageMin = if (updatedAt > 0L) (nowMs - updatedAt) / 60_000L else Long.MAX_VALUE
         val fresh = updatedAt > 0L && ageMin < 15L && allReady
 
@@ -198,9 +209,10 @@ object WidgetRenderer {
         if (showCommute) {
             bindCommute(
                 context, views,
-                WidgetStore.getCommute(context),
+                visibleCommute,
                 WidgetStore.getCommuteEta(context),
-                nowMs
+                nowMs,
+                boardingEvent
             )
         } else {
             views.setViewVisibility(R.id.commute_block, View.GONE)
@@ -229,7 +241,7 @@ object WidgetRenderer {
             val rowBaseHeights = ArrayList<Float>(shown.size)
             for (i in 0 until MAX_ROWS) {
                 if (i < shown.size) {
-                    rowBaseHeights.add(bindRow(context, views, i, shown[i], snapshots[shown[i].key]))
+                    rowBaseHeights.add(bindRow(context, views, i, shown[i], snapshots[shown[i].key], eventVisible))
                 } else {
                     views.setViewVisibility(ROW_IDS[i], View.GONE)
                 }
@@ -240,11 +252,22 @@ object WidgetRenderer {
                     )
                 }
             }
-            val extraPads = WidgetLogic.fillRowExtraPaddingDp(
-                heightDp ?: 0, rowBaseHeights, showCommute, footerVisible, fontScale
-            )
-            for (i in extraPads.indices) {
-                applyRowFillPadding(context, views, ROW_IDS[i], extraPads[i])
+            if (eventVisible) {
+                val fixed = boardingEvent?.let { BoardingLogic.eventContentHeightDp(it.phase, fontScale) }
+                    ?: BoardingLogic.eventFixedHeightDp(fontScale)
+                val extra = if (heightDp != null) {
+                    BoardingLogic.fillEventRowExtraPaddingDp(heightDp, shown.size, fontScale, fixed)
+                } else 0
+                if (extra > 0) {
+                    for (i in shown.indices) applyRowFillPadding(context, views, ROW_IDS[i], extra)
+                }
+            } else {
+                val extraPads = WidgetLogic.fillRowExtraPaddingDp(
+                    heightDp ?: 0, rowBaseHeights, showCommute, footerVisible, fontScale
+                )
+                for (i in extraPads.indices) {
+                    applyRowFillPadding(context, views, ROW_IDS[i], extraPads[i])
+                }
             }
         }
 
@@ -284,10 +307,13 @@ object WidgetRenderer {
         views: RemoteViews,
         snap: CommuteSnapshot?,
         eta: CommuteEta?,
-        nowMs: Long
+        nowMs: Long,
+        boardingEvent: BoardingEvent? = null
     ) {
         views.setViewVisibility(R.id.commute_block, View.VISIBLE)
         views.setViewVisibility(R.id.commute_div, View.VISIBLE)
+        views.setViewVisibility(R.id.boarding_block, View.GONE)
+        views.setViewVisibility(R.id.commute_normal, View.VISIBLE)
         views.setOnClickPendingIntent(R.id.commute_block, openCommuteIntent(context))
 
         // v2.12.11：「上班中」等主要判斷全部用 100% 純白＋超粗字，唔再用灰白，確保一眼睇清。
@@ -337,6 +363,11 @@ object WidgetRenderer {
 
         // v2.12.6：上班中／下班第一班／休息中／讀取下班班次 — 依時鐘判斷，唔受早上 ETA 未返嚟或失敗影響
         val clockPhase = d.state == "working" || d.state == "rest" || d.state == "retloading" || d.state == "return"
+        // v2.12.19：到站詢問／補救結果只喺出門時段取替原本出門教練；上班中／放工／休息時段照顯示時鐘狀態
+        if (!clockPhase && boardingEvent != null) {
+            renderBoarding(context, views, boardingEvent, nowMs)
+            return
+        }
         if (clockPhase) {
             when (d.state) {
                 "return" -> {
@@ -511,6 +542,217 @@ object WidgetRenderer {
         }
     }
 
+    // ================= v2.12.19 上到車未？／補救結果 =================
+
+    private fun renderBoarding(context: Context, views: RemoteViews, ev: BoardingEvent, nowMs: Long) {
+        views.setViewVisibility(R.id.commute_normal, View.GONE)
+        views.setViewVisibility(R.id.boarding_block, View.VISIBLE)
+        val bodies = intArrayOf(
+            R.id.boarding_prompt_body, R.id.boarding_search_body, R.id.boarding_result_body,
+            R.id.boarding_noalt_body, R.id.boarding_done_body
+        )
+        for (b in bodies) views.setViewVisibility(b, View.GONE)
+
+        val done = ev.phase == BoardingLogic.PHASE_BOARDED_CONFIRMED || ev.phase == BoardingLogic.PHASE_BOARDED_PRESUMED
+        if (done) {
+            views.setViewVisibility(R.id.boarding_context, View.GONE)
+            views.setViewVisibility(R.id.boarding_done_body, View.VISIBLE)
+            val arrival = ev.tripAt + ev.rideMin * 60_000L + ev.postWalkMin * 60_000L
+            val dest = ev.destName.ifBlank { "目的地" }
+            if (ev.phase == BoardingLogic.PHASE_BOARDED_CONFIRMED) {
+                views.setTextViewText(R.id.boarding_done_headline, "已上車")
+                views.setTextViewText(R.id.boarding_done_sub,
+                    "已確認上車 · 預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
+            } else {
+                views.setTextViewText(R.id.boarding_done_headline, "已當作趕上")
+                views.setTextViewText(R.id.boarding_done_sub,
+                    "60 秒無回覆，當作趕上\n預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
+            }
+            return
+        }
+
+        // 共同路線／站頭 context：有結果／追蹤／由追蹤返到詢問時，要顯示實際嗰班車嘅路線同站
+        // （附近站替代唔可以再顯示原路線站頭，否則同下面 ETA／步行資訊唔一致）。
+        val ctxTrip = when (ev.phase) {
+            BoardingLogic.PHASE_PROMPT, BoardingLogic.PHASE_SAME_NEXT,
+            BoardingLogic.PHASE_ALT_FOUND, BoardingLogic.PHASE_TRACKING -> ev.result
+            else -> null
+        }
+        val ctxCo = ctxTrip?.co?.takeIf { it.isNotBlank() } ?: ev.co
+        val ctxRouteNo = ctxTrip?.routeNo?.takeIf { it.isNotBlank() } ?: ev.routeNo
+        val ctxDest = ctxTrip?.routeDest?.takeIf { it.isNotBlank() } ?: ev.routeDest
+        val ctxStop = ctxTrip?.boardStopName?.takeIf { it.isNotBlank() } ?: ev.boardStopName
+        views.setViewVisibility(R.id.boarding_context, View.VISIBLE)
+        views.setTextViewText(R.id.boarding_chip, ctxRouteNo.ifBlank { "—" })
+        val (chipDrawable, chipTextColor) = chipStyle(ctxCo)
+        views.setInt(R.id.boarding_chip, "setBackgroundResource", chipDrawable)
+        views.setTextColor(R.id.boarding_chip, ContextCompat.getColor(context, chipTextColor))
+        val rawDir = ctxDest.trim()
+        val dir = when {
+            rawDir.isBlank() -> ""
+            rawDir.startsWith("往") -> rawDir
+            else -> "往 $rawDir"
+        }
+        views.setTextViewText(R.id.boarding_dir, dir)
+        views.setTextViewText(R.id.boarding_stop, ctxStop.ifBlank { "—" })
+        val blue = ContextCompat.getColor(context, R.color.widget_eta_blue)
+        val amber = ContextCompat.getColor(context, R.color.widget_amber)
+        val mint = ContextCompat.getColor(context, R.color.widget_mint)
+
+        when (ev.phase) {
+            BoardingLogic.PHASE_PROMPT -> {
+                views.setViewVisibility(R.id.boarding_prompt_body, View.VISIBLE)
+                setBoardingBadge(context, views, "已到站", blue, R.drawable.boarding_badge_bg)
+                val remain = (ev.expiresAt - nowMs).coerceAtLeast(0L)
+                try {
+                    views.setChronometerCountDown(R.id.boarding_countdown, true)
+                    views.setChronometer(
+                        R.id.boarding_countdown,
+                        SystemClock.elapsedRealtime() + remain,
+                        "%s 秒",
+                        true
+                    )
+                } catch (e: Exception) {
+                    views.setTextViewText(R.id.boarding_countdown, "${(remain / 1000L).coerceAtLeast(0L)} 秒")
+                }
+                val progress = ((remain * 100L) / BoardingLogic.PROMPT_WINDOW_MS).toInt().coerceIn(0, 100)
+                views.setProgressBar(R.id.boarding_progress, 100, progress, false)
+                views.setTextViewText(R.id.boarding_headline, "上到車未？")
+                views.setTextViewText(R.id.boarding_sub, "班次已到站 · ${BoardingNotifier.formatClock(ev.tripAt)}")
+                views.setTextViewText(R.id.boarding_footnote, "60 秒內無回覆會自動關閉，並當作趕上")
+                views.setOnClickPendingIntent(R.id.boarding_btn_yes, actionIntent(context, BoardingManager.ACTION_YES, ev.id, 9331))
+                views.setOnClickPendingIntent(R.id.boarding_btn_no, actionIntent(context, BoardingManager.ACTION_NO, ev.id, 9332))
+                views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
+            }
+            BoardingLogic.PHASE_SEARCHING -> {
+                setBoardingBadge(context, views, "未趕上", amber, R.drawable.boarding_pill_amber_bg)
+                views.setViewVisibility(R.id.boarding_search_body, View.VISIBLE)
+                views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
+            }
+            BoardingLogic.PHASE_SAME_NEXT, BoardingLogic.PHASE_ALT_FOUND, BoardingLogic.PHASE_TRACKING -> {
+                val trip = ev.result
+                if (trip == null) {
+                    setBoardingBadge(context, views, "未趕上", amber, R.drawable.boarding_pill_amber_bg)
+                    views.setViewVisibility(R.id.boarding_noalt_body, View.VISIBLE)
+                    views.setTextViewText(R.id.boarding_noalt_sub, "同線下一班趕唔切，附近站亦冇可行班次")
+                    views.setOnClickPendingIntent(R.id.boarding_btn_noalt_dismiss, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9335))
+                    return
+                }
+                val isAlt = trip.kind == BoardingLogic.KIND_ALT
+                val tracking = ev.phase == BoardingLogic.PHASE_TRACKING
+                views.setViewVisibility(R.id.boarding_result_body, View.VISIBLE)
+                when {
+                    tracking -> setBoardingBadge(context, views, "追蹤中", blue, R.drawable.boarding_badge_bg)
+                    isAlt -> setBoardingBadge(context, views, "最早到達", mint, R.drawable.boarding_pill_mint_bg)
+                    else -> setBoardingBadge(context, views, "同線下一班", blue, R.drawable.boarding_badge_bg)
+                }
+                // kicker 同 badge 重複，隱藏以騰出高度保留兩行收藏
+                views.setViewVisibility(R.id.boarding_result_kicker, View.GONE)
+                val etaMin = Math.floorDiv(trip.etaAt - nowMs, 60_000L).toInt().coerceAtLeast(0)
+                if (etaMin <= 1) {
+                    views.setTextViewText(R.id.boarding_result_eta_num, "即將")
+                    views.setTextViewTextSize(R.id.boarding_result_eta_num, TypedValue.COMPLEX_UNIT_SP, 22f)
+                    views.setViewVisibility(R.id.boarding_result_eta_unit, View.GONE)
+                } else {
+                    views.setTextViewText(R.id.boarding_result_eta_num, etaMin.toString())
+                    views.setTextViewTextSize(R.id.boarding_result_eta_num, TypedValue.COMPLEX_UNIT_SP, 26f)
+                    views.setViewVisibility(R.id.boarding_result_eta_unit, View.VISIBLE)
+                }
+                views.setTextColor(R.id.boarding_result_eta_num, blue)
+                views.setTextViewText(R.id.boarding_result_eta_at,
+                    "官方 ETA · ${BoardingNotifier.formatClock(trip.etaAt)} 到站")
+                val dest = ev.destName.ifBlank { "目的地" }
+                views.setTextViewText(R.id.boarding_result_arrive,
+                    "預計 ${BoardingNotifier.formatClock(trip.arrivalAt)} 到$dest")
+                if (isAlt) {
+                    views.setViewVisibility(R.id.boarding_result_pills, View.VISIBLE)
+                    views.setTextViewText(R.id.boarding_result_pills,
+                        "由目前位置步行約 ${trip.walkMin} 分")
+                } else {
+                    views.setViewVisibility(R.id.boarding_result_pills, View.GONE)
+                }
+                val slack = trip.slackMin
+                views.setTextViewText(R.id.boarding_result_verdict_pill,
+                    if (slack >= 1) "仲有 $slack 分走盞" else "啱啱趕得切")
+                views.setTextViewText(R.id.boarding_result_verdict,
+                    if (isAlt) "最早到達 · ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到"
+                    else "趕得切 · ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到")
+                views.setTextViewText(R.id.boarding_result_journey,
+                    "${BoardingNotifier.formatClock(trip.etaAt)} 到站 · 車程 ${trip.rideMin} 分 · 落車步行 ${trip.postWalkMin} 分 · 預計 ${BoardingNotifier.formatClock(trip.arrivalAt)} 到")
+                if (tracking) {
+                    views.setTextViewText(R.id.boarding_btn_primary, "追蹤中")
+                    views.setOnClickPendingIntent(R.id.boarding_btn_primary, openAppIntent(context))
+                    views.setTextViewText(R.id.boarding_btn_ghost, "取消追蹤")
+                    views.setOnClickPendingIntent(R.id.boarding_btn_ghost, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9334))
+                } else {
+                    views.setTextViewText(R.id.boarding_btn_primary, "追蹤呢班")
+                    views.setOnClickPendingIntent(R.id.boarding_btn_primary, actionIntent(context, BoardingManager.ACTION_TRACK, ev.id, 9333))
+                    if (isAlt) {
+                        views.setTextViewText(R.id.boarding_btn_ghost, "查看路線")
+                        views.setOnClickPendingIntent(R.id.boarding_btn_ghost, openRouteForTripIntent(context, trip))
+                    } else {
+                        views.setTextViewText(R.id.boarding_btn_ghost, "唔使住")
+                        views.setOnClickPendingIntent(R.id.boarding_btn_ghost, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9334))
+                    }
+                }
+                views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
+            }
+            BoardingLogic.PHASE_NO_ALT -> {
+                setBoardingBadge(context, views, "未趕上", amber, R.drawable.boarding_pill_amber_bg)
+                views.setViewVisibility(R.id.boarding_noalt_body, View.VISIBLE)
+                views.setTextViewText(R.id.boarding_noalt_headline, "暫時搵唔到")
+                val sub = when (ev.reason) {
+                    "no_location" -> "未取得目前位置，未能搜尋附近站"
+                    "no_dest" -> "未同步目的地位置，請打開 App 更新"
+                    "index_error" -> "附近站索引暫時未能載入"
+                    "network" -> "官方 ETA 暫時連接失敗，請稍後再試"
+                    "network_partial" -> "部分官方 ETA 未能更新，暫時未確認到班次"
+                    "no_nearby_stop" -> "附近 650 米內未找到可搭車站"
+                    "no_stop_match" -> "附近車站未能對應官方站號"
+                    else -> "同線下一班趕唔切，附近站亦冇可行班次"
+                }
+                views.setTextViewText(R.id.boarding_noalt_sub, sub)
+                views.setOnClickPendingIntent(R.id.boarding_btn_noalt_dismiss, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9335))
+                views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
+            }
+            else -> {
+                views.setViewVisibility(R.id.boarding_search_body, View.VISIBLE)
+            }
+        }
+    }
+
+    private fun setBoardingBadge(context: Context, views: RemoteViews, text: String, color: Int, bg: Int) {
+        views.setTextViewText(R.id.boarding_badge, text)
+        views.setTextColor(R.id.boarding_badge, color)
+        views.setInt(R.id.boarding_badge, "setBackgroundResource", bg)
+    }
+
+    private fun actionIntent(context: Context, action: String, eventId: Long, requestCode: Int): PendingIntent {
+        val i = Intent(context, BoardingActionReceiver::class.java).apply {
+            this.action = action
+            putExtra(BoardingManager.EXTRA_EVENT_ID, eventId)
+        }
+        return PendingIntent.getBroadcast(
+            context, requestCode, i,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    /** 「查看路線」：喺 App 打開（索引唔儲存網頁 routeKey，開 App 總比亂砌連結可靠）。 */
+    private fun openRouteForTripIntent(context: Context, trip: BoardingTrip): PendingIntent {
+        val url = trip.href.ifBlank { MainActivity.HOME_URL }
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse(url)
+            putExtra(MainActivity.EXTRA_DEEP_LINK, url)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context, 9337, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
     /** 判斷字（上班中／而家走／偏緊／趕唔上…）用超粗字，按實際字寬自動揀最大字級，最多 44sp，唔會截字。 */
     private fun fitDecSp(context: Context, text: String): Float {
         val dm = context.resources.displayMetrics
@@ -567,7 +809,8 @@ object WidgetRenderer {
         views: RemoteViews,
         index: Int,
         fav: WidgetFavorite,
-        disp: WidgetDisplay?
+        disp: WidgetDisplay?,
+        compact: Boolean = false
     ): Float {
         val rowId = ROW_IDS[index]
         views.setViewVisibility(rowId, View.VISIBLE)
@@ -583,6 +826,16 @@ object WidgetRenderer {
         val dest = fav.dest.ifBlank { fav.destEn }.ifBlank { "—" }
         views.setTextViewText(DEST_IDS[index], dest)
         views.setTextViewText(STOP_IDS[index], fav.stopName.ifBlank { "—" })
+        if (compact) {
+            // v2.12.19：上車確認／補救結果時收藏行用 compact 字級，4×3 可保留原本兩行收藏
+            views.setTextViewTextSize(chipId, TypedValue.COMPLEX_UNIT_SP, 17.5f)
+            views.setTextViewTextSize(STOP_IDS[index], TypedValue.COMPLEX_UNIT_SP, 17.5f)
+            views.setTextViewTextSize(DEST_IDS[index], TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            views.setTextViewTextSize(ETA_NUM_IDS[index], TypedValue.COMPLEX_UNIT_SP, 27f)
+            views.setTextViewTextSize(ETA_UNIT_IDS[index], TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            views.setTextViewTextSize(ETA_LABEL_IDS[index], TypedValue.COMPLEX_UNIT_SP, 11f)
+            views.setTextViewTextSize(ETA_NEXT_IDS[index], TypedValue.COMPLEX_UNIT_SP, 11.5f)
+        }
 
         // 右側到站：以絕對到站時間即時計剩餘分鐘（每分鐘 tick 會重新呼叫 bindRow）。
         // 第一班過站後把仍然有效的第二班提升為主 ETA，避免顯示「—」但錯過下一班。
@@ -626,7 +879,11 @@ object WidgetRenderer {
         // 下一班資訊：只寫「次班 N 分」；label／number／unit 三段字體層級，避免同主 ETA 爭
         if (secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
-            views.setTextViewText(ETA_NEXT_IDS[index], styledNextText(context, secondaryEta))
+            if (compact) {
+                views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
+            } else {
+                views.setTextViewText(ETA_NEXT_IDS[index], styledNextText(context, secondaryEta))
+            }
             views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_eta_blue_soft))
         } else {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.GONE)

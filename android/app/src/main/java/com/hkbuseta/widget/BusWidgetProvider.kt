@@ -97,6 +97,7 @@ class BootReceiver : BroadcastReceiver() {
         ) {
             WidgetRefreshScheduler.ensurePeriodic(context)
             WidgetRefreshScheduler.scheduleTick(context)
+            BoardingManager.onBoot(context)
             WidgetRenderer.renderAll(context)
             WidgetRefreshScheduler.scheduleImmediate(context)
         }

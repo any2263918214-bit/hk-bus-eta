@@ -158,6 +158,8 @@ def main():
         assert c1["postWalkMin"] == 0 and c1["hasDest"] is False and c1["destName"] == "", c1
         assert c1["deadline"] == "09:00" and c1["bufferMin"] == 2 and len(c1["days"]) == 7, c1
         assert c1["savedAt"] == 1700000000000 and c1["syncedAt"] > 0, c1
+        assert abs((c1.get("boardLa") or 0) - board["la"]) < 0.0005 and abs((c1.get("boardLo") or 0) - board["lo"]) < 0.0005, c1
+        assert c1.get("destLa") is None and c1.get("destLo") is None, (c1.get("destLa"), c1.get("destLo"))
         assert c1["offWork"] == "18:00" and c1["retRouteKey"] == "KMB.95" and c1["retBound"] == "O", c1
         assert c1["retBoardStop"] == "KMB|" + alight["id"] and c1["retBoardStopId"] == alight["id"], c1
         assert c1["retBoardName"] == alight["name"] and c1["retWalkMin"] == 4, c1
@@ -174,6 +176,8 @@ def main():
         assert isinstance(c2["walkMin"], int) and c2["walkMin"] >= 1, c2
         assert isinstance(c2["postWalkMin"], int) and c2["postWalkMin"] >= 0, c2
         assert c2["walkEst"] in (True, False), c2
+        assert abs((c2.get("boardLa") or 0) - board["la"]) < 0.0005 and abs((c2.get("boardLo") or 0) - board["lo"]) < 0.0005, c2
+        assert abs((c2.get("destLa") or 0) - dest["la"]) < 1e-9 and abs((c2.get("destLo") or 0) - dest["lo"]) < 1e-9, c2
         print("  ok 2  auto walk + dest:", "walkMin", c2["walkMin"], "walkEst", c2["walkEst"], "postWalkMin", c2["postWalkMin"])
 
         # ---------- 3. cleared config -> explicit null so Android clears its snapshot ----------

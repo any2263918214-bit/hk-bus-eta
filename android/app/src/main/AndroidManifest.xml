@@ -63,6 +63,11 @@
             android:foregroundServiceType="location" />
 
         <receiver
+            android:name=".BoardingActionReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".WidgetScreenReceiver"
             android:enabled="true"
             android:exported="true">
