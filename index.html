@@ -18889,9 +18889,13 @@ const TrackDetail = (function(){
     if(TA.routeState === 'ok') lineInfo = TA.routeSlice ? '地圖紅線為運輸署 CSDI 官方路線線形（上車站→落車站）；藍點為你嘅實時位置。' : '地圖紅線為運輸署 CSDI 官方路線線形；藍點為你嘅實時位置。';
     else if(TA.routeState === 'loading' || TA.routeState === 'idle') lineInfo = '載入運輸署 CSDI 官方路線線形中…';
     else lineInfo = TA.routeMsg || '路線線形暫時未能載入；仍顯示官方站點及你嘅實時位置。';
+    let lineHtml = esc(lineInfo);
+    if(TA.routeState === 'none' && String(tr.co || '').toUpperCase() !== 'MTR'){
+      lineHtml += ' <button class="retry" type="button" data-trkact="retry-route">重試官方路線線形</button>';
+    }
     h += '<div class="trk-info-card"><span class="trk-info-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.3-5.4 6.3-10.6a6.3 6.3 0 1 0-12.6 0C5.7 15.6 12 21 12 21Z"/><circle cx="12" cy="10.1" r="2.2"/></svg></span>' +
       '<div class="trk-info-txt"><b>' + (geoOK() ? 'GPS 實時跟隨你的位置' : '定位未開啟') + '</b><span>' +
-      (geoOK() ? esc(lineInfo) : esc(geoHint()) + geoRetryBtn() + '<br>' + esc(lineInfo)) + '</span></div></div>';
+      (geoOK() ? lineHtml : esc(geoHint()) + geoRetryBtn() + '<br>' + lineHtml) + '</span></div></div>';
     h += '<div class="trk-actions"><button class="trk-btn blue" type="button" data-trkact="stage-walk">我落咗車</button>' +
       '<div class="trk-footnote">落車後即刻計算最近步行路線去' + esc(dest) + etaMsgHtml() + (TA.stageErr ? '<br>' + esc(TA.stageErr) : '') + '</div>' +
       '<div class="trk-link-row"><button class="trk-link" type="button" data-trkact="finish">結束追蹤</button></div></div>';
@@ -19466,9 +19470,12 @@ const TrackDetail = (function(){
       const geoOp = opOf(co, t.routeNo);
       const fb = info.row && info.row.routeId ? [info.row.routeId] : (t.gmbRouteId ? [t.gmbRouteId] : []);
       const no = String((info.row && info.row.route) || t.routeNo || '');
-      return Promise.all([
-        OFFICIAL_GEO.leg(geoOp, no, ptStops, p0, p1, fb).catch(function(){ return null; }),
-        OFFICIAL_GEO.forRoute(geoOp, no, ptStops, fb).catch(function(){ return null; })
+      return Promise.race([
+        Promise.all([
+          OFFICIAL_GEO.leg(geoOp, no, ptStops, p0, p1, fb).catch(function(){ return null; }),
+          OFFICIAL_GEO.forRoute(geoOp, no, ptStops, fb).catch(function(){ return null; })
+        ]),
+        new Promise(function(_, reject){ setTimeout(function(){ reject(new Error('route timeout')); }, 15000); })
       ]).then(function(rs){
         if(!onTrackView() || !S()) return;
         const leg = rs[0], full = rs[1];
@@ -19560,6 +19567,11 @@ const TrackDetail = (function(){
       if(act === 'retry-locate'){ e.preventDefault(); if(state.geo.status !== 'asking') locate(); return; }
       if(act === 'retry-walk'){ e.preventDefault(); refreshWalk(true); return; }
       if(act === 'retry-eta'){ e.preventDefault(); refreshEta(true); return; }
+      if(act === 'retry-route'){
+        e.preventDefault();
+        TA.routeState = 'idle'; TA.routeLines = null; TA.routeStops = null; TA.routeMsg = ''; TA.routeTries = 0;
+        ensureRouteLine(); paintOverlay(); paintSheet(); return;
+      }
       if(act === 'zoom-in'){ e.preventDefault(); if(TA.map) TA.map.zoomIn(); return; }
       if(act === 'zoom-out'){ e.preventDefault(); if(TA.map) TA.map.zoomOut(); return; }
       if(act === 'locate-map'){
