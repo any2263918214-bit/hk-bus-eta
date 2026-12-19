@@ -630,11 +630,12 @@
                     android:paddingRight="5dp"
                     android:visibility="gone">
 
-                    <View
+                    <ImageView
                         android:layout_width="6dp"
                         android:layout_height="6dp"
                         android:layout_marginRight="6dp"
-                        android:background="@drawable/boarding_dot_blue" />
+                        android:background="@drawable/boarding_dot_blue"
+                        android:contentDescription="@null" />
 
                     <TextView
                         android:id="@+id/boarding_live_text"
