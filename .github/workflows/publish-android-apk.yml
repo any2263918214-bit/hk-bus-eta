@@ -11,6 +11,9 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Download release assets
         run: |
@@ -37,8 +40,6 @@ jobs:
           ls -lh /tmp/release-assets
 
       - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           TAG="android-v2.12.21-2"
@@ -55,6 +56,7 @@ jobs:
           EOF
           )
           gh release create "$TAG" \
+            --target main \
             --title "下一班 v2.12.21 (Android) 更新版" \
             --notes "$BODY" \
             /tmp/release-assets/nextbus-release-v2.12.21.apk \
