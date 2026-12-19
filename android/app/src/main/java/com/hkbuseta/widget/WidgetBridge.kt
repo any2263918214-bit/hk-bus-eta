@@ -118,4 +118,23 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     /** 暫時全部免費，等真正接入 Play Billing 先再按訂閱狀態回傳。 */
     @JavascriptInterface
     fun isPro(): Boolean = true
+
+    // ================= v2.12.21 追蹤詳情頁橋接 =================
+    /** 俾 Web 詳情頁讀取目前手動追蹤班次（只含官方 ETA／站點／目的地座標，冇資料時回 null）。 */
+    @JavascriptInterface
+    fun getTracking(): String? = WidgetStore.getTracking(appContext)?.toJson()?.toString()
+
+    /** Web 詳情頁用戶確認「上咗車／落咗車／到達」，更新小工具追蹤卡狀態。 */
+    @JavascriptInterface
+    fun setTrackingStage(stage: String?): Boolean =
+        BoardingManager.setTrackingStage(appContext, stage ?: "")
+
+    /** Web 詳情頁將真實 GPS 定位時間回報，小工具只喺新鮮定位時顯示「地圖已定位」。 */
+    @JavascriptInterface
+    fun updateTrackingLocation(lat: Double, lon: Double, acc: Double, at: Long): Boolean =
+        BoardingManager.updateTrackingLocation(appContext, lat, lon, System.currentTimeMillis())
+
+    /** Web 詳情頁完成／結束追蹤。 */
+    @JavascriptInterface
+    fun finishTracking(): Boolean = BoardingManager.finishTracking(appContext)
 }

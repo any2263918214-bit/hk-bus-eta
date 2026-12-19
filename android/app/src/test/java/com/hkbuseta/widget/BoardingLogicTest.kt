@@ -208,6 +208,29 @@ class BoardingLogicTest {
         assertTrue(BoardingLogic.shouldPromptMiss(dismissed, day, "s2", anchor1))
     }
 
+    @Test fun trackingSessionKeepsOfficialTripAndAlightStop() {
+        val trip = BoardingTrip(
+            kind = BoardingLogic.KIND_ALT, co = "KMB", routeNo = "235", bound = "O",
+            routeDest = "石籬（循環線）", boardStopName = "上車站", boardStopId = "S1",
+            boardLat = 22.30, boardLon = 114.17, boardSeq = 3,
+            alightStopName = "落車站", alightLat = 22.32, alightLon = 114.18, alightSeq = 8,
+            etaAt = 1_000_000L, rideMin = 15, postWalkMin = 4, arrivalAt = 2_140_000L
+        )
+        val ts = TrackingSession(
+            id = 7L, stage = TrackingSession.STAGE_ON_BOARD, trip = trip,
+            destName = "公司", destLat = 22.33, destLon = 114.19, stageAt = 900_000L
+        )
+        assertEquals(7L, ts.id)
+        assertEquals(TrackingSession.STAGE_ON_BOARD, ts.stage)
+        assertEquals("落車站", ts.trip.alightStopName)
+        assertEquals(8, ts.trip.alightSeq)
+        assertEquals("公司", ts.destName)
+        assertEquals(22.33, ts.destLat, 1e-9)
+        // 階段只接受四個官方流程值，亂值一律當上車前
+        assertEquals(TrackingSession.STAGE_WALK_TO_DEST, TrackingSession.normalizeStage("walk_to_dest"))
+        assertEquals(TrackingSession.STAGE_PRE_BOARD, TrackingSession.normalizeStage("bogus"))
+    }
+
     @Test fun missPhasesKeepTwoFavouriteRowsAt4x3() {
         assertEquals(2, BoardingLogic.rowsForEventHeight(296, 2, 1f))
         for (p in listOf(

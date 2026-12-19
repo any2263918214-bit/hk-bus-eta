@@ -195,10 +195,12 @@ internal object NearbySearch {
         val rideMin: Int,
         val postWalkMin: Int,
         val destStopName: String,
+        val alightStopRef: Int,
+        val alightStopName: String,
         val lowerBoundMin: Int
     )
 
-    private data class AlightOption(val pos: Int, val distM: Double, val name: String)
+    private data class AlightOption(val pos: Int, val distM: Double, val name: String, val stopRef: Int)
 
     private fun rad(x: Double) = x * Math.PI / 180.0
 
@@ -276,7 +278,7 @@ internal object NearbySearch {
                 val pos = occ[i + 1]
                 val r = index.routes[ri]
                 if (r.dropoffAllowed(pos)) {
-                    alightByRoute.getOrPut(ri) { ArrayList() }.add(AlightOption(pos, dd, s.name))
+                    alightByRoute.getOrPut(ri) { ArrayList() }.add(AlightOption(pos, dd, s.name, si))
                 }
                 i += 2
             }
@@ -346,7 +348,9 @@ internal object NearbySearch {
                     plans.add(Plan(
                         routeIdx = ri, route = r, boardPos = boardPos, alightPos = bestAl.pos,
                         stopRef = ns.ref, stop = s, walkMin = walkMin, rideMin = bestRide,
-                        postWalkMin = bestPost, destStopName = dirText, lowerBoundMin = lower
+                        postWalkMin = bestPost, destStopName = dirText,
+                        alightStopRef = bestAl.stopRef, alightStopName = bestAl.name,
+                        lowerBoundMin = lower
                     ))
                 }
                 i += 2
@@ -424,6 +428,8 @@ internal object NearbySearch {
                         if (!ev.catchable || !ev.onTime) continue
                         // 有官方站 ID 先用；萬一候選 ID 未對到，用索引內第一個官方候選 ID（仍經官方回應驗證）
                         val oid = usedId.ifBlank { plan.stop.ids.firstOrNull().orEmpty() }
+                        val alightStop = index.stops.getOrNull(plan.alightStopRef)
+                        val alightId = if (alightStop != null && alightStop.ids.size == 1) alightStop.ids[0] else ""
                         val trip = BoardingTrip(
                             kind = BoardingLogic.KIND_ALT,
                             co = plan.route.co,
@@ -434,6 +440,12 @@ internal object NearbySearch {
                             boardStopId = oid,
                             boardLat = plan.stop.lat,
                             boardLon = plan.stop.lon,
+                            boardSeq = plan.boardPos + 1,
+                            alightStopName = plan.alightStopName,
+                            alightStopId = alightId,
+                            alightLat = alightStop?.lat ?: Double.NaN,
+                            alightLon = alightStop?.lon ?: Double.NaN,
+                            alightSeq = plan.alightPos + 1,
                             gmbRouteId = plan.route.gmbId,
                             gmbRouteSeq = plan.route.dir.toIntOrNull() ?: 0,
                             destEn = plan.route.destEn,

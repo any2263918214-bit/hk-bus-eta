@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     private var reloadAfterLocationGrant = false
     private var assetLoader: WebViewAssetLoader? = null
     private var localFallbackUsed = false
+    private var lastDeepHash = ""
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -178,7 +179,7 @@ class MainActivity : AppCompatActivity() {
                     } catch (e: Exception) {
                         // ignore
                     }
-                    webView.loadUrl(LOCAL_URL)
+                    webView.loadUrl(LOCAL_URL + lastDeepHash)
                 }
             }
 
@@ -354,12 +355,19 @@ class MainActivity : AppCompatActivity() {
     private fun loadFromIntent(intent: Intent?) {
         localFallbackUsed = false
         val deep = intent?.getStringExtra(EXTRA_DEEP_LINK)
+        val hash = when {
+            deep.isNullOrBlank() -> ""
+            deep.startsWith("#") -> deep
+            deep.startsWith("http://") || deep.startsWith("https://") -> ""
+            else -> "#/" + deep.trimStart('/')
+        }
+        lastDeepHash = hash
         val target = when {
             deep.isNullOrBlank() -> HOME_URL
             deep.startsWith("http://") || deep.startsWith("https://") ->
                 if (isTrustedRemoteUrl(deep)) deep else HOME_URL
-            deep.startsWith("#") -> HOME_URL + deep
-            else -> HOME_URL + "#/" + deep.trimStart('/')
+            hash.isNotEmpty() -> HOME_URL + hash
+            else -> HOME_URL
         }
         webView.loadUrl(target)
     }

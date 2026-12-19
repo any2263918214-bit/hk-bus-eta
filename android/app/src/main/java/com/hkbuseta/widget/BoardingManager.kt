@@ -35,6 +35,7 @@ internal object BoardingManager {
         snap.retBoardStopId, snap.retWalkMin?.toString() ?: "", snap.days.joinToString(","),
         snap.bufferMin.toString(), snap.firstKind, snap.firstLine, snap.firstStation,
         snap.destName, snap.boardLa.toString(), snap.boardLo.toString(),
+        snap.alightStop, snap.alightName, snap.alightLa.toString(), snap.alightLo.toString(),
         snap.destLa.toString(), snap.destLo.toString()
     ).joinToString("|")
 
@@ -63,7 +64,10 @@ internal object BoardingManager {
         val ev = WidgetStore.getBoardingEvent(context) ?: return null
         if (snap == null || ev.sig != sigOf(snap)) return null
         if (ev.dayKey != CommuteLogic.hkDateKey(nowMs)) return null
-        if (!BoardingLogic.isEntryPhase(ev.phase)) return null
+        val tracked = WidgetStore.getTracking(context)?.let { it.id == ev.id } == true
+        val donePhase = ev.phase == BoardingLogic.PHASE_BOARDED_CONFIRMED ||
+            ev.phase == BoardingLogic.PHASE_BOARDED_PRESUMED
+        if (!BoardingLogic.isEntryPhase(ev.phase) && !(tracked && donePhase)) return null
         if (ev.phase == BoardingLogic.PHASE_PROMPT && nowMs >= ev.expiresAt) {
             return ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
         }
@@ -83,6 +87,7 @@ internal object BoardingManager {
         }
         if (ev.phase != BoardingLogic.PHASE_PROMPT) return false
         if (nowMs < ev.expiresAt) return false
+        markTrackingStage(context, ev.id, TrackingSession.STAGE_ON_BOARD, nowMs)
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
         return true
     }
@@ -135,6 +140,10 @@ internal object BoardingManager {
             routeDest = routeDest,
             boardStopName = boardName,
             boardStopId = snap.boardStopId,
+            alightStopName = snap.alightName,
+            alightStopId = snap.alightStop,
+            alightLat = snap.alightLa,
+            alightLon = snap.alightLo,
             firstKind = snap.firstKind,
             firstLine = snap.firstLine,
             firstStation = snap.firstStation,
@@ -212,6 +221,10 @@ internal object BoardingManager {
             routeDest = routeDest,
             boardStopName = boardName,
             boardStopId = snap.boardStopId,
+            alightStopName = snap.alightName,
+            alightStopId = snap.alightStop,
+            alightLat = snap.alightLa,
+            alightLon = snap.alightLo,
             firstKind = snap.firstKind,
             firstLine = snap.firstLine,
             firstStation = snap.firstStation,
@@ -247,6 +260,7 @@ internal object BoardingManager {
         if (ev.phase != BoardingLogic.PHASE_PROMPT) return
         val next = if (now >= ev.expiresAt) ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
         else ev.copy(phase = BoardingLogic.PHASE_BOARDED_CONFIRMED)
+        markTrackingStage(context, ev.id, TrackingSession.STAGE_ON_BOARD, now)
         saveAndRender(context, next, cancelAlarm = true)
     }
 
@@ -271,6 +285,9 @@ internal object BoardingManager {
             saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
             return
         }
+        if (WidgetStore.getTracking(context)?.id == ev.id) {
+            WidgetStore.saveTracking(context, null)
+        }
         val searching = ev.copy(phase = BoardingLogic.PHASE_SEARCHING, reason = "")
         saveAndRender(context, searching, cancelAlarm = true)
         BoardingSearchWorker.enqueue(context, ev.id)
@@ -283,6 +300,7 @@ internal object BoardingManager {
             return
         }
         if (ev.phase != BoardingLogic.PHASE_PROMPT) return
+        markTrackingStage(context, ev.id, TrackingSession.STAGE_ON_BOARD, System.currentTimeMillis())
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
     }
 
@@ -307,6 +325,7 @@ internal object BoardingManager {
             return
         }
         BoardingNotifier.cancel(context)
+        if (WidgetStore.getTracking(context)?.id == ev.id) WidgetStore.saveTracking(context, null)
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = ev.result, secondary = null, reason = ""), cancelAlarm = true)
     }
 
@@ -331,15 +350,80 @@ internal object BoardingManager {
         val trip = ev.result ?: return
         if (trip.etaAt <= 0L) return
         BoardingNotifier.cancel(context)
+        val now = System.currentTimeMillis()
         val tracking = ev.copy(
             phase = BoardingLogic.PHASE_TRACKING,
             tripAt = trip.etaAt,
-            promptedAt = System.currentTimeMillis(),
+            promptedAt = now,
             result = trip,
             secondary = null,
             reason = ""
         )
+        saveTrackingSession(context, tracking, trip, now)
         saveAndRender(context, tracking, cancelAlarm = true)
+    }
+
+    // ================= v2.12.21 追蹤詳情工作階段 =================
+
+    private fun saveTrackingSession(context: Context, ev: BoardingEvent, trip: BoardingTrip, now: Long) {
+        val session = TrackingSession(
+            id = ev.id,
+            stage = TrackingSession.STAGE_PRE_BOARD,
+            trip = trip,
+            destName = ev.destName,
+            destLat = ev.destLat,
+            destLon = ev.destLon,
+            deadlineAt = ev.deadlineAt,
+            startedAt = now,
+            updatedAt = now,
+            stageAt = now
+        )
+        WidgetStore.saveTracking(context, session)
+    }
+
+    private fun markTrackingStage(context: Context, eventId: Long, stage: String, now: Long) {
+        val ts = WidgetStore.getTracking(context) ?: return
+        if (ts.id != eventId) return
+        if (ts.stage == stage) return
+        WidgetStore.saveTracking(context, ts.copy(stage = stage, stageAt = now, updatedAt = now))
+    }
+
+    /** 詳情頁確認上車／落車／到達；只改工作階段，唔會改動任何官方 ETA 時間。 */
+    fun setTrackingStage(context: Context, stage: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val ts = WidgetStore.getTracking(context) ?: return false
+        val next = TrackingSession.normalizeStage(stage)
+        WidgetStore.saveTracking(context, ts.copy(stage = next, stageAt = nowMs, updatedAt = nowMs))
+        WidgetRenderer.renderAll(context)
+        return true
+    }
+
+    /** 詳情頁回報真實 GPS（只保存時間與座標，用作小工具「地圖已定位」新鮮度判斷）。 */
+    fun updateTrackingLocation(context: Context, lat: Double, lon: Double, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (lat.isNaN() || lon.isNaN() || lat !in 22.12..22.58 || lon !in 113.80..114.45) return false
+        val ts = WidgetStore.getTracking(context) ?: return false
+        val freshPill = ts.locatedAt <= 0L || nowMs - ts.locatedAt >= 45_000L
+        WidgetStore.saveTracking(context, ts.copy(
+            locatedAt = nowMs, locatedLat = lat, locatedLon = lon, updatedAt = ts.updatedAt
+        ))
+        if (freshPill) WidgetRenderer.renderAll(context)
+        return true
+    }
+
+    /** 詳情頁「完成／結束追蹤」：清走追蹤工作階段，並將仍然對應嘅小工具事件收尾。 */
+    fun finishTracking(context: Context): Boolean {
+        val ts = WidgetStore.getTracking(context)
+        if (ts != null) WidgetStore.saveTracking(context, null)
+        val ev = WidgetStore.getBoardingEvent(context)
+        val sameEvent = ts != null && ev != null && ev.id == ts.id
+        val donePhase = ev != null && (ev.phase == BoardingLogic.PHASE_BOARDED_CONFIRMED ||
+            ev.phase == BoardingLogic.PHASE_BOARDED_PRESUMED)
+        if (sameEvent && ev != null && (BoardingLogic.isEntryPhase(ev.phase) || donePhase)) {
+            BoardingNotifier.cancel(context)
+            saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = ev.result, secondary = null, reason = ""), cancelAlarm = true)
+        } else {
+            WidgetRenderer.renderAll(context)
+        }
+        return true
     }
 
     /**
@@ -352,6 +436,10 @@ internal object BoardingManager {
         val snap = WidgetStore.getCommute(context)
         if (snap == null || ev.sig != sigOf(snap) || ev.dayKey != CommuteLogic.hkDateKey(nowMs)) return false
         val trip = ev.result ?: return false
+        /* 已經喺詳情頁確認上車（ON_BOARD 或之後）：之後再查上車站 ETA 只會攞到下一班車，
+           唔係用戶坐緊嗰班；所以凍結上車前最後一次官方 ETA，亦唔再彈「上到車未？」。 */
+        val tsNow = WidgetStore.getTracking(context)?.takeIf { it.id == ev.id }
+        if (tsNow != null && tsNow.stage != TrackingSession.STAGE_PRE_BOARD) return false
         val etas = fetchTrackedEtas(ev, trip) ?: return false
         val upcoming = etas.filter { it >= nowMs - 20_000L }.sorted()
         if (upcoming.isEmpty()) return false

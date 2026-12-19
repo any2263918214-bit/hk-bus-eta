@@ -328,6 +328,12 @@ data class BoardingTrip(
     val boardStopId: String = "",
     val boardLat: Double = Double.NaN,
     val boardLon: Double = Double.NaN,
+    val boardSeq: Int = 0,
+    val alightStopName: String = "",
+    val alightStopId: String = "",
+    val alightLat: Double = Double.NaN,
+    val alightLon: Double = Double.NaN,
+    val alightSeq: Int = 0,
     val gmbRouteId: String = "",
     val gmbRouteSeq: Int = 0,
     val destEn: String = "",
@@ -342,15 +348,19 @@ data class BoardingTrip(
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
-            .put("kind", kind).put("co", co).put("routeNo", routeNo).put("bound", bound)
-            .put("routeDest", routeDest).put("boardStopName", boardStopName)
-            .put("boardStopId", boardStopId).put("gmbRouteId", gmbRouteId)
-            .put("gmbRouteSeq", gmbRouteSeq).put("destEn", destEn).put("href", href)
-            .put("walkMin", walkMin).put("etaAt", etaAt).put("rideMin", rideMin)
-            .put("postWalkMin", postWalkMin).put("arrivalAt", arrivalAt).put("slackMin", slackMin)
-            .put("viable", viable)
+        o.put("kind", kind); o.put("co", co); o.put("routeNo", routeNo); o.put("bound", bound)
+        o.put("routeDest", routeDest); o.put("boardStopName", boardStopName)
+        o.put("boardStopId", boardStopId); o.put("gmbRouteId", gmbRouteId)
+        o.put("boardSeq", boardSeq); o.put("alightStopName", alightStopName)
+        o.put("alightStopId", alightStopId); o.put("alightSeq", alightSeq)
+        o.put("gmbRouteSeq", gmbRouteSeq); o.put("destEn", destEn); o.put("href", href)
+        o.put("walkMin", walkMin); o.put("etaAt", etaAt); o.put("rideMin", rideMin)
+        o.put("postWalkMin", postWalkMin); o.put("arrivalAt", arrivalAt)
+        o.put("slackMin", slackMin); o.put("viable", viable)
         if (!boardLat.isNaN()) o.put("boardLat", boardLat)
         if (!boardLon.isNaN()) o.put("boardLon", boardLon)
+        if (!alightLat.isNaN()) o.put("alightLat", alightLat)
+        if (!alightLon.isNaN()) o.put("alightLon", alightLon)
         return o
     }
 
@@ -368,6 +378,12 @@ data class BoardingTrip(
                 boardStopId = o.optString("boardStopId"),
                 boardLat = o.optDouble("boardLat", Double.NaN),
                 boardLon = o.optDouble("boardLon", Double.NaN),
+                boardSeq = o.optInt("boardSeq", 0),
+                alightStopName = o.optString("alightStopName"),
+                alightStopId = o.optString("alightStopId"),
+                alightLat = o.optDouble("alightLat", Double.NaN),
+                alightLon = o.optDouble("alightLon", Double.NaN),
+                alightSeq = o.optInt("alightSeq", 0),
                 gmbRouteId = o.optString("gmbRouteId"),
                 gmbRouteSeq = o.optInt("gmbRouteSeq", 0),
                 destEn = o.optString("destEn"),
@@ -401,6 +417,11 @@ data class BoardingEvent(
     val routeDest: String = "",
     val boardStopName: String = "",
     val boardStopId: String = "",
+    val alightStopName: String = "",
+    val alightStopId: String = "",
+    val alightLat: Double = Double.NaN,
+    val alightLon: Double = Double.NaN,
+    val alightSeq: Int = 0,
     val firstKind: String = "bus",
     val firstLine: String = "",
     val firstStation: String = "",
@@ -424,22 +445,26 @@ data class BoardingEvent(
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
-            .put("id", id).put("sig", sig).put("dayKey", dayKey).put("phase", phase)
-            .put("tripAt", tripAt).put("promptedAt", promptedAt).put("expiresAt", expiresAt)
-            .put("deadlineAbs", deadlineAbs).put("deadlineAt", deadlineAt)
-            .put("co", co).put("routeNo", routeNo).put("bound", bound)
-            .put("routeDest", routeDest).put("boardStopName", boardStopName)
-            .put("boardStopId", boardStopId).put("firstKind", firstKind)
-            .put("firstLine", firstLine).put("firstStation", firstStation)
-            .put("firstDests", org.json.JSONArray().also { a -> firstDests.forEach { a.put(it) } })
-            .put("routeId", routeId).put("routeSeq", routeSeq).put("destEn", destEn)
-            .put("destName", destName).put("walkMin", walkMin).put("bufferMin", bufferMin)
-            .put("rideMin", rideMin).put("postWalkMin", postWalkMin).put("flow", flow)
-            .put("reason", reason)
+        o.put("id", id); o.put("sig", sig); o.put("dayKey", dayKey); o.put("phase", phase)
+        o.put("tripAt", tripAt); o.put("promptedAt", promptedAt); o.put("expiresAt", expiresAt)
+        o.put("deadlineAbs", deadlineAbs); o.put("deadlineAt", deadlineAt)
+        o.put("co", co); o.put("routeNo", routeNo); o.put("bound", bound)
+        o.put("routeDest", routeDest); o.put("boardStopName", boardStopName)
+        o.put("boardStopId", boardStopId); o.put("alightStopName", alightStopName)
+        o.put("alightStopId", alightStopId); o.put("alightSeq", alightSeq)
+        o.put("firstKind", firstKind)
+        o.put("firstLine", firstLine); o.put("firstStation", firstStation)
+        val dests = org.json.JSONArray(); firstDests.forEach { dests.put(it) }; o.put("firstDests", dests)
+        o.put("routeId", routeId); o.put("routeSeq", routeSeq); o.put("destEn", destEn)
+        o.put("destName", destName); o.put("walkMin", walkMin); o.put("bufferMin", bufferMin)
+        o.put("rideMin", rideMin); o.put("postWalkMin", postWalkMin); o.put("flow", flow)
+        o.put("reason", reason)
         if (!originLat.isNaN()) o.put("originLat", originLat)
         if (!originLon.isNaN()) o.put("originLon", originLon)
         if (!destLat.isNaN()) o.put("destLat", destLat)
         if (!destLon.isNaN()) o.put("destLon", destLon)
+        if (!alightLat.isNaN()) o.put("alightLat", alightLat)
+        if (!alightLon.isNaN()) o.put("alightLon", alightLon)
         result?.let { o.put("result", it.toJson()) }
         secondary?.let { o.put("secondary", it.toJson()) }
         return o
@@ -473,6 +498,11 @@ data class BoardingEvent(
                 routeDest = o.optString("routeDest"),
                 boardStopName = o.optString("boardStopName"),
                 boardStopId = o.optString("boardStopId"),
+                alightStopName = o.optString("alightStopName"),
+                alightStopId = o.optString("alightStopId"),
+                alightLat = o.optDouble("alightLat", Double.NaN),
+                alightLon = o.optDouble("alightLon", Double.NaN),
+                alightSeq = o.optInt("alightSeq", 0),
                 firstKind = o.optString("firstKind", "bus"),
                 firstLine = o.optString("firstLine"),
                 firstStation = o.optString("firstStation"),

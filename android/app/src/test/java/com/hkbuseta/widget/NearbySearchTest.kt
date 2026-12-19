@@ -48,6 +48,12 @@ class NearbySearchTest {
         assertEquals(now + 18 * min, trip.arrivalAt)
         assertEquals(BoardingLogic.KIND_ALT, trip.kind)
         assertTrue(trip.slackMin >= 0)
+        // 落車站一定要係真正目的地附近嗰站，唔好填路線終點站名；座標同官方站序都要齊
+        assertEquals("目的地站", trip.alightStopName)
+        assertEquals(22.3200, trip.alightLat, 1e-9)
+        assertEquals(114.1700, trip.alightLon, 1e-9)
+        assertEquals(1, trip.boardSeq)
+        assertEquals(2, trip.alightSeq)
     }
 
     @Test fun rejectsOfficialEtaThatIsTooSoonToWalkThere() {

@@ -189,6 +189,8 @@ data class CommuteSnapshot(
     val destLo: Double = Double.NaN,
     val alightStop: String = "",
     val alightName: String = "",
+    val alightLa: Double = Double.NaN,
+    val alightLo: Double = Double.NaN,
     val destName: String = "",
     val hasDest: Boolean = false,
     val deadline: String = "",
@@ -256,6 +258,7 @@ data class CommuteSnapshot(
             .put("boardName", boardName)
         if (!boardLa.isNaN() && !boardLo.isNaN()) o.put("boardLa", boardLa).put("boardLo", boardLo)
         if (!destLa.isNaN() && !destLo.isNaN()) o.put("destLa", destLa).put("destLo", destLo)
+        if (!alightLa.isNaN() && !alightLo.isNaN()) o.put("alightLa", alightLa).put("alightLo", alightLo)
         o.put("alightStop", alightStop)
             .put("alightName", alightName)
             .put("destName", destName)
@@ -321,6 +324,8 @@ data class CommuteSnapshot(
                 destLo = o.optDouble("destLo", Double.NaN),
                 alightStop = o.optString("alightStop"),
                 alightName = o.optString("alightName"),
+                alightLa = o.optDouble("alightLa", Double.NaN),
+                alightLo = o.optDouble("alightLo", Double.NaN),
                 destName = o.optString("destName"),
                 hasDest = o.optBoolean("hasDest", false),
                 deadline = o.optString("deadline"),
@@ -421,6 +426,7 @@ object WidgetStore {
     private const val KEY_COMMUTE_RET_ETA = "commuteRetEta"
     private const val KEY_COMMUTE_RET_FIRST = "commuteRetFirst"
     private const val KEY_BOARDING_EVENT = "boardingEvent"
+    private const val KEY_TRACKING_SESSION = "trackingSession"
     private const val KEY_LAST_LOCATION = "lastLocation"
     private const val KEY_CONFIG_PREFIX = "widget_cfg_"
 
@@ -468,6 +474,7 @@ object WidgetStore {
                     edit.remove(KEY_COMMUTE_RET_ETA)
                     edit.remove(KEY_COMMUTE_RET_FIRST)
                     edit.remove(KEY_BOARDING_EVENT)
+                    edit.remove(KEY_TRACKING_SESSION)
                 } else {
                     val snap = CommuteSnapshot.fromJson(c)
                     if (!snap.outboundConfigured()) {
@@ -476,6 +483,7 @@ object WidgetStore {
                         edit.remove(KEY_COMMUTE_RET_ETA)
                         edit.remove(KEY_COMMUTE_RET_FIRST)
                         edit.remove(KEY_BOARDING_EVENT)
+                        edit.remove(KEY_TRACKING_SESSION)
                     } else {
                         var merged = snap
                         val prev = getCommute(context)
@@ -488,6 +496,7 @@ object WidgetStore {
                             // 改咗路線／方向／上車站：舊路線嘅官方 ETA 同進行中嘅上車事件一齊作廢
                             edit.remove(KEY_COMMUTE_ETA)
                             edit.remove(KEY_BOARDING_EVENT)
+                            edit.remove(KEY_TRACKING_SESSION)
                         }
                         val sameRet = prev != null && prev.offWork == snap.offWork &&
                             prev.retMode == snap.retMode && prev.retFirstKind == snap.retFirstKind &&
@@ -545,6 +554,23 @@ object WidgetStore {
     fun saveBoardingEvent(context: Context, event: BoardingEvent?) {
         val edit = prefs(context).edit()
         if (event == null) edit.remove(KEY_BOARDING_EVENT) else edit.putString(KEY_BOARDING_EVENT, event.toJson().toString())
+        edit.apply()
+    }
+
+    // ---------- 手動追蹤詳情工作階段（v2.12.21） ----------
+    fun getTracking(context: Context): TrackingSession? {
+        val raw = prefs(context).getString(KEY_TRACKING_SESSION, null) ?: return null
+        return try {
+            TrackingSession.fromJson(JSONObject(raw))
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun saveTracking(context: Context, session: TrackingSession?) {
+        val edit = prefs(context).edit()
+        if (session == null) edit.remove(KEY_TRACKING_SESSION)
+        else edit.putString(KEY_TRACKING_SESSION, session.toJson().toString())
         edit.apply()
     }
 

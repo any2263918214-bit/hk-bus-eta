@@ -1,5 +1,16 @@
 # 更新記錄
 
+## 2026-12-20 · 小工具追蹤卡單一路線牌＋「睇地圖詳情」實時地圖（v2.12.21）
+
+- 小工具結果卡／追蹤卡改為單一路線牌（路線 chip 只出現一次）：主卡顯示官方 ETA、預計到達與「仲有 N 分」；後備班次只留一行文字比較（同線下一班／附近替代、ETA、預計到達、快慢標籤），唔再重複顯示兩個 235 路線牌
+- 追蹤卡顯示實際上車站→落車站（附近站替代用真正目的地附近落車站，唔再誤填路線終點）；有「地圖已定位」新鮮定位先顯示已定位，否則提示開啟地圖
+- 小工具新增「睇地圖詳情」→ App `#/track` 追蹤地圖頁：上車前用實時 GPS＋最近可行走路線（OSRM／Valhalla／地政總署行人路網三源最短）帶去上車站；上車後沿運輸署 CSDI 官方線形追蹤至落車站；落車後用最近步行路線去目的地；支援四階段（上車前／已上車／已落車／已到達）、結束追蹤
+- 地圖頁所有資料均來自官方／真實來源：站點座標用官方站點表、官方 ETA 以官方端點每 30 秒更新（只喺上車前更新；上車後凍結上車前最後一次官方 ETA，唔會將下一班車當成坐緊嗰班）、路線線形用 CSDI 官方 FeatureServer、步行路線用真實路網；任何來源失敗只顯示提示／保留上次官方時間，不畫假街道、不造假班次；MapLibre 不可用時退回只畫真實座標的 SVG 備援
+- Web `widgetCommuteSnapshot()` 新增 `alightLa/alightLo`（落車站官方座標）；Android `CommuteSnapshot`／`BoardingTrip`／`BoardingEvent` 同步落車站名稱、官方站號、座標與站序；新增 `TrackingSession`（同 SharedPreferences 保存）同 `WidgetBridge` 的 `getTracking/setTrackingStage/updateTrackingLocation/finishTracking`
+- Android 小工具：新結果卡版面、drawable 背景、`renderBoarding` 共用綁定；Android 本地 WebView assets 同步新版 `index.html`／`sw.js` 及自托管 `maplibre-gl.js`／`maplibre-gl.css`／`ped-router.js`
+- 測試：Android 單元測試 69 個全過（新增落車站欄位、TrackingSession 測試）；Playwright 用官方九巴 31 線真實站點（戴麟趾夫人診所→寶石大廈）實測 `#/track` 四階段、官方 ETA、OSRM 步行、CSDI 官方線形、SVG 備援
+- versionCode 46／versionName 2.12.21，可直接覆蓋安裝 v2.12.20；正式簽名證書不變
+
 ## 2026-12-19 · 小工具「趕不上」即時問支援：60 秒詢問＋並行搜尋同線下一班與附近最快替代（v2.12.20）
 
 - 出門教練首次進入「趕不上」（對齊 `CommuteLogic.decide` 的 `too_soon`／`arrive_late`）時，小工具顯示 60 秒倒數詢問：「需唔需要幫你搵下一班？」（副標顯示錯過班次與最遲到達時間，按鈕「需要，幫我搵／唔使住」）；按需要或 60 秒無回覆即自動開始搜尋；按「唔使住」即關閉，同一班次不重複問；按鈕上方空白維持 v2.12.19 的收窄版式，下方保留兩行收藏路線

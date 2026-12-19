@@ -1886,6 +1886,142 @@ button:focus-visible,a:focus-visible,[data-act]:focus-visible,[role="button"]:fo
 @media (min-width:720px){
   .cms .savebar{max-width:412px}
 }
+
+/* ===================== v2.12.21 追蹤地圖詳情頁 ===================== */
+.trk{--trk-ink:#15231D;--trk-ink2:#4D6259;--trk-ink3:#87958E;--trk-bg:#F5F5EF;--trk-card:#FCFCF8;--trk-line:#E5E8DC;--trk-blue:#2E7BD6;--trk-green:#12805B;--trk-amber:#C9812C;min-height:100%;background:var(--trk-bg);color:var(--trk-ink);padding-bottom:20px;box-sizing:border-box}
+.trk *{box-sizing:border-box}
+.trk .topbar{background:var(--trk-bg);padding:11px 14px 6px;gap:10px}
+.trk .back-btn{width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid #E6E8DD;box-shadow:0 3px 10px rgba(24,40,32,.05);color:var(--trk-ink);margin-left:0}
+.trk .t-title{gap:1px}
+.trk .t-title strong{font-size:16px;font-weight:800;color:var(--trk-ink)}
+.trk .t-title span{font-size:11px;font-weight:600;color:var(--trk-ink3)}
+.trk-live-pill{flex:none;display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.02em;background:#E6F0FC;color:#1D5FAE;border:1px solid #C9DDF6;font-variant-numeric:tabular-nums}
+.trk-live-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:#2E7BD6;box-shadow:0 0 0 3px rgba(46,123,214,.16)}
+.trk-live-pill.off{background:#F1F1EB;color:#6A7771;border-color:#E1E4D8}
+.trk-live-pill.off:before{background:#9AA69F;box-shadow:none}
+.trk-live-pill.ask{background:#FFF4DE;color:#8A5A12;border-color:#F0D9AE}
+.trk-live-pill.ask:before{background:#C9812C;box-shadow:0 0 0 3px rgba(201,129,44,.15)}
+.trk-map-wrap{position:relative;margin:5px 14px 0;height:322px;border-radius:25px;overflow:hidden;background:#E9ECE2;border:1px solid #E1E5D6;box-shadow:0 18px 38px -26px rgba(18,42,34,.5);isolation:isolate}
+#trkMap{position:absolute;inset:0;z-index:1}
+.trk-map-fb{position:absolute;inset:0;z-index:2;display:none;background:#EDF0E6}
+.trk-map-fb.on{display:block}
+.trk-map-fb svg{width:100%;height:100%;display:block}
+.trk-map-fb-note{position:absolute;left:10px;bottom:8px;font-size:8.5px;font-weight:700;color:#617168;background:rgba(255,255,255,.86);padding:3px 6px;border-radius:6px}
+.trk-map-chip{position:absolute;left:11px;top:11px;z-index:6;max-width:calc(100% - 62px);display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid rgba(221,228,214,.9);box-shadow:0 5px 16px rgba(20,42,32,.12);font-size:10px;font-weight:800;color:#1D3A2E;line-height:1.2;backdrop-filter:blur(6px)}
+.trk-map-chip i{width:6px;height:6px;border-radius:50%;background:var(--trk-blue);flex:none}
+.trk-map-chip.green i{background:var(--trk-green)}
+.trk-map-chip.amber i{background:var(--trk-amber)}
+.trk-map-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk-pin-card{position:absolute;left:11px;top:48px;z-index:6;width:max-content;max-width:min(222px,calc(100% - 64px));background:rgba(255,255,255,.96);border:1px solid rgba(222,228,216,.95);border-radius:14px;padding:9px 11px;box-shadow:0 10px 24px rgba(20,42,32,.14);backdrop-filter:blur(6px)}
+.trk-pin-card .pc-k{font-size:8.5px;font-weight:800;letter-spacing:.09em;color:var(--trk-ink3);text-transform:uppercase;line-height:1.1}
+.trk-pin-card .pc-v{font-size:13px;font-weight:800;color:var(--trk-ink);margin-top:3px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-word}
+.trk-pin-card .pc-s{font-size:10px;font-weight:700;color:var(--trk-ink2);margin-top:2px;line-height:1.35;white-space:normal}
+.trk-pin-card.board{border-left:3px solid var(--trk-green)}
+.trk-pin-card.alight{border-left:3px solid var(--trk-amber)}
+.trk-pin-card.dest{border-left:3px solid #0F4D3A}
+.trk-map-ctl{position:absolute;right:11px;top:48px;z-index:6;display:flex;flex-direction:column;gap:6px}
+.trk-map-ctl button{width:32px;height:32px;border-radius:11px;border:1px solid rgba(221,228,214,.95);background:rgba(255,255,255,.96);color:#233B30;font-size:17px;font-weight:800;line-height:1;display:grid;place-items:center;box-shadow:0 5px 14px rgba(20,42,32,.13);cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0}
+.trk-map-ctl button.loc{color:#1D5FAE;font-size:15px}
+.trk-map-attr{position:absolute;right:8px;bottom:7px;z-index:5;font-size:8px;color:#4A5A52;background:rgba(255,255,255,.8);padding:2px 5px;border-radius:5px;pointer-events:none}
+.trk-map-src{position:absolute;left:11px;bottom:24px;z-index:6;max-width:calc(100% - 170px);font-size:8.5px;font-weight:700;color:#3C5148;background:rgba(255,255,255,.9);padding:4px 7px;border-radius:7px;border:1px solid rgba(224,229,218,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk-map-src:empty{display:none}
+.trk-map-msg{position:absolute;left:11px;right:11px;bottom:37px;z-index:6;background:rgba(255,250,240,.95);border:1px solid #EEDDBF;color:#79521B;font-size:10px;font-weight:700;line-height:1.45;padding:7px 9px;border-radius:10px;display:none}
+.trk-map-msg.on{display:block}
+.trk-sheet{position:relative;z-index:8;margin:-19px 10px 0;background:var(--trk-card);border:1px solid #E7E9DE;border-radius:27px;padding:18px 16px 14px;box-shadow:0 24px 46px -30px rgba(18,42,34,.45)}
+.trk-sheet-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.trk-state-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.05em;background:#E8F5EF;color:#0D6B4A;border:1px solid #CBE7DA}
+.trk-state-pill.blue{background:#E8F1FD;color:#1B5BAA;border-color:#C8DCF7}
+.trk-state-pill.amber{background:#FFF2DC;color:#875611;border-color:#F0D6A7}
+.trk-state-pill.gray{background:#F0F1EA;color:#5F6D66;border-color:#E2E5DA}
+.trk-updated{font-size:9.5px;font-weight:700;color:var(--trk-ink3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.trk-sheet-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.trk-sheet-title{font-size:25px;font-weight:900;letter-spacing:-.035em;line-height:1.14;color:var(--trk-ink);margin:0}
+.trk-sheet-sub{font-size:11.5px;font-weight:600;color:var(--trk-ink2);line-height:1.5;margin-top:6px}
+.trk-big-min{flex:none;text-align:right;line-height:1;padding-top:2px}
+.trk-big-min b{display:block;font-size:40px;font-weight:900;letter-spacing:-.055em;color:var(--trk-blue);font-variant-numeric:tabular-nums}
+.trk-big-min.green b{color:var(--trk-green)}
+.trk-big-min.amber b{color:var(--trk-amber)}
+.trk-big-min span{display:block;font-size:10px;font-weight:700;color:var(--trk-ink3);margin-top:4px;text-align:right}
+.trk-big-min em{display:block;font-style:normal;font-size:9px;font-weight:700;color:var(--trk-ink3);margin-top:3px;text-align:right}
+.trk-stop-card{margin-top:13px;border:1px solid #E7EADF;background:#fff;border-radius:17px;padding:12px 13px 11px;box-shadow:0 8px 20px -18px rgba(20,40,32,.35)}
+.trk-stop-head{display:flex;align-items:center;gap:8px;min-width:0}
+.trk-route-badge{flex:none;min-width:38px;height:28px;padding:0 8px;border-radius:9px;display:grid;place-items:center;font-size:14px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.trk-stop-dir{flex:1;min-width:0;font-size:10.5px;font-weight:700;color:var(--trk-ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk-stop-eta{flex:none;font-size:10.5px;font-weight:800;color:#1B5BAA;background:#EAF2FD;border:1px solid #CFE0F7;padding:4px 7px;border-radius:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.trk-stop-eta.warn{color:#875611;background:#FFF2DC;border-color:#F0D6A7}
+.trk-stop-eta.done{color:#0D6B4A;background:#E8F5EF;border-color:#CBE7DA}
+.trk-stop-pair{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:13.5px;font-weight:800;line-height:1.35;color:var(--trk-ink)}
+.trk-stop-pair .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.trk-stop-pair .dot.board{background:var(--trk-green)}
+.trk-stop-pair .dot.alight{background:var(--trk-amber)}
+.trk-stop-pair .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk-stop-pair .arr{flex:none;color:#A5B0A9;font-weight:800}
+.trk-seq-note{margin-top:8px;font-size:10px;font-weight:600;color:var(--trk-ink3);line-height:1.45}
+.trk-info-card{margin-top:10px;display:flex;align-items:flex-start;gap:9px;background:#F4F7F2;border:1px solid #E5EBDF;border-radius:14px;padding:10px 11px}
+.trk-info-ico{flex:none;width:26px;height:26px;border-radius:9px;background:#E4EFE6;color:#1B6B48;display:grid;place-items:center}
+.trk-info-ico svg{width:15px;height:15px}
+.trk-info-txt{flex:1;min-width:0}
+.trk-info-txt b{display:block;font-size:11.5px;font-weight:800;color:#203A2E;line-height:1.35}
+.trk-info-txt span{display:block;font-size:10px;font-weight:600;color:#65756C;line-height:1.5;margin-top:2px}
+.trk-done-card{margin-top:13px;border:1px solid #DCE8DF;background:#F1F8F3;border-radius:17px;padding:12px 13px}
+.trk-done-card .dc-head{display:flex;align-items:center;gap:7px;font-size:9.5px;font-weight:800;letter-spacing:.08em;color:#1C6A4A;text-transform:uppercase}
+.trk-done-card .dc-route{font-size:13.5px;font-weight:800;color:var(--trk-ink);margin-top:7px;line-height:1.4}
+.trk-done-card .dc-time{font-size:10px;font-weight:700;color:var(--trk-ink2);margin-top:4px}
+.trk-timeline{margin-top:13px;border:1px solid #E9EBE0;background:#fff;border-radius:17px;padding:4px 13px}
+.trk-tl-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #EFF0E8}
+.trk-tl-row:last-child{border-bottom:0}
+.trk-tl-dot{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:900;background:#EEF1E9;color:#51665C;margin-top:1px}
+.trk-tl-dot.now{background:#E3EFFD;color:#1D5FAE}
+.trk-tl-dot.go{background:#E8F5EF;color:#0D6B4A}
+.trk-tl-dot.amb{background:#FFF2DC;color:#875611}
+.trk-tl-main{flex:1;min-width:0}
+.trk-tl-main b{display:block;font-size:11.5px;font-weight:800;color:var(--trk-ink);line-height:1.35}
+.trk-tl-main span{display:block;font-size:10px;font-weight:600;color:var(--trk-ink3);line-height:1.45;margin-top:2px}
+.trk-tl-side{flex:none;font-size:10px;font-weight:800;color:var(--trk-ink2);font-variant-numeric:tabular-nums;padding-top:2px;text-align:right;max-width:96px}
+.trk-dest-card{margin-top:13px;background:#123F30;color:#fff;border-radius:18px;padding:13px 14px;display:flex;align-items:center;gap:11px;box-shadow:0 16px 26px -22px rgba(10,44,32,.75)}
+.trk-dest-ico{flex:none;width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.13);display:grid;place-items:center;color:#A7E8C7}
+.trk-dest-ico svg{width:18px;height:18px}
+.trk-dest-main{flex:1;min-width:0}
+.trk-dest-main em{display:block;font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.1em;color:rgba(255,255,255,.55);text-transform:uppercase}
+.trk-dest-main b{display:block;font-size:17px;font-weight:900;letter-spacing:-.02em;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk-dest-main span{display:block;font-size:10px;font-weight:600;color:rgba(255,255,255,.72);margin-top:3px;line-height:1.4}
+.trk-dest-side{flex:none;text-align:right;font-size:10px;font-weight:700;color:#C6F0DC;line-height:1.4}
+.trk-dest-side b{display:block;font-size:20px;font-weight:900;color:#fff;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.trk-actions{margin-top:14px}
+.trk-btn{width:100%;min-height:47px;border:0;border-radius:14px;font-size:14px;font-weight:800;letter-spacing:.01em;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:0 14px}
+.trk-btn.primary{background:#F6F6F2;color:#111614;box-shadow:0 10px 22px -16px rgba(10,25,20,.55)}
+.trk-btn.blue{background:#1E60AB;color:#fff;box-shadow:0 12px 22px -14px rgba(30,96,171,.65)}
+.trk-btn.green{background:#0E5A40;color:#fff;box-shadow:0 12px 22px -14px rgba(14,90,64,.65)}
+.trk-btn:active{transform:scale(.985)}
+.trk-btn[disabled]{opacity:.45;pointer-events:none}
+.trk-footnote{margin-top:9px;text-align:center;font-size:9.5px;font-weight:600;color:var(--trk-ink3);line-height:1.5}
+.trk-footnote .retry{display:inline-block;margin-left:4px;color:#1B5BAA;font-weight:800;background:none;border:0;padding:0;font-size:9.5px;text-decoration:underline;cursor:pointer}
+.trk-link-row{margin-top:10px;text-align:center}
+.trk-link{background:none;border:0;padding:6px 10px;font-size:10.5px;font-weight:700;color:#75837C;text-decoration:underline;cursor:pointer}
+.trk-loading{padding:60px 24px;text-align:center;font-size:13px;font-weight:600;color:#6B7974}
+.trk-empty{padding-bottom:24px}
+.trk-empty-card{margin:26px 18px 0;background:#fff;border:1px solid #E5E8DC;border-radius:24px;padding:26px 20px;text-align:center;box-shadow:0 16px 34px -26px rgba(18,42,34,.35)}
+.trk-empty-card h3{font-size:19px;font-weight:900;margin:0 0 7px;color:var(--trk-ink)}
+.trk-empty-card p{font-size:12px;font-weight:600;color:var(--trk-ink2);line-height:1.7;margin:0}
+.trk-empty-card .trk-btn{margin-top:16px}
+.trk-map-legend{position:absolute;left:11px;bottom:9px;z-index:6;display:none}
+/* MapLibre DOM markers（喺 .trk 入面） */
+.trk .trk-user-marker{width:36px;height:36px;position:relative;pointer-events:none}
+.trk .trk-user-pulse{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(46,123,214,.2);animation:trkPulse 1.8s ease-out infinite}
+.trk .trk-user-dot{position:absolute;left:50%;top:50%;width:17px;height:17px;margin:-8.5px 0 0 -8.5px;border-radius:50%;background:#2E7BD6;border:3px solid #fff;box-shadow:0 3px 10px rgba(12,38,82,.4)}
+.trk .trk-user-arrow{position:absolute;left:50%;top:50%;width:0;height:0;margin:-26px 0 0 -7px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:13px solid #2E7BD6;transform-origin:7px 26px;filter:drop-shadow(0 2px 3px rgba(12,38,82,.35))}
+@keyframes trkPulse{0%{transform:scale(.55);opacity:.85}100%{transform:scale(1.3);opacity:0}}
+.trk .trk-stop-marker{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:900;color:#fff;border:3px solid #fff;box-shadow:0 6px 14px rgba(10,28,20,.28);line-height:1;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans CJK HK",sans-serif}
+.trk .trk-stop-marker.board{background:#12805B}
+.trk .trk-stop-marker.alight{background:#C9812C}
+.trk .trk-stop-marker.dest{background:#0F4D3A}
+@media (max-width:360px){
+  .trk-map-wrap{height:296px;margin-left:10px;margin-right:10px;border-radius:22px}
+  .trk-sheet{margin-left:7px;margin-right:7px;padding:16px 13px 12px;border-radius:24px}
+  .trk-sheet-title{font-size:22px}
+  .trk-big-min b{font-size:36px}
+  .trk-pin-card{max-width:min(196px,calc(100% - 60px))}
+}
 </style>
 </head>
 <body>
@@ -2915,6 +3051,10 @@ function onPos(p){
       heading: p.coords.heading, speed: p.coords.speed}); }catch(e){}
   }
   startGeoWatch();
+  if(parseHash().view === 'track' && window.TrackDetail && window.TrackDetail.onPos){
+    try{ window.TrackDetail.onPos(p); }catch(e){}
+    return;
+  }
   if(moved){
     state.nearAt = 0;
     render({keepScroll: true});
@@ -2926,6 +3066,10 @@ function onPosErr(e){
   try{ if(window.__cmLiveErr) window.__cmLiveErr(); }catch(err){}
   if(window.GeoRoute && window.GeoRoute.onPosErr){
     try{ window.GeoRoute.onPosErr(code); }catch(err){}
+  }
+  if(parseHash().view === 'track' && window.TrackDetail && window.TrackDetail.onPosErr){
+    try{ window.TrackDetail.onPosErr(code); }catch(err){}
+    return;
   }
   render({keepScroll: true});
 }
@@ -15046,6 +15190,7 @@ function render(opts){
   else if(r.view === 'settings'){ html = viewSettings(); showTab = false; }
   else if(r.view === 'pro'){ html = viewPro(); showTab = false; }
   else if(r.view === 'commute'){ html = viewCommute(r.params); showTab = false; }
+  else if(r.view === 'track'){ html = (window.TrackDetail && window.TrackDetail.view) ? window.TrackDetail.view() : ''; showTab = false; }
   else { html = viewNearby(); }
 
   /* 從附近車站／站牌點某一班次進入詳情頁時，自動把該站滾到列表頂部 */
@@ -15058,6 +15203,7 @@ function render(opts){
   const ae0=document.activeElement;
   const pqF=(ae0 && ae0.id==='pq')? {v:ae0.value, s:ae0.selectionStart, e:ae0.selectionEnd} : null;
   if(r.view === 'commute') commuteMapsPark(); else commuteMapsDispose();
+  if(window.TrackDetail && r.view !== 'track') window.TrackDetail.dispose();
   screen.classList.toggle('anim', !opts.keepScroll);
   screen.innerHTML = html;
   initDestMarquee(screen);
@@ -15077,6 +15223,7 @@ function render(opts){
   if(window.GeoRoute) window.GeoRoute.afterRender(r);
   if(r.view==='plandet') pdMapLater();
   if(r.view==='commute') commuteMapsAfterRender();
+  if(r.view==='track' && window.TrackDetail) window.TrackDetail.afterRender();
 
   /* 站序／地圖就緒後再跳；若站序還沒到，下一次 render 會再試 */
   if(state.needJump){
@@ -18211,6 +18358,10 @@ function widgetCommuteSnapshot(){
   const boardPt = (DB.stopMap && DB.stopMap[commuteLegBoardKey(first)]) || {};
   const boardLa = isFinite(+boardPt.la) && +boardPt.la ? +boardPt.la : null;
   const boardLo = isFinite(+boardPt.lo) && +boardPt.lo ? +boardPt.lo : null;
+  /* v2.12.21：落車站座標（官方站點表；缺座標就留 null，地圖頁唔會亂畫） */
+  const alightPt = (DB.stopMap && DB.stopMap[commuteLegAlightKey(last)]) || {};
+  const alightLa = isFinite(+alightPt.la) && +alightPt.la ? +alightPt.la : null;
+  const alightLo = isFinite(+alightPt.lo) && +alightPt.lo ? +alightPt.lo : null;
   const destLa = (cfg.dest && isFinite(+cfg.dest.la) && +cfg.dest.la) ? +cfg.dest.la : null;
   const destLo = (cfg.dest && isFinite(+cfg.dest.lo) && +cfg.dest.lo) ? +cfg.dest.lo : null;
   return {
@@ -18223,6 +18374,7 @@ function widgetCommuteSnapshot(){
     boardStop: commuteLegBoardKey(first), boardStopId: sidOf(commuteLegBoardKey(first)), boardName: boardName,
     boardLa: boardLa, boardLo: boardLo, destLa: destLa, destLo: destLo,
     alightStop: commuteLegAlightKey(last), alightName: alightName,
+    alightLa: alightLa, alightLo: alightLo,
     destName: cfg.dest ? String(cfg.dest.name || '') : '', hasDest: !!cfg.dest,
     deadline: cfg.deadline, offWork: cfg.offWork || '',
     retRouteKey: rFirstBus ? rBusKey : '', retCo: rFirstBus ? (rco(rBusKey) || '') : '',
@@ -18361,5 +18513,1066 @@ setTimeout(function(){ widgetSyncSoon(true); }, 1200);
 setTimeout(function(){ widgetSyncSoon(true); }, 6000);
 
 /* 非同步解壓、資料解析與全部初始化完成 */
+/* ===================== v2.12.21 追蹤地圖詳情（#/track） =====================
+   資料來源全部官方／真實：
+   - 班次、ETA：小工具傳入嘅官方 ETA（EtaClient），詳情頁再用 stopEtaList 直接查官方端點更新；
+   - 站名、站序：NearbyIndex／官方站點表；路線線形：運輸署 CSDI FeatureServer；
+   - 步行：WALK_ROUTE.best（地政總署行人路網／OSRM／Valhalla 取最短）；
+   - 用戶位置：WebView 實時 GPS；冇定位就如實顯示未定位，唔會作假。 */
+const TrackDetail = (function(){
+  const TA = {
+    session: null, map: null, mapReady: false, mapGen: 0, markers: {}, mapLibFail: false,
+    walk: null, walkBusy: false, walkErr: '', walkSeq: 0, walkQueued: false, walkAt: 0, walkKey: '',
+    routeState: 'idle', routeLines: null, routeStops: null, routeMsg: '', routeTries: 0, routeSlice: false,
+    etaAt: 0, arrivalAt: 0, etaUpdatedAt: 0, etaMsg: '', etaBusy: false, appliedEtaAt: 0,
+    geo: null, follow: true, fittedKey: '', fittedStage: '', stageErr: '',
+    timer: 0, etaTimer: 0, finished: false, emptyMsg: ''
+  };
+
+  function bridge(){ try{ return window.HKWidgetBridge || null; }catch(e){ return null; } }
+  function onTrackView(){ return parseHash().view === 'track'; }
+  function num(v){ return (v !== null && v !== undefined && v !== '' && isFinite(+v)) ? +v : null; }
+  function validHK(la, lo){
+    return la !== null && lo !== null && Math.abs(la) >= 22.12 && Math.abs(la) <= 22.58 &&
+      Math.abs(lo) >= 113.80 && Math.abs(lo) <= 114.45;
+  }
+  function validPt(la, lo){ return validHK(num(la), num(lo)); }
+  function geoOK(){ return state.geo && state.geo.status === 'ok' && validHK(+state.geo.la, +state.geo.lo); }
+  function liveGeo(){
+    if(!geoOK()) return null;
+    return {la: +state.geo.la, lo: +state.geo.lo, acc: Math.round(+state.geo.acc || 0), at: +state.geo.at || Date.now()};
+  }
+  function loadRaw(){
+    const b = bridge();
+    if(b && typeof b.getTracking === 'function'){
+      try{
+        const raw = b.getTracking();
+        return raw ? JSON.parse(String(raw)) : null;
+      }catch(e){ return null; }
+    }
+    try{
+      const raw = localStorage.getItem('nextbus_track_v1');
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+  function saveLocal(s){
+    try{
+      if(bridge() && typeof bridge().getTracking === 'function') return;
+      localStorage.setItem('nextbus_track_v1', JSON.stringify(s));
+    }catch(e){}
+  }
+  function normalize(raw){
+    if(!raw || !raw.trip) return null;
+    const t = raw.trip || {};
+    const trip = {
+      kind: String(t.kind || 'SAME'), co: String(t.co || ''), routeNo: String(t.routeNo || ''),
+      bound: String(t.bound || 'O'), routeDest: String(t.routeDest || ''),
+      boardStopName: String(t.boardStopName || ''), boardStopId: String(t.boardStopId || ''),
+      boardLat: num(t.boardLat), boardLon: num(t.boardLon), boardSeq: Math.max(0, Math.round(+t.boardSeq || 0)),
+      alightStopName: String(t.alightStopName || ''), alightStopId: String(t.alightStopId || ''),
+      alightLat: num(t.alightLat), alightLon: num(t.alightLon), alightSeq: Math.max(0, Math.round(+t.alightSeq || 0)),
+      gmbRouteId: String(t.gmbRouteId || ''), gmbRouteSeq: Math.max(0, Math.round(+t.gmbRouteSeq || 0)),
+      etaAt: Math.round(+t.etaAt || 0), rideMin: Math.max(0, Math.round(+t.rideMin || 0)),
+      postWalkMin: Math.max(0, Math.round(+t.postWalkMin || 0)), arrivalAt: Math.round(+t.arrivalAt || 0),
+      walkMin: Math.max(0, Math.round(+t.walkMin || 0)), slackMin: Math.round(+t.slackMin || 0),
+      viable: t.viable !== false
+    };
+    if(!trip.routeNo || !trip.boardStopName) return null;
+    const stage = ['PRE_BOARD', 'ON_BOARD', 'WALK_TO_DEST', 'ARRIVED'].indexOf(String(raw.stage || '')) > -1
+      ? String(raw.stage) : 'PRE_BOARD';
+    return {
+      id: Math.round(+raw.id || 0), stage: stage, trip: trip,
+      destName: String(raw.destName || '目的地'), destLat: num(raw.destLat), destLon: num(raw.destLon),
+      deadlineAt: Math.round(+raw.deadlineAt || 0), startedAt: Math.round(+raw.startedAt || 0),
+      updatedAt: Math.round(+raw.updatedAt || 0), stageAt: Math.round(+raw.stageAt || 0),
+      locatedAt: Math.round(+raw.locatedAt || 0)
+    };
+  }
+  function S(){ return TA.session; }
+  function clock(ms){
+    if(!ms || !isFinite(+ms) || +ms <= 0) return '—';
+    try{ return hkClock(+ms); }catch(e){ return '—'; }
+  }
+  function minsTo(ms){ return (!ms || !isFinite(+ms)) ? null : Math.max(0, Math.round((+ms - Date.now()) / 60000)); }
+  function minsText(ms){
+    const m = minsTo(ms);
+    if(m === null) return '—';
+    if(m <= 0) return '即將';
+    return m + ' 分';
+  }
+  function dirText(d){
+    const s = String(d || '').trim();
+    if(!s) return '';
+    return s.indexOf('往') === 0 ? s : ('往 ' + s);
+  }
+  function opOf(co, no){
+    try{ if(typeof window.opOfCo === 'function') return window.opOfCo(co, no); }catch(e){}
+    return String(co || '').toUpperCase();
+  }
+  function optStyle(co, no){
+    let op = String(co || '').toUpperCase();
+    try{ if(typeof opOfCo === 'function') op = opOfCo(op, no); }catch(e){}
+    try{ if(typeof opStyle === 'function'){ const st = opStyle(op); return {bg: st.bg, fg: st.fg}; } }catch(e){}
+    return {bg: '#1B5E52', fg: '#fff'};
+  }
+  function srcName(src){
+    const s = String(src || '').toLowerCase();
+    if(s === 'gov') return '地政總署行人路網';
+    if(s === 'osrm') return 'OSRM';
+    if(s === 'valhalla') return 'Valhalla';
+    return '步行路線';
+  }
+  function computeTimes(){
+    const s = S(); if(!s) return {eta: 0, alightAt: 0, arrivalAt: 0};
+    const t = s.trip;
+    const eta = TA.etaAt || t.etaAt || 0;
+    const alightAt = (eta && t.rideMin > 0) ? eta + t.rideMin * 60000 : 0;
+    let arrivalAt = 0;
+    if(eta && t.rideMin > 0) arrivalAt = eta + (t.rideMin + t.postWalkMin) * 60000;
+    else arrivalAt = TA.arrivalAt || t.arrivalAt || 0;
+    return {eta: eta, alightAt: alightAt, arrivalAt: arrivalAt};
+  }
+  function canWalk(){ const s = S(); return !!s && (s.stage === 'PRE_BOARD' || s.stage === 'WALK_TO_DEST'); }
+  function walkTarget(){
+    const s = S(); if(!s) return null;
+    if(s.stage === 'PRE_BOARD'){
+      const t = s.trip;
+      if(validPt(t.boardLat, t.boardLon)) return {la: t.boardLat, lo: t.boardLon, key: 'B|' + t.boardStopId + '|' + t.boardLat + ',' + t.boardLon};
+      return null;
+    }
+    if(s.stage === 'WALK_TO_DEST'){
+      if(validPt(s.destLat, s.destLon)) return {la: s.destLat, lo: s.destLon, key: 'D|' + s.destLat + ',' + s.destLon};
+      return null;
+    }
+    return null;
+  }
+  function etaNote(){
+    const t = computeTimes();
+    if(!t.eta) return '官方 ETA 暫時未更新';
+    const cur = S();
+    const pre = !cur || cur.stage === 'PRE_BOARD';
+    const label = pre ? '官方 ETA' : '上車前官方 ETA';
+    if(TA.etaUpdatedAt > 0) return label + ' · ' + clock(t.eta) + ' 到站（' + clock(TA.etaUpdatedAt) + ' 更新）';
+    return label + ' · ' + clock(t.eta) + ' 到站（小工具追蹤時）';
+  }
+  function etaMsgHtml(){
+    if(!TA.etaMsg) return '';
+    return ' <button class="retry" type="button" data-trkact="retry-eta">重試官方 ETA</button>';
+  }
+  function walkErrHtml(){
+    if(!TA.walkErr) return '';
+    return ' <button class="retry" type="button" data-trkact="retry-walk">重試步行路線</button>';
+  }
+  function geoHint(){
+    if(!state.geo) return '需要定位先顯示你的位置同步行路線';
+    if(state.geo.status === 'asking' || state.geo.status === 'idle') return '取得定位中…';
+    if(state.geo.status === 'unsupported') return '此裝置不支援定位';
+    return '定位未開啟或權限被拒，未能顯示你的位置同步行路線';
+  }
+  function geoRetryBtn(){
+    if(geoOK()) return '';
+    return ' <button class="retry" type="button" data-trkact="retry-locate">開啟定位</button>';
+  }
+  function bigHtml(){
+    const s = S(); if(!s) return '';
+    const t = computeTimes();
+    if(s.stage === 'PRE_BOARD'){
+      const w = TA.walk;
+      return '<b id="trkBigNum">' + esc(w ? String(w.min) : (TA.walkBusy ? '…' : '—')) + '</b><span>分鐘步行</span>' +
+        (w ? '<em>約 ' + w.dist + ' 米</em>' : '');
+    }
+    if(s.stage === 'ON_BOARD'){
+      const m = minsTo(t.arrivalAt);
+      return '<b id="trkBigNum">' + esc(m === null ? '—' : (m <= 0 ? '0' : String(m))) + '</b><span>分到終點</span>' +
+        (t.arrivalAt ? '<em>' + esc(clock(t.arrivalAt)) + ' 到' + esc(s.destName || '目的地') + '</em>' : '');
+    }
+    if(s.stage === 'WALK_TO_DEST'){
+      const w = TA.walk;
+      const eta = w ? Date.now() + w.min * 60000 : 0;
+      return '<b id="trkBigNum">' + esc(w ? String(w.min) : (TA.walkBusy ? '…' : '—')) + '</b><span>分鐘步行</span>' +
+        (w ? '<em>預計 ' + esc(clock(eta)) + ' 到</em>' : '');
+    }
+    return '<b id="trkBigNum">✓</b><span>已到達</span>';
+  }
+  function tick(){
+    if(!onTrackView() || !S()) return;
+    const box = document.getElementById('trkBigBox');
+    if(box && S().stage === 'ON_BOARD') box.innerHTML = bigHtml();
+    document.querySelectorAll('[data-trk-count]').forEach(function(el){
+      const kind = el.getAttribute('data-trk-count');
+      const tt = computeTimes();
+      const target = kind === 'eta' ? tt.eta : (kind === 'alight' ? tt.alightAt : tt.arrivalAt);
+      el.textContent = minsText(target);
+    });
+  }
+
+  function view(){
+    return '<div class="trk" id="trkRoot"><div class="trk-loading">載入追蹤資料中…</div></div>';
+  }
+  function dispose(){
+    destroyMap();
+    clearTimers();
+    TA.session = null;
+    TA.finished = false;
+    TA.emptyMsg = '';
+  }
+  function clearTimers(){
+    if(TA.timer){ clearInterval(TA.timer); TA.timer = 0; }
+    if(TA.etaTimer){ clearInterval(TA.etaTimer); TA.etaTimer = 0; }
+    if(TA.mapLoadTimer){ clearTimeout(TA.mapLoadTimer); TA.mapLoadTimer = 0; }
+  }
+  function destroyMap(){
+    TA.mapGen++;
+    try{ if(TA.map && TA.map.remove) TA.map.remove(); }catch(e){}
+    TA.map = null; TA.mapReady = false; TA.markers = {}; TA.mapLibFail = false;
+  }
+  function afterRender(){
+    destroyMap(); clearTimers();
+    if(!onTrackView()) return;
+    TA.finished = false;
+    TA.session = normalize(loadRaw());
+    if(!TA.session){ paintEmpty('目前沒有追蹤中的班次'); return; }
+    const s = S();
+    TA.walk = null; TA.walkBusy = false; TA.walkErr = ''; TA.walkSeq++; TA.walkQueued = false; TA.walkAt = 0; TA.walkKey = '';
+    TA.routeState = 'idle'; TA.routeLines = null; TA.routeStops = null; TA.routeMsg = ''; TA.routeTries = 0; TA.routeSlice = false;
+    TA.etaAt = s.trip.etaAt || 0;
+    TA.arrivalAt = s.trip.arrivalAt || 0;
+    TA.etaUpdatedAt = 0; TA.etaMsg = ''; TA.etaBusy = false; TA.appliedEtaAt = 0;
+    TA.geo = liveGeo(); TA.follow = true; TA.fittedKey = ''; TA.stageErr = ''; TA.alightConfirmAt = 0;
+    paintShell();
+    initMap();
+    TA.timer = setInterval(tick, 1000);
+    TA.etaTimer = setInterval(function(){
+      if(document.hidden || !onTrackView() || !S() || S().stage === 'ARRIVED') return;
+      if(S().stage === 'PRE_BOARD') refreshEta(false);
+      if(canWalk()) refreshWalk(false);
+    }, 30000);
+    refreshEta(true);
+    if(s.stage === 'ON_BOARD' || s.stage === 'WALK_TO_DEST' || s.stage === 'ARRIVED') ensureRouteLine();
+    refreshWalk(true);
+    paintAll();
+    if(state.geo.status === 'idle') locate();
+  }
+
+  function paintEmpty(msg){
+    TA.emptyMsg = msg || '';
+    const root = document.getElementById('trkRoot'); if(!root) return;
+    const back = (typeof I !== 'undefined' && I && I.back) ? I.back : '‹';
+    root.innerHTML = '<div class="trk-empty"><header class="topbar"><button class="back-btn" data-act="back" aria-label="返回">' + back + '</button>' +
+      '<div class="t-title"><strong>路線追蹤</strong><span>下一班</span></div></header>' +
+      '<div class="trk-empty-card"><h3>' + esc(msg || '目前沒有追蹤中的班次') + '</h3>' +
+      '<p>喺小工具睇到「最早到達」或「同線下一班」之後，按「追蹤」就會建立追蹤；再按「睇地圖詳情」就有實時位置、最近步行路線同官方 ETA。</p>' +
+      '<button class="trk-btn green" type="button" data-trkact="go-home">返回下一班</button></div></div>';
+    destroyMap(); clearTimers();
+  }
+
+  function paintShell(){
+    const root = document.getElementById('trkRoot'); if(!root) return;
+    const back = (typeof I !== 'undefined' && I && I.back) ? I.back : '‹';
+    root.innerHTML = '<header class="topbar"><button class="back-btn" data-act="back" aria-label="返回">' + back + '</button>' +
+      '<div class="t-title"><strong id="trkTopTitle"></strong><span id="trkTopSub"></span></div>' +
+      '<span class="trk-live-pill off" id="trkLivePill">未定位</span></header>' +
+      '<div class="trk-map-wrap" id="trkMapWrap">' +
+        '<div id="trkMap"></div>' +
+        '<div class="trk-map-fb" id="trkMapFb"></div>' +
+        '<div class="trk-map-chip" id="trkMapChip"><i></i><span></span></div>' +
+        '<div class="trk-pin-card" id="trkPinCard"></div>' +
+        '<div class="trk-map-ctl">' +
+          '<button type="button" data-trkact="zoom-in" aria-label="放大">+</button>' +
+          '<button type="button" data-trkact="zoom-out" aria-label="縮小">−</button>' +
+          '<button type="button" class="loc" data-trkact="locate-map" aria-label="重定位">◎</button>' +
+        '</div>' +
+        '<div class="trk-map-src" id="trkMapSrc"></div>' +
+        '<div class="trk-map-msg" id="trkMapMsg"></div>' +
+        '<div class="trk-map-attr">© OpenStreetMap · OpenFreeMap</div>' +
+      '</div>' +
+      '<section class="trk-sheet" id="trkSheet"></section>';
+  }
+
+  function paintTopbar(){
+    const s = S(); if(!s) return;
+    const t = s.trip;
+    const titleEl = document.getElementById('trkTopTitle'), subEl = document.getElementById('trkTopSub'), pill = document.getElementById('trkLivePill');
+    if(titleEl) titleEl.textContent = '追蹤 ' + (t.routeNo || '—') + (dirText(t.routeDest) ? ' ' + dirText(t.routeDest) : '');
+    const dest = s.destName || '目的地';
+    let sub = '';
+    if(s.stage === 'PRE_BOARD') sub = '上車前・步行去上車站';
+    else if(s.stage === 'ON_BOARD') sub = '上車後・沿線追蹤';
+    else if(s.stage === 'WALK_TO_DEST') sub = '落車後・步行去' + dest;
+    else sub = '已到達' + dest;
+    if(subEl) subEl.textContent = sub;
+    if(pill){
+      if(geoOK()){ pill.className = 'trk-live-pill'; pill.textContent = 'GPS 實時'; }
+      else if(state.geo && (state.geo.status === 'asking' || state.geo.status === 'idle')){ pill.className = 'trk-live-pill ask'; pill.textContent = '定位中…'; }
+      else { pill.className = 'trk-live-pill off'; pill.textContent = '未定位'; }
+    }
+  }
+
+  function badgeHtml(co, no, routeNo){
+    const st = optStyle(co, no);
+    return '<span class="trk-route-badge" style="background:' + esc(st.bg) + ';color:' + esc(st.fg) + '">' + esc(routeNo || '—') + '</span>';
+  }
+  function pairHtml(board, alight, boardLabel, alightLabel){
+    const b = board || '—';
+    let h = '<div class="trk-stop-pair"><span class="dot board"></span><span class="nm">' + esc(boardLabel || '上車') + ' ' + esc(b) + '</span>';
+    if(alight){
+      h += '<span class="arr">→</span><span class="dot alight"></span><span class="nm">' + esc(alightLabel || '落車') + ' ' + esc(alight) + '</span>';
+    }
+    return h + '</div>';
+  }
+  function etaBadge(t, mode){
+    if(mode === 'done') return '<span class="trk-stop-eta done">已完成</span>';
+    if(!t.eta) return '<span class="trk-stop-eta warn">官方 ETA 未更新</span>';
+    const warn = TA.etaMsg ? ' warn' : '';
+    return '<span class="trk-stop-eta' + warn + '">官方 ETA ' + esc(clock(t.eta)) + ' 到站</span>';
+  }
+  function stopCardHtml(opts){
+    const s = S(); const tr = s.trip; const tt = computeTimes();
+    const dir = dirText(tr.routeDest) || '官方路線';
+    let h = '<div class="trk-stop-card"><div class="trk-stop-head">' +
+      badgeHtml(tr.co, tr.routeNo, tr.routeNo) +
+      '<span class="trk-stop-dir">' + esc(dir) + (tr.kind === 'ALT' ? '・替代路線' : '') + '</span>' +
+      (opts.hideEta ? '' : etaBadge(tt, opts.etaMode)) + '</div>';
+    h += pairHtml(opts.board, opts.alight, opts.boardLabel, opts.alightLabel);
+    if(opts.note) h += '<div class="trk-seq-note">' + esc(opts.note) + '</div>';
+    return h + '</div>';
+  }
+
+  function sheetPreBoard(){
+    const s = S(); const tr = s.trip; const tt = computeTimes(); const w = TA.walk; const dest = s.destName || '目的地';
+    const board = tr.boardStopName || '上車站';
+    const alight = tr.alightStopName || '';
+    const title = w ? ('行 ' + w.min + ' 分鐘去上車站') : '步行去上車站';
+    let sub = '';
+    if(w) sub = '約 ' + w.dist + ' 米・最近可行走路線・' + srcName(w.src);
+    else if(TA.walkErr) sub = TA.walkErr;
+    else if(!geoOK()) sub = geoHint();
+    else sub = '正在計算最近可行走路線…';
+    let seq = '';
+    if(tr.boardSeq > 0 && tr.alightSeq > 0) seq = '官方站序：第 ' + tr.boardSeq + ' 站上車 → 第 ' + tr.alightSeq + ' 站落車';
+    else if(alight) seq = '上車站同落車站都取自官方站點資料';
+    let h = '<div class="trk-sheet-eyebrow"><span class="trk-state-pill blue">上車前</span><span class="trk-updated">' + esc(etaNote()) + '</span></div>';
+    h += '<div class="trk-sheet-top"><div><h2 class="trk-sheet-title">' + esc(title) + '</h2><p class="trk-sheet-sub">' + esc(sub) + '</p></div>' +
+      '<div class="trk-big-min" id="trkBigBox">' + bigHtml() + '</div></div>';
+    h += stopCardHtml({board: board, alight: alight, boardLabel: '上車', alightLabel: '落車', note: seq});
+    h += '<div class="trk-timeline">';
+    h += '<div class="trk-tl-row"><span class="trk-tl-dot now">●</span><div class="trk-tl-main"><b>你在此</b><span>' +
+      (geoOK() ? '實時 GPS 位置' + (TA.geo && TA.geo.acc ? '・誤差約 ' + TA.geo.acc + ' 米' : '') : (geoHint() + geoRetryBtn())) +
+      '</span></div><div class="trk-tl-side"></div></div>';
+    h += '<div class="trk-tl-row"><span class="trk-tl-dot go">行</span><div class="trk-tl-main"><b>' +
+      (w ? '步行 ' + w.min + ' 分・跟住藍線去上車站' : (TA.walkBusy ? '計算緊最近可行走路線…' : '最近可行走路線')) +
+      '</b><span>' + (w ? esc(w.dist + ' 米・' + srcName(w.src) + '（OSRM／Valhalla／地政總署路網取最短）') : esc(TA.walkErr || '有定位同目標座標先計算')) +
+      walkErrHtml() + '</span></div><div class="trk-tl-side">' + (w ? '約 ' + w.dist + ' 米' : '') + '</div></div>';
+    h += '<div class="trk-tl-row"><span class="trk-tl-dot amb">落</span><div class="trk-tl-main"><b>落車後再步行 ' + tr.postWalkMin + ' 分到' + esc(dest) + '</b><span>' +
+      (tt.alightAt && tt.arrivalAt ? '預計 ' + clock(tt.alightAt) + ' 落車・' + clock(tt.arrivalAt) + ' 到' + esc(dest) : '官方 ETA 更新後顯示預計時間') +
+      '</span></div><div class="trk-tl-side">' + (tt.arrivalAt ? '<span data-trk-count="arrival">' + minsText(tt.arrivalAt) + '</span>' : '') + '</div></div>';
+    h += '</div>';
+    h += '<div class="trk-actions"><button class="trk-btn primary" type="button" data-trkact="stage-onboard">我上咗車・開始追蹤</button>' +
+      '<div class="trk-footnote">步行路線會隨 GPS 自動重算' + etaMsgHtml() + (TA.stageErr ? '<br>' + esc(TA.stageErr) : '') + '</div>' +
+      '<div class="trk-link-row"><button class="trk-link" type="button" data-trkact="finish">結束追蹤</button></div></div>';
+    return h;
+  }
+
+  function sheetOnBoard(){
+    const s = S(); const tr = s.trip; const tt = computeTimes(); const dest = s.destName || '目的地';
+    const alight = tr.alightStopName || '落車站';
+    let sub;
+    if(tt.alightAt && tt.arrivalAt) sub = '預計 ' + clock(tt.alightAt) + ' 到落車站・' + clock(tt.arrivalAt) + ' 到' + dest;
+    else sub = '官方 ETA 更新後顯示預計落車時間';
+    let seq = '';
+    if(tr.boardSeq > 0 && tr.alightSeq > 0) seq = '官方站序：第 ' + tr.boardSeq + ' 站上車 → 第 ' + tr.alightSeq + ' 站落車';
+    let h = '<div class="trk-sheet-eyebrow"><span class="trk-state-pill">已上車</span><span class="trk-updated">' + esc(etaNote()) + '</span></div>';
+    h += '<div class="trk-sheet-top"><div><h2 class="trk-sheet-title">落車站：' + esc(alight) + '</h2><p class="trk-sheet-sub">' + esc(sub) + '</p></div>' +
+      '<div class="trk-big-min blue" id="trkBigBox">' + bigHtml() + '</div></div>';
+    h += stopCardHtml({board: tr.boardStopName, alight: tr.alightStopName, boardLabel: '已上車', alightLabel: '落車', note: seq});
+    let lineInfo;
+    if(TA.routeState === 'ok') lineInfo = TA.routeSlice ? '地圖紅線為運輸署 CSDI 官方路線線形（上車站→落車站）；藍點為你嘅實時位置。' : '地圖紅線為運輸署 CSDI 官方路線線形；藍點為你嘅實時位置。';
+    else if(TA.routeState === 'loading' || TA.routeState === 'idle') lineInfo = '載入運輸署 CSDI 官方路線線形中…';
+    else lineInfo = TA.routeMsg || '路線線形暫時未能載入；仍顯示官方站點及你嘅實時位置。';
+    h += '<div class="trk-info-card"><span class="trk-info-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.3-5.4 6.3-10.6a6.3 6.3 0 1 0-12.6 0C5.7 15.6 12 21 12 21Z"/><circle cx="12" cy="10.1" r="2.2"/></svg></span>' +
+      '<div class="trk-info-txt"><b>' + (geoOK() ? 'GPS 實時跟隨你的位置' : '定位未開啟') + '</b><span>' +
+      (geoOK() ? esc(lineInfo) : esc(geoHint()) + geoRetryBtn() + '<br>' + esc(lineInfo)) + '</span></div></div>';
+    h += '<div class="trk-actions"><button class="trk-btn blue" type="button" data-trkact="stage-walk">我落咗車</button>' +
+      '<div class="trk-footnote">落車後即刻計算最近步行路線去' + esc(dest) + etaMsgHtml() + (TA.stageErr ? '<br>' + esc(TA.stageErr) : '') + '</div>' +
+      '<div class="trk-link-row"><button class="trk-link" type="button" data-trkact="finish">結束追蹤</button></div></div>';
+    return h;
+  }
+
+  function sheetWalkToDest(){
+    const s = S(); const tr = s.trip; const w = TA.walk; const dest = s.destName || '目的地';
+    const board = tr.boardStopName || '—', alight = tr.alightStopName || '—';
+    const title = w ? ('行 ' + w.min + ' 分鐘到' + dest) : ('步行去' + dest);
+    let sub = '';
+    if(w) sub = '約 ' + w.dist + ' 米・最近可行走路線・' + srcName(w.src) + '・偏離會自動重算';
+    else if(TA.walkErr) sub = TA.walkErr;
+    else sub = geoHint();
+    let h = '<div class="trk-sheet-eyebrow"><span class="trk-state-pill amber">已落車</span><span class="trk-updated">已落車・步行去目的地</span></div>';
+    h += '<div class="trk-sheet-top"><div><h2 class="trk-sheet-title">' + esc(title) + '</h2><p class="trk-sheet-sub">' + esc(sub) + '</p></div>' +
+      '<div class="trk-big-min green" id="trkBigBox">' + bigHtml() + '</div></div>';
+    h += '<div class="trk-done-card"><div class="dc-head">✓ 已完成乘車</div>' +
+      '<div class="dc-route">' + esc(tr.routeNo || '—') + '・上車 ' + esc(board) + ' → 落車 ' + esc(alight) + '</div>' +
+      '<div class="dc-time">你確認落車時間：' + esc(clock(s.stageAt)) + '（手動確認）</div></div>';
+    const nowEta = w ? Date.now() + w.min * 60000 : 0;
+    h += '<div class="trk-dest-card"><span class="trk-dest-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.3-5.4 6.3-10.6a6.3 6.3 0 1 0-12.6 0C5.7 15.6 12 21 12 21Z"/><circle cx="12" cy="10.1" r="2.2"/></svg></span>' +
+      '<div class="trk-dest-main"><em>終點</em><b>' + esc(dest) + '</b><span>' +
+      (w ? '預計 ' + clock(nowEta) + ' 到・仲有 ' + w.min + ' 分・約 ' + w.dist + ' 米' : (TA.walkBusy ? '計算緊最近可行走路線…' : '未能計算步行時間')) +
+      '</span></div><div class="trk-dest-side"><b>' + esc(w ? String(w.min) : '—') + '</b>步行分鐘</div></div>';
+    h += '<div class="trk-actions"><button class="trk-btn green" type="button" data-trkact="stage-arrived">到達' + esc(dest) + '</button>' +
+      '<div class="trk-footnote">' + (geoOK() ? '偏離藍線會自動重新計算最近可行走路線' : esc(geoHint()) + geoRetryBtn()) + walkErrHtml() + (TA.stageErr ? '<br>' + esc(TA.stageErr) : '') + '</div>' +
+      '<div class="trk-link-row"><button class="trk-link" type="button" data-trkact="finish">結束追蹤</button></div></div>';
+    return h;
+  }
+
+  function sheetArrived(){
+    const s = S(); const tr = s.trip; const dest = s.destName || '目的地';
+    const board = tr.boardStopName || '—', alight = tr.alightStopName || '—';
+    let h = '<div class="trk-sheet-eyebrow"><span class="trk-state-pill">已到達</span><span class="trk-updated">' + esc(clock(s.stageAt)) + ' 確認</span></div>';
+    h += '<div class="trk-sheet-top"><div><h2 class="trk-sheet-title">已到達' + esc(dest) + '</h2><p class="trk-sheet-sub">全程追蹤完成・以下係今次乘車紀錄</p></div>' +
+      '<div class="trk-big-min green" id="trkBigBox">' + bigHtml() + '</div></div>';
+    h += '<div class="trk-done-card"><div class="dc-head">✓ 已完成乘車</div>' +
+      '<div class="dc-route">' + esc(tr.routeNo || '—') + '・上車 ' + esc(board) + ' → 落車 ' + esc(alight) + '</div>' +
+      '<div class="dc-time">' + (TA.alightConfirmAt ? '你確認落車：' + esc(clock(TA.alightConfirmAt)) + '・' : '') + '確認到達：' + esc(clock(s.stageAt)) + '</div></div>';
+    h += '<div class="trk-actions"><button class="trk-btn green" type="button" data-trkact="finish">完成</button>' +
+      '<div class="trk-footnote">按完成後小工具會返回出門教練</div></div>';
+    return h;
+  }
+
+  function paintSheet(){
+    const s = S(); if(!s) return;
+    const el = document.getElementById('trkSheet'); if(!el) return;
+    let h = '';
+    if(s.stage === 'PRE_BOARD') h = sheetPreBoard();
+    else if(s.stage === 'ON_BOARD') h = sheetOnBoard();
+    else if(s.stage === 'WALK_TO_DEST') h = sheetWalkToDest();
+    else h = sheetArrived();
+    el.innerHTML = h;
+  }
+
+  function pinsForStage(){
+    const s = S(); if(!s) return [];
+    const tr = s.trip; const out = [];
+    if((s.stage === 'PRE_BOARD' || s.stage === 'ON_BOARD' || s.stage === 'WALK_TO_DEST') && validPt(tr.boardLat, tr.boardLon))
+      out.push({type: 'board', la: tr.boardLat, lo: tr.boardLon, text: '上', name: tr.boardStopName});
+    if((s.stage === 'ON_BOARD' || s.stage === 'WALK_TO_DEST') && validPt(tr.alightLat, tr.alightLon))
+      out.push({type: 'alight', la: tr.alightLat, lo: tr.alightLon, text: '落', name: tr.alightStopName});
+    if((s.stage === 'WALK_TO_DEST' || s.stage === 'ARRIVED') && validPt(s.destLat, s.destLon))
+      out.push({type: 'dest', la: s.destLat, lo: s.destLon, text: '終', name: s.destName});
+    return out;
+  }
+
+  function mapChipText(){
+    const s = S(); if(!s) return '';
+    const w = TA.walk;
+    if(s.stage === 'PRE_BOARD'){
+      if(w) return '最近步行路線・' + w.min + ' 分 / ' + w.dist + ' 米';
+      if(TA.walkErr) return '步行路線未能載入';
+      if(!geoOK()) return geoHint();
+      return '計算緊最近步行路線…';
+    }
+    if(s.stage === 'ON_BOARD'){
+      return geoOK() ? ('GPS 實時・' + (TA.routeState === 'ok' ? '沿 ' + s.trip.routeNo + ' 官方線形' : '官方站點位置')) : '官方站點位置・定位未開啟';
+    }
+    if(s.stage === 'WALK_TO_DEST'){
+      if(w) return '最近步行路線・' + w.min + ' 分 / ' + w.dist + ' 米';
+      if(TA.walkErr) return '步行路線未能載入';
+      if(!geoOK()) return geoHint();
+      return '計算緊最近步行路線…';
+    }
+    return '已到達・' + clock(s.stageAt);
+  }
+  function mapSourceText(){
+    const s = S(); if(!s) return '';
+    const parts = [];
+    const walking = (s.stage === 'PRE_BOARD' || s.stage === 'WALK_TO_DEST') && TA.walk;
+    if(walking) parts.push('步行：' + srcName(TA.walk.src));
+    if(s.stage !== 'PRE_BOARD' && TA.routeState === 'ok') parts.push('路線：運輸署 CSDI 官方線形' + (TA.routeSlice ? '（上車站→落車站）' : ''));
+    return parts.join(' ・ ');
+  }
+  function mapMsgText(){
+    const s = S(); if(!s) return '';
+    const msgs = [];
+    if(!geoOK() && (state.geo.status === 'off' || state.geo.status === 'unsupported')) msgs.push(geoHint());
+    if((s.stage === 'PRE_BOARD' || s.stage === 'WALK_TO_DEST') && TA.walkErr) msgs.push(TA.walkErr);
+    if(s.stage !== 'PRE_BOARD' && (TA.routeState === 'none' || TA.routeState === 'err') && TA.routeMsg) msgs.push(TA.routeMsg);
+    return msgs.join(' ・ ');
+  }
+  function pinCardInfo(){
+    const s = S(); if(!s) return null;
+    const tr = s.trip; const w = TA.walk;
+    if(s.stage === 'PRE_BOARD'){
+      return {cls: 'board', k: '上車站', v: tr.boardStopName || '—', s: '官方站點' + (w ? '・步行約 ' + w.min + ' 分' : '')};
+    }
+    if(s.stage === 'ON_BOARD'){
+      return {cls: 'alight', k: '落車站', v: tr.alightStopName || '—', s: tr.alightSeq > 0 ? ('官方站序 第 ' + tr.alightSeq + ' 站') : '官方站點'};
+    }
+    if(s.stage === 'WALK_TO_DEST'){
+      return {cls: 'dest', k: '終點', v: s.destName || '目的地', s: w ? ('步行約 ' + w.min + ' 分・' + w.dist + ' 米') : '最近步行路線'};
+    }
+    return {cls: 'dest', k: '已到達', v: s.destName || '目的地', s: clock(s.stageAt) + ' 確認'};
+  }
+
+  function paintOverlay(){
+    if(!onTrackView() || !S()) return;
+    paintTopbar();
+    const chip = document.getElementById('trkMapChip');
+    if(chip){
+      const s = S();
+      const cls = s.stage === 'ON_BOARD' ? '' : (s.stage === 'WALK_TO_DEST' || s.stage === 'ARRIVED' ? 'green' : 'amber');
+      chip.className = 'trk-map-chip ' + cls;
+      chip.innerHTML = '<i></i><span>' + esc(mapChipText()) + '</span>';
+    }
+    const pin = document.getElementById('trkPinCard');
+    if(pin){
+      const p = pinCardInfo();
+      if(p){
+        pin.style.display = '';
+        pin.className = 'trk-pin-card ' + p.cls;
+        pin.innerHTML = '<div class="pc-k">' + esc(p.k) + '</div><div class="pc-v">' + esc(p.v) + '</div><div class="pc-s">' + esc(p.s) + '</div>';
+      } else { pin.style.display = 'none'; }
+    }
+    const srcEl = document.getElementById('trkMapSrc'); if(srcEl) srcEl.textContent = mapSourceText();
+    const msgEl = document.getElementById('trkMapMsg');
+    if(msgEl){
+      const m = mapMsgText();
+      msgEl.textContent = m;
+      msgEl.classList.toggle('on', !!m);
+    }
+    paintFallbackIfNeeded();
+  }
+
+  /* ---------- 真實資料 SVG 備援地圖（底圖載入失敗時用，只畫實際座標，唔畫假街道） ---------- */
+  function fallbackSvg(){
+    const s = S(); if(!s) return '';
+    const lines = []; const pts = [];
+    const g = geoOK() ? TA.geo : null;
+    if(g) pts.push({la: g.la, lo: g.lo, cls: 'user'});
+    if(canWalk() && TA.walk && TA.walk.path && TA.walk.path.length > 1){
+      const arr = []; TA.walk.path.forEach(function(c){ const la = num(c[0]), lo = num(c[1]); if(validPt(la, lo)) arr.push({la: la, lo: lo}); });
+      if(arr.length > 1) lines.push({pts: arr, color: '#2E7BD6', width: 5});
+    }
+    if(s.stage !== 'PRE_BOARD' && TA.routeLines){
+      TA.routeLines.forEach(function(line){
+        const arr = []; (line || []).forEach(function(c){ const lo = num(c[0]), la = num(c[1]); if(validPt(la, lo)) arr.push({la: la, lo: lo}); });
+        if(arr.length > 1) lines.push({pts: arr, color: '#D9483E', width: 4});
+      });
+    }
+    pinsForStage().forEach(function(p){ pts.push({la: p.la, lo: p.lo, cls: p.type, txt: p.text}); });
+    const all = [];
+    lines.forEach(function(l){ l.pts.forEach(function(p){ all.push(p); }); });
+    pts.forEach(function(p){ all.push(p); });
+    if(!all.length) return '<div class="trk-map-fb-note">暫未有座標資料</div>';
+    let minLa = 90, maxLa = -90, minLo = 180, maxLo = -180;
+    all.forEach(function(p){ minLa = Math.min(minLa, p.la); maxLa = Math.max(maxLa, p.la); minLo = Math.min(minLo, p.lo); maxLo = Math.max(maxLo, p.lo); });
+    const cLa = (minLa + maxLa) / 2, cLo = (minLo + maxLo) / 2;
+    const cos = Math.cos(cLa * Math.PI / 180);
+    const W = 360, H = 322, pad = 40;
+    const spanX = Math.max((maxLo - minLo) * cos * 111320, 180);
+    const spanY = Math.max((maxLa - minLa) * 110540, 180);
+    const scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
+    function proj(p){ return [W / 2 + (p.lo - cLo) * cos * 111320 * scale, H / 2 - (p.la - cLa) * 110540 * scale]; }
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
+    lines.forEach(function(l){
+      const d = l.pts.map(function(p, i){ const xy = proj(p); return (i ? 'L' : 'M') + xy[0].toFixed(1) + ' ' + xy[1].toFixed(1); }).join(' ');
+      svg += '<path d="' + d + '" fill="none" stroke="#FFFFFF" stroke-width="' + (l.width + 5) + '" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>';
+      svg += '<path d="' + d + '" fill="none" stroke="' + l.color + '" stroke-width="' + l.width + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    });
+    pts.forEach(function(p){
+      const xy = proj(p);
+      if(p.cls === 'user'){
+        svg += '<circle cx="' + xy[0].toFixed(1) + '" cy="' + xy[1].toFixed(1) + '" r="15" fill="rgba(46,123,214,.18)"/>' +
+          '<circle cx="' + xy[0].toFixed(1) + '" cy="' + xy[1].toFixed(1) + '" r="8" fill="#2E7BD6" stroke="#fff" stroke-width="3"/>';
+      } else {
+        const col = p.cls === 'board' ? '#12805B' : (p.cls === 'alight' ? '#C9812C' : '#0F4D3A');
+        svg += '<circle cx="' + xy[0].toFixed(1) + '" cy="' + xy[1].toFixed(1) + '" r="12" fill="' + col + '" stroke="#fff" stroke-width="3"/>' +
+          '<text x="' + xy[0].toFixed(1) + '" y="' + (xy[1] + 3.5).toFixed(1) + '" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff">' + esc(p.txt || '') + '</text>';
+      }
+    });
+    svg += '</svg><div class="trk-map-fb-note">簡化路線圖（底圖未能載入）</div>';
+    return svg;
+  }
+  function paintFallbackIfNeeded(){
+    const fb = document.getElementById('trkMapFb'); if(!fb) return;
+    const mapEl = document.getElementById('trkMap');
+    if(TA.mapLibFail){
+      fb.innerHTML = fallbackSvg();
+      fb.classList.add('on');
+      if(mapEl) mapEl.style.visibility = 'hidden';
+    } else if(TA.map && TA.mapReady){
+      fb.classList.remove('on');
+      if(mapEl) mapEl.style.visibility = '';
+    }
+  }
+
+  /* ---------- MapLibre ---------- */
+  function initialCenter(){
+    const s = S();
+    if(geoOK()) return {center: [TA.geo.lo, TA.geo.la], zoom: 15.2};
+    if(s && validPt(s.trip.boardLat, s.trip.boardLon)) return {center: [s.trip.boardLon, s.trip.boardLat], zoom: 15};
+    return {center: [114.17, 22.32], zoom: 12};
+  }
+  function initMap(){
+    const el = document.getElementById('trkMap'); if(!el) return;
+    TA.mapLibFail = false;
+    const gen = TA.mapGen;
+    if(typeof maplibregl !== 'undefined'){ buildMap(el, gen); return; }
+    if(typeof pdLoadLib === 'function'){
+      pdLoadLib().then(function(ok){
+        if(gen !== TA.mapGen || !onTrackView()) return;
+        if(!ok || typeof maplibregl === 'undefined'){ TA.mapLibFail = true; paintOverlay(); return; }
+        buildMap(el, gen);
+      }).catch(function(){ if(gen === TA.mapGen){ TA.mapLibFail = true; paintOverlay(); } });
+    } else { TA.mapLibFail = true; paintOverlay(); }
+  }
+  function buildMap(el, gen){
+    const c = initialCenter();
+    try{
+      const map = new maplibregl.Map({
+        container: el, style: pdStyleUrl(), center: c.center, zoom: c.zoom,
+        minZoom: 10.5, maxZoom: 19.5, attributionControl: false,
+        dragRotate: false, touchPitch: false, fadeDuration: 0,
+        maxBounds: [[113.55, 21.80], [114.85, 22.75]]
+      });
+      TA.map = map; TA.mapReady = false; TA.markers = {};
+      if(TA.mapLoadTimer){ clearTimeout(TA.mapLoadTimer); TA.mapLoadTimer = 0; }
+      /* 底圖 12 秒內載入唔到（例如離線／底圖被封）就轉用真實座標 SVG 備援，唔會一直灰畫面 */
+      TA.mapLoadTimer = setTimeout(function(){
+        TA.mapLoadTimer = 0;
+        if(gen !== TA.mapGen || TA.map !== map || TA.mapReady) return;
+        TA.mapLibFail = true;
+        try{ if(map.remove) map.remove(); }catch(e){}
+        TA.map = null; TA.mapReady = false; TA.markers = {};
+        paintOverlay();
+      }, 12000);
+      map.on('load', function(){
+        if(gen !== TA.mapGen || TA.map !== map) return;
+        if(TA.mapLoadTimer){ clearTimeout(TA.mapLoadTimer); TA.mapLoadTimer = 0; }
+        TA.mapReady = true;
+        ensureSources(map);
+        TA.fittedKey = '';
+        paintOverlay();
+        updateMap(true);
+      });
+      map.on('dragstart', function(){ TA.follow = false; });
+      map.on('error', function(){});
+    }catch(e){ TA.mapLibFail = true; paintOverlay(); }
+  }
+  function ensureSources(map){
+    if(!map || map.getSource('trk-route-src')) return;
+    function empty(){ return {type: 'FeatureCollection', features: []}; }
+    map.addSource('trk-route-src', {type: 'geojson', data: empty()});
+    map.addSource('trk-walk-src', {type: 'geojson', data: empty()});
+    function addLine(id, color, width, src){
+      map.addLayer({id: id, type: 'line', source: src, layout: {'line-cap': 'round', 'line-join': 'round'},
+        paint: {'line-color': color, 'line-width': width, 'line-opacity': 1}});
+    }
+    addLine('trk-route-case', '#FFFFFF', 8, 'trk-route-src');
+    addLine('trk-route', '#D9483E', 4.6, 'trk-route-src');
+    addLine('trk-walk-case', '#FFFFFF', 8.5, 'trk-walk-src');
+    addLine('trk-walk', '#2E7BD6', 4.8, 'trk-walk-src');
+  }
+  function setSourceData(map, id, features){
+    const src = map.getSource(id); if(src && src.setData) src.setData({type: 'FeatureCollection', features: features || []});
+  }
+  function setMarker(map, key, la, lo, html, cls){
+    if(!map || !validPt(la, lo)) return null;
+    let rec = TA.markers[key];
+    if(!rec){
+      const el = document.createElement('div');
+      el.innerHTML = html;
+      if(cls) el.className = cls;
+      const mk = new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat([lo, la]).addTo(map);
+      rec = {mk: mk, el: el, key: key}; TA.markers[key] = rec;
+    } else {
+      rec.mk.setLngLat([lo, la]);
+    }
+    return rec;
+  }
+  function removeMarker(key){
+    const rec = TA.markers[key]; if(!rec) return;
+    try{ rec.mk.remove(); }catch(e){}
+    delete TA.markers[key];
+  }
+  function updateMap(forceFit){
+    const s = S(); if(!s) return;
+    const map = TA.map; const ready = !!(map && TA.mapReady);
+    if(ready){
+      /* walking route */
+      const wf = [];
+      if(canWalk() && TA.walk && TA.walk.path && TA.walk.path.length > 1){
+        const coords = [];
+        TA.walk.path.forEach(function(c){ const la = num(c[0]), lo = num(c[1]); if(validPt(la, lo)) coords.push([lo, la]); });
+        if(coords.length > 1) wf.push({type: 'Feature', geometry: {type: 'LineString', coordinates: coords}, properties: {}});
+      }
+      setSourceData(map, 'trk-walk-src', wf);
+      /* official bus route line (only after boarding) */
+      const rf = [];
+      if(s.stage !== 'PRE_BOARD' && TA.routeLines){
+        TA.routeLines.forEach(function(line){
+          if(line && line.length > 1) rf.push({type: 'Feature', geometry: {type: 'LineString', coordinates: line}, properties: {}});
+        });
+      }
+      setSourceData(map, 'trk-route-src', rf);
+      /* markers */
+      const wanted = {};
+      if(geoOK()){
+        const g = TA.geo;
+        const arrow = (g.heading !== null && g.heading !== undefined && isFinite(+g.heading))
+          ? '<div class="trk-user-arrow" style="transform:rotate(' + (+g.heading) + 'deg)"></div>' : '';
+        wanted.user = true;
+        const rec = setMarker(map, 'user', g.la, g.lo,
+          '<div class="trk-user-pulse"></div><div class="trk-user-dot"></div>' + arrow, 'trk-user-marker');
+        if(rec){
+          rec.mk.setLngLat([g.lo, g.la]);
+          const oldA = rec.el.querySelector('.trk-user-arrow');
+          if(arrow && !oldA) rec.el.insertAdjacentHTML('beforeend', arrow);
+          else if(oldA && !arrow) oldA.remove();
+        }
+      }
+      pinsForStage().forEach(function(p){
+        wanted[p.type] = true;
+        setMarker(map, p.type, p.la, p.lo, '<span>' + esc(p.text) + '</span>', 'trk-stop-marker ' + p.type);
+      });
+      ['user', 'board', 'alight', 'dest'].forEach(function(k){ if(!wanted[k]) removeMarker(k); });
+      /* fit bounds when stage / route / walk / first fix changes */
+      const fitKey = [s.stage, TA.walk ? TA.walk.key : '', TA.routeState, geoOK() ? 'g' : 'n'].join('|');
+      if(forceFit || TA.fittedKey !== fitKey){ TA.fittedKey = fitKey; fitMap(map); }
+      else if(TA.follow && geoOK() && !map.getBounds().contains([TA.geo.lo, TA.geo.la])) map.panTo([TA.geo.lo, TA.geo.la], {duration: 300});
+    }
+    paintFallbackIfNeeded();
+  }
+  function fitMap(map){
+    const s = S(); if(!s || !map) return;
+    const pts = [];
+    if(geoOK()) pts.push([TA.geo.lo, TA.geo.la]);
+    if(canWalk() && TA.walk && TA.walk.path){
+      TA.walk.path.forEach(function(c){ const la = num(c[0]), lo = num(c[1]); if(validPt(la, lo)) pts.push([lo, la]); });
+    }
+    if(s.stage !== 'PRE_BOARD' && TA.routeLines){
+      TA.routeLines.forEach(function(line){ (line || []).forEach(function(c){ const lo = num(c[0]), la = num(c[1]); if(validPt(la, lo)) pts.push([lo, la]); }); });
+    }
+    pinsForStage().forEach(function(p){ pts.push([p.lo, p.la]); });
+    if(!pts.length) return;
+    let minLo = 180, maxLo = -180, minLa = 90, maxLa = -90;
+    pts.forEach(function(p){ minLo = Math.min(minLo, p[0]); maxLo = Math.max(maxLo, p[0]); minLa = Math.min(minLa, p[1]); maxLa = Math.max(maxLa, p[1]); });
+    const pad = 36;
+    if(Math.abs(maxLo - minLo) < 1e-5 && Math.abs(maxLa - minLa) < 1e-5){
+      map.easeTo({center: [minLo, minLa], zoom: 15.5, duration: 0});
+      return;
+    }
+    try{
+      map.fitBounds([[minLo, minLa], [maxLo, maxLa]], {
+        padding: {top: 78, bottom: 78, left: pad, right: pad}, duration: 0, maxZoom: 16.2
+      });
+    }catch(e){}
+  }
+
+  /* ---------- 步行路線（WALK_ROUTE.best） ---------- */
+  function applyWalk(res, key, from){
+    if(!res || !res.path || res.path.length < 2) return;
+    const path = [];
+    res.path.forEach(function(c){
+      const la = num(c[0]), lo = num(c[1]);
+      if(validPt(la, lo)) path.push([la, lo]);
+    });
+    if(path.length < 2) return;
+    TA.walk = {
+      path: path, dist: Math.max(1, Math.round(+res.dist || 0)), min: Math.max(1, Math.round(+res.min || 1)),
+      src: String(res.src || ''), from: from, key: key, at: Date.now()
+    };
+    TA.walkAt = TA.walk.at; TA.walkErr = ''; TA.walkKey = key;
+  }
+  function refreshWalk(force){
+    const s = S(); if(!s || !canWalk()) return;
+    if(!geoOK()){
+      TA.geo = null; TA.walk = null; TA.walkBusy = false; TA.walkErr = '';
+      return;
+    }
+    const p = liveGeo(); TA.geo = p;
+    const target = walkTarget();
+    if(!target){
+      TA.walk = null; TA.walkErr = s.stage === 'WALK_TO_DEST' ? '未同步目的地座標，未能計算步行路線' : '未同步上車站座標，未能計算步行路線';
+      TA.walkBusy = false; return;
+    }
+    if(!force && TA.walk && TA.walk.key === target.key && TA.walk.from && distM(TA.walk.from, p) < 30 && Date.now() - TA.walkAt < 45000) return;
+    if(TA.walkBusy){ TA.walkQueued = true; return; }
+    TA.walkBusy = true; TA.walkQueued = false;
+    const seq = ++TA.walkSeq;
+    const from = {la: p.la, lo: p.lo};
+    const key = target.key;
+    const onFirst = function(res){ if(seq !== TA.walkSeq || !onTrackView()) return; applyWalk(res, key, from); paintAll(); };
+    try{
+      WALK_ROUTE.best([p.la, p.lo], [target.la, target.lo], onFirst).then(function(res){
+        if(seq !== TA.walkSeq || !onTrackView()) return;
+        TA.walkBusy = false; applyWalk(res, key, from);
+        if(!TA.walk) TA.walkErr = '未能取得可行走路線，請檢查網絡後重試';
+        paintAll();
+        if(TA.walkQueued){ TA.walkQueued = false; refreshWalk(true); }
+      }, function(err){
+        if(seq !== TA.walkSeq || !onTrackView()) return;
+        TA.walkBusy = false;
+        if(!TA.walk || TA.walk.key !== key) TA.walkErr = '未能取得可行走路線，請檢查網絡後重試';
+        paintAll();
+        if(TA.walkQueued){ TA.walkQueued = false; refreshWalk(true); }
+      });
+    }catch(e){
+      TA.walkBusy = false; TA.walkErr = '未能取得可行走路線，請檢查網絡後重試'; paintAll();
+    }
+  }
+
+  /* ---------- 官方 ETA（stopEtaList → 官方端點） ---------- */
+  function applyOfficialEta(t){
+    if(!t || !isFinite(+t)) return;
+    const s = S(); if(!s) return;
+    TA.appliedEtaAt = +t; TA.etaAt = +t; TA.etaUpdatedAt = Date.now(); TA.etaMsg = '';
+    const tr = s.trip;
+    if(tr.rideMin > 0) TA.arrivalAt = +t + (tr.rideMin + tr.postWalkMin) * 60000;
+    else TA.arrivalAt = tr.arrivalAt || TA.arrivalAt;
+  }
+  function refreshEta(force){
+    const s = S(); if(!s || TA.etaBusy) return;
+    /* 上咗車之後唔再查上車站 ETA：之後到站嘅係下一班車，唔係用戶坐緊嗰班；保留上車前最後一次官方 ETA。 */
+    if(s.stage !== 'PRE_BOARD') return;
+    const tr = s.trip;
+    if(!tr.boardStopId){ TA.etaMsg = '未同步官方站號，未能更新 ETA'; return; }
+    let co = String(tr.co || '').toUpperCase();
+    const etaCo = co === 'LWB' ? 'KMB' : co;
+    if(!etaCo) return;
+    TA.etaBusy = true;
+    let p;
+    try{ p = stopEtaList(skey(etaCo, tr.boardStopId), true); }
+    catch(e){ p = Promise.reject(e); }
+    p.then(function(list){
+      TA.etaBusy = false;
+      const targetNo = String(tr.routeNo || '').trim().toUpperCase();
+      const targetBound = String(tr.bound || '').toUpperCase();
+      const cands = [];
+      (list || []).forEach(function(row){
+        if(String(row.route || '').trim().toUpperCase() !== targetNo) return;
+        const rd = String(row.dir || '').toUpperCase();
+        if(rd && targetBound && etaCo !== 'MTR' && rd !== targetBound) return;
+        if(!row.eta) return;
+        const ts = Date.parse(row.eta);
+        if(!isNaN(ts) && ts >= Date.now() - 15000) cands.push(ts);
+      });
+      cands.sort(function(a, b){ return a - b; });
+      if(cands.length) applyOfficialEta(cands[0]);
+      else TA.etaMsg = '官方 ETA 暫時未有新班次';
+      paintAll();
+    }, function(){
+      TA.etaBusy = false; TA.etaMsg = '官方 ETA 暫時未能更新，顯示上次官方時間';
+      paintAll();
+    });
+  }
+
+  /* ---------- 官方路線線形（運輸署 CSDI） ---------- */
+  function coordOfStop(co, id){
+    const keys = [co, 'KMB', 'LWB', 'CTB', 'NLB', 'GMB'];
+    for(let i = 0; i < keys.length; i++){
+      const s = DB.stopMap && DB.stopMap[skey(keys[i], id)];
+      if(s && validPt(s.la, s.lo)) return {la: +s.la, lo: +s.lon || +s.lo, name: s.name || ''};
+    }
+    return null;
+  }
+  function loadOfficialStops(t){
+    const co = String(t.co || '').toUpperCase();
+    const no = String(t.routeNo || '');
+    const bound = t.bound === 'I' ? 'I' : 'O';
+    if(co === 'MTR') return Promise.resolve({stops: [], row: null, mtr: true});
+    const byNo = (DB && DB.byNo) ? DB.byNo : {};
+    let rows = byNo[co + '.' + no] || byNo['KMB.' + no] || byNo['LWB.' + no] || [];
+    const row = (rows || []).filter(function(r){ return (r.bound || 'O') === bound; })[0] || (rows || [])[0] || null;
+    if(!row){
+      if(co === 'KMB' || co === 'LWB'){
+        return routeStops(no, bound, '1').catch(function(){ return []; }).then(function(list){
+          return {stops: (list || []).map(function(x){ return {id: String(x.stop), seq: +x.seq}; }), row: null};
+        });
+      }
+      return Promise.resolve({stops: [], row: null});
+    }
+    const routeNo = String(row.route || no);
+    if(co === 'GMB'){
+      const rid = String(row.routeId || t.gmbRouteId || '');
+      const gseq = Math.max(1, Math.round(+(row.gseq || t.gmbRouteSeq || 1)));
+      if(!rid) return Promise.resolve({stops: [], row: row});
+      return gmbRouteStops(rid, gseq).then(function(list){
+        return {stops: (list || []).map(function(x){ return {id: String(x.id), seq: +x.seq, name: x.name || ''}; }), row: row};
+      });
+    }
+    if(co === 'CTB'){
+      return ctbRouteStops(routeNo, bound).then(function(list){
+        return {stops: (list || []).map(function(x){ return {id: String(x.stop), seq: +x.seq}; }), row: row};
+      });
+    }
+    if(co === 'NLB'){
+      if(!row.routeId) return Promise.resolve({stops: [], row: row});
+      return nlbRouteStops(row.routeId).then(function(list){
+        return {stops: (list || []).map(function(x, i){ return {id: String(x.stopId), seq: i + 1}; }), row: row};
+      });
+    }
+    let sts = [];
+    try{ sts = serviceTypes(routeNo, bound) || []; }catch(e){ sts = []; }
+    if(!sts.length) sts = ['1'];
+    return Promise.all(sts.map(function(st){ return routeStops(routeNo, bound, st).catch(function(){ return []; }); })).then(function(lists){
+      let best = [];
+      (lists || []).forEach(function(l){ if((l || []).length > best.length) best = l || []; });
+      return {stops: best.map(function(x){ return {id: String(x.stop), seq: +x.seq}; }), row: row};
+    });
+  }
+  function nearestIdx(stops, la, lo){
+    if(!validPt(la, lo)) return -1;
+    let bi = -1, bd = 1e9;
+    (stops || []).forEach(function(s, i){
+      if(!validPt(s.la, s.lo)) return;
+      const d = distM({la: la, lo: lo}, {la: s.la, lo: s.lo});
+      if(d < bd){ bd = d; bi = i; }
+    });
+    return bi;
+  }
+  function ensureRouteLine(){
+    const s = S(); if(!s) return;
+    if(TA.routeState === 'loading' || TA.routeState === 'ok') return;
+    const t = s.trip; const co = String(t.co || '').toUpperCase();
+    if(co === 'MTR'){
+      TA.routeState = 'none'; TA.routeMsg = '港鐵冇道路線形，地圖只顯示官方站點及你嘅實時位置。'; paintOverlay(); paintSheet(); return;
+    }
+    if(!DB.ready && !(DB.byNo && Object.keys(DB.byNo).length)){
+      TA.routeState = 'loading'; TA.routeMsg = '等待官方站點資料…';
+      if(TA.routeTries < 10){
+        TA.routeTries++;
+        setTimeout(function(){ if(onTrackView() && S() && S().stage !== 'PRE_BOARD'){ TA.routeState = 'idle'; ensureRouteLine(); } }, 1200);
+      } else { TA.routeState = 'none'; TA.routeMsg = '官方站點資料暫時未能載入。'; paintOverlay(); paintSheet(); }
+      return;
+    }
+    TA.routeState = 'loading'; TA.routeMsg = '載入運輸署 CSDI 官方路線線形中…';
+    paintOverlay(); paintSheet();
+    loadOfficialStops(t).then(function(info){
+      if(!onTrackView() || !S()) return;
+      const stops = [];
+      (info.stops || []).forEach(function(x){
+        const c = coordOfStop(co, x.id);
+        if(c) stops.push({la: c.la, lo: c.lon !== undefined ? c.lon : c.lo, id: x.id, seq: x.seq, name: x.name || c.name || ''});
+      });
+      if(stops.length < 2){
+        TA.routeState = 'none'; TA.routeMsg = '官方站點座標不足，未能畫出路線線形；仍顯示官方站點及實時位置。';
+        paintOverlay(); paintSheet(); return;
+      }
+      let p0 = 0, p1 = stops.length - 1;
+      if(t.boardSeq > 0 && t.boardSeq - 1 < stops.length) p0 = t.boardSeq - 1;
+      else { const bi = nearestIdx(stops, t.boardLat, t.boardLon); if(bi >= 0) p0 = bi; }
+      if(t.alightSeq > 0 && t.alightSeq - 1 < stops.length) p1 = t.alightSeq - 1;
+      else { const ai = nearestIdx(stops, t.alightLat, t.alightLon); if(ai >= 0) p1 = ai; }
+      if(p1 < p0) p1 = stops.length - 1;
+      const ptStops = stops.map(function(x){ return [x.la, x.lo]; });
+      const geoOp = opOf(co, t.routeNo);
+      const fb = info.row && info.row.routeId ? [info.row.routeId] : (t.gmbRouteId ? [t.gmbRouteId] : []);
+      const no = String((info.row && info.row.route) || t.routeNo || '');
+      return Promise.all([
+        OFFICIAL_GEO.leg(geoOp, no, ptStops, p0, p1, fb).catch(function(){ return null; }),
+        OFFICIAL_GEO.forRoute(geoOp, no, ptStops, fb).catch(function(){ return null; })
+      ]).then(function(rs){
+        if(!onTrackView() || !S()) return;
+        const leg = rs[0], full = rs[1];
+        if(leg && leg.lines && leg.lines.length){
+          TA.routeLines = leg.lines; TA.routeStops = stops.slice(p0, p1 + 1); TA.routeSlice = true;
+          TA.routeState = 'ok'; TA.routeMsg = ''; TA.routeTries = 0;
+        } else if(full && full.lines && full.lines.length){
+          TA.routeLines = full.lines; TA.routeStops = stops; TA.routeSlice = false;
+          TA.routeState = 'ok'; TA.routeMsg = ''; TA.routeTries = 0;
+        } else {
+          TA.routeState = 'none'; TA.routeLines = null;
+          TA.routeMsg = '運輸署 CSDI 官方路線線形暫時未能配對；仍顯示官方站點及你嘅實時位置。';
+        }
+        TA.fittedKey = '';
+        paintOverlay(); paintSheet(); updateMap(true);
+      });
+    }).catch(function(){
+      if(!onTrackView() || !S()) return;
+      TA.routeState = 'none'; TA.routeMsg = '官方路線線形暫時未能載入；仍顯示官方站點及你嘅實時位置。';
+      paintOverlay(); paintSheet();
+    });
+  }
+
+  /* ---------- 操作 ---------- */
+  function setStage(stage){
+    const s = S(); if(!s) return;
+    TA.stageErr = '';
+    if(stage === 'ARRIVED' && s.stage === 'WALK_TO_DEST') TA.alightConfirmAt = s.stageAt || 0;
+    const b = bridge();
+    if(b && typeof b.setTrackingStage === 'function'){
+      try{ if(b.setTrackingStage(stage) === false) TA.stageErr = '小工具追蹤狀態未能更新'; }
+      catch(e){ TA.stageErr = '小工具追蹤狀態未能更新'; }
+    }
+    s.stage = stage; s.stageAt = Date.now(); s.updatedAt = Date.now(); saveLocal(s);
+    TA.walk = null; TA.walkBusy = false; TA.walkErr = ''; TA.walkSeq++; TA.walkQueued = false; TA.walkAt = 0; TA.walkKey = '';
+    TA.fittedKey = '';
+    if(stage === 'ON_BOARD'){ ensureRouteLine(); }
+    if(stage === 'WALK_TO_DEST'){ refreshWalk(true); }
+    paintAll();
+  }
+  function finishTrack(cancel){
+    const b = bridge();
+    if(b && typeof b.finishTracking === 'function'){ try{ b.finishTracking(); }catch(e){} }
+    else { try{ localStorage.removeItem('nextbus_track_v1'); }catch(e){} }
+    destroyMap(); clearTimers();
+    TA.session = null; TA.finished = true;
+    paintEmpty(cancel ? '已結束追蹤' : '已完成追蹤');
+  }
+  function paintAll(){
+    if(!onTrackView() || !S()) return;
+    paintTopbar(); paintSheet(); paintOverlay(); updateMap(false); tick();
+  }
+
+  function onPos(p){
+    if(!onTrackView() || !S()) return;
+    const prev = TA.geo;
+    const la = num(p && p.coords ? p.coords.latitude : null);
+    const lo = num(p && p.coords ? p.coords.longitude : null);
+    if(!validPt(la, lo)) return;
+    const hd = p && p.coords && p.coords.heading !== null && p.coords.heading !== undefined && isFinite(+p.coords.heading) ? +p.coords.heading : null;
+    TA.geo = {la: la, lo: lo, acc: Math.round(+(p.coords.accuracy || 0)), at: Date.now(), heading: hd};
+    const b = bridge();
+    if(b && typeof b.updateTrackingLocation === 'function'){
+      try{ b.updateTrackingLocation(TA.geo.la, TA.geo.lo, TA.geo.acc, TA.geo.at); }catch(e){}
+    }
+    if(canWalk()) refreshWalk(false);
+    paintOverlay(); updateMap(false);
+    if(!prev){ paintSheet(); tick(); }
+  }
+  function onPosErr(code){
+    if(!onTrackView() || !S()) return;
+    TA.geo = null; TA.walk = null; TA.walkBusy = false; TA.walkErr = ''; TA.walkSeq++;
+    paintAll();
+  }
+
+  /* 全局事件委派（一次） */
+  if(typeof document !== 'undefined' && !window.__trkBound){
+    window.__trkBound = true;
+    document.addEventListener('click', function(e){
+      const target = e.target && e.target.closest ? e.target.closest('[data-trkact]') : null;
+      if(!target) return;
+      const act = target.getAttribute('data-trkact');
+      if(!act) return;
+      if(act === 'stage-onboard'){ e.preventDefault(); setStage('ON_BOARD'); return; }
+      if(act === 'stage-walk'){ e.preventDefault(); setStage('WALK_TO_DEST'); return; }
+      if(act === 'stage-arrived'){ e.preventDefault(); setStage('ARRIVED'); return; }
+      if(act === 'finish'){ e.preventDefault(); finishTrack(true); return; }
+      if(act === 'go-home'){ e.preventDefault(); location.hash = '#/nearby'; return; }
+      if(act === 'retry-locate'){ e.preventDefault(); if(state.geo.status !== 'asking') locate(); return; }
+      if(act === 'retry-walk'){ e.preventDefault(); refreshWalk(true); return; }
+      if(act === 'retry-eta'){ e.preventDefault(); refreshEta(true); return; }
+      if(act === 'zoom-in'){ e.preventDefault(); if(TA.map) TA.map.zoomIn(); return; }
+      if(act === 'zoom-out'){ e.preventDefault(); if(TA.map) TA.map.zoomOut(); return; }
+      if(act === 'locate-map'){
+        e.preventDefault(); TA.follow = true; TA.fittedKey = '';
+        if(TA.map && TA.mapReady) fitMap(TA.map);
+        paintOverlay(); updateMap(true); return;
+      }
+    });
+  }
+
+  return {view: view, afterRender: afterRender, dispose: dispose, onPos: onPos, onPosErr: onPosErr};
+})();
+window.TrackDetail = TrackDetail;
+
 })();
 </script></body></html>
