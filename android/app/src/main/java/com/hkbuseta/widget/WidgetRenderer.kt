@@ -152,6 +152,14 @@ object WidgetRenderer {
             else -> context.getString(R.string.widget_waiting)
         }
         views.setTextViewText(R.id.widget_status, statusText)
+        // v2.12.8：狀態字用深色；逾時用深琥珀、錯誤用深紅，唔再用淺灰。
+        val statusColor = when {
+            refreshing -> R.color.widget_status
+            updatedAt > 0L && ageMin >= 15L -> R.color.widget_state_tight
+            updatedAt <= 0L && hasError -> R.color.widget_state_miss
+            else -> R.color.widget_status
+        }
+        views.setTextColor(R.id.widget_status, ContextCompat.getColor(context, statusColor))
 
         // 紅點同「實時」只在目前顯示嘅資料夠新而且冇錯誤時先出現；
         // 等待第一次更新時唔顯示「實時」；超過 15 分鐘即明示已延遲。
@@ -168,10 +176,12 @@ object WidgetRenderer {
             !fresh -> {
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
                 views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_delayed))
+                views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_state_tight))
             }
             else -> {
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
                 views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_realtime))
+                views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_state_good))
             }
         }
 
@@ -262,10 +272,10 @@ object WidgetRenderer {
         views.setViewVisibility(R.id.commute_div, View.VISIBLE)
         views.setOnClickPendingIntent(R.id.commute_block, openCommuteIntent(context))
 
-        val neutral = ContextCompat.getColor(context, R.color.widget_neutral)
-        val primary = ContextCompat.getColor(context, R.color.widget_primary)
-        val tightColor = ContextCompat.getColor(context, R.color.badge_tight_text)
-        val missColor = ContextCompat.getColor(context, R.color.badge_miss_text)
+        val neutral = ContextCompat.getColor(context, R.color.widget_state_neutral)
+        val primary = ContextCompat.getColor(context, R.color.widget_state_good)
+        val tightColor = ContextCompat.getColor(context, R.color.widget_state_tight)
+        val missColor = ContextCompat.getColor(context, R.color.widget_state_miss)
 
         if (snap == null) {
             views.setViewVisibility(R.id.commute_eta_col, View.GONE)
@@ -481,12 +491,12 @@ object WidgetRenderer {
         }
     }
 
-    /** 判斷字（而家走／偏緊 · 即刻走／趕唔上…）按實際字寬自動揀最大字級，最多 36sp，唔會為咗大而截字。 */
+    /** 判斷字（而家走／偏緊 · 即刻走／趕唔上…）按實際字寬自動揀最大字級，最多 38sp，唔會為咗大而截字。 */
     private fun fitDecSp(context: Context, text: String): Float {
         val dm = context.resources.displayMetrics
         val maxPx = 200f * dm.density
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
-        val sizes = floatArrayOf(36f, 34f, 32f, 30f, 28f, 26f, 24f, 22f, 20f)
+        val sizes = floatArrayOf(38f, 36f, 34f, 32f, 30f, 28f, 26f, 24f, 22f, 20f)
         for (sp in sizes) {
             paint.textSize = sp * dm.scaledDensity
             if (paint.measureText(text) <= maxPx) return sp
