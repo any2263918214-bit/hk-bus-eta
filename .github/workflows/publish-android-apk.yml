@@ -21,40 +21,40 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/y59kJbiQ47" -o /tmp/nextbus-release.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/8R1UiXVKUy" -o /tmp/nextbus-release.apk; then ok=1; break; fi
             echo "apk attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "da2f54dbc7b0a5e682bd1031a6866d037747051db471a9c6eaa2714a79f34e6b  /tmp/nextbus-release.apk" | sha256sum -c -
-          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.10.apk
+          echo "82cccb839c23f263089037160d8b71fed5ba4097993da78805695d86b4e0e162  /tmp/nextbus-release.apk" | sha256sum -c -
+          cp /tmp/nextbus-release.apk /tmp/nextbus-release-v2.12.11.apk
 
       - name: Download Android project zip
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/2PxjN84fNG" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/MpkhXiJc1A" -o /tmp/nextbus-android-project.zip; then ok=1; break; fi
             echo "zip attempt $i failed"; sleep 5
           done
           test "$ok" -eq 1
-          echo "32b553d626cdfe368037169807d8fef74474243daa113876c512503b5c559e3a  /tmp/nextbus-android-project.zip" | sha256sum -c -
-          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.10.zip
+          echo "dfbc0fdefa1b92cc67ed6a267578fee68820189dd17b5011be83fa521abcf7b6  /tmp/nextbus-android-project.zip" | sha256sum -c -
+          cp /tmp/nextbus-android-project.zip /tmp/nextbus-android-v2.12.11.zip
 
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release view android-v2.12.10 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.10 -R "$GITHUB_REPOSITORY" \
-            --title "下一班 Android v2.12.10" \
-            --notes "v2.12.10: widget Plan A fill + dark smoked glass theme. The white widget card is now a dark translucent smoked-glass panel (approx 62% warm charcoal gradient, subtle top sheen, 0.5dp white 14% hairline border); all widget text uses pure white at 100% / 68% / 42% tiers, with muted translucent brand-tinted route chips. Spare widget height is calculated from real portrait/landscape bounds and per-row content heights, then distributed evenly into the visible favourite rows so 4x3 widgets with fewer favourites no longer show a large blank bottom area (no transparent gap, no row loss). Web embedded assets synced (index.html 2e4bfce1..., sw.js shell-v21). Version 2.12.10 / versionCode 35. Signed with the same release certificate as v2.4.0-v2.12.9 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
+          gh release view android-v2.12.11 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create android-v2.12.11 -R "$GITHUB_REPOSITORY" \
+            --title "下一班 Android v2.12.11" \
+            --notes "v2.12.11: widget readability boost. Darker smoked-glass background (approx 76% warm charcoal) keeps text legible on bright wallpapers while preserving the 0.5dp white hairline border and top sheen. Main text is now pure white, secondary text raised to 85% and tertiary to 60%. The status headline (e.g. 上班中) uses pure white sans-serif-black up to 46sp; arrival ETA numbers are bright blue #5AB0FF, heavier and larger (36sp in favourite rows, 38sp in commute coach, 17sp unit), with pale-blue 下班 N 分. KMB route chips are bright red #F0E53935 with white text. Height thresholds recalibrated for larger text (112dp fixed commute block, 66.18dp per full favourite row). Version 2.12.11 / versionCode 36. Signed with the same release certificate as v2.4.0-v2.12.10 (SHA-256 e4c980c73e233fb95f57b0cbb3070b57b0f6e0585c864b20bb0230380c5784cd)."
 
       - name: Upload APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.10 /tmp/nextbus-release-v2.12.10.apk -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.11 /tmp/nextbus-release-v2.12.11.apk -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Upload Android project
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload android-v2.12.10 /tmp/nextbus-android-v2.12.10.zip -R "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload android-v2.12.11 /tmp/nextbus-android-v2.12.11.zip -R "$GITHUB_REPOSITORY" --clobber
