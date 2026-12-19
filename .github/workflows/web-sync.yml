@@ -25,12 +25,12 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/rABV2Y5hjd" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/ew9omWwp9S" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "ee0e4a93529b79b20dc260559a64b6d561d4aafa84561963f668afddf0285e80  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "84186505564d44710b9f2a511fdd2981206352fe15af375d0c74b002f3bdc835  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
