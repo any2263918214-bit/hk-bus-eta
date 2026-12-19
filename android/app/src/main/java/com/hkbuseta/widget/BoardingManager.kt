@@ -67,12 +67,20 @@ internal object BoardingManager {
         if (ev.phase == BoardingLogic.PHASE_PROMPT && nowMs >= ev.expiresAt) {
             return ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
         }
+        if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT && nowMs >= ev.expiresAt) {
+            return ev.copy(phase = BoardingLogic.PHASE_MISS_SEARCHING)
+        }
         return ev
     }
 
     /** 過期未答 → 推定趕上（持久化 + 收 alarm + 重畫）。 */
     fun expireIfDue(context: Context, nowMs: Long): Boolean {
         val ev = WidgetStore.getBoardingEvent(context) ?: return false
+        if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
+            if (nowMs < ev.expiresAt) return false
+            startMissSearch(context, ev, auto = true)
+            return true
+        }
         if (ev.phase != BoardingLogic.PHASE_PROMPT) return false
         if (nowMs < ev.expiresAt) return false
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
@@ -151,10 +159,92 @@ internal object BoardingManager {
         return true
     }
 
+    /**
+     * v2.12.20：出門教練首次顯示「趕不上」時，開 60 秒詢問「需唔需要幫你搵下一班？」。
+     * 只讀新鮮官方 ETA（≤2 分鐘）＋對齊 CommuteLogic.decide 嘅 miss 判斷；任何進行中事件都唔打斷。
+     */
+    fun maybeTriggerMiss(context: Context, snap: CommuteSnapshot?, eta: CommuteEta?, nowMs: Long): Boolean {
+        if (snap == null || eta == null || eta.failed || eta.etasAt.isEmpty()) return false
+        if (eta.updatedAt <= 0L || nowMs - eta.updatedAt > 2 * 60_000L) return false
+        if (!WidgetStore.anyWidgetShowsCommute(context)) return false
+        if (!isOutboundWindow(snap, nowMs)) return false
+        val (_, nowMin) = CommuteLogic.hkNow(nowMs)
+        val deadlineAbs = BoardingLogic.deadlineAbs(snap.deadline, nowMin) ?: return false
+        val ride = snap.rideMin ?: return false
+        if (ride <= 0) return false
+        val post = snap.postWalkMin ?: if (snap.hasDest) null else 0
+        if (post == null || post < 0) return false
+        val walk = snap.walkMin ?: return false
+        if (walk < 0) return false
+        val deadlineAt = BoardingLogic.deadlineAtMs(deadlineAbs, nowMs)
+        val miss = BoardingLogic.detectMiss(
+            eta.etasAt, nowMs, walk, snap.bufferMin, ride, post, deadlineAt
+        ) ?: return false
+        val sig = sigOf(snap)
+        val day = CommuteLogic.hkDateKey(nowMs)
+        val stored = WidgetStore.getBoardingEvent(context)
+        val prev = if (stored != null && stored.sig == sig && stored.dayKey == day) stored else null
+        if (!BoardingLogic.shouldPromptMiss(prev, day, sig, miss.anchorAt)) return false
+
+        val isMtr = snap.firstKind == "mtr"
+        val co = if (isMtr) "MTR" else snap.co.trim().uppercase()
+        val routeNo = if (isMtr) snap.firstLine else snap.routeNo
+        var routeDest = snap.routeDest.trim()
+        if (isMtr && routeDest.isBlank()) {
+            routeDest = snap.firstDests.firstOrNull().orEmpty().let { if (it.isBlank()) "" else "往 $it" }
+        }
+        if (routeNo.isBlank() || snap.boardName.isBlank() && snap.firstStation.isBlank()) return false
+        val boardName = snap.boardName.ifBlank { snap.firstStation }
+        val ev = BoardingEvent(
+            id = nowMs,
+            sig = sig,
+            dayKey = day,
+            phase = BoardingLogic.PHASE_MISS_PROMPT,
+            flow = BoardingLogic.FLOW_MISS,
+            tripAt = miss.anchorAt,
+            promptedAt = nowMs,
+            expiresAt = nowMs + BoardingLogic.PROMPT_WINDOW_MS,
+            deadlineAbs = deadlineAbs,
+            deadlineAt = deadlineAt,
+            co = co,
+            routeNo = routeNo,
+            bound = snap.bound,
+            routeDest = routeDest,
+            boardStopName = boardName,
+            boardStopId = snap.boardStopId,
+            firstKind = snap.firstKind,
+            firstLine = snap.firstLine,
+            firstStation = snap.firstStation,
+            firstDests = snap.firstDests,
+            routeId = snap.routeId,
+            routeSeq = snap.routeSeq,
+            destEn = snap.destEn,
+            destName = snap.destName,
+            walkMin = walk,
+            bufferMin = snap.bufferMin,
+            rideMin = ride,
+            postWalkMin = post,
+            originLat = snap.boardLa,
+            originLon = snap.boardLo,
+            destLat = snap.destLa,
+            destLon = snap.destLo,
+            reason = miss.reason
+        )
+        WidgetStore.saveBoardingEvent(context, ev)
+        scheduleExpiry(context, ev.expiresAt, ev.id)
+        BoardingNotifier.cancel(context)
+        WidgetRenderer.renderAll(context)
+        return true
+    }
+
     fun onYes(context: Context, eventId: Long) {
         val ev = current(context, eventId) ?: return
-        if (ev.phase != BoardingLogic.PHASE_PROMPT) return
         val now = System.currentTimeMillis()
+        if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
+            startMissSearch(context, ev, auto = now >= ev.expiresAt)
+            return
+        }
+        if (ev.phase != BoardingLogic.PHASE_PROMPT) return
         val next = if (now >= ev.expiresAt) ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
         else ev.copy(phase = BoardingLogic.PHASE_BOARDED_CONFIRMED)
         saveAndRender(context, next, cancelAlarm = true)
@@ -162,8 +252,21 @@ internal object BoardingManager {
 
     fun onNo(context: Context, eventId: Long) {
         val ev = current(context, eventId) ?: return
-        if (ev.phase != BoardingLogic.PHASE_PROMPT) return
         val now = System.currentTimeMillis()
+        if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
+            if (now >= ev.expiresAt) {
+                startMissSearch(context, ev, auto = true)
+            } else {
+                BoardingNotifier.cancel(context)
+                saveAndRender(
+                    context,
+                    ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = null, secondary = null, reason = "miss_declined"),
+                    cancelAlarm = true
+                )
+            }
+            return
+        }
+        if (ev.phase != BoardingLogic.PHASE_PROMPT) return
         if (now >= ev.expiresAt) {
             saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
             return
@@ -175,6 +278,10 @@ internal object BoardingManager {
 
     fun onTimeout(context: Context, eventId: Long) {
         val ev = current(context, eventId) ?: return
+        if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
+            startMissSearch(context, ev, auto = true)
+            return
+        }
         if (ev.phase != BoardingLogic.PHASE_PROMPT) return
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
     }
@@ -182,17 +289,45 @@ internal object BoardingManager {
     fun onDismiss(context: Context, eventId: Long) {
         val ev = current(context, eventId) ?: return
         val now = System.currentTimeMillis()
+        if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
+            if (now >= ev.expiresAt) {
+                startMissSearch(context, ev, auto = true)
+            } else {
+                BoardingNotifier.cancel(context)
+                saveAndRender(
+                    context,
+                    ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = null, secondary = null, reason = "miss_declined"),
+                    cancelAlarm = true
+                )
+            }
+            return
+        }
         if (ev.phase == BoardingLogic.PHASE_PROMPT && now >= ev.expiresAt) {
             saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
             return
         }
         BoardingNotifier.cancel(context)
-        saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = ev.result, reason = ""), cancelAlarm = true)
+        saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = ev.result, secondary = null, reason = ""), cancelAlarm = true)
+    }
+
+    /** 由 60 秒詢問（手動「需要」或 timeout）轉入並行搜尋：保留 event id，交 BoardingSearchWorker 處理。 */
+    private fun startMissSearch(context: Context, ev: BoardingEvent, auto: Boolean) {
+        val latest = WidgetStore.getBoardingEvent(context) ?: return
+        if (latest.id != ev.id || latest.phase != BoardingLogic.PHASE_MISS_PROMPT) return
+        val searching = latest.copy(
+            phase = BoardingLogic.PHASE_MISS_SEARCHING,
+            secondary = null,
+            reason = if (auto) "auto" else ""
+        )
+        saveAndRender(context, searching, cancelAlarm = true)
+        BoardingSearchWorker.enqueue(context, ev.id)
     }
 
     fun onTrack(context: Context, eventId: Long) {
         val ev = current(context, eventId) ?: return
-        if (ev.phase != BoardingLogic.PHASE_SAME_NEXT && ev.phase != BoardingLogic.PHASE_ALT_FOUND) return
+        if (ev.phase != BoardingLogic.PHASE_SAME_NEXT && ev.phase != BoardingLogic.PHASE_ALT_FOUND &&
+            ev.phase != BoardingLogic.PHASE_MISS_RESULT
+        ) return
         val trip = ev.result ?: return
         if (trip.etaAt <= 0L) return
         BoardingNotifier.cancel(context)
@@ -201,6 +336,7 @@ internal object BoardingManager {
             tripAt = trip.etaAt,
             promptedAt = System.currentTimeMillis(),
             result = trip,
+            secondary = null,
             reason = ""
         )
         saveAndRender(context, tracking, cancelAlarm = true)
@@ -226,10 +362,12 @@ internal object BoardingManager {
         if (nowMs >= t - 10_000L && nowMs <= t + 75_000L) {
             val prompt = ev.copy(
                 phase = BoardingLogic.PHASE_PROMPT,
+                flow = BoardingLogic.FLOW_ARRIVAL,
                 tripAt = t,
                 promptedAt = nowMs,
                 expiresAt = nowMs + BoardingLogic.PROMPT_WINDOW_MS,
                 result = updatedTrip,
+                secondary = null,
                 reason = ""
             )
             WidgetStore.saveBoardingEvent(context, prompt)
@@ -244,7 +382,7 @@ internal object BoardingManager {
     fun onBoot(context: Context) {
         val ev = WidgetStore.getBoardingEvent(context) ?: return
         val now = System.currentTimeMillis()
-        if (ev.phase == BoardingLogic.PHASE_PROMPT) {
+        if (ev.phase == BoardingLogic.PHASE_PROMPT || ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
             if (now >= ev.expiresAt) expireIfDue(context, now)
             else scheduleExpiry(context, ev.expiresAt, ev.id)
         }
@@ -289,23 +427,28 @@ internal object BoardingManager {
     }
 
     fun fetchEventEtas(ev: BoardingEvent): List<Long>? {
+        // 如果事件由「追蹤附近站替代」返到詢問／再按「不是」，ev.result 才係用戶實際追蹤嗰班嘅路線；
+        // 必須照 ev.result 抓官方 ETA，唔可以退返原本出門教練路線（否則會搵錯線）。
+        val trip = ev.result
+        val co = trip?.co?.trim()?.uppercase()?.takeIf { it.isNotBlank() } ?: ev.co.trim().uppercase()
+        val routeNo = trip?.routeNo?.takeIf { it.isNotBlank() } ?: ev.routeNo
         return try {
-            if (ev.firstKind == "mtr") {
+            if (co == "MTR") {
                 EtaClient.fetchMtrList(ev.firstLine, ev.firstStation, ev.firstDests, 6)
             } else {
                 val fav = WidgetFavorite(
                     key = "boardingOriginal",
-                    routeKey = "${coKey(ev.co)}.${ev.routeNo}",
-                    co = ev.co,
-                    routeNo = ev.routeNo,
-                    bound = ev.bound,
+                    routeKey = "${coKey(co)}.$routeNo",
+                    co = co,
+                    routeNo = routeNo,
+                    bound = trip?.bound ?: ev.bound,
                     stopKey = "",
-                    stopId = ev.boardStopId,
-                    stopName = ev.boardStopName,
-                    dest = ev.routeDest,
-                    destEn = ev.destEn,
-                    routeId = ev.routeId,
-                    routeSeq = ev.routeSeq,
+                    stopId = trip?.boardStopId?.takeIf { it.isNotBlank() } ?: ev.boardStopId,
+                    stopName = trip?.boardStopName?.takeIf { it.isNotBlank() } ?: ev.boardStopName,
+                    dest = trip?.routeDest?.takeIf { it.isNotBlank() } ?: ev.routeDest,
+                    destEn = trip?.destEn?.takeIf { it.isNotBlank() } ?: ev.destEn,
+                    routeId = trip?.gmbRouteId?.takeIf { it.isNotBlank() } ?: ev.routeId,
+                    routeSeq = if ((trip?.gmbRouteSeq ?: 0) > 0) trip!!.gmbRouteSeq else ev.routeSeq,
                     href = "",
                     walkMin = null,
                     walkDist = null,

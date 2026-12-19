@@ -92,7 +92,11 @@ class WidgetUpdateWorker(
             val now2 = System.currentTimeMillis()
             BoardingManager.expireIfDue(ctx, now2)
             if (commute != null) {
-                BoardingManager.maybeTrigger(ctx, commute, WidgetStore.getCommuteEta(ctx), now2)
+                val etaNow = WidgetStore.getCommuteEta(ctx)
+                val arrivalTriggered = BoardingManager.maybeTrigger(ctx, commute, etaNow, now2)
+                if (!arrivalTriggered) {
+                    BoardingManager.maybeTriggerMiss(ctx, commute, etaNow, now2)
+                }
             }
             BoardingManager.refreshTracking(ctx, now2)
         } catch (e: Exception) {

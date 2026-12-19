@@ -13,6 +13,9 @@ import java.util.Locale
  */
 internal object BoardingLogic {
     const val PHASE_PROMPT = "PROMPT"
+    const val PHASE_MISS_PROMPT = "MISS_PROMPT"
+    const val PHASE_MISS_SEARCHING = "MISS_SEARCHING"
+    const val PHASE_MISS_RESULT = "MISS_RESULT"
     const val PHASE_SEARCHING = "SEARCHING"
     const val PHASE_SAME_NEXT = "SAME_NEXT"
     const val PHASE_ALT_FOUND = "ALT_FOUND"
@@ -29,6 +32,9 @@ internal object BoardingLogic {
     const val KIND_SAME = "SAME"
     const val KIND_ALT = "ALT"
 
+    const val FLOW_ARRIVAL = "arrival"
+    const val FLOW_MISS = "miss"
+
     data class TripEval(
         val etaMin: Int,
         val arrivalAt: Long,
@@ -36,6 +42,10 @@ internal object BoardingLogic {
         val catchable: Boolean,
         val onTime: Boolean
     )
+
+    data class MissInfo(val anchorAt: Long, val reason: String)
+
+    data class SameLinePick(val etaAt: Long, val eval: TripEval, val viable: Boolean)
 
     /** 目的地／返工最遲時間（當日 0:00 起分鐘，處理 18:00 後跨午夜 deadline）。 */
     fun deadlineAbs(deadline: String, nowMin: Int): Int? {
@@ -83,6 +93,83 @@ internal object BoardingLogic {
             return null
         }
         return null
+    }
+
+    /**
+     * 判斷出門教練而家係咪「趕不上」，同埋邊一班係被追唔到嘅 anchor：
+     *  - arrive_late：所有官方班次都嚟唔切 deadline → anchor = 最早一班官方 ETA；
+     *  - too_soon：有趕得切 deadline 嘅班次，但全部未行到站（walk+buffer 唔夠）→ anchor = 最早一班；
+     *  - 其他（wait/go/tight）回 null。
+     * 規則對齊 CommuteLogic.decide，只讀官方 ETA，唔會自製班次。
+     */
+    fun detectMiss(
+        etasAt: List<Long>,
+        nowMs: Long,
+        walkMin: Int,
+        bufferMin: Int,
+        rideMin: Int,
+        postWalkMin: Int,
+        deadlineAt: Long
+    ): MissInfo? {
+        if (walkMin < 0 || bufferMin < 0 || rideMin <= 0 || postWalkMin < 0) return null
+        val upcoming = etasAt.filter { it >= nowMs - 60_000L }.sorted()
+        if (upcoming.isEmpty()) return null
+        // 同 CommuteLogic.etaMinutes 一樣以「分鐘」去重，但保留官方絕對時間
+        val seen = HashSet<Long>()
+        val uniq = ArrayList<Long>()
+        for (t in upcoming) {
+            val m = Math.floorDiv(t - nowMs, 60_000L).coerceAtLeast(0L)
+            if (seen.add(m)) uniq.add(t)
+        }
+        val travelMs = (rideMin + postWalkMin) * 60_000L
+        val onTime = uniq.filter { it + travelMs <= deadlineAt }
+        if (onTime.isEmpty()) return MissInfo(uniq.first(), "arrive_late")
+        val needMs = (walkMin + bufferMin) * 60_000L
+        val catchable = onTime.filter { it - nowMs >= needMs }
+        if (catchable.isEmpty()) return MissInfo(onTime.first(), "too_soon")
+        return null
+    }
+
+    /**
+     * 新「趕不上」補救：同線下一班官方 ETA。
+     *  - 嚴格遲過被追唔到嗰班（anchorAt + 30 秒），亦唔接受已經過咗 15 秒以上嘅 ETA；
+     *  - 由最早一班開始睇，第一班 catchable＋onTime 就係可行候選；
+     *  - 如果全部都唔可行，回傳最早一班官方「下一班」做參考（viable=false），介面會標「趕唔切」。
+     */
+    fun pickSameLineNext(
+        etasAt: List<Long>,
+        nowMs: Long,
+        anchorAt: Long,
+        walkMin: Int,
+        bufferMin: Int,
+        rideMin: Int,
+        postWalkMin: Int,
+        deadlineAt: Long
+    ): SameLinePick? {
+        val sorted = etasAt.filter { it >= nowMs - 15_000L && it > anchorAt + 30_000L }.sorted()
+        var reference: SameLinePick? = null
+        for (t in sorted) {
+            val evl = evaluateTrip(t, nowMs, walkMin, bufferMin, rideMin, postWalkMin, deadlineAt)
+            val pick = SameLinePick(t, evl, evl.catchable && evl.onTime)
+            if (reference == null) reference = pick
+            if (pick.viable) return pick
+        }
+        return reference
+    }
+
+    /** 同時搜尋結果：最早到達做主卡；另一班做同屏比較；附近最快主卡時保留同線下一班（即使趕唔切）。 */
+    fun chooseMissCandidates(
+        sameViable: BoardingTrip?,
+        alt: BoardingTrip?,
+        sameReference: BoardingTrip?
+    ): Pair<BoardingTrip?, BoardingTrip?> {
+        return when {
+            sameViable != null && alt != null ->
+                if (alt.arrivalAt < sameViable.arrivalAt) alt to sameViable else sameViable to alt
+            alt != null -> alt to sameReference
+            sameViable != null -> sameViable to null
+            else -> null to null
+        }
     }
 
     /** 官方 ETA 清單入面，嚴格遲過已錯過班次嘅下一班。 */
@@ -138,6 +225,7 @@ internal object BoardingLogic {
         if (active && event != null) {
             when (event.phase) {
                 PHASE_PROMPT, PHASE_SEARCHING, PHASE_SAME_NEXT,
+                PHASE_MISS_PROMPT, PHASE_MISS_SEARCHING, PHASE_MISS_RESULT,
                 PHASE_ALT_FOUND, PHASE_NO_ALT, PHASE_TRACKING,
                 PHASE_BOARDED_CONFIRMED, PHASE_BOARDED_PRESUMED -> return null
                 PHASE_DISMISSED -> {
@@ -150,11 +238,29 @@ internal object BoardingLogic {
         return pickPromptTrip(etasAt, nowMs, rideMin, postWalkMin, deadlineAbs, nowMin, deadlineAtMs)
     }
 
+    /**
+     * 係咪應該開「趕不上」60 秒詢問：
+     *  - 任何進行中／已完成事件都唔打斷；
+     *  - 已 dismiss 咗嘅舊 miss anchor 唔會重複問，下一班都追唔到（anchor 更新）先再問；
+     *  - 不同日／不同設定立即重新判斷。
+     */
+    fun shouldPromptMiss(event: BoardingEvent?, dayKey: String, sig: String, anchorAt: Long): Boolean {
+        if (event == null || event.sig != sig || event.dayKey != dayKey) return true
+        return when (event.phase) {
+            PHASE_PROMPT, PHASE_SEARCHING, PHASE_SAME_NEXT, PHASE_ALT_FOUND, PHASE_NO_ALT, PHASE_TRACKING,
+            PHASE_BOARDED_CONFIRMED, PHASE_BOARDED_PRESUMED,
+            PHASE_MISS_PROMPT, PHASE_MISS_SEARCHING, PHASE_MISS_RESULT -> false
+            PHASE_DISMISSED -> anchorAt > event.tripAt + 30_000L
+            else -> true
+        }
+    }
+
     fun isBoardedDone(event: BoardingEvent?): Boolean =
         event != null && (event.phase == PHASE_BOARDED_CONFIRMED || event.phase == PHASE_BOARDED_PRESUMED)
 
     fun isEntryPhase(phase: String): Boolean = when (phase) {
-        PHASE_PROMPT, PHASE_SEARCHING, PHASE_SAME_NEXT, PHASE_ALT_FOUND, PHASE_NO_ALT, PHASE_TRACKING,
+        PHASE_PROMPT, PHASE_MISS_PROMPT, PHASE_MISS_SEARCHING, PHASE_MISS_RESULT,
+        PHASE_SEARCHING, PHASE_SAME_NEXT, PHASE_ALT_FOUND, PHASE_NO_ALT, PHASE_TRACKING,
         PHASE_BOARDED_CONFIRMED, PHASE_BOARDED_PRESUMED -> true
         else -> false
     }
@@ -197,7 +303,9 @@ internal object BoardingLogic {
     fun eventContentHeightDp(phase: String, fontScale: Float = 1f): Float {
         val s = fontScale.coerceIn(0.85f, 1.6f)
         val base = when (phase) {
-            PHASE_PROMPT -> 186f
+            PHASE_PROMPT, PHASE_MISS_PROMPT -> 186f
+            PHASE_MISS_SEARCHING -> 170f
+            PHASE_MISS_RESULT -> 187f
             PHASE_SEARCHING -> 170f
             PHASE_SAME_NEXT -> 174f
             PHASE_ALT_FOUND, PHASE_TRACKING -> 187f
@@ -229,7 +337,8 @@ data class BoardingTrip(
     val rideMin: Int = 0,
     val postWalkMin: Int = 0,
     val arrivalAt: Long = 0L,
-    val slackMin: Int = 0
+    val slackMin: Int = 0,
+    val viable: Boolean = true
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
@@ -239,6 +348,7 @@ data class BoardingTrip(
             .put("gmbRouteSeq", gmbRouteSeq).put("destEn", destEn).put("href", href)
             .put("walkMin", walkMin).put("etaAt", etaAt).put("rideMin", rideMin)
             .put("postWalkMin", postWalkMin).put("arrivalAt", arrivalAt).put("slackMin", slackMin)
+            .put("viable", viable)
         if (!boardLat.isNaN()) o.put("boardLat", boardLat)
         if (!boardLon.isNaN()) o.put("boardLon", boardLon)
         return o
@@ -267,7 +377,8 @@ data class BoardingTrip(
                 rideMin = o.optInt("rideMin", 0),
                 postWalkMin = o.optInt("postWalkMin", 0),
                 arrivalAt = o.optLong("arrivalAt", 0L),
-                slackMin = o.optInt("slackMin", 0)
+                slackMin = o.optInt("slackMin", 0),
+                viable = o.optBoolean("viable", true)
             )
         }
     }
@@ -306,7 +417,9 @@ data class BoardingEvent(
     val originLon: Double = Double.NaN,
     val destLat: Double = Double.NaN,
     val destLon: Double = Double.NaN,
+    val flow: String = BoardingLogic.FLOW_ARRIVAL,
     val result: BoardingTrip? = null,
+    val secondary: BoardingTrip? = null,
     val reason: String = ""
 ) {
     fun toJson(): JSONObject {
@@ -321,12 +434,14 @@ data class BoardingEvent(
             .put("firstDests", org.json.JSONArray().also { a -> firstDests.forEach { a.put(it) } })
             .put("routeId", routeId).put("routeSeq", routeSeq).put("destEn", destEn)
             .put("destName", destName).put("walkMin", walkMin).put("bufferMin", bufferMin)
-            .put("rideMin", rideMin).put("postWalkMin", postWalkMin).put("reason", reason)
+            .put("rideMin", rideMin).put("postWalkMin", postWalkMin).put("flow", flow)
+            .put("reason", reason)
         if (!originLat.isNaN()) o.put("originLat", originLat)
         if (!originLon.isNaN()) o.put("originLon", originLon)
         if (!destLat.isNaN()) o.put("destLat", destLat)
         if (!destLon.isNaN()) o.put("destLon", destLon)
         result?.let { o.put("result", it.toJson()) }
+        secondary?.let { o.put("secondary", it.toJson()) }
         return o
     }
 
@@ -374,7 +489,9 @@ data class BoardingEvent(
                 originLon = o.optDouble("originLon", Double.NaN),
                 destLat = o.optDouble("destLat", Double.NaN),
                 destLon = o.optDouble("destLon", Double.NaN),
+                flow = o.optString("flow", BoardingLogic.FLOW_ARRIVAL).ifBlank { BoardingLogic.FLOW_ARRIVAL },
                 result = BoardingTrip.fromJson(o.optJSONObject("result")),
+                secondary = BoardingTrip.fromJson(o.optJSONObject("secondary")),
                 reason = o.optString("reason")
             )
         }

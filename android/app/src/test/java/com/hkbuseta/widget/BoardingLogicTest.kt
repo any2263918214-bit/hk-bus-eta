@@ -102,6 +102,124 @@ class BoardingLogicTest {
         assertEquals(0, BoardingLogic.rowsForEventHeight(296, 2, 1.5f))
     }
 
+    @Test fun detectMissMirrorsCoachOnlyWhenNoCatchableOnTimeBus() {
+        val now = 1_000_000_000_000L
+        val deadline = now + 45 * min
+        // 10 分後到站、步行＋預留 7 分、車程＋落車步行 25 分 → 趕得切，唔係 miss
+        assertNull(BoardingLogic.detectMiss(listOf(now + 10 * min, now + 15 * min), now, 5, 2, 20, 5, deadline))
+        // 3 分後到站太趕，但 15 分後仲有一班趕得切 → 出門教練顯示等待，唔係 miss
+        assertNull(BoardingLogic.detectMiss(listOf(now + 3 * min, now + 15 * min), now, 5, 2, 20, 5, deadline))
+        // 唯一一班 3 分後到站但需 7 分行去 → too_soon，anchor = 該班官方 ETA
+        val tooSoon = BoardingLogic.detectMiss(listOf(now + 3 * min), now, 5, 2, 20, 5, deadline)
+        assertEquals(now + 3 * min, tooSoon?.anchorAt)
+        assertEquals("too_soon", tooSoon?.reason)
+        // 車程＋落車步行 25 分，deadline 只剩 22 分 → arrive_late，anchor = 最早官方班次
+        val late = BoardingLogic.detectMiss(listOf(now + 3 * min, now + 10 * min), now, 5, 2, 20, 5, now + 22 * min)
+        assertEquals(now + 3 * min, late?.anchorAt)
+        assertEquals("arrive_late", late?.reason)
+        assertNull(BoardingLogic.detectMiss(emptyList(), now, 5, 2, 20, 5, deadline))
+        assertNull(BoardingLogic.detectMiss(listOf(now + 3 * min), now, 5, 2, 0, 5, deadline))
+    }
+
+    @Test fun pickSameLineNextSkipsTooSoonBusesAndKeepsOfficialReference() {
+        val now = 1_000_000_000_000L
+        val deadline = now + 45 * min
+        val anchor = now + 1 * min
+        // anchor 07:42；下一班 2 分後（太趕，需 7 分），再下一班 12 分後 → 揀 12 分後可行班次
+        val pick = BoardingLogic.pickSameLineNext(
+            listOf(now + 1 * min, now + 2 * min, now + 12 * min), now, anchor, 5, 2, 20, 5, deadline
+        )
+        assertEquals(now + 12 * min, pick?.etaAt)
+        assertTrue(pick?.viable == true)
+        assertEquals(now + 12 * min + 25 * min, pick?.eval?.arrivalAt)
+
+        // 下一班 5 分後未夠 7 分（追唔切）而且係唯一一班 → 仍回傳官方參考，但 viable=false
+        val ref = BoardingLogic.pickSameLineNext(
+            listOf(now + 5 * min), now, anchor, 5, 2, 20, 5, deadline
+        )
+        assertEquals(now + 5 * min, ref?.etaAt)
+        assertFalse(ref?.viable ?: true)
+
+        // 下一班趕得切到站但到目的地已過 deadline → viable=false（介面標「趕唔切」）
+        val late = BoardingLogic.pickSameLineNext(
+            listOf(now + 12 * min), now, anchor, 5, 2, 20, 5, now + 30 * min
+        )
+        assertEquals(now + 12 * min, late?.etaAt)
+        assertFalse(late?.viable ?: true)
+
+        // 冇任何班次遲過 anchor → null
+        assertNull(BoardingLogic.pickSameLineNext(listOf(anchor), now, anchor, 5, 2, 20, 5, deadline))
+    }
+
+    @Test fun chooseMissCandidatesPutsEarliestArrivalFirstAndKeepsSameLineComparison() {
+        fun trip(kind: String, route: String, arrivalAt: Long, viable: Boolean = true) = BoardingTrip(
+            kind = kind, routeNo = route, etaAt = arrivalAt - 20 * min,
+            rideMin = 20, postWalkMin = 0, arrivalAt = arrivalAt, viable = viable
+        )
+        val alt = trip(BoardingLogic.KIND_ALT, "235", 900_000L)
+        val same = trip(BoardingLogic.KIND_SAME, "31", 960_000L)
+        val sameLate = trip(BoardingLogic.KIND_SAME, "31", 980_000L, viable = false)
+
+        // 附近最快到達 → 主卡 alt；同線下一班做第二比較
+        val a = BoardingLogic.chooseMissCandidates(same, alt, same)
+        assertEquals("235", a.first?.routeNo)
+        assertEquals("31", a.second?.routeNo)
+
+        // 同線較早到達 → 主卡 same；alt 做第二
+        val altSlow = trip(BoardingLogic.KIND_ALT, "235", 990_000L)
+        val b = BoardingLogic.chooseMissCandidates(same, altSlow, same)
+        assertEquals("31", b.first?.routeNo)
+        assertEquals("235", b.second?.routeNo)
+
+        // 只有附近可行，但同線有官方下一班（趕唔切）→ 保留同線做第二行比較
+        val c = BoardingLogic.chooseMissCandidates(null, alt, sameLate)
+        assertEquals("235", c.first?.routeNo)
+        assertEquals("31", c.second?.routeNo)
+        assertFalse(c.second?.viable ?: true)
+
+        val d = BoardingLogic.chooseMissCandidates(null, null, sameLate)
+        assertNull(d.first)
+        assertNull(d.second)
+    }
+
+    @Test fun missPromptDedupesActiveDismissedAndRetriggersOnlyNewAnchor() {
+        val now = 1_000_000_000_000L
+        val day = "2026-12-19"
+        val sig = "s1"
+        val anchor1 = now + 3 * min
+        val anchor2 = now + 15 * min
+        assertTrue(BoardingLogic.shouldPromptMiss(null, day, sig, anchor1))
+        for (phase in listOf(
+            BoardingLogic.PHASE_MISS_PROMPT, BoardingLogic.PHASE_MISS_SEARCHING, BoardingLogic.PHASE_MISS_RESULT,
+            BoardingLogic.PHASE_MISS_PROMPT, BoardingLogic.PHASE_PROMPT, BoardingLogic.PHASE_SEARCHING,
+            BoardingLogic.PHASE_SAME_NEXT, BoardingLogic.PHASE_ALT_FOUND, BoardingLogic.PHASE_NO_ALT,
+            BoardingLogic.PHASE_TRACKING, BoardingLogic.PHASE_BOARDED_CONFIRMED, BoardingLogic.PHASE_BOARDED_PRESUMED
+        )) {
+            val ev = BoardingEvent(sig = sig, dayKey = day, phase = phase, tripAt = anchor1, flow = BoardingLogic.FLOW_MISS)
+            assertFalse("phase $phase should block", BoardingLogic.shouldPromptMiss(ev, day, sig, anchor1))
+        }
+        val dismissed = BoardingEvent(
+            sig = sig, dayKey = day, phase = BoardingLogic.PHASE_DISMISSED,
+            tripAt = anchor1, flow = BoardingLogic.FLOW_MISS
+        )
+        assertFalse(BoardingLogic.shouldPromptMiss(dismissed, day, sig, anchor1))
+        assertTrue(BoardingLogic.shouldPromptMiss(dismissed, day, sig, anchor2))
+        assertTrue(BoardingLogic.shouldPromptMiss(dismissed, "2026-12-20", sig, anchor1))
+        assertTrue(BoardingLogic.shouldPromptMiss(dismissed, day, "s2", anchor1))
+    }
+
+    @Test fun missPhasesKeepTwoFavouriteRowsAt4x3() {
+        assertEquals(2, BoardingLogic.rowsForEventHeight(296, 2, 1f))
+        for (p in listOf(
+            BoardingLogic.PHASE_MISS_PROMPT, BoardingLogic.PHASE_MISS_SEARCHING, BoardingLogic.PHASE_MISS_RESULT
+        )) {
+            assertTrue(BoardingLogic.isEntryPhase(p))
+            assertTrue(BoardingLogic.eventContentHeightDp(p, 1f) > 100f)
+        }
+        assertTrue(BoardingLogic.isEntryPhase(BoardingLogic.PHASE_PROMPT))
+        assertFalse(BoardingLogic.isEntryPhase(BoardingLogic.PHASE_DISMISSED))
+    }
+
     @Test fun deadlinePrecisionAndCrossMidnight() {
         // 2026-12-19 08:59:30 HKT -> 09:00 截止 = 30 秒後（唔會偷多 30 秒）
         val now = 1797641970000L

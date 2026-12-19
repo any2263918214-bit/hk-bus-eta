@@ -7,68 +7,219 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 /**
- * 「不是」之後嘅官方 ETA 補救搜尋：
- *  1. 先攞原本路線最新官方 ETA，揀嚴格遲過已錯過班次嘅下一班；趕得切就出「同線下一班」。
- *  2. 同線下一班趕唔切／冇班次，先用 30 分鐘內位置（冇就用原本上車站座標）搜尋 650 米內
- *     附近站；只接受官方實時 ETA 顯示趕得切嘅候選，按最早到達排序出「附近站替代」。
- *  3. 搵唔到／失敗就明講原因，唔會硬推或估一個時間出嚟。
+ * 官方 ETA 補救搜尋（兩個入口）：
+ *
+ * 1. 舊「上到車未？→ 不是」：先同線下一班；趕得切就出結果，否則再搜 650 米附近站。
+ * 2. v2.12.20「趕不上 → 需要幫手／60 秒 timeout」：
+ *    兩路並行、同時查官方實時 ETA —
+ *      A. 同線下一班（用 walk+buffer 判斷仲追唔追到）；
+ *      B. 附近站最快到目的地（NearbySearch，排除原本路線）。
+ *    最早到達做主卡；附近最快做主卡時保留同線下一班（即使趕唔切）作同屏比較。
+ *    全部時間只嚟自官方 ETA 回覆，失敗／冇班次如實回報，絕不自製班次。
  */
 class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Worker(appContext, params) {
     override fun doWork(): Result {
         val ctx = applicationContext
         val id = inputData.getLong(EXTRA_EVENT_ID, 0L)
         val ev = WidgetStore.getBoardingEvent(ctx) ?: return Result.success()
-        if (ev.phase != BoardingLogic.PHASE_SEARCHING) return Result.success()
         if (id != 0L && ev.id != id) return Result.success()
         val now = System.currentTimeMillis()
+        when (ev.phase) {
+            BoardingLogic.PHASE_SEARCHING -> searchArrivalMiss(ctx, ev, now)
+            BoardingLogic.PHASE_MISS_SEARCHING -> searchAfterMissPrompt(ctx, ev, now)
+        }
+        return Result.success()
+    }
 
-        // 1) 同線下一班（fresh official ETA；用戶已喺站，唔再計原本步行時間）
+    // ================= 舊入口：上車確認按「不是」 =================
+
+    private fun searchArrivalMiss(ctx: Context, ev: BoardingEvent, now: Long) {
+        // 用戶可能係追蹤緊「附近站替代」時再遇到到站詢問：active 係 ev.result（實際追蹤嗰班），
+        // 冇 result 才用原本出門教練路線。所有欄位照 active 走，保證同畫面 context 一致。
+        val active = ev.result
+        val activeCo = active?.co?.takeIf { it.isNotBlank() } ?: ev.co
+        val activeRouteNo = active?.routeNo?.takeIf { it.isNotBlank() } ?: ev.routeNo
+        val activeBound = active?.bound ?: ev.bound
+        val activeRouteDest = active?.routeDest?.takeIf { it.isNotBlank() } ?: ev.routeDest
+        val activeStopName = active?.boardStopName?.takeIf { it.isNotBlank() } ?: ev.boardStopName
+        val activeStopId = active?.boardStopId?.takeIf { it.isNotBlank() } ?: ev.boardStopId
+        val activeRouteId = active?.gmbRouteId?.takeIf { it.isNotBlank() } ?: ev.routeId
+        val activeRouteSeq = if ((active?.gmbRouteSeq ?: 0) > 0) active!!.gmbRouteSeq else ev.routeSeq
+        val activeDestEn = active?.destEn?.takeIf { it.isNotBlank() } ?: ev.destEn
+        val activeRide = active?.rideMin?.takeIf { it > 0 } ?: ev.rideMin
+        val activePost = active?.postWalkMin ?: ev.postWalkMin
+        val activeLat = active?.boardLat?.takeIf { !it.isNaN() && it != 0.0 } ?: ev.originLat
+        val activeLon = active?.boardLon?.takeIf { !it.isNaN() && it != 0.0 } ?: ev.originLon
+
+        // 1) 同線（或正在追蹤嗰條替代線）下一班；fresh official ETA，用戶已喺站唔再計步行
         var sameTrip: BoardingTrip? = null
         val etas = BoardingManager.fetchEventEtas(ev)
-        if (etas != null && ev.rideMin > 0) {
+        if (etas != null && activeRide > 0) {
             val t = BoardingLogic.nextAfter(etas, ev.tripAt)
             if (t != null) {
                 val evl = BoardingLogic.evaluateTrip(
                     etaAt = t, nowMs = now, walkMin = 0, bufferMin = 0,
-                    rideMin = ev.rideMin, postWalkMin = ev.postWalkMin, deadlineAt = ev.deadlineAt
+                    rideMin = activeRide, postWalkMin = activePost, deadlineAt = ev.deadlineAt
                 )
                 if (evl.catchable && evl.onTime) {
                     sameTrip = BoardingTrip(
-                        kind = BoardingLogic.KIND_SAME,
-                        co = ev.co, routeNo = ev.routeNo, bound = ev.bound,
-                        routeDest = ev.routeDest, boardStopName = ev.boardStopName,
-                        boardStopId = ev.boardStopId, boardLat = ev.originLat, boardLon = ev.originLon,
-                        gmbRouteId = ev.routeId, gmbRouteSeq = ev.routeSeq, destEn = ev.destEn,
-                        href = "", walkMin = 0, etaAt = t, rideMin = ev.rideMin,
-                        postWalkMin = ev.postWalkMin, arrivalAt = evl.arrivalAt, slackMin = evl.slackMin
+                        kind = active?.kind ?: BoardingLogic.KIND_SAME,
+                        co = activeCo, routeNo = activeRouteNo, bound = activeBound,
+                        routeDest = activeRouteDest, boardStopName = activeStopName,
+                        boardStopId = activeStopId, boardLat = activeLat, boardLon = activeLon,
+                        gmbRouteId = activeRouteId, gmbRouteSeq = activeRouteSeq, destEn = activeDestEn,
+                        href = active?.href ?: "", walkMin = 0, etaAt = t, rideMin = activeRide,
+                        postWalkMin = activePost, arrivalAt = evl.arrivalAt, slackMin = evl.slackMin
                     )
                 }
             }
         }
         if (sameTrip != null) {
-            finish(ctx, ev.copy(phase = BoardingLogic.PHASE_SAME_NEXT, result = sameTrip, reason = ""), sameTrip)
-            return Result.success()
+            finish(ctx, ev.copy(phase = BoardingLogic.PHASE_SAME_NEXT, result = sameTrip, secondary = null, reason = ""), sameTrip, BoardingLogic.PHASE_SEARCHING)
+            return
         }
 
-        // 2) 附近站替代（只接受官方實時 ETA）
+        // 2) 附近站替代（只接受官方實時 ETA；排除實際追蹤嗰班）
+        val excludeRoute = if (activeCo.trim().uppercase() == "MTR") "" else activeRouteNo
+        val outcome = fetchNearbyOutcome(ctx, ev, now, activeLat, activeLon, activeCo, excludeRoute)
+        val trip = outcome.trip
+        if (trip != null) {
+            finish(ctx, ev.copy(phase = BoardingLogic.PHASE_ALT_FOUND, result = trip, secondary = null, reason = ""), trip, BoardingLogic.PHASE_SEARCHING)
+        } else {
+            finish(ctx, ev.copy(phase = BoardingLogic.PHASE_NO_ALT, result = null, secondary = null, reason = outcome.reason.ifBlank { "no_candidate" }), null, BoardingLogic.PHASE_SEARCHING)
+        }
+    }
+
+    // ================= 新入口：趕不上 → 同時搜尋兩路 =================
+
+    private data class SameLineResult(val pick: BoardingLogic.SameLinePick?, val failed: Boolean)
+
+    private fun searchAfterMissPrompt(ctx: Context, ev: BoardingEvent, now: Long) {
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val sameFuture = pool.submit(Callable { fetchSameLinePick(ev, now) })
+            val altFuture = pool.submit(Callable { fetchNearbyOutcome(ctx, ev, now) })
+            val sameResult: SameLineResult = try {
+                sameFuture.get()
+            } catch (e: Exception) {
+                Log.w(TAG, "same-line official ETA failed", e)
+                SameLineResult(null, true)
+            }
+            val altOutcome: NearbySearch.Outcome = try {
+                altFuture.get()
+            } catch (e: Exception) {
+                Log.w(TAG, "nearby official ETA failed", e)
+                NearbySearch.Outcome(reason = "error")
+            }
+
+            val samePick = sameResult.pick
+            val sameReference = samePick?.let { buildSameTrip(ev, it) }
+            val sameViable = if (samePick?.viable == true) sameReference else null
+            val altTrip = altOutcome.trip
+            val (primary, secondary) = BoardingLogic.chooseMissCandidates(sameViable, altTrip, sameReference)
+
+            if (primary != null) {
+                finish(
+                    ctx,
+                    ev.copy(
+                        phase = BoardingLogic.PHASE_MISS_RESULT,
+                        result = primary,
+                        secondary = secondary,
+                        reason = ""
+                    ),
+                    primary,
+                    BoardingLogic.PHASE_MISS_SEARCHING
+                )
+            } else {
+                val reason = when {
+                    sameResult.failed && (altOutcome.reason == "network" || altOutcome.reason == "error" || altOutcome.reason == "network_partial") -> "network"
+                    sameResult.failed -> "network_partial"
+                    altOutcome.reason.isNotBlank() && altOutcome.reason != "no_candidate" -> altOutcome.reason
+                    sameReference != null -> "same_late"
+                    else -> "no_candidate"
+                }
+                finish(
+                    ctx,
+                    ev.copy(phase = BoardingLogic.PHASE_NO_ALT, result = null, secondary = null, reason = reason),
+                    null,
+                    BoardingLogic.PHASE_MISS_SEARCHING
+                )
+            }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    private fun fetchSameLinePick(ev: BoardingEvent, now: Long): SameLineResult {
+        return try {
+            val etas = BoardingManager.fetchEventEtas(ev)
+            if (etas == null) {
+                SameLineResult(null, true)
+            } else {
+                val pick = BoardingLogic.pickSameLineNext(
+                    etasAt = etas,
+                    nowMs = now,
+                    anchorAt = ev.tripAt,
+                    walkMin = ev.walkMin,
+                    bufferMin = ev.bufferMin,
+                    rideMin = ev.rideMin,
+                    postWalkMin = ev.postWalkMin,
+                    deadlineAt = ev.deadlineAt
+                )
+                SameLineResult(pick, false)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "same-line official ETA failed", e)
+            SameLineResult(null, true)
+        }
+    }
+
+    private fun buildSameTrip(ev: BoardingEvent, pick: BoardingLogic.SameLinePick): BoardingTrip {
+        return BoardingTrip(
+            kind = BoardingLogic.KIND_SAME,
+            co = ev.co,
+            routeNo = ev.routeNo,
+            bound = ev.bound,
+            routeDest = ev.routeDest,
+            boardStopName = ev.boardStopName,
+            boardStopId = ev.boardStopId,
+            boardLat = ev.originLat,
+            boardLon = ev.originLon,
+            gmbRouteId = ev.routeId,
+            gmbRouteSeq = ev.routeSeq,
+            destEn = ev.destEn,
+            href = "",
+            walkMin = ev.walkMin,
+            etaAt = pick.etaAt,
+            rideMin = ev.rideMin,
+            postWalkMin = ev.postWalkMin,
+            arrivalAt = pick.eval.arrivalAt,
+            slackMin = pick.eval.slackMin,
+            viable = pick.viable
+        )
+    }
+
+    private fun fetchNearbyOutcome(
+        ctx: Context,
+        ev: BoardingEvent,
+        now: Long,
+        fallbackLat: Double = ev.originLat,
+        fallbackLon: Double = ev.originLon,
+        excludeCo: String = ev.co,
+        excludeRouteNoArg: String = if (ev.co == "MTR") "" else ev.routeNo
+    ): NearbySearch.Outcome {
         if (ev.destLat.isNaN() || ev.destLon.isNaN()) {
-            finish(ctx, ev.copy(phase = BoardingLogic.PHASE_NO_ALT, result = null, reason = "no_dest"), null)
-            return Result.success()
+            return NearbySearch.Outcome(reason = "no_dest")
         }
-        val origin = LocationHelper.bestOrigin(ctx, ev.originLat, ev.originLon, now)
-        if (origin == null) {
-            finish(ctx, ev.copy(phase = BoardingLogic.PHASE_NO_ALT, result = null, reason = "no_location"), null)
-            return Result.success()
-        }
+        val origin = LocationHelper.bestOrigin(ctx, fallbackLat, fallbackLon, now)
+            ?: return NearbySearch.Outcome(reason = "no_location")
         val index = NearbyIndex.load(ctx)
-        if (index == null) {
-            finish(ctx, ev.copy(phase = BoardingLogic.PHASE_NO_ALT, result = null, reason = "index_error"), null)
-            return Result.success()
-        }
-        val excludeRouteNo = if (ev.co == "MTR") "" else ev.routeNo
-        val outcome = try {
+            ?: return NearbySearch.Outcome(reason = "index_error")
+        return try {
             NearbySearch.findBest(
                 index = index,
                 originLat = origin.first,
@@ -77,33 +228,27 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
                 destLon = ev.destLon,
                 deadlineAt = ev.deadlineAt,
                 bufferMin = ev.bufferMin,
-                excludeCo = ev.co,
-                excludeRouteNo = excludeRouteNo,
+                excludeCo = excludeCo,
+                excludeRouteNo = excludeRouteNoArg,
                 nowMs = now
             )
         } catch (e: Exception) {
-            Log.w("NextBusWidget", "nearby search failed", e)
+            Log.w(TAG, "nearby search failed", e)
             NearbySearch.Outcome(reason = "error")
         }
-        val trip = outcome.trip
-        if (trip != null) {
-            finish(ctx, ev.copy(phase = BoardingLogic.PHASE_ALT_FOUND, result = trip, reason = ""), trip)
-        } else {
-            finish(ctx, ev.copy(phase = BoardingLogic.PHASE_NO_ALT, result = null, reason = outcome.reason.ifBlank { "no_candidate" }), null)
-        }
-        return Result.success()
     }
 
-    private fun finish(ctx: Context, updated: BoardingEvent, trip: BoardingTrip?) {
-        // 避免搜尋期間用戶已經按咗 dismiss／追蹤另一個事件：只寫入仍然係同一事件兼 SEARCHING 嘅狀態
+    private fun finish(ctx: Context, updated: BoardingEvent, trip: BoardingTrip?, expectedPhase: String) {
+        // 避免搜尋期間用戶已經按咗 dismiss／追蹤另一個事件：只寫入仍然係同一事件兼預期狀態嘅結果
         val latest = WidgetStore.getBoardingEvent(ctx) ?: return
-        if (latest.id != updated.id || latest.phase != BoardingLogic.PHASE_SEARCHING) return
+        if (latest.id != updated.id || latest.phase != expectedPhase) return
         WidgetStore.saveBoardingEvent(ctx, updated)
         if (trip != null) BoardingNotifier.notifyResult(ctx, updated, trip)
         WidgetRenderer.renderAll(ctx)
     }
 
     companion object {
+        private const val TAG = "NextBusWidget"
         private const val EXTRA_EVENT_ID = "event_id"
         fun enqueue(ctx: Context, eventId: Long) {
             val req = OneTimeWorkRequestBuilder<BoardingSearchWorker>()
