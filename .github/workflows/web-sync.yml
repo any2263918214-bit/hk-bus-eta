@@ -25,12 +25,12 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/iMK5mWhptY" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/qhc8UR4FD3" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "a03aee93f237bd741d225de823ba45e2ccc52fcec8082db215e5973a6dca89ff  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "c62240166c9804c57cd2182a837987800a06717c458b58fc14eefcc9cc2cb50a  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
@@ -99,6 +99,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf web-stage
           git add -A
-          git commit -m "chore(release): Android v2.12.22 widget RemoteViews fix" || true
+          git commit -m "chore(release): Android v2.12.24 ETA honesty, remarks, hotspot and web landscape" || true
           git pull --rebase --autostash origin main
           git push
