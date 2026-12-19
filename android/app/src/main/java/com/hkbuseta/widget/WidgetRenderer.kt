@@ -541,7 +541,7 @@ object WidgetRenderer {
         views.setInt(chipId, "setBackgroundResource", chipDrawable)
         views.setTextColor(chipId, ContextCompat.getColor(context, chipTextColor))
 
-        // 大號粗體方向＋灰色站名
+        // 上車站名做大標題（粗體白字），方向縮細放下面
         val dest = fav.dest.ifBlank { fav.destEn }.ifBlank { "—" }
         views.setTextViewText(DEST_IDS[index], dest)
         views.setTextViewText(STOP_IDS[index], fav.stopName.ifBlank { "—" })
@@ -585,7 +585,7 @@ object WidgetRenderer {
             }
         }
 
-        // 下一班資訊：只寫「下班 N 分」，唔再跟「· 趕得上／趕唔切」
+        // 下一班資訊：只寫「次班 N 分」，唔再跟「· 趕得上／趕唔切」
         if (secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
             views.setTextViewText(ETA_NEXT_IDS[index], context.getString(R.string.widget_next_short, secondaryEta))
