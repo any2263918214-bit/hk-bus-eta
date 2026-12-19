@@ -1362,6 +1362,24 @@ svg{width:20px;height:20px;display:block}
 [data-theme="dark"] .cm-map-ctl button[data-cmloc].on{background:var(--primary);color:#fff}
 [data-theme="dark"] .cm-map-legend span{background:rgba(22,31,28,.9);color:#DCE6E1}
 [data-theme="dark"] .cm-map-legend i{border:0}
+/* v2.12.7：全程步行路線改為「上班／下班」雙頁可左右滑動 */
+.cm-pager-tabs{display:flex;align-items:center;gap:6px;padding:4px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.cm-pager-tab{flex:1;min-width:0;min-height:46px;padding:6px 8px;border:0;border-radius:12px;background:transparent;color:var(--ink3);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+.cm-pager-tab b{font-size:13px;font-weight:850;letter-spacing:-.01em}
+.cm-pager-tab small{font-size:9px;font-weight:650;line-height:1.3;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.cm-pager-tab.on{background:var(--primary);color:#fff;box-shadow:0 7px 16px -10px rgba(11,107,89,.7)}
+.cm-pager{position:relative;overflow:hidden;margin:0 -4px;padding:2px 4px 4px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cm-pager-track{display:flex;align-items:flex-start;transition:transform .28s cubic-bezier(.22,.8,.24,1);will-change:transform}
+.cm-pager-page{flex:0 0 100%;min-width:0;display:flex;flex-direction:column;gap:10px;padding:0 2px 2px}
+.cm-page-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0}
+.cm-page-title{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:850;letter-spacing:-.01em;color:var(--ink)}
+.cm-page-title i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--primary);flex:none}
+.cm-pager-page[data-page="pm"] .cm-page-title i{background:#C24E38}
+.cm-page-sub{font-size:9.5px;font-weight:650;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-pager-dots{display:flex;justify-content:center;align-items:center;gap:6px;padding:1px 0 0}
+.cm-pager-dot{display:inline-block;width:18px;height:5px;border-radius:99px;background:var(--line);transition:width .2s ease,background .2s ease;cursor:pointer}
+.cm-pager-dot.on{width:28px;background:var(--primary)}
+[data-theme="dark"] .cm-pager-tabs{background:var(--surface);border-color:rgba(255,255,255,.08)}
 .cm-leg-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;font-size:10.5px;line-height:1.5;color:var(--ink3)}
 .cm-leg-foot > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cm-src-badge{flex:none;padding:3px 7px;border-radius:7px;background:var(--primary-soft);color:var(--primary);font-size:9.5px;font-weight:800;white-space:nowrap}
@@ -3156,6 +3174,11 @@ const state = {
   commuteWalk: null,
   commuteWalkBusy: '',
   commuteWalkSeq: 0,
+  commuteMapPage: 'am',
+  commuteRetBoardWalk: null,
+  commuteRetBoardWalkSeq: 0,
+  commuteRetHomeWalk: null,
+  commuteRetHomeWalkSeq: 0,
   commuteDestWalk: null,
   commuteDestWalkSeq: 0,
   commutePlaceQ: '',
@@ -5417,7 +5440,18 @@ function parseCommute(raw){
     const rw = Number(raw.ret.walkMin);
     if(rrKey && rrKey.indexOf('.') > 0 && rBound && /^[A-Z]+\|.+/.test(rBoard) &&
        Number.isInteger(rw) && rw >= 0 && rw <= 60){
-      ret = {routeKey: rrKey, bound: rBound, boardStop: rBoard, walkMin: rw};
+      const rAlightRaw = String(raw.ret.alightStop || '');
+      const rAlight = (rAlightRaw && rAlightRaw !== rBoard && /^[A-Z]+\|.+/.test(rAlightRaw)) ? rAlightRaw : '';
+      let rHome = null;
+      if(raw.ret.home && typeof raw.ret.home === 'object' && !Array.isArray(raw.ret.home)){
+        const hn = String(raw.ret.home.name || '').trim().slice(0, 80);
+        const hla = +raw.ret.home.la, hlo = +raw.ret.home.lo;
+        const hsrc = ['als', 'photon', 'osm', 'gps'].indexOf(raw.ret.home.src) > -1 ? raw.ret.home.src : 'other';
+        if(hn && isFinite(hla) && isFinite(hlo) && hla > 22.1 && hla < 22.6 && hlo > 113.8 && hlo < 114.5){
+          rHome = {name: hn, la: hla, lo: hlo, src: hsrc};
+        }
+      }
+      ret = {routeKey: rrKey, bound: rBound, boardStop: rBoard, alightStop: rAlight, walkMin: rw, home: rHome};
     }
   }
   let dest = null;
@@ -6132,6 +6166,82 @@ function commuteEnsureDestWalk(cfg, force){
   Promise.race([req, timeout]).then(applyDest);
   req.then(function(res){ if(res) applyDest(res); });
 }
+/* v2.12.7：下班頁兩段步行路線 — 公司／學校 → 返程上車站、返程落車站 → 回家 */
+function commuteRetBoardWalkKey(cfg){
+  if(!cfg || !cfg.dest || !cfg.ret || !cfg.ret.boardStop) return '';
+  return 'rb|' + cfg.ret.boardStop + '|' + (+cfg.dest.la).toFixed(5) + ',' + (+cfg.dest.lo).toFixed(5);
+}
+function commuteRetHomeWalkKey(cfg){
+  if(!cfg || !cfg.ret || !cfg.ret.alightStop || !cfg.ret.home) return '';
+  return 'rh|' + cfg.ret.alightStop + '|' + (+cfg.ret.home.la).toFixed(5) + ',' + (+cfg.ret.home.lo).toFixed(5);
+}
+function commuteEnsureRetWalk(kind, cfg, force){
+  if(!cfg || !cfg.ret || !DB.stopMap) return;
+  const isBoard = kind === 'retboard';
+  const slotKey = isBoard ? 'commuteRetBoardWalk' : 'commuteRetHomeWalk';
+  const seqKey = isBoard ? 'commuteRetBoardWalkSeq' : 'commuteRetHomeWalkSeq';
+  let from, to, key;
+  if(isBoard){
+    if(!cfg.dest || !cfg.ret.boardStop) return;
+    const bs = DB.stopMap[cfg.ret.boardStop];
+    if(!bs || !isFinite(+bs.la) || !isFinite(+bs.lo)) return;
+    const cla = +cfg.dest.la, clo = +cfg.dest.lo;
+    if(!isFinite(cla) || !isFinite(clo)) return;
+    from = [cla, clo]; to = [+bs.la, +bs.lo];
+    key = commuteRetBoardWalkKey(cfg);
+  } else {
+    if(!cfg.ret.alightStop || !cfg.ret.home) return;
+    const as = DB.stopMap[cfg.ret.alightStop];
+    if(!as || !isFinite(+as.la) || !isFinite(+as.lo)) return;
+    const hla = +cfg.ret.home.la, hlo = +cfg.ret.home.lo;
+    if(!isFinite(hla) || !isFinite(hlo)) return;
+    from = [+as.la, +as.lo]; to = [hla, hlo];
+    key = commuteRetHomeWalkKey(cfg);
+  }
+  if(!key) return;
+  const cur = state[slotKey];
+  if(!force && cur && cur.key === key){
+    if(cur.status === 'loading' || cur.status === 'ok') return;
+    if(cur.status === 'err' && cur.at && Date.now() - cur.at < 15000) return;
+  }
+  const seq = (state[seqKey] || 0) + 1;
+  state[seqKey] = seq;
+  state[slotKey] = {key: key, status: 'loading', at: Date.now()};
+  commuteRenderIfOn();
+  const startedAt = Date.now();
+  const sd = commuteFallbackWalk(from[0], from[1], to[0], to[1]);
+  if(sd.dist <= 15){
+    state[slotKey] = {key: key, status: 'ok', min: 0, dist: sd.dist,
+      path: [[from[0], from[1]], [to[0], to[1]]], via: [], src: 'same', at: Date.now()};
+    commuteRenderIfOn();
+    return;
+  }
+  const timeout = new Promise(function(resolve){ setTimeout(function(){ resolve(null); }, 9000); });
+  function apply(res){
+    if(state[seqKey] !== seq) return false;
+    if(!state[slotKey] || state[slotKey].key !== key) return false;
+    if(!res && state[slotKey].status === 'ok' && +state[slotKey].at >= startedAt) return true;
+    if(res && commuteValidPath(res.path) && isFinite(+res.dist) && +res.dist > 0){
+      const dist = Math.round(+res.dist);
+      const min = (isFinite(+res.min) && +res.min > 0) ? +res.min : Math.max(1, Math.round(dist / 78));
+      state[slotKey] = {key: key, status: 'ok', min: Math.max(1, Math.round(min)), dist: dist,
+        path: res.path, via: Array.isArray(res.via) ? res.via.slice(0, 3) : [],
+        src: ['gov', 'osrm', 'valhalla'].indexOf(res.src) > -1 ? res.src : '', at: Date.now()};
+    } else {
+      state[slotKey] = {key: key, status: 'err', at: Date.now()};
+    }
+    commuteRenderIfOn();
+    return !!(res && state[slotKey].status === 'ok');
+  }
+  const req = Promise.resolve().then(function(){
+    if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.best !== 'function') return null;
+    return WALK_ROUTE.best([from[0], from[1]], [to[0], to[1]], function(first){
+      if(!state[slotKey] || state[slotKey].status === 'loading') apply(first);
+    });
+  }).catch(function(){ return null; });
+  Promise.race([req, timeout]).then(apply);
+  req.then(function(res){ if(res) apply(res); });
+}
 function commuteRenderIfOn(){
   if(onScreen('commute')) renderCoalesced('commute', null, 100);
   if(window.__widgetSyncSoon) window.__widgetSyncSoon(false);
@@ -6253,7 +6363,7 @@ function commuteEnsureDraft(params){
       alightStop: base ? (qS && !sameBoard ? '' : base.alightStop) : '',
       deadline: base ? base.deadline : '',
       offWork: base ? (base.offWork || '') : '',
-      ret: base && base.ret ? Object.assign({}, base.ret) : null,
+      ret: base && base.ret ? Object.assign({}, base.ret, {home: base.ret.home ? Object.assign({}, base.ret.home) : null}) : null,
       days: base ? base.days.slice() : [1, 2, 3, 4, 5],
       walkMode: base ? base.walkMode : 'auto',
       walkMin: base ? base.walkMin : null,
@@ -6263,7 +6373,8 @@ function commuteEnsureDraft(params){
   } else if(edit && state.commute){
     const c = state.commute;
     d = {routeKey: c.routeKey, bound: c.bound, boardStop: c.boardStop, alightStop: c.alightStop,
-         deadline: c.deadline, offWork: c.offWork || '', ret: c.ret ? Object.assign({}, c.ret) : null,
+         deadline: c.deadline, offWork: c.offWork || '',
+         ret: c.ret ? Object.assign({}, c.ret, {home: c.ret.home ? Object.assign({}, c.ret.home) : null}) : null,
          days: c.days.slice(), walkMode: c.walkMode, walkMin: c.walkMin, bufferMin: c.bufferMin,
          dest: c.dest ? Object.assign({}, c.dest) : null};
   }
@@ -6307,6 +6418,8 @@ function commuteEnsureView(params){
   if(cfg.offWork && cfg.ret){
     if(DB.byRoute[cfg.ret.routeKey]) commuteEnsureStops(cfg.ret.routeKey, cfg.ret.bound, 'ret');
     commuteEnsureRet(cfg, false);
+    commuteEnsureRetWalk('retboard', cfg, false);
+    commuteEnsureRetWalk('rethome', cfg, false);
   }
 }
 function commuteHeader(sub, right){
@@ -6485,6 +6598,14 @@ function closeSheetClean(){
 }
 function showCommutePlaceSheet(){
   if(document.querySelector('.sheet-mask')) return;
+  const ctx = state.commutePlaceCtx || '';
+  const homeMode = ctx === 'retForm' || ctx === 'retDash';
+  const hasDraft = !!(state.commuteDraft && !state.commuteDraft.__dash);
+  const hasPicked = homeMode
+    ? !!(hasDraft && state.commuteDraft.ret && state.commuteDraft.ret.home) ||
+      (!hasDraft && state.commutePlaceCtx === 'retDash' && state.commute && state.commute.ret && state.commute.ret.home)
+    : !!(hasDraft && state.commuteDraft.dest) ||
+      (state.commutePlaceCtx === 'dash' && state.commute && state.commute.dest);
   const closeIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.8 6.8l10.4 10.4M17.2 6.8 6.8 17.2"/></svg>';
   if(!state.commutePlaceRes) state.commutePlaceRes = {q: state.commutePlaceQ || '', st: 'idle', items: []};
   const wrap = document.createElement('div');
@@ -6492,12 +6613,14 @@ function showCommutePlaceSheet(){
   wrap.innerHTML = '<div class="sheet cm-place-sheet" role="dialog" aria-modal="true" aria-labelledby="cmPlaceTitle">'
     + '<div class="cs-handle" aria-hidden="true"></div>'
     + '<div class="cm-place-body">'
-    +   '<div class="cm-place-top"><div><span class="cs-kicker">DESTINATION</span><h2 id="cmPlaceTitle">落車後去邊度？</h2></div>'
+    +   '<div class="cm-place-top"><div><span class="cs-kicker">' + (homeMode ? 'HOME' : 'DESTINATION') + '</span><h2 id="cmPlaceTitle">' + (homeMode ? '下班落車後去邊度？' : '落車後去邊度？') + '</h2></div>'
     +     '<button class="cs-close" type="button" data-act="closeSheet" aria-label="關閉">' + closeIco + '</button></div>'
-    +   '<p class="cm-place-lead">輸入香港地址、大廈、屋苑或地點名；會先查政府地址庫，再計落車後最短可行走路線。</p>'
+    +   '<p class="cm-place-lead">' + (homeMode
+          ? '輸入香港地址、大廈、屋苑或地點名；會先查政府地址庫，再計下班落車後行返屋企嘅最短可行走路線。'
+          : '輸入香港地址、大廈、屋苑或地點名；會先查政府地址庫，再計落車後最短可行走路線。') + '</p>'
     +   '<div class="cm-place-search">' + I.search + '<input id="cmPlaceQ" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="例如：中環國際金融中心 / 香港大學" value="' + esc(state.commutePlaceQ || '') + '"></div>'
     +   '<div class="cm-place-list" id="cmPlaceList">' + commutePlaceListHtml() + '</div>'
-    +   ((state.commuteDraft && state.commuteDraft.dest) || (state.commutePlaceCtx === 'dash' && state.commute && state.commute.dest) ? '<button class="cm-place-clear" type="button" data-act="commutePlaceClear">清除已選目的地</button>' : '')
+    +   (hasPicked ? '<button class="cm-place-clear" type="button" data-act="commutePlaceClear">' + (homeMode ? '清除已選回家目的地' : '清除已選目的地') + '</button>' : '')
     + '</div></div>';
   mountSheet(wrap);
   wrap.addEventListener('click', function(e){ if(e.target === wrap) dismissSheet(); });
@@ -6508,8 +6631,32 @@ function showCommutePlaceSheet(){
   if(state.commutePlaceQ && String(state.commutePlaceQ).trim().length >= 2 && (!state.commutePlaceRes || state.commutePlaceRes.q !== String(state.commutePlaceQ).trim())) commutePlaceSearch(state.commutePlaceQ);
 }
 function commuteApplyDest(dest, clear){
+  const ctx = state.commutePlaceCtx || '';
+  const homeMode = ctx === 'retForm' || ctx === 'retDash';
   const d = state.commuteDraft && !state.commuteDraft.__dash ? state.commuteDraft : null;
-  const dash = state.commutePlaceCtx === 'dash' || !d;
+  const dash = ctx === 'dash' || ctx === 'retDash' || !d;
+  if(homeMode){
+    if(dash){
+      if(!state.commute || !state.commute.ret) return;
+      const ret = Object.assign({}, state.commute.ret, {home: clear ? null : dest});
+      const clean = parseCommute(Object.assign({}, state.commute, {ret: ret, savedAt: Date.now()}));
+      if(!clean){ toast('回家目的地格式有誤，請再試'); return; }
+      writeStore('bt.commute', clean);
+      state.commute = clean;
+      state.commuteRetHomeWalk = null;
+      state.commuteRetHomeWalkSeq = (state.commuteRetHomeWalkSeq || 0) + 1;
+      state.commuteDraft = null;
+      state.commuteDraftSig = '';
+      if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
+    } else {
+      if(!d.ret){ closeSheetClean(); toast('請先設定返程路線'); return; }
+      d.ret.home = clear ? null : dest;
+    }
+    closeSheetClean();
+    render({keepScroll: true});
+    toast(clear ? '已清除回家目的地' : ('已設定回家目的地：' + dest.name));
+    return;
+  }
   if(dash){
     if(!state.commute) return;
     const clean = parseCommute(Object.assign({}, state.commute, {dest: clear ? null : dest, savedAt: Date.now()}));
@@ -6529,8 +6676,8 @@ function commuteApplyDest(dest, clear){
   toast(clear ? '已清除目的地' : ('已設定目的地：' + dest.name));
 }
 /* ===== v2.10：全程最短步行路線圖（MapLibre 底圖 + SVG 即時後備） ===== */
-const CM_MAPS = {board: null, dest: null};
-const CM_CAM = {board: null, dest: null};
+const CM_MAPS = {board: null, dest: null, retboard: null, rethome: null};
+const CM_CAM = {board: null, dest: null, retboard: null, rethome: null};
 const CM_ICO = {
   zoomIn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>',
   zoomOut: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 11h14v2H5z"/></svg>',
@@ -6541,6 +6688,39 @@ let cmMapParkEl = null;
 function commuteMapData(leg){
   const cfg = state.commute;
   if(!cfg) return null;
+  if(leg === 'retboard'){
+    if(!cfg.dest) return {leg: 'retboard', status: 'unset', reason: 'nodest'};
+    if(!cfg.ret || !cfg.ret.routeKey || !cfg.ret.boardStop) return {leg: 'retboard', status: 'unset', reason: 'noret'};
+    const bs = DB.stopMap && DB.stopMap[cfg.ret.boardStop];
+    if(!bs || !isFinite(+bs.la) || !isFinite(+bs.lo)) return {leg: 'retboard', status: 'err'};
+    const key = commuteRetBoardWalkKey(cfg);
+    const rw = state.commuteRetBoardWalk;
+    const base = {leg: 'retboard', from: [+cfg.dest.la, +cfg.dest.lo], to: [+bs.la, +bs.lo],
+      fromLabel: cfg.dest.name || '公司／學校', toLabel: commuteStopName(cfg.ret.boardStop)};
+    if(rw && rw.key === key && rw.status === 'ok' && commuteValidPath(rw.path)){
+      return Object.assign(base, {status: 'ok', path: rw.path, dist: +rw.dist, min: +rw.min,
+        via: rw.via || [], src: rw.src || ''});
+    }
+    if(rw && rw.key === key && rw.status === 'err') return Object.assign(base, {status: 'err'});
+    return Object.assign(base, {status: 'loading'});
+  }
+  if(leg === 'rethome'){
+    if(!cfg.ret || !cfg.ret.routeKey) return {leg: 'rethome', status: 'unset', reason: 'noret'};
+    if(!cfg.ret.alightStop) return {leg: 'rethome', status: 'unset', reason: 'noalight'};
+    if(!cfg.ret.home) return {leg: 'rethome', status: 'unset', reason: 'nohome'};
+    const as = DB.stopMap && DB.stopMap[cfg.ret.alightStop];
+    if(!as || !isFinite(+as.la) || !isFinite(+as.lo)) return {leg: 'rethome', status: 'err'};
+    const key = commuteRetHomeWalkKey(cfg);
+    const rh = state.commuteRetHomeWalk;
+    const base = {leg: 'rethome', from: [+as.la, +as.lo], to: [+cfg.ret.home.la, +cfg.ret.home.lo],
+      fromLabel: commuteStopName(cfg.ret.alightStop), toLabel: cfg.ret.home.name};
+    if(rh && rh.key === key && rh.status === 'ok' && commuteValidPath(rh.path)){
+      return Object.assign(base, {status: 'ok', path: rh.path, dist: +rh.dist, min: +rh.min,
+        via: rh.via || [], src: rh.src || ''});
+    }
+    if(rh && rh.key === key && rh.status === 'err') return Object.assign(base, {status: 'err'});
+    return Object.assign(base, {status: 'loading'});
+  }
   if(leg === 'board'){
     if(cfg.walkMode === 'manual') return {leg: 'board', status: 'manual'};
     const bs = DB.stopMap && DB.stopMap[cfg.boardStop];
@@ -7084,20 +7264,91 @@ function commuteMapMountSlot(leg, slot, data){
   cmSeedLive();
   cmMapInitLib(rec, leg, data, sig);
 }
+function commuteMapSlotId(leg){
+  if(leg === 'board') return 'cmMapBoard';
+  if(leg === 'dest') return 'cmMapDest';
+  if(leg === 'retboard') return 'cmMapRetBoard';
+  return 'cmMapRetHome';
+}
+function commutePagerResizeMaps(){
+  Object.keys(CM_MAPS).forEach(function(k){
+    const r = CM_MAPS[k];
+    if(r && r.map){ try{ r.map.resize(); }catch(e){} }
+  });
+}
+function commutePagerApply(animate){
+  const track = document.getElementById('cmPagerTrack');
+  const pager = document.getElementById('cmPager');
+  if(!track) return;
+  const page = state.commuteMapPage === 'pm' ? 'pm' : 'am';
+  if(animate){
+    track.style.transition = '';
+    track.style.transform = 'translateX(' + (page === 'pm' ? '-100%' : '0%') + ')';
+  } else {
+    track.style.transition = 'none';
+    track.style.transform = 'translateX(' + (page === 'pm' ? '-100%' : '0%') + ')';
+    requestAnimationFrame(function(){ try{ track.style.transition = ''; }catch(e){} });
+  }
+  if(pager) pager.setAttribute('data-page', page);
+  const tabs = document.querySelectorAll('.cm-pager-tab');
+  for(let i = 0; i < tabs.length; i++){
+    const on = tabs[i].getAttribute('data-page') === page;
+    tabs[i].classList.toggle('on', on);
+    tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  const dots = document.querySelectorAll('.cm-pager-dot');
+  for(let j = 0; j < dots.length; j++) dots[j].classList.toggle('on', dots[j].getAttribute('data-page') === page);
+  if(animate){
+    commutePagerResizeMaps();
+    setTimeout(commutePagerResizeMaps, 320);
+  }
+}
+function commutePagerSet(page){
+  if(page !== 'am' && page !== 'pm') return;
+  if((state.commuteMapPage === 'pm' ? 'pm' : 'am') === page) return;
+  state.commuteMapPage = page;
+  commutePagerApply(true);
+}
+function commutePagerBind(){
+  const pager = document.getElementById('cmPager');
+  if(!pager || pager.dataset.bound === '1') return;
+  pager.dataset.bound = '1';
+  let sx = 0, sy = 0, tracking = false;
+  pager.addEventListener('touchstart', function(e){
+    if(!e.touches || e.touches.length !== 1){ tracking = false; return; }
+    const t = e.target;
+    if(t && t.closest && t.closest('.maplibregl-canvas,.maplibregl-control-container,.cm-map-ctl,.cm-map-attr,button,a,select,input')){ tracking = false; return; }
+    tracking = true;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive: true});
+  pager.addEventListener('touchend', function(e){
+    if(!tracking) return;
+    tracking = false;
+    const t = e.changedTouches && e.changedTouches[0];
+    if(!t) return;
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if(Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+    const cur = state.commuteMapPage === 'pm' ? 'pm' : 'am';
+    if(dx < 0 && cur === 'am') commutePagerSet('pm');
+    else if(dx > 0 && cur === 'pm') commutePagerSet('am');
+  }, {passive: true});
+}
 function commuteMapsAfterRender(){
   cmSeedLive();
-  ['board', 'dest'].forEach(function(leg){
+  ['board', 'dest', 'retboard', 'rethome'].forEach(function(leg){
     const data = commuteMapData(leg);
-    const slot = document.getElementById(leg === 'board' ? 'cmMapBoard' : 'cmMapDest');
+    const slot = document.getElementById(commuteMapSlotId(leg));
     if(!data || data.status !== 'ok' || !slot){
       cmDestroyMap(leg);
       return;
     }
     commuteMapMountSlot(leg, slot, data);
   });
+  commutePagerBind();
+  commutePagerApply(false);
 }
 function commuteMapSlotHtml(leg, data){
-  const id = leg === 'board' ? 'cmMapBoard' : 'cmMapDest';
+  const id = commuteMapSlotId(leg);
   if(data.status === 'ok') return '<div class="cm-map-slot" id="' + id + '" data-cm-map="' + leg + '"></div>';
   if(data.status === 'loading'){
     return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state">' + I.spin
@@ -7147,17 +7398,112 @@ function commuteLegCard(leg, cfg, walk){
       + commuteMapSlotHtml('board', data)
       + foot + '</article>';
   }
-  if(!cfg.dest){
-    return '<article class="cm-leg-card cm-leg-cta" data-leg="dest">'
+  if(leg === 'dest'){
+    if(!cfg.dest){
+      return '<article class="cm-leg-card cm-leg-cta" data-leg="dest">'
+        + '<div class="cm-leg-head"><span class="cm-leg-no">02</span>'
+        + '<div class="cm-leg-title"><b>落車站 → 目的地</b><span>設定後即計落車後最短步行路線</span></div>'
+        + '<span class="cm-sec-badge">未設定</span></div>'
+        + '<button class="cm-dest-unlock" type="button" data-act="commutePlaceOpen">'
+        + '<span class="cm-dest-unlock-ico">' + I.pin + '</span>'
+        + '<span class="cm-dest-unlock-main"><b>設定目的地</b><small>輸入地址或地點，連落車後步行時間一齊計入最遲出發判斷</small></span>'
+        + I.arrow + '</button></article>';
+    }
+    const data = commuteMapData('dest');
+    const ok = data && data.status === 'ok';
+    const stat = ok
+      ? '<div class="cm-leg-stat"><b>' + Math.round(+data.min) + '</b><em>分鐘</em>' + (data.dist ? '<i>約 ' + esc(fmtDist(data.dist)) + '</i>' : '') + '</div>'
+      : '<div class="cm-leg-stat"><b>' + (data && data.status === 'loading' ? '…' : '—') + '</b><i>' + (data && data.status === 'loading' ? '計算中' : '未能計算') + '</i></div>';
+    let foot = '';
+    if(ok){
+      const via = (data.via || []).filter(Boolean);
+      const viaTxt = data.src === 'same' ? '落車即到目的地' : (via.length ? '途經 ' + via.join(' · ') : '已選最短可行走路線');
+      foot = '<div class="cm-leg-foot"><span>' + esc(viaTxt) + '</span>'
+        + '<span class="cm-src-badge">' + esc(commuteSrcLabel(data.src) || '最短路線') + '</span></div>';
+    } else if(data && data.status === 'loading'){
+      foot = '<div class="cm-leg-foot"><span>比對政府行人路網／OSRM／Valhalla</span><span class="cm-src-badge">計算中</span></div>';
+    } else {
+      foot = '<div class="cm-leg-foot"><span>未能取得落車後最短步行路線</span><span class="cm-src-badge">重試</span></div>';
+    }
+    return '<article class="cm-leg-card" data-leg="dest">'
       + '<div class="cm-leg-head"><span class="cm-leg-no">02</span>'
-      + '<div class="cm-leg-title"><b>落車站 → 目的地</b><span>設定後即計落車後最短步行路線</span></div>'
-      + '<span class="cm-sec-badge">未設定</span></div>'
-      + '<button class="cm-dest-unlock" type="button" data-act="commutePlaceOpen">'
-      + '<span class="cm-dest-unlock-ico">' + I.pin + '</span>'
-      + '<span class="cm-dest-unlock-main"><b>設定目的地</b><small>輸入地址或地點，連落車後步行時間一齊計入最遲出發判斷</small></span>'
-      + I.arrow + '</button></article>';
+      + '<div class="cm-leg-title"><b>落車站 → 目的地</b><span>' + esc(commuteStopName(cfg.alightStop)) + ' → ' + esc(cfg.dest.name) + '</span></div>'
+      + stat + '</div>'
+      + commuteMapSlotHtml('dest', data)
+      + foot + '</article>';
   }
-  const data = commuteMapData('dest');
+  if(leg === 'retboard'){
+    const hasRet = !!(cfg.ret && cfg.ret.routeKey && cfg.ret.boardStop);
+    if(!hasRet || !cfg.dest){
+      const unlock = !hasRet
+        ? '<button class="cm-dest-unlock" type="button" data-act="go" data-href="#/commute?edit=1">'
+          + '<span class="cm-dest-unlock-ico">' + I.route + '</span>'
+          + '<span class="cm-dest-unlock-main"><b>設定下班／放學返程</b><small>揀返程路線同返程上車站</small></span>'
+          + I.arrow + '</button>'
+        : '<button class="cm-dest-unlock" type="button" data-act="commutePlaceOpen">'
+          + '<span class="cm-dest-unlock-ico">' + I.pin + '</span>'
+          + '<span class="cm-dest-unlock-main"><b>先設定公司／學校位置</b><small>用早上「落車後目的地」做下班出發點</small></span>'
+          + I.arrow + '</button>';
+      return '<article class="cm-leg-card cm-leg-cta" data-leg="retboard">'
+        + '<div class="cm-leg-head"><span class="cm-leg-no">01</span>'
+        + '<div class="cm-leg-title"><b>公司 → 返程站</b><span>'
+        + esc(cfg.dest ? cfg.dest.name : '公司／學校（未設定）') + ' → '
+        + esc(hasRet ? commuteStopName(cfg.ret.boardStop) : '未設定返程站') + '</span></div>'
+        + '<span class="cm-sec-badge">未設定</span></div>' + unlock + '</article>';
+    }
+    const data = commuteMapData('retboard');
+    const ok = data && data.status === 'ok';
+    const stat = ok
+      ? '<div class="cm-leg-stat"><b>' + Math.round(+data.min) + '</b><em>分鐘</em>' + (data.dist ? '<i>約 ' + esc(fmtDist(data.dist)) + '</i>' : '') + '</div>'
+      : '<div class="cm-leg-stat"><b>' + (data && data.status === 'loading' ? '…' : '—') + '</b><i>' + (data && data.status === 'loading' ? '計算中' : '未能計算') + '</i></div>';
+    let foot = '';
+    if(ok){
+      const via = (data.via || []).filter(Boolean);
+      const viaTxt = data.src === 'same' ? '公司／學校就在返程站旁' : (via.length ? '途經 ' + via.join(' · ') : '已選最短可行走路線');
+      foot = '<div class="cm-leg-foot"><span>' + esc(viaTxt) + '</span>'
+        + '<span class="cm-src-badge">' + esc(commuteSrcLabel(data.src) || '最短路線') + '</span></div>';
+    } else if(data && data.status === 'loading'){
+      foot = '<div class="cm-leg-foot"><span>比對政府行人路網／OSRM／Valhalla</span><span class="cm-src-badge">計算中</span></div>';
+    } else {
+      foot = '<div class="cm-leg-foot"><span>未能取得公司／學校去返程站嘅步行路線</span><span class="cm-src-badge">重試</span></div>';
+    }
+    return '<article class="cm-leg-card" data-leg="retboard">'
+      + '<div class="cm-leg-head"><span class="cm-leg-no">01</span>'
+      + '<div class="cm-leg-title"><b>公司 → 返程站</b><span>' + esc(cfg.dest.name) + ' → ' + esc(commuteStopName(cfg.ret.boardStop)) + '</span></div>'
+      + stat + '</div>'
+      + commuteMapSlotHtml('retboard', data)
+      + foot + '</article>';
+  }
+  /* rethome */
+  const hasRet = !!(cfg.ret && cfg.ret.routeKey);
+  const hasAlight = !!(cfg.ret && cfg.ret.alightStop);
+  const hasHome = !!(cfg.ret && cfg.ret.home);
+  if(!hasRet || !hasAlight || !hasHome){
+    let unlock;
+    if(!hasRet){
+      unlock = '<button class="cm-dest-unlock" type="button" data-act="go" data-href="#/commute?edit=1">'
+        + '<span class="cm-dest-unlock-ico">' + I.route + '</span>'
+        + '<span class="cm-dest-unlock-main"><b>設定下班／放學返程</b><small>先揀返程路線同上、落車站</small></span>'
+        + I.arrow + '</button>';
+    } else if(!hasAlight){
+      unlock = '<button class="cm-dest-unlock" type="button" data-act="go" data-href="#/commute?edit=1">'
+        + '<span class="cm-dest-unlock-ico">' + I.route + '</span>'
+        + '<span class="cm-dest-unlock-main"><b>設定返程落車站</b><small>揀返程落車站，先畫到落車後返屋企路線</small></span>'
+        + I.arrow + '</button>';
+    } else {
+      unlock = '<button class="cm-dest-unlock" type="button" data-act="commutePlaceOpen" data-home="1">'
+        + '<span class="cm-dest-unlock-ico">' + I.pin + '</span>'
+        + '<span class="cm-dest-unlock-main"><b>設定回家目的地</b><small>輸入地址／屋苑，計落車後行返屋企最短步行路線</small></span>'
+        + I.arrow + '</button>';
+    }
+    return '<article class="cm-leg-card cm-leg-cta" data-leg="rethome">'
+      + '<div class="cm-leg-head"><span class="cm-leg-no">02</span>'
+      + '<div class="cm-leg-title"><b>落車站 → 回家</b><span>'
+      + esc(hasAlight ? commuteStopName(cfg.ret.alightStop) : '未設定返程落車站') + ' → '
+      + esc(hasHome ? cfg.ret.home.name : '未設定回家目的地') + '</span></div>'
+      + '<span class="cm-sec-badge">未設定</span></div>' + unlock + '</article>';
+  }
+  const data = commuteMapData('rethome');
   const ok = data && data.status === 'ok';
   const stat = ok
     ? '<div class="cm-leg-stat"><b>' + Math.round(+data.min) + '</b><em>分鐘</em>' + (data.dist ? '<i>約 ' + esc(fmtDist(data.dist)) + '</i>' : '') + '</div>'
@@ -7165,28 +7511,51 @@ function commuteLegCard(leg, cfg, walk){
   let foot = '';
   if(ok){
     const via = (data.via || []).filter(Boolean);
-    const viaTxt = data.src === 'same' ? '落車即到目的地' : (via.length ? '途經 ' + via.join(' · ') : '已選最短可行走路線');
+    const viaTxt = data.src === 'same' ? '落車即到屋企' : (via.length ? '途經 ' + via.join(' · ') : '已選最短可行走路線');
     foot = '<div class="cm-leg-foot"><span>' + esc(viaTxt) + '</span>'
       + '<span class="cm-src-badge">' + esc(commuteSrcLabel(data.src) || '最短路線') + '</span></div>';
   } else if(data && data.status === 'loading'){
     foot = '<div class="cm-leg-foot"><span>比對政府行人路網／OSRM／Valhalla</span><span class="cm-src-badge">計算中</span></div>';
   } else {
-    foot = '<div class="cm-leg-foot"><span>未能取得落車後最短步行路線</span><span class="cm-src-badge">重試</span></div>';
+    foot = '<div class="cm-leg-foot"><span>未能取得落車後返屋企嘅步行路線</span><span class="cm-src-badge">重試</span></div>';
   }
-  return '<article class="cm-leg-card" data-leg="dest">'
+  return '<article class="cm-leg-card" data-leg="rethome">'
     + '<div class="cm-leg-head"><span class="cm-leg-no">02</span>'
-    + '<div class="cm-leg-title"><b>落車站 → 目的地</b><span>' + esc(commuteStopName(cfg.alightStop)) + ' → ' + esc(cfg.dest.name) + '</span></div>'
+    + '<div class="cm-leg-title"><b>落車站 → 回家</b><span>' + esc(commuteStopName(cfg.ret.alightStop)) + ' → ' + esc(cfg.ret.home.name) + '</span></div>'
     + stat + '</div>'
-    + commuteMapSlotHtml('dest', data)
+    + commuteMapSlotHtml('rethome', data)
     + foot + '</article>';
 }
 function commuteRouteMapsHtml(cfg, walk){
+  const page = state.commuteMapPage === 'pm' ? 'pm' : 'am';
+  const tabs = '<div class="cm-pager-tabs" role="tablist" aria-label="上班下班步行路線">'
+    + '<button type="button" class="cm-pager-tab' + (page === 'am' ? ' on' : '') + '" role="tab" aria-selected="' + (page === 'am' ? 'true' : 'false') + '" data-act="commuteMapPage" data-page="am"><b>上班</b><small>起點 → 上車站 → 目的地</small></button>'
+    + '<button type="button" class="cm-pager-tab' + (page === 'pm' ? ' on' : '') + '" role="tab" aria-selected="' + (page === 'pm' ? 'true' : 'false') + '" data-act="commuteMapPage" data-page="pm"><b>下班</b><small>公司 → 返程站 → 回家</small></button>'
+    + '</div>';
+  const amPage = '<section class="cm-pager-page" data-page="am" aria-label="上班路線">'
+    + '<div class="cm-page-head"><div class="cm-page-title"><i></i>上班</div><span class="cm-page-sub">出門 → 上車站 → 公司／學校</span></div>'
+    + commuteLegCard('board', cfg, walk)
+    + commuteLegCard('dest', cfg, walk)
+    + '</section>';
+  const pmPage = '<section class="cm-pager-page" data-page="pm" aria-label="下班路線">'
+    + '<div class="cm-page-head"><div class="cm-page-title"><i></i>下班</div><span class="cm-page-sub">公司 → 返程站 → 回家</span></div>'
+    + commuteLegCard('retboard', cfg, walk)
+    + commuteLegCard('rethome', cfg, walk)
+    + '</section>';
   return '<section class="cm-route-maps" aria-label="全程最短步行路線">'
     + '<div class="cm-sec-head"><div><span class="cm-sec-kicker">DOOR TO DOOR</span><h3>全程最短步行路線</h3></div>'
     + '<span class="cm-sec-badge">三源比對</span></div>'
-    + '<p class="cm-sec-sub">兩段都比對政府行人路網（含天橋、樓梯、行人隧道）、OSRM、Valhalla 嘅候選路線後取最短。地圖可單指移動、雙指縮放，並顯示你嘅即時位置同朝向。</p>'
-    + commuteLegCard('board', cfg, walk)
-    + commuteLegCard('dest', cfg, walk)
+    + '<p class="cm-sec-sub">左右滑動切換「上班／下班」；四段都比對政府行人路網（含天橋、樓梯、行人隧道）、OSRM、Valhalla 嘅候選路線後取最短。地圖可單指移動、雙指縮放，並顯示你嘅即時位置同朝向。</p>'
+    + tabs
+    + '<div class="cm-pager" id="cmPager" data-page="' + page + '">'
+    +   '<div class="cm-pager-track" id="cmPagerTrack" style="transform:translateX(' + (page === 'pm' ? '-100%' : '0%') + ')">'
+    +     amPage + pmPage
+    +   '</div>'
+    + '</div>'
+    + '<div class="cm-pager-dots" aria-hidden="true">'
+    +   '<span class="cm-pager-dot' + (page === 'am' ? ' on' : '') + '" data-act="commuteMapPage" data-page="am"></span>'
+    +   '<span class="cm-pager-dot' + (page === 'pm' ? ' on' : '') + '" data-act="commuteMapPage" data-page="pm"></span>'
+    + '</div>'
     + '</section>';
 }
 function commuteDetailText(d, cfg, now, ride, walk, data, stale, loading){
@@ -7464,29 +7833,56 @@ function commuteViewForm(draft, params){
     const rSt = state.commuteRetStops;
     const rLoading = !rSt || rSt.key !== rStKey || rSt.loading;
     const rErr = !!(rSt && rSt.key === rStKey && !rSt.loading && (rSt.err || !rSt.list || !rSt.list.length));
-    let boardSel = '';
+    let boardSel = '', alightSel = '';
     if(rLoading){
       boardSel = '<div class="cm-loading">' + I.spin + '<span>正在讀取返程站序，稍等…</span></div>';
     } else if(rErr){
       boardSel = '<div class="cm-inline"><span><b>未能讀取返程站序</b><span>請檢查網絡再試</span></span>'
         + '<button type="button" class="cm-inline-link" data-act="commuteRetStopsRetry">重試</button></div>';
     } else {
+      let rbi = -1, rai = -1;
+      for(let i = 0; i < rSt.list.length; i++){
+        if(rSt.list[i].key === draft.ret.boardStop) rbi = i;
+        if(rSt.list[i].key === draft.ret.alightStop) rai = i;
+      }
+      if(rbi < 0) draft.ret.alightStop = '';
+      else if(rai <= rbi) draft.ret.alightStop = '';
       let opts = '<option value="">請揀返程上車站</option>';
       rSt.list.forEach(function(stop){
         opts += '<option value="' + esc(stop.key) + '"' + (stop.key === draft.ret.boardStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
       });
       boardSel = '<select id="cmRetBoard" class="cm-select" data-cm="retBoard">' + opts + '</select>';
+      let aOpts = '<option value="">' + (rbi < 0 ? '請先揀返程上車站' : '請揀返程下車站（可選）') + '</option>';
+      if(rbi >= 0){
+        rSt.list.slice(rbi + 1).forEach(function(stop){
+          aOpts += '<option value="' + esc(stop.key) + '"' + (stop.key === draft.ret.alightStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
+        });
+      }
+      alightSel = '<div class="cm-field" style="margin-top:10px"><label class="cm-label" for="cmRetAlight">返程下車站</label>'
+        + '<select id="cmRetAlight" class="cm-select" data-cm="retAlight"' + (rbi < 0 ? ' disabled' : '') + '>' + aOpts + '</select>'
+        + '<p class="cm-hint">揀返程路線喺邊個站落車；第二頁「下班」會畫出落車站行返屋企嘅最短步行路線。</p></div>';
     }
+    const homeHtml = draft.ret.home
+      ? '<div class="cm-field"><span class="cm-label">回家目的地（可選）</span>'
+        + '<div class="cm-dest-picked"><span class="cm-dest-picked-ico">' + I.pin + '</span>'
+        + '<div class="cm-dest-picked-main"><b>' + esc(draft.ret.home.name) + '</b><span>下班落車後最短步行路線同時間</span></div>'
+        + '<button type="button" data-act="commutePlaceOpen" data-home="1">更改</button></div>'
+        + '<p class="cm-hint">設定後「下班」頁會顯示落車站行返屋企嘅最短步行路線圖。</p></div>'
+      : '<div class="cm-field"><span class="cm-label">回家目的地（可選）</span>'
+        + '<button type="button" class="cm-dest-add" data-act="commutePlaceOpen" data-home="1">' + I.pin + '<span>設定回家目的地（地址／屋苑）</span></button>'
+        + '<p class="cm-hint">設定後「下班」頁會顯示落車站行返屋企嘅最短步行路線圖。</p></div>';
     retHtml = '<div class="cm-card" style="margin-top:12px">'
       + '<div class="cm-route-card" style="padding:0 0 10px;border:0">' + (rr
         ? '<div class="cm-route-main"><b>' + chip(rno(rRk), rco(rRk)) + ' 往 ' + esc(rr.dest || '') + '</b>'
           + '<span>' + esc(rr.orig || '') + ' 開出 · 返程</span></div>'
         : '<div class="cm-route-main"><b>返程路線資料未載入</b></div>') + '</div>'
       + boardSel
+      + alightSel
       + '<div class="cm-field" style="margin-top:10px"><label class="cm-label" for="cmRetWalk">放工／放學行去車站（分鐘）</label>'
       + '<input id="cmRetWalk" class="cm-input" type="number" inputmode="numeric" min="0" max="60" step="1" value="'
       + (Number.isInteger(draft.ret.walkMin) ? draft.ret.walkMin : 0) + '" data-cm="retWalk">'
       + '<p class="cm-hint">由公司／學校行去返程上車站所需分鐘（0–60）。用嚟計你準時放工後行到車站，仲趕唔趕得上第一班車。</p></div>'
+      + homeHtml
       + '<button type="button" class="cm-btn ghost" style="margin-top:4px" data-act="commuteRetPickStart">更換返程路線</button>'
       + '</div>';
   } else {
@@ -7565,6 +7961,8 @@ function commuteSaveDraft(){
   if(bfEl) d.bufferMin = bfEl.value.trim() === '' ? 0 : Number(bfEl.value);
   const rbEl = document.getElementById('cmRetBoard');
   if(rbEl && d.ret) d.ret.boardStop = rbEl.value || '';
+  const raEl = document.getElementById('cmRetAlight');
+  if(raEl && d.ret) d.ret.alightStop = raEl.value || '';
   const rwEl = document.getElementById('cmRetWalk');
   if(rwEl && d.ret) d.ret.walkMin = rwEl.value.trim() === '' ? 0 : Number(rwEl.value);
   if(d.walkMode === 'manual'){
@@ -7586,6 +7984,19 @@ function commuteSaveDraft(){
     if(!d.ret || !d.ret.routeKey || !d.ret.bound || !d.ret.boardStop){ toast('請揀下班／放學返程路線同上車站'); return; }
     if(!Number.isInteger(d.ret.walkMin) || d.ret.walkMin < 0 || d.ret.walkMin > 60){
       toast('放工／放學行去車站時間請填 0–60 分鐘整數'); return;
+    }
+    if(d.ret.alightStop){
+      const rSt = state.commuteRetStops;
+      const rKey = commuteStopsKey(d.ret.routeKey, d.ret.bound);
+      if(!rSt || rSt.key !== rKey || !rSt.list || !rSt.list.length){
+        toast('返程站序仲未載入，請稍後再試'); return;
+      }
+      let rbi = -1, rai = -1;
+      for(let i = 0; i < rSt.list.length; i++){
+        if(rSt.list[i].key === d.ret.boardStop) rbi = i;
+        if(rSt.list[i].key === d.ret.alightStop) rai = i;
+      }
+      if(rai < 0 || rai <= rbi){ toast('返程下車站要喺返程上車站之後'); return; }
     }
   }
   const days = (d.days || []).map(Number).filter(function(x, i, a){
@@ -7622,6 +8033,10 @@ function commuteSaveDraft(){
   state.commuteRide = null;
   state.commuteDestWalk = null;
   state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
+  state.commuteRetBoardWalk = null;
+  state.commuteRetBoardWalkSeq = (state.commuteRetBoardWalkSeq || 0) + 1;
+  state.commuteRetHomeWalk = null;
+  state.commuteRetHomeWalkSeq = (state.commuteRetHomeWalkSeq || 0) + 1;
   if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
   go('#/commute');
   toast('已儲存通勤設定');
@@ -12147,7 +12562,8 @@ document.addEventListener('click', function(e){
       }
       if(d){
         const prevWalk = d.ret && d.ret.walkMin !== undefined && d.ret.walkMin !== null ? d.ret.walkMin : 0;
-        d.ret = {routeKey: h.p1, bound: bound, boardStop: stop || '', walkMin: prevWalk};
+        const prevHome = d.ret && d.ret.home ? Object.assign({}, d.ret.home) : null;
+        d.ret = {routeKey: h.p1, bound: bound, boardStop: stop || '', alightStop: '', walkMin: prevWalk, home: prevHome};
         state.commuteRetStops = null;
       }
       state.focusStop = '';
@@ -12167,10 +12583,11 @@ document.addEventListener('click', function(e){
   }
   else if(act === 'commutePlaceOpen'){
     const h = parseHash();
+    const wantHome = !!el.dataset.home;
     if(h.view === 'commute' && state.commuteDraft && !state.commuteDraft.__dash){
-      state.commutePlaceCtx = 'form';
+      state.commutePlaceCtx = wantHome ? 'retForm' : 'form';
     } else if(state.commute){
-      state.commutePlaceCtx = 'dash';
+      state.commutePlaceCtx = wantHome ? 'retDash' : 'dash';
     } else {
       return;
     }
@@ -12181,7 +12598,7 @@ document.addEventListener('click', function(e){
     const res = state.commutePlaceRes;
     const item = res && res.items ? res.items[i] : null;
     if(!item) return;
-    if(state.commutePlaceCtx !== 'dash' && !(state.commuteDraft && !state.commuteDraft.__dash)) return;
+    if(['dash', 'retDash'].indexOf(state.commutePlaceCtx) === -1 && !(state.commuteDraft && !state.commuteDraft.__dash)) return;
     const dest = {name: String(item.dn || '').trim().slice(0, 80), la: +item.la, lo: +item.lo,
       src: ['als', 'photon', 'osm'].indexOf(item.src) > -1 ? item.src : 'other'};
     if(!dest.name || !isFinite(dest.la) || !isFinite(dest.lo)) return;
@@ -12195,17 +12612,29 @@ document.addEventListener('click', function(e){
   else if(act === 'commutePlaceClear'){
     commuteApplyDest(null, true);
   }
+  else if(act === 'commuteMapPage'){
+    commutePagerSet(el.dataset.page === 'pm' ? 'pm' : 'am');
+  }
   else if(act === 'commuteRetryLeg'){
     const cfg = state.commute;
     if(!cfg) return;
-    const leg = el.dataset.leg === 'board' ? 'board' : 'dest';
+    const rawLeg = el.dataset.leg || '';
+    const leg = (rawLeg === 'board' || rawLeg === 'retboard' || rawLeg === 'rethome') ? rawLeg : 'dest';
     if(leg === 'board'){
       state.commuteWalkBusy = '';
       commuteEnsureWalk(cfg, true);
-    } else {
+    } else if(leg === 'dest'){
       state.commuteDestWalk = null;
       state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
       commuteEnsureDestWalk(cfg, true);
+    } else if(leg === 'retboard'){
+      state.commuteRetBoardWalk = null;
+      state.commuteRetBoardWalkSeq = (state.commuteRetBoardWalkSeq || 0) + 1;
+      commuteEnsureRetWalk('retboard', cfg, true);
+    } else {
+      state.commuteRetHomeWalk = null;
+      state.commuteRetHomeWalkSeq = (state.commuteRetHomeWalkSeq || 0) + 1;
+      commuteEnsureRetWalk('rethome', cfg, true);
     }
     render({keepScroll: true});
     toast('正在重試最短步行路線');
@@ -12252,6 +12681,12 @@ document.addEventListener('click', function(e){
     commuteEnsureRet(cfg, true);
     commuteEnsureWalk(cfg, true);
     commuteEnsureDestWalk(cfg, true);
+    state.commuteRetBoardWalk = null;
+    state.commuteRetBoardWalkSeq = (state.commuteRetBoardWalkSeq || 0) + 1;
+    state.commuteRetHomeWalk = null;
+    state.commuteRetHomeWalkSeq = (state.commuteRetHomeWalkSeq || 0) + 1;
+    commuteEnsureRetWalk('retboard', cfg, true);
+    commuteEnsureRetWalk('rethome', cfg, true);
     toast('正在更新到站時間同步行路線');
     render({keepScroll: true});
   }
@@ -12265,6 +12700,9 @@ document.addEventListener('click', function(e){
     state.commuteRide = null; state.commuteWalk = null;
     state.commuteWalkBusy = ''; state.commuteWalkSeq = (state.commuteWalkSeq || 0) + 1;
     state.commuteDestWalk = null; state.commuteDestWalkSeq = (state.commuteDestWalkSeq || 0) + 1;
+    state.commuteRetBoardWalk = null; state.commuteRetBoardWalkSeq = (state.commuteRetBoardWalkSeq || 0) + 1;
+    state.commuteRetHomeWalk = null; state.commuteRetHomeWalkSeq = (state.commuteRetHomeWalkSeq || 0) + 1;
+    state.commuteMapPage = 'am';
     state.commutePlaceQ = ''; state.commutePlaceRes = null; state.commutePlaceSeq = (state.commutePlaceSeq || 0) + 1;
     if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
     try{ history.replaceState({btIdx: curNavIdx()}, '', '#/saved'); }catch(e){ location.hash = '#/saved'; }
@@ -12675,8 +13113,21 @@ document.addEventListener('change', function(e){
     } else if(f === 'walk'){
       d.walkMin = t.value.trim() === '' ? null : Number(t.value);
     } else if(f === 'retBoard'){
-      if(d.ret) d.ret.boardStop = t.value || '';
+      if(d.ret){
+        d.ret.boardStop = t.value || '';
+        const rSt = state.commuteRetStops;
+        if(rSt && rSt.list && rSt.key === commuteStopsKey(d.ret.routeKey, d.ret.bound)){
+          let rbi = -1, rai = -1;
+          for(let i = 0; i < rSt.list.length; i++){
+            if(rSt.list[i].key === d.ret.boardStop) rbi = i;
+            if(rSt.list[i].key === d.ret.alightStop) rai = i;
+          }
+          if(rbi < 0 || rai <= rbi) d.ret.alightStop = '';
+        }
+      }
       render({keepScroll: true});
+    } else if(f === 'retAlight'){
+      if(d.ret) d.ret.alightStop = t.value || '';
     } else if(f === 'retWalk'){
       if(d.ret) d.ret.walkMin = t.value.trim() === '' ? 0 : Number(t.value);
     }
