@@ -7,15 +7,15 @@
     <color name="splash_live">#10B981</color>
     <color name="ic_launcher_background">#2463EB</color>
     <!-- v2.12.10 深色煙熏玻璃小工具：文字純白三檔 100% / 68% / 42% -->
-    <color name="widget_glass_text_primary">#F0FFFFFF</color>
-    <color name="widget_glass_text_secondary">#8FFFFFFF</color>
-    <color name="widget_glass_text_tertiary">#7AFFFFFF</color>
-    <color name="widget_eta_blue">#7DB8FF</color>
-    <color name="widget_eta_blue_soft">#7DB8FF</color>
+    <color name="widget_glass_text_primary">#FFFFFFFF</color>
+    <color name="widget_glass_text_secondary">#D9FFFFFF</color>
+    <color name="widget_glass_text_tertiary">#99FFFFFF</color>
+    <color name="widget_eta_blue">#5AB0FF</color>
+    <color name="widget_eta_blue_soft">#A8D4FF</color>
     <color name="widget_glass_edge">#24FFFFFF</color>
-    <color name="widget_glass_divider">#00000000</color>
-    <color name="widget_glass_empty_bg">#0FFFFFFF</color>
-    <color name="widget_glass_empty_stroke">#14FFFFFF</color>
+    <color name="widget_glass_divider">#1FFFFFFF</color>
+    <color name="widget_glass_empty_bg">#14FFFFFF</color>
+    <color name="widget_glass_empty_stroke">#1FFFFFFF</color>
 
     <color name="widget_surface">#FFFFFF</color>
     <color name="widget_row">#F4F8F5</color>
@@ -46,19 +46,11 @@
     <color name="badge_muted_bg">#EEF1EF</color>
     <color name="badge_muted_text">#66716C</color>
 
-    <color name="chip_gmb">#382E9E4A</color>
-    <color name="chip_kmb">#38E5484D</color>
-    <color name="chip_ctb">#38F5C400</color>
-    <color name="chip_lwb">#38F58220</color>
-    <color name="chip_nlb">#38009688</color>
-    <color name="chip_mtr">#389C1B45</color>
-    <color name="chip_default">#380B8F78</color>
-
-    <color name="widget_chip_kmb_text">#FF9496</color>
-    <color name="widget_chip_ctb_text">#FFE082</color>
-    <color name="widget_chip_lwb_text">#FFBF87</color>
-    <color name="widget_chip_nlb_text">#86D9D2</color>
-    <color name="widget_chip_mtr_text">#E6A9BE</color>
-    <color name="widget_chip_gmb_text">#9ADFB0</color>
-    <color name="widget_chip_default_text">#9ADFD6</color>
+    <color name="chip_gmb">#CC2E9E4A</color>
+    <color name="chip_kmb">#F0E53935</color>
+    <color name="chip_ctb">#66F5C400</color>
+    <color name="chip_lwb">#CCF58220</color>
+    <color name="chip_nlb">#CC009688</color>
+    <color name="chip_mtr">#CC9C1B45</color>
+    <color name="chip_default">#B30B8F78</color>
 </resources>

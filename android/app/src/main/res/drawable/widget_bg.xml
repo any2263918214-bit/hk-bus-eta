@@ -1,37 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- v2.12.12 深色煙熏玻璃：基底 rgba(20,22,28,0.62)，極輕微上下漸層保持玻璃感 -->
+    <!-- 煙熏深色玻璃底：約 76% 不透明暖炭黑，上面略亮、下面略沉 -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#A614161C"
-                android:centerColor="#9E14161C"
-                android:endColor="#9614161C"
+                android:startColor="#CC171920"
+                android:centerColor="#C214161C"
+                android:endColor="#B813151B"
                 android:type="linear" />
             <corners android:radius="24dp" />
         </shape>
     </item>
-    <!-- 頂部極淡反光（Android 小工具不能實時模糊桌布，用半透明玻璃層＋反光模擬） -->
+    <!-- 頂部極淡玻璃反光 -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#14FFFFFF"
-                android:centerColor="#03FFFFFF"
+                android:startColor="#1AFFFFFF"
+                android:centerColor="#05FFFFFF"
                 android:endColor="#00FFFFFF"
                 android:type="linear" />
             <corners android:radius="24dp" />
         </shape>
     </item>
-    <!-- 0.5dp 微白內描邊 rgba(255,255,255,0.14) -->
+    <!-- 極細 0.5dp 白色高光內描邊 -->
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#00000000" />
+            <solid android:color="@android:color/transparent" />
             <corners android:radius="24dp" />
             <stroke
                 android:width="0.5dp"
-                android:color="#24FFFFFF" />
+                android:color="@color/widget_glass_edge" />
         </shape>
     </item>
 </layer-list>

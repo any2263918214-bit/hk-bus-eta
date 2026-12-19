@@ -16,195 +16,199 @@
         android:paddingRight="12dp"
         android:paddingBottom="6dp">
 
-        <!-- 頂部：標題 + 精簡時間（12:23 ↻），無紅點、無「實時」 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_live_dot"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginRight="5dp"
+            android:background="@drawable/widget_live_dot" />
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_name"
+            android:textColor="@color/widget_glass_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_realtime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="5dp"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_realtime"
+            android:textColor="@color/widget_glass_text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_waiting"
+            android:textColor="@color/widget_glass_text_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/widget_refresh"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginLeft="2dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/widget_refresh"
+            android:padding="4dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_refresh" />
+    </LinearLayout>
+
+    <!-- v2.12 出門教練：同一個小工具頂部可選多一行（設定頁「顯示出門教練（Pro）」開關，預設隱藏） -->
+    <LinearLayout
+        android:id="@+id/commute_block"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
+        android:visibility="gone">
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:gravity="bottom"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/widget_title"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_name"
-                android:textColor="@color/widget_glass_text_primary"
-                android:textLocale="zh-HK"
-                android:textSize="15sp"
-                android:textStyle="normal" />
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/widget_status"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="6dp"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_waiting"
-                android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="11sp"
-                android:textStyle="normal" />
-
-            <ImageButton
-                android:id="@+id/widget_refresh"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_marginLeft="2dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="@string/widget_refresh"
-                android:padding="4dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_refresh" />
-        </LinearLayout>
-
-        <!-- 出門教練：上班中時收成一行「上班中 · 17:30 下班」 -->
-        <LinearLayout
-            android:id="@+id/commute_block"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/commute_dec"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:fontFamily="sans-serif-medium"
-                        android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:text=""
-                        android:textColor="@color/widget_glass_text_primary"
-                        android:textLocale="zh-HK"
-                        android:textSize="22sp"
-                        android:textStyle="normal" />
-
-                    <TextView
-                        android:id="@+id/commute_sub"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:fontFamily="sans-serif"
-                        android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:text=""
-                        android:textColor="@color/widget_glass_text_secondary"
-                        android:textLocale="zh-HK"
-                        android:textSize="12sp"
-                        android:textStyle="normal" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/commute_eta_col"
+                <TextView
+                    android:id="@+id/commute_dec"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="8dp"
-                    android:gravity="end"
-                    android:orientation="vertical">
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-black"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text=""
+                    android:textColor="@color/widget_glass_text_primary"
+                    android:textSize="46sp"
+                    android:textStyle="bold" />
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:baselineAligned="true"
-                        android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/commute_sub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text=""
+                    android:textColor="@color/widget_glass_text_secondary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
-                        <TextView
-                            android:id="@+id/commute_eta_num"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="sans-serif-medium"
-                            android:fontFeatureSettings="tnum"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:text="…"
-                            android:textColor="@color/widget_eta_blue"
-                            android:textLocale="zh-HK"
-                            android:textSize="30sp"
-                            android:textStyle="normal" />
+            <LinearLayout
+                android:id="@+id/commute_eta_col"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="8dp"
+                android:gravity="end"
+                android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/commute_eta_unit"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginLeft="2dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:text="@string/widget_eta_unit"
-                            android:textColor="@color/widget_eta_blue"
-                            android:textLocale="zh-HK"
-                            android:textSize="13sp"
-                            android:textStyle="normal"
-                            android:visibility="gone" />
-                    </LinearLayout>
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/commute_eta_at"
+                        android:id="@+id/commute_eta_num"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:fontFamily="sans-serif"
+                        android:fontFamily="sans-serif-black"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:text=""
-                        android:textColor="@color/widget_glass_text_secondary"
-                        android:textLocale="zh-HK"
-                        android:textSize="12sp"
-                        android:textStyle="normal" />
+                        android:text="…"
+                        android:textColor="@color/widget_eta_blue"
+                        android:textSize="38sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/commute_eta_unit"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginLeft="2dp"
+                        android:includeFontPadding="false"
+                        android:text="@string/widget_eta_unit"
+                        android:textColor="@color/widget_eta_blue"
+                        android:textSize="17sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/commute_eta_at"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text=""
+                    android:textColor="@color/widget_glass_text_secondary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/commute_div"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/widget_glass_divider"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/row1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:layout_marginBottom="2dp"
-        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="8dp"
-        android:paddingTop="4dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="4dp">
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp">
 
         <TextView
             android:id="@+id/chip1"
-            android:layout_width="48dp"
-            android:layout_height="38dp"
+            android:layout_width="50dp"
+            android:layout_height="44dp"
             android:background="@drawable/chip_default"
-            android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="—"
-            android:textColor="@color/widget_glass_text_primary"
-            android:textLocale="zh-HK"
-            android:textSize="18sp"
-            android:textStyle="normal" />
+            android:textColor="@android:color/white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -213,24 +217,9 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/stop1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="—"
-                android:textColor="@color/widget_glass_text_primary"
-                android:textLocale="zh-HK"
-                android:textSize="17sp"
-                android:textStyle="normal" />
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -238,14 +227,12 @@
                     android:id="@+id/to1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginRight="4dp"
-                    android:fontFamily="sans-serif"
+                    android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textLocale="zh-HK"
                     android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/dest1"
@@ -253,14 +240,34 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="—"
+                    android:textColor="@color/widget_glass_text_primary"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/stop1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_glass_text_secondary"
-                    android:textLocale="zh-HK"
-                    android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
             </LinearLayout>
         </LinearLayout>
 
@@ -275,35 +282,31 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:baselineAligned="true"
+                android:gravity="bottom"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/eta_num1"
+                    android:fontFamily="sans-serif-black"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="30sp"
-                    android:textStyle="normal" />
+                    android:textSize="36sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/eta_unit1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="2dp"
-                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="13sp"
-                    android:textStyle="normal"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -311,59 +314,56 @@
                 android:id="@+id/eta_label1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
                 android:includeFontPadding="false"
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:fontFamily="sans-serif"
+                android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textColor="@color/widget_eta_blue_soft"
+                android:textSize="15sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/divider1"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/widget_glass_divider"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/row2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:layout_marginBottom="2dp"
-        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="8dp"
-        android:paddingTop="4dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="4dp"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/chip2"
-            android:layout_width="48dp"
-            android:layout_height="38dp"
+            android:layout_width="50dp"
+            android:layout_height="44dp"
             android:background="@drawable/chip_default"
-            android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="—"
-            android:textColor="@color/widget_glass_text_primary"
-            android:textLocale="zh-HK"
-            android:textSize="18sp"
-            android:textStyle="normal" />
+            android:textColor="@android:color/white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -372,24 +372,9 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/stop2"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="—"
-                android:textColor="@color/widget_glass_text_primary"
-                android:textLocale="zh-HK"
-                android:textSize="17sp"
-                android:textStyle="normal" />
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -397,14 +382,12 @@
                     android:id="@+id/to2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginRight="4dp"
-                    android:fontFamily="sans-serif"
+                    android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textLocale="zh-HK"
                     android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/dest2"
@@ -412,14 +395,34 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="—"
+                    android:textColor="@color/widget_glass_text_primary"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/stop2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_glass_text_secondary"
-                    android:textLocale="zh-HK"
-                    android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
             </LinearLayout>
         </LinearLayout>
 
@@ -434,35 +437,31 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:baselineAligned="true"
+                android:gravity="bottom"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/eta_num2"
+                    android:fontFamily="sans-serif-black"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="30sp"
-                    android:textStyle="normal" />
+                    android:textSize="36sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/eta_unit2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="2dp"
-                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="13sp"
-                    android:textStyle="normal"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -470,59 +469,56 @@
                 android:id="@+id/eta_label2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
                 android:includeFontPadding="false"
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:fontFamily="sans-serif"
+                android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textColor="@color/widget_eta_blue_soft"
+                android:textSize="15sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/divider2"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/widget_glass_divider"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/row3"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:layout_marginBottom="2dp"
-        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="8dp"
-        android:paddingTop="4dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="4dp"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/chip3"
-            android:layout_width="48dp"
-            android:layout_height="38dp"
+            android:layout_width="50dp"
+            android:layout_height="44dp"
             android:background="@drawable/chip_default"
-            android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="—"
-            android:textColor="@color/widget_glass_text_primary"
-            android:textLocale="zh-HK"
-            android:textSize="18sp"
-            android:textStyle="normal" />
+            android:textColor="@android:color/white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -531,24 +527,9 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/stop3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="—"
-                android:textColor="@color/widget_glass_text_primary"
-                android:textLocale="zh-HK"
-                android:textSize="17sp"
-                android:textStyle="normal" />
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -556,14 +537,12 @@
                     android:id="@+id/to3"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginRight="4dp"
-                    android:fontFamily="sans-serif"
+                    android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textLocale="zh-HK"
                     android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/dest3"
@@ -571,14 +550,34 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="—"
+                    android:textColor="@color/widget_glass_text_primary"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/stop3"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_glass_text_secondary"
-                    android:textLocale="zh-HK"
-                    android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
             </LinearLayout>
         </LinearLayout>
 
@@ -593,35 +592,31 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:baselineAligned="true"
+                android:gravity="bottom"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/eta_num3"
+                    android:fontFamily="sans-serif-black"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="30sp"
-                    android:textStyle="normal" />
+                    android:textSize="36sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/eta_unit3"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="2dp"
-                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="13sp"
-                    android:textStyle="normal"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -629,59 +624,56 @@
                 android:id="@+id/eta_label3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
                 android:includeFontPadding="false"
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:fontFamily="sans-serif"
+                android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textColor="@color/widget_eta_blue_soft"
+                android:textSize="15sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/divider3"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/widget_glass_divider"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/row4"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:layout_marginBottom="2dp"
-        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="8dp"
-        android:paddingTop="4dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="4dp"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/chip4"
-            android:layout_width="48dp"
-            android:layout_height="38dp"
+            android:layout_width="50dp"
+            android:layout_height="44dp"
             android:background="@drawable/chip_default"
-            android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="—"
-            android:textColor="@color/widget_glass_text_primary"
-            android:textLocale="zh-HK"
-            android:textSize="18sp"
-            android:textStyle="normal" />
+            android:textColor="@android:color/white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -690,24 +682,9 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/stop4"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="—"
-                android:textColor="@color/widget_glass_text_primary"
-                android:textLocale="zh-HK"
-                android:textSize="17sp"
-                android:textStyle="normal" />
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -715,14 +692,12 @@
                     android:id="@+id/to4"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginRight="4dp"
-                    android:fontFamily="sans-serif"
+                    android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textLocale="zh-HK"
                     android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/dest4"
@@ -730,14 +705,34 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="—"
+                    android:textColor="@color/widget_glass_text_primary"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/stop4"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_glass_text_secondary"
-                    android:textLocale="zh-HK"
-                    android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
             </LinearLayout>
         </LinearLayout>
 
@@ -752,35 +747,31 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:baselineAligned="true"
+                android:gravity="bottom"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/eta_num4"
+                    android:fontFamily="sans-serif-black"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="30sp"
-                    android:textStyle="normal" />
+                    android:textSize="36sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/eta_unit4"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="2dp"
-                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="13sp"
-                    android:textStyle="normal"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -788,59 +779,56 @@
                 android:id="@+id/eta_label4"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
                 android:includeFontPadding="false"
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next4"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:fontFamily="sans-serif"
+                android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textColor="@color/widget_eta_blue_soft"
+                android:textSize="15sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/divider4"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/widget_glass_divider"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/row5"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:layout_marginBottom="2dp"
-        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="8dp"
-        android:paddingTop="4dp"
-        android:paddingRight="8dp"
-        android:paddingBottom="4dp"
+        android:paddingTop="3dp"
+        android:paddingBottom="3dp"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/chip5"
-            android:layout_width="48dp"
-            android:layout_height="38dp"
+            android:layout_width="50dp"
+            android:layout_height="44dp"
             android:background="@drawable/chip_default"
-            android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:text="—"
-            android:textColor="@color/widget_glass_text_primary"
-            android:textLocale="zh-HK"
-            android:textSize="18sp"
-            android:textStyle="normal" />
+            android:textColor="@android:color/white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -849,24 +837,9 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/stop5"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="—"
-                android:textColor="@color/widget_glass_text_primary"
-                android:textLocale="zh-HK"
-                android:textSize="17sp"
-                android:textStyle="normal" />
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -874,14 +847,12 @@
                     android:id="@+id/to5"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginRight="4dp"
-                    android:fontFamily="sans-serif"
+                    android:layout_marginRight="5dp"
                     android:includeFontPadding="false"
                     android:text="@string/widget_to"
                     android:textColor="@color/widget_glass_text_tertiary"
-                    android:textLocale="zh-HK"
                     android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/dest5"
@@ -889,14 +860,34 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="—"
+                    android:textColor="@color/widget_glass_text_primary"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/stop5"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="—"
                     android:textColor="@color/widget_glass_text_secondary"
-                    android:textLocale="zh-HK"
-                    android:textSize="12sp"
-                    android:textStyle="normal" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
             </LinearLayout>
         </LinearLayout>
 
@@ -911,35 +902,31 @@
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:baselineAligned="true"
+                android:gravity="bottom"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/eta_num5"
+                    android:fontFamily="sans-serif-black"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:text="…"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="30sp"
-                    android:textStyle="normal" />
+                    android:textSize="36sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/eta_unit5"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="2dp"
-                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
                     android:text="@string/widget_eta_unit"
                     android:textColor="@color/widget_eta_blue"
-                    android:textLocale="zh-HK"
-                    android:textSize="13sp"
-                    android:textStyle="normal"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -947,64 +934,54 @@
                 android:id="@+id/eta_label5"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
                 android:includeFontPadding="false"
                 android:text=""
                 android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
 
             <TextView
                 android:id="@+id/eta_next5"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:fontFamily="sans-serif"
+                android:layout_marginTop="0dp"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/widget_glass_text_secondary"
-                android:textLocale="zh-HK"
-                android:textSize="12sp"
-                android:textStyle="normal"
+                android:textColor="@color/widget_eta_blue_soft"
+                android:textSize="15sp"
+                android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
-        <TextView
-            android:id="@+id/widget_empty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:background="@drawable/widget_row_bg"
-            android:fontFamily="sans-serif"
-            android:gravity="center"
-            android:lineSpacingExtra="3dp"
-            android:paddingLeft="12dp"
-            android:paddingTop="10dp"
-            android:paddingRight="12dp"
-            android:paddingBottom="10dp"
-            android:text="@string/widget_empty"
-            android:textColor="@color/widget_glass_text_secondary"
-            android:textLocale="zh-HK"
-            android:textSize="12sp"
-            android:textStyle="normal"
-            android:visibility="gone" />
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/widget_row_bg"
+        android:gravity="center"
+        android:lineSpacingExtra="3dp"
+        android:paddingLeft="12dp"
+        android:paddingTop="10dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="10dp"
+        android:text="@string/widget_empty"
+        android:textColor="@color/widget_glass_text_secondary"
+        android:textSize="12.5sp"
+        android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/widget_footer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif"
-            android:gravity="center"
-            android:maxLines="1"
-            android:textColor="@color/widget_glass_text_tertiary"
-            android:textLocale="zh-HK"
-            android:textSize="11sp"
-            android:textStyle="normal"
-            android:visibility="gone" />
+    <TextView
+        android:id="@+id/widget_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/widget_glass_text_tertiary"
+        android:textSize="11sp"
+        android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
