@@ -77,7 +77,7 @@ jobs:
           cp /tmp/web-stage/web/tests/commute_pager_check.py tests/commute_pager_check.py
           cp /tmp/web-stage/web/tests/commute_settings_split_check.py tests/commute_settings_split_check.py
           cp /tmp/web-stage/web/tests/commute_settings_v21217_check.py tests/commute_settings_v21217_check.py
-          cp /tmp/web-stage/web/tests/commute_settings_v21218_check.py tests/commute_settings_v21217_check.py
+          cp /tmp/web-stage/web/tests/commute_settings_v21218_check.py tests/commute_settings_v21218_check.py
           cp /tmp/web-stage/web/tests/walk_route_check.py tests/walk_route_check.py
           cp /tmp/web-stage/web/tests/map_live_check.py tests/map_live_check.py
           cp /tmp/web-stage/web/tests/commute_walk_state_check.py tests/commute_walk_state_check.py
