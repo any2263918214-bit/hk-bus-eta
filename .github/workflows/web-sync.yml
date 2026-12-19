@@ -25,12 +25,12 @@ jobs:
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/ewpvaxKFTy" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/rABV2Y5hjd" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "83cfed04d65bce5a5afedbfa5aa4ac93391ec7025104decabf548f4f5db913b1  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "ee0e4a93529b79b20dc260559a64b6d561d4aafa84561963f668afddf0285e80  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
@@ -48,6 +48,7 @@ jobs:
           test -s /tmp/web-stage/web/tests/commute_pager_check.py
           test -s /tmp/web-stage/web/tests/commute_settings_split_check.py
           test -s /tmp/web-stage/web/tests/commute_settings_v21217_check.py
+          test -s /tmp/web-stage/web/tests/commute_settings_v21218_check.py
           test -s /tmp/web-stage/web/tests/walk_route_check.py
           test -s /tmp/web-stage/web/tests/map_live_check.py
           test -s /tmp/web-stage/web/tests/commute_walk_state_check.py
@@ -74,6 +75,7 @@ jobs:
           cp /tmp/web-stage/web/tests/commute_pager_check.py tests/commute_pager_check.py
           cp /tmp/web-stage/web/tests/commute_settings_split_check.py tests/commute_settings_split_check.py
           cp /tmp/web-stage/web/tests/commute_settings_v21217_check.py tests/commute_settings_v21217_check.py
+          cp /tmp/web-stage/web/tests/commute_settings_v21218_check.py tests/commute_settings_v21218_check.py
           cp /tmp/web-stage/web/tests/walk_route_check.py tests/walk_route_check.py
           cp /tmp/web-stage/web/tests/map_live_check.py tests/map_live_check.py
           cp /tmp/web-stage/web/tests/commute_walk_state_check.py tests/commute_walk_state_check.py
@@ -94,6 +96,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf web-stage
           git add -A
-          git commit -m "chore(release): sync web and Android v2.12.17 (commute settings journey summary redesign)" || true
+          git commit -m "chore(release): sync web and Android v2.12.18 (MTR direct + one-transfer commute)" || true
           git pull --rebase --autostash origin main
           git push
