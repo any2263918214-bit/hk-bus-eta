@@ -21,10 +21,7 @@ class WidgetUpdateWorker(
         // v2.12：任何一個小工具開咗「顯示出門教練」而且有通勤設定，就順手抓通勤路線 ETA（最多 6 班）。
         val commute = WidgetStore.getCommute(ctx)
         val needCommute = commute != null && WidgetStore.anyWidgetShowsCommute(ctx)
-        val needRet = needCommute && commute != null && commute.offWork.isNotBlank() &&
-            CommuteLogic.deadlineMin(commute.offWork) != null &&
-            commute.retRouteKey.isNotBlank() && commute.retBoardStop.isNotBlank() &&
-            commute.retBoardStopId.isNotBlank() && commute.retRouteNo.isNotBlank()
+        val needRet = needCommute && commute != null && commute.returnConfigured()
         if (favorites.isEmpty() && !needCommute) {
             WidgetRenderer.renderAll(ctx)
             return Result.success()
@@ -98,6 +95,21 @@ class WidgetUpdateWorker(
 
     /** 用通勤設定砌一個臨時 WidgetFavorite，交給 EtaClient 抓官方實時 ETA（最多 6 班）。 */
     private fun fetchCommuteEta(snap: CommuteSnapshot, prev: CommuteEta?, now: Long): CommuteEta {
+        if (snap.firstKind == "mtr") {
+            val supported = snap.firstLine.isNotBlank() && snap.firstStation.isNotBlank()
+            val res = if (supported) {
+                try {
+                    EtaClient.fetchMtrList(snap.firstLine, snap.firstStation, snap.firstDests, 6)
+                } catch (e: Exception) {
+                    Log.w("NextBusWidget", "commute MTR ETA failed", e)
+                    null
+                }
+            } else null
+            if (res != null) return CommuteEta(etasAt = res, updatedAt = now, failed = false)
+            if (!supported) return CommuteEta(emptyList(), now, failed = true)
+            if (prev != null && prev.etasAt.isNotEmpty() && !prev.failed && now - prev.updatedAt <= 10 * 60_000L) return prev
+            return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: now, failed = true)
+        }
         val fav = WidgetFavorite(
             key = "commute",
             routeKey = snap.routeKey,
@@ -140,6 +152,21 @@ class WidgetUpdateWorker(
 
     /** 用獨立返程設定抓下班／放學上車站嘅官方實時 ETA（最多 6 班）。 */
     private fun fetchReturnEta(snap: CommuteSnapshot, prev: CommuteEta?, now: Long): CommuteEta {
+        if (snap.retFirstKind == "mtr") {
+            val supported = snap.retMtrLine.isNotBlank() && snap.retMtrStation.isNotBlank()
+            val res = if (supported) {
+                try {
+                    EtaClient.fetchMtrList(snap.retMtrLine, snap.retMtrStation, snap.retMtrDests, 6)
+                } catch (e: Exception) {
+                    Log.w("NextBusWidget", "commute return MTR ETA failed", e)
+                    null
+                }
+            } else null
+            if (res != null) return CommuteEta(etasAt = res, updatedAt = now, failed = false)
+            if (!supported) return CommuteEta(emptyList(), now, failed = true)
+            if (prev != null && prev.etasAt.isNotEmpty() && !prev.failed && now - prev.updatedAt <= 10 * 60_000L) return prev
+            return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: now, failed = true)
+        }
         val fav = WidgetFavorite(
             key = "commuteRet",
             routeKey = snap.retRouteKey,

@@ -208,8 +208,33 @@ data class CommuteSnapshot(
     val rideMin: Int? = null,
     val postWalkMin: Int? = null,
     val savedAt: Long = 0L,
-    val syncedAt: Long = 0L
+    val syncedAt: Long = 0L,
+    /* v2.12.18：港鐵／轉乘行程（firstKind = bus/mtr；transfer 時用第一程做 ETA 起點） */
+    val mode: String = "bus",
+    val firstKind: String = "bus",
+    val firstLine: String = "",
+    val firstStation: String = "",
+    val firstDests: List<String> = emptyList(),
+    val retMode: String = "bus",
+    val retFirstKind: String = "bus",
+    val retMtrLine: String = "",
+    val retMtrStation: String = "",
+    val retMtrDests: List<String> = emptyList()
 ) {
+    fun outboundConfigured(): Boolean {
+        if (CommuteLogic.deadlineMin(deadline) == null) return false
+        val mtr = firstKind == "mtr" && firstLine.isNotBlank() && firstStation.isNotBlank()
+        val bus = firstKind != "mtr" && routeKey.isNotBlank() && routeNo.isNotBlank() && boardStopId.isNotBlank()
+        return mtr || bus
+    }
+
+    fun returnConfigured(): Boolean {
+        if (offWork.isBlank() || CommuteLogic.deadlineMin(offWork) == null) return false
+        val mtr = retFirstKind == "mtr" && retMtrLine.isNotBlank() && retMtrStation.isNotBlank()
+        val bus = retFirstKind != "mtr" && retRouteKey.isNotBlank() && retRouteNo.isNotBlank() && retBoardStopId.isNotBlank()
+        return mtr || bus
+    }
+
     fun toJson(): JSONObject {
         val d = JSONArray()
         days.forEach { d.put(it) }
@@ -248,6 +273,16 @@ data class CommuteSnapshot(
             .put("walkEst", walkEst)
             .put("savedAt", savedAt)
             .put("syncedAt", syncedAt)
+            .put("mode", mode)
+            .put("firstKind", firstKind)
+            .put("firstLine", firstLine)
+            .put("firstStation", firstStation)
+            .put("firstDests", JSONArray().also { arr -> firstDests.forEach { arr.put(it) } })
+            .put("retMode", retMode)
+            .put("retFirstKind", retFirstKind)
+            .put("retMtrLine", retMtrLine)
+            .put("retMtrStation", retMtrStation)
+            .put("retMtrDests", JSONArray().also { arr -> retMtrDests.forEach { arr.put(it) } })
         if (walkMin != null) o.put("walkMin", walkMin)
         if (rideMin != null) o.put("rideMin", rideMin)
         if (postWalkMin != null) o.put("postWalkMin", postWalkMin)
@@ -299,8 +334,28 @@ data class CommuteSnapshot(
                 rideMin = commuteIntOrNull(o, "rideMin"),
                 postWalkMin = commuteIntOrNull(o, "postWalkMin"),
                 savedAt = o.optLong("savedAt", 0L),
-                syncedAt = o.optLong("syncedAt", 0L)
+                syncedAt = o.optLong("syncedAt", 0L),
+                mode = o.optString("mode", "bus").ifBlank { "bus" },
+                firstKind = o.optString("firstKind", "bus").ifBlank { "bus" },
+                firstLine = o.optString("firstLine", ""),
+                firstStation = o.optString("firstStation", ""),
+                firstDests = stringList(o, "firstDests"),
+                retMode = o.optString("retMode", "bus").ifBlank { "bus" },
+                retFirstKind = o.optString("retFirstKind", "bus").ifBlank { "bus" },
+                retMtrLine = o.optString("retMtrLine", ""),
+                retMtrStation = o.optString("retMtrStation", ""),
+                retMtrDests = stringList(o, "retMtrDests")
             )
+        }
+
+        private fun stringList(o: JSONObject, name: String): List<String> {
+            val out = ArrayList<String>()
+            val arr = o.optJSONArray(name) ?: return out
+            for (i in 0 until arr.length()) {
+                val v = arr.optString(i, "").trim()
+                if (v.isNotBlank() && !out.contains(v)) out.add(v)
+            }
+            return out
         }
 
         private fun commuteIntOrNull(o: JSONObject, name: String): Int? {
@@ -402,9 +457,7 @@ object WidgetStore {
                     edit.remove(KEY_COMMUTE_RET_FIRST)
                 } else {
                     val snap = CommuteSnapshot.fromJson(c)
-                    if (snap.routeKey.isBlank() || snap.boardStopId.isBlank() || snap.routeNo.isBlank() ||
-                        CommuteLogic.deadlineMin(snap.deadline) == null
-                    ) {
+                    if (!snap.outboundConfigured()) {
                         edit.remove(KEY_COMMUTE)
                         edit.remove(KEY_COMMUTE_ETA)
                         edit.remove(KEY_COMMUTE_RET_ETA)
@@ -412,13 +465,19 @@ object WidgetStore {
                     } else {
                         var merged = snap
                         val prev = getCommute(context)
-                        val same = prev != null && prev.routeKey == snap.routeKey && prev.bound == snap.bound &&
+                        val same = prev != null && prev.mode == snap.mode &&
+                            prev.firstKind == snap.firstKind && prev.firstLine == snap.firstLine &&
+                            prev.firstStation == snap.firstStation && prev.firstDests == snap.firstDests &&
+                            prev.routeKey == snap.routeKey && prev.bound == snap.bound &&
                             prev.boardStop == snap.boardStop && prev.boardStopId == snap.boardStopId
                         if (!same) {
                             // 改咗路線／方向／上車站：舊路線嘅官方 ETA 唔可以再顯示喺新設定上面
                             edit.remove(KEY_COMMUTE_ETA)
                         }
                         val sameRet = prev != null && prev.offWork == snap.offWork &&
+                            prev.retMode == snap.retMode && prev.retFirstKind == snap.retFirstKind &&
+                            prev.retMtrLine == snap.retMtrLine && prev.retMtrStation == snap.retMtrStation &&
+                            prev.retMtrDests == snap.retMtrDests &&
                             prev.retRouteKey == snap.retRouteKey && prev.retBound == snap.retBound &&
                             prev.retBoardStop == snap.retBoardStop && prev.retBoardStopId == snap.retBoardStopId &&
                             prev.retWalkMin == snap.retWalkMin

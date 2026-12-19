@@ -310,10 +310,11 @@ object WidgetRenderer {
 
         val retEta = WidgetStore.getCommuteRetEta(context)
         val retEtasMin = if (retEta == null || retEta.failed) emptyList() else CommuteLogic.etaMinutes(retEta.etasAt, nowMs)
-        val retCfgOk = snap.offWork.isNotBlank() && CommuteLogic.deadlineMin(snap.offWork) != null &&
-            snap.retRouteKey.isNotBlank() && snap.retBoardStop.isNotBlank() && snap.retBoardStopId.isNotBlank()
+        val retCfgOk = snap.returnConfigured()
         val retSig = listOf(
-            snap.deadline, snap.offWork, snap.retRouteKey, snap.retBound, snap.retBoardStop,
+            snap.deadline, snap.offWork, snap.retMode, snap.retFirstKind,
+            snap.retMtrLine, snap.retMtrStation, snap.retMtrDests.joinToString(","),
+            snap.retRouteKey, snap.retBound, snap.retBoardStop,
             snap.retBoardStopId, snap.retWalkMin.toString(), snap.days.joinToString(","), snap.savedAt.toString()
         ).joinToString("|")
         val dayKey = CommuteLogic.hkDateKey(nowMs)

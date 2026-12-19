@@ -1453,6 +1453,79 @@ svg{width:20px;height:20px;display:block}
 .cm-place-state svg{width:20px;height:20px;color:var(--primary);margin:0 auto 6px;display:block}
 .cm-place-clear{width:100%;min-height:42px;margin-top:10px;border-radius:12px;background:transparent;color:#B43322;font:inherit;font-size:12px;font-weight:750;flex:none}
 
+/* ===== v2.12.18：港鐵／一次轉乘 設定＋出門教練 ===== */
+.cms .jc-top-r{display:flex;align-items:center;gap:5px;flex:none}
+.cms .jc-chip{height:22px;padding:0 8px;border-radius:999px;display:inline-flex;align-items:center;font-size:9px;font-weight:850;letter-spacing:.035em;color:#236A9E;background:#F7FBFF;border:1px solid #D2E3F1;white-space:nowrap}
+.cms .jc-line-tags{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.cms .line-tag{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:9px;font-size:13px;line-height:1.1;font-weight:850;letter-spacing:0;white-space:nowrap;box-shadow:0 2px 5px rgba(16,44,59,.14)}
+.cms .line-tag i{width:4px;height:14px;border-radius:2px;display:block;flex:none}
+.cms .line-tag.bus{color:#1B2D39}
+.cms .mini-route{min-width:24px;height:20px;padding:0 5px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:850;letter-spacing:-.02em}
+.cms .jc-arrow{font-size:11.5px;font-weight:650;color:#8AA3B6;margin:0 1px}
+.cms .timeline.four{grid-template-columns:repeat(4,1fr)}
+.cms .timeline.four .tl-line{left:12.5%;right:12.5%}
+.cms .timeline.four .tl-node{padding:0 2px}
+.cms .timeline.four .tl-node b{font-size:11.4px}
+.cms .timeline.four .tl-node small{font-size:8.6px;letter-spacing:.01em}
+.cms .cms-seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:15px;background:#EDF4F9;border:1px solid #E1ECF4;margin-top:9px}
+.cms .cms-seg3 button{min-height:37px;border-radius:11px;font:inherit;font-size:12.4px;font-weight:800;letter-spacing:-.01em;color:#667D8D;background:transparent;display:flex;align-items:center;justify-content:center;gap:4px}
+.cms .cms-seg3 button.on{background:#fff;color:#1D5F89;box-shadow:0 1px 4px rgba(24,67,97,.12),0 0 0 1px rgba(94,142,178,.14)}
+.cms .legs-card{margin-top:10px;border:1px solid #DCE9F3;border-radius:18px;background:#F7FAFD;padding:14px 14px 12px}
+.cms .legs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.cms .legs-head > span{font-size:10px;font-weight:800;letter-spacing:.04em;color:#7C8F9D}
+.cms .legs-head em{font-style:normal;font-size:9.5px;font-weight:700;color:#8FA3B2}
+.cms .leg-row{padding:9px 0 8px;min-width:0}
+.cms .leg-top{display:flex;align-items:center;gap:8px;min-width:0}
+.cms .leg-top .line-tag{flex:none;height:25px;font-size:12.4px;padding:0 9px}
+.cms .leg-title{flex:1;min-width:0;font-size:13.4px;line-height:1.3;font-weight:850;color:#142B3B;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cms .leg-min{font-size:11.2px;font-weight:800;color:#1E628F;white-space:nowrap;flex:none}
+.cms .leg-sub{margin-top:4px;font-size:10.2px;line-height:1.45;font-weight:600;color:#728A9C;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cms .leg-xfer{display:flex;align-items:flex-start;gap:8px;padding:3px 0 4px 12px;font-size:10px;line-height:1.45;font-weight:600;color:#748A9B}
+.cms .leg-xfer-bar{width:3px;height:23px;border-radius:2px;background:#BFD4E4;flex:none;margin-left:2px}
+.cms .leg-xfer b{color:#236A9E;font-weight:800}
+.cms .cms-inline-note{margin-top:8px;padding:8px 10px;border-radius:11px;background:#F3F8FC;font-size:9.9px;line-height:1.55;font-weight:550;color:#6F8798}
+.cms .cms-inline-note.warn{background:#FFF8EE;color:#8B6535}
+.cms .cms-linkbtn{min-height:38px;padding:0 13px;border-radius:12px;border:1px solid #C9DDEB;background:#fff;color:#1E628F;font:inherit;font-size:11.8px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.cms .cms-linkbtn.primary{background:#1D5F89;border-color:#1D5F89;color:#fff}
+.cms .cms-linkbtn.wide{width:100%;margin-top:9px}
+.cms .cms-sel-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cms .cms-sel-grid .cm-field{margin:0;min-width:0}
+.cms .cms-sel-grid select{width:100%;min-height:44px;border-radius:14px;border:1px solid #E1E7EA;background:#F8FAFA;padding:0 30px 0 12px;font:inherit;font-size:13.2px;font-weight:750;color:#1B2D39;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8FA0AB 50%),linear-gradient(135deg,#8FA0AB 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
+.cms .cms-sel-grid label{display:block;font-size:9.6px;font-weight:800;letter-spacing:.06em;color:#8495A1;margin-bottom:5px}
+.cms .cms-sel-sub{margin-top:8px;font-size:10.3px;line-height:1.55;font-weight:550;color:#8294A0}
+.cms .cms-sel-sub b{color:#48677D;font-weight:750}
+.cms .cms-route-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cms .cms-route-picks button{min-height:34px;padding:0 10px;border-radius:10px;border:1px solid #E0E9EF;background:#fff;color:#35566C;font:inherit;font-size:11px;font-weight:750;display:inline-flex;align-items:center;gap:5px}
+/* 出門教練（新行程版） */
+.cms.cmj .cms-body{padding-bottom:40px}
+.cms .cmj-live{position:relative;margin-top:14px;padding:17px 17px 15px;border-radius:25px;color:#F3F8FA;background:radial-gradient(120% 120% at 92% 0%,rgba(93,159,193,.32) 0%,rgba(93,159,193,0) 48%),linear-gradient(150deg,#1B3E52 0%,#102C3B 100%);box-shadow:0 14px 30px rgba(16,44,59,.2);overflow:hidden}
+.cms .cmj-live::after{content:"";position:absolute;right:-26px;bottom:-46px;width:150px;height:150px;border-radius:50%;border:1px solid rgba(255,255,255,.08);pointer-events:none}
+.cms .cmj-live-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}
+.cms .cmj-live-tag{height:22px;padding:0 8px;border-radius:999px;display:inline-flex;align-items:center;background:rgba(255,255,255,.11);font-size:8.8px;font-weight:800;letter-spacing:.12em;color:#CFE2EE}
+.cms .cmj-live-clock{font-size:10px;font-weight:650;color:#A8C2D2;letter-spacing:.02em}
+.cms .cmj-live-kicker{display:block;font-size:9.3px;font-weight:800;letter-spacing:.13em;color:#9FC1D6;margin-bottom:4px}
+.cms .cmj-live-headline{display:block;font-family:"Noto Serif TC","Songti TC",serif;font-size:34px;line-height:1.12;font-weight:900;letter-spacing:-.02em;color:#fff}
+.cms .cmj-live-headline.sm{font-size:27px}
+.cms .cmj-live-sub{margin-top:8px;font-size:11.2px;line-height:1.65;font-weight:550;color:#C9DCE8;max-width:310px}
+.cms .cmj-eta-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.cms .cmj-eta-chip{height:27px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.09);font-size:10.2px;font-weight:700;color:#E9F4FA;white-space:nowrap}
+.cms .cmj-eta-chip b{font-size:11.5px;font-weight:850;color:#fff}
+.cms .cmj-eta-chip.off{opacity:.48}
+.cms .cmj-eta-chip.on{background:#fff;border-color:#fff;color:#14384E;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.cms .cmj-eta-chip.on b{color:#14384E}
+.cms .cmj-live-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:11px;border-top:1px solid rgba(255,255,255,.1)}
+.cms .cmj-est{font-size:9.2px;line-height:1.45;font-weight:550;color:#9DBACD}
+.cms .cmj-refresh{min-height:30px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);font:inherit;font-size:10.2px;font-weight:750;color:#E7F2F8;display:inline-flex;align-items:center;gap:5px;flex:none}
+.cms .cmj-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.cms .cmj-actions button{min-height:48px;border-radius:15px;border:1px solid #DCE8F1;background:#fff;color:#1E4F70;font:inherit;font-size:12.6px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 3px 10px rgba(24,67,97,.05)}
+.cms .cmj-actions button.primary{background:#1D5F89;border-color:#1D5F89;color:#fff}
+.cms .cmj-back{width:36px;height:36px;border-radius:50%;border:1px solid #E3EAEE;background:#fff;display:grid;place-items:center;color:#1B2D39;flex:none}
+.cms .cmj-back svg{width:18px;height:18px}
+.rp-use{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;margin-top:7px;padding:0 12px;border-radius:11px;border:1px solid #C9DDEB;background:#fff;color:#1E628F;font:inherit;font-size:11.2px;font-weight:800}
+.rp-use.disabled{opacity:.45}
+.pd-use-row{padding:10px 20px 2px;text-align:center}
+.pd-use-row .rp-use{margin-top:0;width:100%;min-height:42px}
+.cms .rp-use.disabled{opacity:.45}
 @media (max-width:360px){
   .cm-headline{font-size:32px}
   .cm-metric{padding:0 8px}
@@ -4060,6 +4133,9 @@ function mtrPlanCard(pl, i){
     + '<div class="jp-rail"><div class="jp-bar">' + bars + '</div>'
     +   '<div class="jp-ends"><span>' + esc(first.zh) + '</span><span>' + esc(last.zh) + '</span></div></div>'
     + '<div class="jp-legs">' + rows + '</div>'
+    + '<button type="button" class="rp-use' + (pl.legs.length > 2 ? ' disabled' : '') + '"'
+    +   (pl.legs.length > 2 ? ' disabled' : '') + ' data-act="commuteUseMtrPlan" data-i="' + i + '">'
+    +   (pl.legs.length > 2 ? '只支援最多 1 次轉乘' : '設為通勤行程') + '</button>'
     + '</article>';
 }
 function mtrPlansHTML(){
@@ -5700,13 +5776,13 @@ function viewSaved(){
     + '</div></div>'
     + '</div></header>';
   const cCfg = state.commute;
-  const cRow = cCfg ? commuteRow(cCfg.routeKey, cCfg.bound) : null;
   let cTitle = '設定返工／返學通勤';
   let cSub = '出門教練 · 設定路線同最遲到達時間';
   if(cCfg){
-    cTitle = rno(cCfg.routeKey) + ' · ' + cCfg.deadline + ' 前到';
-    cSub = (cRow && cRow.dest ? '往 ' + cRow.dest + ' · ' : '')
-      + commuteFmtDays(cCfg.days) + ' · '
+    const sum = commuteSavedSummary(cCfg);
+    const destTxt = (cCfg.dest && cCfg.dest.name) ? ('落車後去 ' + cCfg.dest.name + ' · ') : '';
+    cTitle = sum.title;
+    cSub = destTxt + commuteFmtDays(cCfg.days) + ' · '
       + (cCfg.walkMode === 'manual' ? '步行 ' + cCfg.walkMin + ' 分鐘（手動）' : '步行按目前位置');
   }
   const commute = '<section class="section" style="padding-top:14px">'
@@ -5748,15 +5824,216 @@ function commuteFmtDays(days){
   if(!d.length) return '未設定生效日';
   return '逢週' + d.map(function(x){ return COMMUTE_DAYS[x] || ''; }).join('、');
 }
-function parseCommute(raw){
-  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const routeKey = normRouteKey(raw.routeKey);
+/* ===== v2.12.18：行程抽象層（巴士／港鐵／一次轉乘）=====
+   所有行程都用 legs[] 表示；巴士舊設定會自動轉成單一 bus leg，舊欄位鏡像保留。 */
+function commuteClampInt(v, lo, hi, dflt){
+  let n = Number(v);
+  if(!isFinite(n)) return dflt;
+  n = Math.round(n);
+  return Math.max(lo, Math.min(hi, n));
+}
+function commuteInjectMtrStops(){
+  try{
+    if(typeof DB === 'undefined' || !DB || !DB.stopMap) return;
+    if(typeof MTR_RAIL === 'undefined' || !MTR_RAIL || !MTR_RAIL.S) return;
+    Object.keys(MTR_RAIL.S).forEach(function(c){
+      const s = MTR_RAIL.S[c], k = 'MTR|' + c;
+      if(!DB.stopMap[k]) DB.stopMap[k] = {id: c, co: 'MTR', name: s[0], nameTc: s[0], nameEn: s[1],
+        la: +s[2], lo: +s[3], mtrRail: 1};
+    });
+  }catch(e){}
+}
+function commuteMtrPointKey(code){ return 'MTR|' + String(code || '').toUpperCase(); }
+function commuteMtrLineName(line){
+  if(typeof mtrLineName === 'function') return mtrLineName(line);
+  const x = (typeof MTR_RAIL !== 'undefined' && MTR_RAIL.LN && MTR_RAIL.LN[line]) || [];
+  return x[0] || String(line || '');
+}
+function commuteLineColor(line){
+  if(typeof mtrLineColor === 'function') return mtrLineColor(line);
+  const x = (typeof MTR_RAIL !== 'undefined' && MTR_RAIL.LN && MTR_RAIL.LN[line]) || [];
+  return x[1] || '#333';
+}
+function commuteLineTextColor(line){
+  const m = {TWL:'#C9211A', ISL:'#0068A8', KTL:'#008A36', TCL:'#B0650C', TKL:'#6A3590',
+             TML:'#7A2D1B', EAL:'#1B7A9E', SIL:'#6F7C00', AEL:'#007274', DRL:'#C24782'};
+  return m[line] || commuteLineColor(line);
+}
+function commuteMtrHeadwayHalf(line){
+  const m = {TWL:1.25, ISL:1.25, KTL:1.5, TKL:1.5, TML:1.5, EAL:2, SIL:2, TCL:2.5, AEL:5, DRL:6};
+  return m[line] || 2;
+}
+function commuteStationLabel(name){
+  const x = String(name || '');
+  if(!x) return '';
+  return /站$/.test(x) ? x : x + '站';
+}
+function commuteMtrFam(leg){
+  if(!leg || leg.k !== 'mtr' || typeof MTR_FAMS === 'undefined') return null;
+  const fams = MTR_FAMS[leg.line] || [];
+  for(let i = 0; i < fams.length; i++){
+    const f = fams[i];
+    if(leg.fam && f.key !== leg.fam) continue;
+    const a = f.arr.indexOf(leg.from), b = f.arr.indexOf(leg.to);
+    if(a > -1 && b > -1 && a !== b) return f;
+  }
+  return null;
+}
+function commuteMtrLegResolve(raw){
+  try{
+    if(!raw || typeof raw !== 'object') return null;
+    const line = String(raw.line || '').trim().toUpperCase();
+    const from = String(raw.from || raw.board || '').trim().toUpperCase();
+    const to = String(raw.to || raw.alight || '').trim().toUpperCase();
+    if(!line || !from || !to || from === to) return null;
+    if(typeof MTR_FAMS === 'undefined' || !MTR_FAMS[line]) return null;
+    const fams = MTR_FAMS[line] || [];
+    let fam = null;
+    const wantFam = String(raw.fam || '');
+    for(let i = 0; i < fams.length; i++){
+      const f = fams[i];
+      if(wantFam && f.key !== wantFam) continue;
+      const a = f.arr.indexOf(from), b = f.arr.indexOf(to);
+      if(a > -1 && b > -1 && a !== b){ fam = f; break; }
+    }
+    if(!fam){
+      for(let i = 0; i < fams.length; i++){
+        const f = fams[i], a = f.arr.indexOf(from), b = f.arr.indexOf(to);
+        if(a > -1 && b > -1 && a !== b){ fam = f; break; }
+      }
+    }
+    if(!fam) return null;
+    const arr = fam.arr, i0 = arr.indexOf(from), i1 = arr.indexOf(to);
+    const dir = i1 > i0 ? 1 : -1, n = Math.abs(i1 - i0);
+    if(n < 1) return null;
+    const leg = {k: 'mtr', line: line, fam: fam.key, from: from, to: to, dir: dir, n: n,
+      fromName: (typeof mtrS === 'function' && mtrS(from) ? mtrS(from).zh : ''), toName: (typeof mtrS === 'function' && mtrS(to) ? mtrS(to).zh : '')};
+    leg.rideMin = (typeof mtrLegMinutes === 'function')
+      ? mtrLegMinutes({line: line, fam: fam.key, from: from, to: to, dir: dir, n: n, toC: to}) : null;
+    if(leg.rideMin === null || !isFinite(leg.rideMin)) return null;
+    leg.rideMin = Math.round(leg.rideMin);
+    if(raw.xferMin !== undefined && raw.xferMin !== null && raw.xferMin !== '' && isFinite(+raw.xferMin)){
+      leg.xferMin = commuteClampInt(raw.xferMin, 0, 30, 0);
+    }
+    if(raw.xferName) leg.xferName = String(raw.xferName).slice(0, 80);
+    return leg;
+  }catch(e){ return null; }
+}
+function commuteBusLegResolve(raw){
+  if(!raw || typeof raw !== 'object') return null;
+  const routeKey = normRouteKey(raw.routeKey || raw.rKey || '');
   if(!routeKey || routeKey.indexOf('.') < 1) return null;
   const bound = raw.bound === 'I' ? 'I' : (raw.bound === 'O' ? 'O' : '');
   if(!bound) return null;
   const boardStop = String(raw.boardStop || ''), alightStop = String(raw.alightStop || '');
   if(!boardStop || !alightStop || boardStop === alightStop) return null;
   if(!/^[A-Z]+\|.+/.test(boardStop) || !/^[A-Z]+\|.+/.test(alightStop)) return null;
+  const leg = {k: 'bus', routeKey: routeKey, bound: bound, boardStop: boardStop, alightStop: alightStop,
+    boardName: String(raw.boardName || '').slice(0, 80), alightName: String(raw.alightName || '').slice(0, 80)};
+  if(raw.boardSeq !== undefined && raw.boardSeq !== null && isFinite(+raw.boardSeq) && +raw.boardSeq > 0) leg.boardSeq = Math.round(+raw.boardSeq);
+  if(raw.alightSeq !== undefined && raw.alightSeq !== null && isFinite(+raw.alightSeq) && +raw.alightSeq > 0) leg.alightSeq = Math.round(+raw.alightSeq);
+  return leg;
+}
+function commuteLegBoardKey(leg){
+  if(!leg) return '';
+  return leg.k === 'bus' ? leg.boardStop : commuteMtrPointKey(leg.from);
+}
+function commuteLegAlightKey(leg){
+  if(!leg) return '';
+  return leg.k === 'bus' ? leg.alightStop : commuteMtrPointKey(leg.to);
+}
+function commuteLegBoardName(leg){
+  if(!leg) return '';
+  if(leg.k === 'mtr') return leg.fromName || (mtrS(leg.from) ? mtrS(leg.from).zh : leg.from || '');
+  return leg.boardName || (typeof commuteStopName === 'function' ? commuteStopName(leg.boardStop) : '') || '';
+}
+function commuteLegAlightName(leg){
+  if(!leg) return '';
+  if(leg.k === 'mtr') return leg.toName || (mtrS(leg.to) ? mtrS(leg.to).zh : leg.to || '');
+  return leg.alightName || (typeof commuteStopName === 'function' ? commuteStopName(leg.alightStop) : '') || '';
+}
+function commuteParseLegs(rawLegs){
+  if(!Array.isArray(rawLegs) || !rawLegs.length || rawLegs.length > 2) return null;
+  const legs = [];
+  for(let i = 0; i < rawLegs.length; i++){
+    const r = rawLegs[i];
+    if(!r || typeof r !== 'object') return null;
+    const kind = r.k || r.kind || 'bus';
+    let leg = null;
+    if(kind === 'bus') leg = commuteBusLegResolve(r);
+    else if(kind === 'mtr' || kind === 'rail') leg = commuteMtrLegResolve(r);
+    if(!leg) return null;
+    legs.push(leg);
+  }
+  if(legs.length === 2){
+    const prev = legs[0], cur = legs[1];
+    let xf = rawLegs[1].xferMin;
+    if(xf === undefined || xf === null || xf === '' || !isFinite(+xf)) xf = (prev.k === 'mtr' && cur.k === 'mtr') ? 4 : 0;
+    cur.xferMin = commuteClampInt(xf, 0, 30, 0);
+    const prevName = commuteLegPlaceName(prev, 'alight');
+    const curName = commuteLegPlaceName(cur, 'board');
+    cur.xferName = rawLegs[1].xferName ? String(rawLegs[1].xferName).slice(0, 80)
+      : (prevName === curName ? curName : (prevName + ' → ' + curName));
+  }
+  return legs;
+}
+function commuteJourneyMode(legs){
+  if(!Array.isArray(legs) || !legs.length) return '';
+  if(legs.length > 1) return 'transfer';
+  return legs[0].k === 'mtr' ? 'mtr' : 'bus';
+}
+function commuteLegPlaceName(leg, side){
+  if(!leg) return '';
+  if(leg.k === 'mtr') return commuteStationLabel(side === 'board' ? commuteLegBoardName(leg) : commuteLegAlightName(leg));
+  return side === 'board' ? commuteLegBoardName(leg) : commuteLegAlightName(leg);
+}
+function commuteLegSig(leg){
+  if(!leg) return '';
+  if(leg.k === 'bus') return 'b:' + leg.routeKey + '|' + leg.bound + '|' + leg.boardStop + '|' + leg.alightStop;
+  return 'm:' + leg.line + '|' + leg.fam + '|' + leg.from + '|' + leg.to + '|' + leg.dir;
+}
+function commuteJourneySig(j){
+  if(!j || !Array.isArray(j.legs) || !j.legs.length) return '';
+  return j.legs.map(commuteLegSig).join('>') + '|' + j.legs.map(function(l, i){
+    return i ? ('x' + (l.xferMin || 0) + (l.xferName || '')) : '';
+  }).join('|');
+}
+function commuteSig(j){
+  if(!j) return '';
+  return (j.mode || commuteJourneyMode(j.legs || [])) + ':' + commuteJourneySig(j);
+}
+function commuteParseDest(raw){
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const dn = String(raw.name || '').trim().slice(0, 80);
+  const dla = +raw.la, dlo = +raw.lo;
+  const dsrc = ['als', 'photon', 'osm', 'gps'].indexOf(raw.src) > -1 ? raw.src : 'other';
+  if(dn && isFinite(dla) && isFinite(dlo) && dla > 22.1 && dla < 22.6 && dlo > 113.8 && dlo < 114.5){
+    return {name: dn, la: dla, lo: dlo, src: dsrc};
+  }
+  return null;
+}
+function commuteParseJourney(raw){
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  let legs = null;
+  if(Array.isArray(raw.legs)) legs = commuteParseLegs(raw.legs);
+  else if(raw.routeKey || raw.rKey) legs = commuteParseLegs([{k: 'bus', routeKey: raw.routeKey || raw.rKey, bound: raw.bound,
+    boardStop: raw.boardStop, alightStop: raw.alightStop, boardName: raw.boardName, alightName: raw.alightName,
+    boardSeq: raw.boardSeq, alightSeq: raw.alightSeq}]);
+  if(!legs || !legs.length) return null;
+  const mode = commuteJourneyMode(legs);
+  const first = legs[0], last = legs[legs.length - 1];
+  const out = {v: 2, mode: mode, legs: legs,
+    boardStop: commuteLegBoardKey(first), alightStop: commuteLegAlightKey(last)};
+  if(legs.length === 1 && first.k === 'bus'){
+    out.routeKey = first.routeKey; out.bound = first.bound;
+  }
+  return out;
+}
+function parseCommute(raw){
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  commuteInjectMtrStops();
+  const am = commuteParseJourney(raw);
+  if(!am) return null;
   if(commuteDeadlineMin(raw.deadline) === null) return null;
   const days = Array.isArray(raw.days)
     ? raw.days.map(Number).filter(function(x, i, a){ return Number.isInteger(x) && x >= 0 && x <= 6 && a.indexOf(x) === i; })
@@ -5778,43 +6055,93 @@ function parseCommute(raw){
   if(offMinP !== null && offMinP > commuteDeadlineMin(raw.deadline)) offWork = offRaw;
   let ret = null;
   if(offWork && raw.ret && typeof raw.ret === 'object' && !Array.isArray(raw.ret)){
-    const rrKey = normRouteKey(raw.ret.routeKey);
-    const rBound = raw.ret.bound === 'I' ? 'I' : (raw.ret.bound === 'O' ? 'O' : '');
-    const rBoard = String(raw.ret.boardStop || '');
+    const rj = commuteParseJourney(raw.ret);
     const rw = Number(raw.ret.walkMin);
-    if(rrKey && rrKey.indexOf('.') > 0 && rBound && /^[A-Z]+\|.+/.test(rBoard) &&
-       Number.isInteger(rw) && rw >= 0 && rw <= 60){
-      const rAlightRaw = String(raw.ret.alightStop || '');
-      const rAlight = (rAlightRaw && rAlightRaw !== rBoard && /^[A-Z]+\|.+/.test(rAlightRaw)) ? rAlightRaw : '';
-      let rHome = null;
-      if(raw.ret.home && typeof raw.ret.home === 'object' && !Array.isArray(raw.ret.home)){
-        const hn = String(raw.ret.home.name || '').trim().slice(0, 80);
-        const hla = +raw.ret.home.la, hlo = +raw.ret.home.lo;
-        const hsrc = ['als', 'photon', 'osm', 'gps'].indexOf(raw.ret.home.src) > -1 ? raw.ret.home.src : 'other';
-        if(hn && isFinite(hla) && isFinite(hlo) && hla > 22.1 && hla < 22.6 && hlo > 113.8 && hlo < 114.5){
-          rHome = {name: hn, la: hla, lo: hlo, src: hsrc};
-        }
-      }
-      ret = {routeKey: rrKey, bound: rBound, boardStop: rBoard, alightStop: rAlight, walkMin: rw, home: rHome};
+    if(rj && Number.isInteger(rw) && rw >= 0 && rw <= 60){
+      rj.walkMin = rw;
+      rj.home = commuteParseDest(raw.ret.home);
+      ret = rj;
     }
   }
-  let dest = null;
-  if(raw.dest && typeof raw.dest === 'object' && !Array.isArray(raw.dest)){
-    const dn = String(raw.dest.name || '').trim().slice(0, 80);
-    const dla = +raw.dest.la, dlo = +raw.dest.lo;
-    const dsrc = ['als', 'photon', 'osm', 'gps'].indexOf(raw.dest.src) > -1 ? raw.dest.src : 'other';
-    if(dn && isFinite(dla) && isFinite(dlo) && dla > 22.1 && dla < 22.6 && dlo > 113.8 && dlo < 114.5){
-      dest = {name: dn, la: dla, lo: dlo, src: dsrc};
-    }
-  }
-  return {v: 1, routeKey: routeKey, bound: bound, boardStop: boardStop, alightStop: alightStop,
-          deadline: String(raw.deadline), offWork: offWork, ret: ret, days: days.sort(function(a, b){ return a - b; }),
-          walkMode: walkMode, walkMin: walkMin, bufferMin: bufferMin, dest: dest,
-          savedAt: (raw.savedAt && isFinite(+raw.savedAt)) ? +raw.savedAt : 0};
+  const dest = commuteParseDest(raw.dest);
+  const out = {v: 2, mode: am.mode, legs: am.legs, boardStop: am.boardStop, alightStop: am.alightStop,
+    deadline: String(raw.deadline), offWork: offWork, ret: ret, days: days.sort(function(a, b){ return a - b; }),
+    walkMode: walkMode, walkMin: walkMin, bufferMin: bufferMin, dest: dest,
+    savedAt: (raw.savedAt && isFinite(+raw.savedAt)) ? +raw.savedAt : 0};
+  if(am.routeKey){ out.routeKey = am.routeKey; out.bound = am.bound; }
+  return out;
 }
-/* 純函數：出門教練決策。wd 用 JS getUTCDay（0=日）；nowMin 為香港時間當日 0:00 起分鐘數 */
+/* 顯示／摘要用：唔用單一路線假設 */
+function commuteJourneyShortText(legs){
+  if(!Array.isArray(legs) || !legs.length) return '未設定行程';
+  if(legs.length === 1){
+    const leg = legs[0];
+    if(leg.k === 'bus'){
+      const row = (typeof commuteRow === 'function' ? commuteRow(leg.routeKey, leg.bound) : null) || {};
+      return rno(leg.routeKey) + (row.dest ? (' 往 ' + row.dest) : '');
+    }
+    return commuteStationLabel(commuteLegBoardName(leg)) + ' → ' + commuteStationLabel(commuteLegAlightName(leg)) + '（' + commuteMtrLineName(leg.line) + '）';
+  }
+  const a = legs[0], b = legs[legs.length - 1];
+  return commuteLegPlaceName(a, 'board') + ' → ' + commuteLegPlaceName(b, 'alight') + '（轉乘 ' + (legs.length - 1) + ' 次）';
+}
+function commuteSavedSummary(cfg){
+  if(!cfg) return {title: '未設定通勤', sub: '設定一次，每日自動計好'};
+  return {title: commuteJourneyShortText(cfg.legs) + ' · ' + cfg.deadline + ' 前到',
+          sub: (cfg.dest && cfg.dest.name) ? ('落車後去 ' + cfg.dest.name) : '出門教練會自動幫你計時間'};
+}
+function commuteMtrAllowedDests(leg){
+  if(!leg || leg.k !== 'mtr') return [];
+  const fam = commuteMtrFam(leg);
+  if(!fam) return [];
+  const arr = fam.arr, out = [];
+  for(let i = 0; i < arr.length; i++){
+    const c = arr[i];
+    if(c === leg.from) continue;
+    const pls = (typeof mtrPlans === 'function') ? mtrPlans(leg.from, c) : [];
+    if(!pls || !pls.length) continue;
+    const pl = pls[0];
+    if(!pl || pl.xf) continue;
+    let ok = false;
+    for(let q = 0; q < (pl.legs || []).length; q++){
+      const l = pl.legs[q];
+      if(l.line === leg.line && l.from === leg.from && typeof mtrPlanStations === 'function'){
+        const st = mtrPlanStations(l);
+        if(st.indexOf(leg.to) > -1){ ok = true; break; }
+      }
+    }
+    if(ok) out.push(c);
+  }
+  return out;
+}
+function commuteMtrTerminal(leg){
+  const fam = commuteMtrFam(leg);
+  if(!fam || !fam.arr.length) return commuteLegAlightName(leg);
+  const c = leg.dir === -1 ? fam.arr[0] : fam.arr[fam.arr.length - 1];
+  const st = mtrS(c);
+  return st ? st.zh : c;
+}
+function commuteLegDirText(leg){
+  if(!leg) return '';
+  if(leg.k === 'mtr') return commuteMtrTerminal(leg);
+  const row = (typeof commuteRow === 'function' ? commuteRow(leg.routeKey, leg.bound) : null) || {};
+  return row.dest || leg.routeDest || '';
+}
+function commuteMtrWaitEstimate(leg, readyAbs){
+  try{
+    if(!leg || leg.k !== 'mtr' || typeof RP === 'undefined' || !RP || typeof RP._mtrWaitPair !== 'function') return null;
+    const m = ((readyAbs % 1440) + 1440) % 1440;
+    const w = RP._mtrWaitPair(leg.line, leg.from, leg.to, m);
+    if(w === null || w === undefined || !isFinite(+w)) return null;
+    return Math.max(0, +w);
+  }catch(e){ return null; }
+}
+/* 純函數：出門教練決策（單一巴士沿用原版；港鐵／轉乘走逐段接駁鏈） *//* 純函數：出門教練決策。wd 用 JS getUTCDay（0=日）；nowMin 為香港時間當日 0:00 起分鐘數 */
 function commuteDecide(inp){
   inp = inp || {};
+  if(inp.cfg && inp.cfg.legs && inp.cfg.mode && inp.cfg.mode !== 'bus' && typeof commuteDecideJourney === 'function'){
+    return commuteDecideJourney(inp);
+  }
   const cfg = inp.cfg;
   const base = {state: 'unset', headline: '未設定', waitMin: null, etaMin: null, margin: null, arriveMin: null,
                 firstEtaMin: null, chosenEtaMin: null, earlierEtaMin: null, deadlineAbs: null,
@@ -5953,6 +6280,216 @@ function commuteDecide(inp){
     if(wait >= 1){
       return Object.assign(out, {state: 'wait', headline: '等 ' + wait + ' 分鐘', waitMin: wait, reason: 'wait'});
     }
+    return Object.assign(out, {state: 'go', headline: '而家走', waitMin: 0, reason: 'go'});
+  }
+  return Object.assign(out, {state: 'tight', headline: '偏緊 · 即刻走', waitMin: 0, reason: 'tight'});
+}
+/* v2.12.18：港鐵直達＋一次轉乘的逐段決策（同巴士版同一套輸出欄位，介面可直接用） */
+function commuteDecideJourney(inp){
+  inp = inp || {};
+  const cfg = inp.cfg;
+  const base = {state: 'unset', headline: '未設定', waitMin: null, etaMin: null, margin: null, arriveMin: null,
+    firstEtaMin: null, chosenEtaMin: null, earlierEtaMin: null, deadlineAbs: null,
+    deadlineMin: null, offWorkAbs: null, offWorkMin: null, nowMin: +inp.nowMin || 0,
+    walkMin: null, rideMin: null, postWalkMin: null, passed: false,
+    etas: [], reason: 'unset', retEtas: [], retFirstAbs: null, retWaitMin: null, retEtaMin: null,
+    retWalkMin: null, legs: cfg ? cfg.legs : [], mode: cfg ? cfg.mode : '',
+    chosenDepartAbs: null, transferWaitMin: null, secondDepAbs: null,
+    rideEst: false, secondEst: false, firstEst: false};
+  if(!cfg || !Array.isArray(cfg.legs) || !cfg.legs.length) return base;
+  const dead0 = commuteDeadlineMin(cfg.deadline);
+  if(dead0 === null) return base;
+  const nowMin = +inp.nowMin || 0;
+  let deadlineAbs = dead0;
+  if(nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440;
+  base.deadlineAbs = deadlineAbs; base.deadlineMin = dead0; base.nowMin = nowMin;
+  base.passed = nowMin >= deadlineAbs - 0.001;
+  const days = Array.isArray(cfg.days) ? cfg.days.map(Number) : [];
+  const wd = Number(inp.wd);
+  if(!days.length || (isFinite(wd) && days.indexOf(wd) === -1)){
+    return Object.assign(base, {state: 'off', headline: '今日唔係通勤日', reason: 'off'});
+  }
+  const off0 = commuteDeadlineMin(cfg.offWork);
+  let offAbs = null;
+  if(off0 !== null){
+    offAbs = off0;
+    if(offAbs <= deadlineAbs) offAbs += 1440;
+  }
+  base.offWorkAbs = offAbs; base.offWorkMin = off0;
+
+  /* 下班／放學：沿用同一日曆日持久化「第一班返程」 */
+  if(offAbs !== null && nowMin >= offAbs - 0.001){
+    let retWalk = (inp.retWalkMin === null || inp.retWalkMin === undefined || !isFinite(+inp.retWalkMin) || +inp.retWalkMin < 0)
+      ? null : +inp.retWalkMin;
+    if(retWalk === null && cfg.ret) retWalk = Math.max(0, +cfg.ret.walkMin || 0);
+    if(retWalk === null) retWalk = 0;
+    if(!cfg.ret || !Array.isArray(cfg.ret.legs) || !cfg.ret.legs.length){
+      return Object.assign(base, {state: 'rest', headline: '休息中', reason: 'ret_nocfg'});
+    }
+    const rt = Object.assign(base, {retWalkMin: retWalk});
+    const readyAt = offAbs + retWalk;
+    if(Array.isArray(inp.retEtas)){
+      const rawRet = inp.retEtas.map(Number).filter(function(x){ return isFinite(x) && x >= 0; })
+        .sort(function(a, b){ return a - b; });
+      const uniqRet = [];
+      rawRet.forEach(function(m){ if(!uniqRet.length || Math.abs(m - uniqRet[uniqRet.length - 1]) > 0.001) uniqRet.push(m); });
+      rt.retEtas = uniqRet.slice(0, 6);
+    }
+    const frIn = (inp.firstReturnAbs === null || inp.firstReturnAbs === undefined || !isFinite(+inp.firstReturnAbs))
+      ? null : +inp.firstReturnAbs;
+    let firstAbs = (frIn !== null && frIn >= readyAt - 0.001) ? frIn : null;
+    if(firstAbs === null){
+      if(!Array.isArray(inp.retEtas)){
+        return Object.assign(rt, {state: 'retloading', headline: '讀取下班班次…', reason: 'retloading'});
+      }
+      if(nowMin > readyAt + 60 + 0.001){
+        return Object.assign(rt, {state: 'rest', headline: '休息中', reason: 'ret_late'});
+      }
+      for(let i = 0; i < rt.retEtas.length; i++){
+        const abs = nowMin + rt.retEtas[i];
+        if(abs >= readyAt - 0.001){ firstAbs = abs; break; }
+      }
+      if(firstAbs === null) return Object.assign(rt, {state: 'rest', headline: '休息中', reason: 'ret_none'});
+    }
+    if(nowMin > firstAbs + 0.001) return Object.assign(rt, {state: 'rest', headline: '休息中', reason: 'ret_passed'});
+    const wait = Math.max(0, firstAbs - nowMin);
+    return Object.assign(rt, {state: 'return', headline: '下班第一班', reason: 'return',
+      retFirstAbs: firstAbs, retWaitMin: wait, retEtaMin: wait});
+  }
+
+  if(nowMin >= deadlineAbs - 0.001) return Object.assign(base, {state: 'working', headline: '上班中', reason: 'working'});
+
+  /* 第一程實時班次 */
+  let firstEtas = null;
+  const rawFirst = Array.isArray(inp.firstEtas) ? inp.firstEtas : (Array.isArray(inp.etas) ? inp.etas : null);
+  if(rawFirst !== null){
+    firstEtas = rawFirst.map(Number).filter(function(x){ return isFinite(x) && x >= -1; })
+      .map(function(x){ return Math.max(0, x); }).sort(function(a, b){ return a - b; });
+    const uq = [];
+    firstEtas.forEach(function(m){ if(!uq.length || Math.abs(m - uq[uq.length - 1]) > 0.001) uq.push(m); });
+    firstEtas = uq;
+  }
+  base.firstEst = !!inp.firstEst;
+  if(firstEtas !== null) base.etas = firstEtas.slice(0, 6);
+  const walk = (inp.walkMin === null || inp.walkMin === undefined || !isFinite(+inp.walkMin) || +inp.walkMin < 0)
+    ? null : +inp.walkMin;
+  base.walkMin = walk;
+  if(walk === null) return Object.assign(base, {state: 'nowalk', headline: '未能計算步行時間', reason: 'nowalk', etas: base.etas});
+  if(firstEtas === null){
+    if(inp.firstErr) return Object.assign(base, {state: 'noeta', headline: '未能讀取班次', reason: 'err'});
+    return Object.assign(base, {state: 'noeta', headline: '讀取班次中…', reason: 'loading'});
+  }
+  if(!firstEtas.length) return Object.assign(base, {state: 'noeta', headline: '暫時未有班次', reason: 'noeta'});
+  base.firstEtaMin = firstEtas[0]; base.etaMin = firstEtas[0];
+  const bufferMin = Math.max(0, +cfg.bufferMin || 0);
+  const need = walk + bufferMin;
+  const ridesIn = Array.isArray(inp.rides) ? inp.rides : [];
+  const rides = [];
+  for(let i = 0; i < cfg.legs.length; i++){
+    const r = ridesIn[i];
+    if(!r || r.status === 'loading') return Object.assign(base, {state: 'notime', headline: '計算行車時間…', margin: firstEtas[0] - need, etaMin: firstEtas[0], reason: 'rideloading', etas: base.etas.slice(0, 6)});
+    if(r.status !== 'ok' || r.min === null || r.min === undefined || !isFinite(+r.min) || +r.min <= 0){
+      return Object.assign(base, {state: 'notime', headline: '未能判斷', margin: firstEtas[0] - need, etaMin: firstEtas[0], reason: 'notime', etas: base.etas.slice(0, 6)});
+    }
+    rides.push({min: +r.min, est: !!r.est});
+  }
+  base.rideEst = rides.some(function(r){ return r.est; });
+  let postWalk = 0;
+  if(cfg.dest){
+    postWalk = (inp.postWalkMin === null || inp.postWalkMin === undefined || !isFinite(+inp.postWalkMin) || +inp.postWalkMin < 0) ? null : +inp.postWalkMin;
+    if(postWalk === null) return Object.assign(base, {state: 'nodestwalk', headline: '計算落車後步行…', margin: firstEtas[0] - need, etaMin: firstEtas[0], reason: 'nodestwalk', etas: base.etas.slice(0, 6)});
+    base.postWalkMin = postWalk;
+  }
+
+  function secondDepartureAbs(readyAbs){
+    const leg = cfg.legs[1];
+    if(!leg) return null;
+    if(leg.k === 'mtr'){
+      if(Array.isArray(inp.secondEtas) && inp.secondEtas.length){
+        for(let i = 0; i < inp.secondEtas.length; i++){
+          const dep = nowMin + Math.max(0, +inp.secondEtas[i]);
+          if(dep >= readyAbs - 0.001) return {dep: dep, wait: Math.max(0, dep - readyAbs), est: false};
+        }
+      }
+      const ew = commuteMtrWaitEstimate(leg, readyAbs);
+      if(ew === null) return null;
+      return {dep: readyAbs + ew, wait: ew, est: true};
+    }
+    if(Array.isArray(inp.secondEtas)){
+      for(let i = 0; i < inp.secondEtas.length; i++){
+        const dep = nowMin + Math.max(0, +inp.secondEtas[i]);
+        if(dep >= readyAbs - 0.001) return {dep: dep, wait: Math.max(0, dep - readyAbs), est: false};
+      }
+    }
+    return null;
+  }
+
+  if(cfg.legs.length === 1){
+    const ride = rides[0].min;
+    base.rideMin = ride;
+    const valid = firstEtas.filter(function(m){ return nowMin + m + ride + postWalk <= deadlineAbs + 0.001; });
+    if(!valid.length) return Object.assign(base, {state: 'miss', headline: '趕唔上', margin: firstEtas[0] - need, etaMin: firstEtas[0], reason: 'arrive_late'});
+    const catchable = valid.filter(function(m){ return m - need >= -0.001; });
+    if(!catchable.length) return Object.assign(base, {state: 'miss', headline: '趕唔上', margin: valid[0] - need, etaMin: valid[0], arriveMin: nowMin + valid[0] + ride + postWalk, reason: 'too_soon'});
+    const chosen = catchable[0], margin = chosen - need;
+    const earlier = valid.filter(function(m){ return m < chosen - 0.001 && m - need < -0.001; });
+    const out = Object.assign(base, {etaMin: chosen, chosenEtaMin: chosen, margin: margin,
+      arriveMin: nowMin + chosen + ride + postWalk, earlierEtaMin: earlier.length ? earlier[0] : null,
+      chosenDepartAbs: nowMin + chosen});
+    if(margin >= 2 - 0.001){
+      const wait = Math.floor(margin - 2 + 0.001);
+      if(wait >= 1) return Object.assign(out, {state: 'wait', headline: '等 ' + wait + ' 分鐘', waitMin: wait, reason: 'wait'});
+      return Object.assign(out, {state: 'go', headline: '而家走', waitMin: 0, reason: 'go'});
+    }
+    return Object.assign(out, {state: 'tight', headline: '偏緊 · 即刻走', waitMin: 0, reason: 'tight'});
+  }
+
+  /* 一次轉乘：第一程候選 × 第二程實際／班距估算班次，搵最早又準時嘅接駁鏈 */
+  const leg1 = cfg.legs[0], leg2 = cfg.legs[1];
+  const r1 = rides[0].min, r2 = rides[1].min;
+  const xfer = Math.max(0, +leg2.xferMin || 0);
+  if(xfer >= deadlineAbs) { /* 只作防呆，唔會發生 */ }
+  const chains = [];
+  let hadChain = false, unknownSecond = false, secondEstUsed = false;
+  for(let i = 0; i < firstEtas.length; i++){
+    const eta = firstEtas[i];
+    const readyAt = nowMin + eta + r1 + xfer;
+    const dep2 = secondDepartureAbs(readyAt);
+    if(!dep2){
+      if(leg2.k === 'mtr' || !Array.isArray(inp.secondEtas)) unknownSecond = true;
+      continue;
+    }
+    hadChain = true;
+    if(dep2.est) secondEstUsed = true;
+    const arrive = dep2.dep + r2 + postWalk;
+    chains.push({eta: eta, margin: eta - need, readyAt: readyAt, dep2: dep2, arrive: arrive});
+  }
+  base.secondEst = secondEstUsed;
+  if(!hadChain){
+    if(unknownSecond) return Object.assign(base, {state: 'noeta', headline: '接駁班次未確定', reason: 'xfer_noeta', margin: firstEtas[0] - need, etaMin: firstEtas[0]});
+    return Object.assign(base, {state: 'noeta', headline: '夾唔到接駁班次', reason: 'xfer_none', margin: firstEtas[0] - need, etaMin: firstEtas[0]});
+  }
+  const valid = chains.filter(function(c){ return c.arrive <= deadlineAbs + 0.001; });
+  if(!valid.length){
+    const best = chains.slice().sort(function(a, b){ return a.arrive - b.arrive; })[0];
+    return Object.assign(base, {state: 'miss', headline: '趕唔上', reason: 'arrive_late', margin: chains[0].margin,
+      etaMin: chains[0].eta, arriveMin: best.arrive, transferWaitMin: chains[0].dep2.wait, secondDepAbs: chains[0].dep2.dep});
+  }
+  const catchable = valid.filter(function(c){ return c.margin >= -0.001; });
+  if(!catchable.length){
+    const v0 = valid[0];
+    return Object.assign(base, {state: 'miss', headline: '趕唔上', reason: 'too_soon', margin: v0.margin,
+      etaMin: v0.eta, arriveMin: v0.arrive, transferWaitMin: v0.dep2.wait, secondDepAbs: v0.dep2.dep});
+  }
+  const ch = catchable[0];
+  const earlier = valid.filter(function(c){ return c.eta < ch.eta - 0.001 && c.margin < -0.001; });
+  const out = Object.assign(base, {etaMin: ch.eta, chosenEtaMin: ch.eta, margin: ch.margin,
+    arriveMin: ch.arrive, earlierEtaMin: earlier.length ? earlier[0].eta : null,
+    chosenDepartAbs: nowMin + ch.eta, transferWaitMin: ch.dep2.wait, secondDepAbs: ch.dep2.dep,
+    secondEst: !!ch.dep2.est});
+  if(ch.margin >= 2 - 0.001){
+    const wait = Math.floor(ch.margin - 2 + 0.001);
+    if(wait >= 1) return Object.assign(out, {state: 'wait', headline: '等 ' + wait + ' 分鐘', waitMin: wait, reason: 'wait'});
     return Object.assign(out, {state: 'go', headline: '而家走', waitMin: 0, reason: 'go'});
   }
   return Object.assign(out, {state: 'tight', headline: '偏緊 · 即刻走', waitMin: 0, reason: 'tight'});
@@ -6296,7 +6833,8 @@ let CM_MORNING_HOME = {sig: '', busy: false, at: 0, failed: false};
 function cmMorningSig(cfg){
   if(!cfg) return '';
   const dest = cfg.dest ? ((+cfg.dest.la).toFixed(5) + ',' + (+cfg.dest.lo).toFixed(5)) : '';
-  return [cfg.routeKey, cfg.bound, cfg.boardStop, cfg.alightStop, dest].join('|');
+  const jsig = commuteSig(cfg) || [cfg.routeKey, cfg.bound, cfg.boardStop, cfg.alightStop].join('|');
+  return [jsig, cfg.boardStop, cfg.alightStop, dest].join('|');
 }
 function cmMorningStore(){
   try{
@@ -6781,12 +7319,14 @@ function commuteEnsure(cfg, force){
    返程完全由用戶獨立設定路線／方向／上車站（唔假設循環線），所以所有路線都通用。 */
 function commuteRetKey(cfg){
   if(!cfg || !cfg.ret) return '';
-  return [cfg.ret.routeKey, cfg.ret.bound, cfg.ret.boardStop].join('|');
+  if(cfg.ret.routeKey) return [cfg.ret.routeKey, cfg.ret.bound, cfg.ret.boardStop].join('|');
+  return commuteSig(cfg.ret);
 }
 function commuteRetSig(cfg){
   if(!cfg || !cfg.offWork || !cfg.ret) return '';
-  return [cfg.routeKey, cfg.bound, cfg.boardStop, cfg.alightStop, cfg.deadline, cfg.offWork,
-    cfg.ret.routeKey, cfg.ret.bound, cfg.ret.boardStop, cfg.ret.walkMin, cfg.savedAt || 0].join('|');
+  const amSig = commuteSig(cfg) || [cfg.routeKey, cfg.bound, cfg.boardStop, cfg.alightStop].join('|');
+  const retSig = commuteSig(cfg.ret) || [cfg.ret.routeKey, cfg.ret.bound, cfg.ret.boardStop].join('|');
+  return [amSig, cfg.deadline, cfg.offWork, retSig, cfg.ret.walkMin, cfg.savedAt || 0].join('|');
 }
 const CM_RET_FIRST_LS = 'bt.commuteRetFirst.v1';
 function commuteRetFirstGet(cfg){
@@ -6806,6 +7346,7 @@ function commuteRetFirstPut(cfg, abs){
 function commuteEnsureRet(cfg, force){
   if(!cfg || !cfg.offWork || !cfg.ret) return;
   const r = cfg.ret;
+  if(r.mode && r.mode !== 'bus') return;
   if(!r.routeKey || !r.boardStop) return;
   const key = [r.routeKey, r.bound, r.boardStop].join('|');
   const cur = state.commuteRetData && state.commuteRetData.key === key ? state.commuteRetData : null;
@@ -6838,54 +7379,393 @@ function commuteEnsureRet(cfg, force){
     commuteRenderIfOn();
   });
 }
+/* ===== v2.12.18：多程行程（港鐵／轉乘）資料抓取同決策輸入 =====
+   所有估算都如實標示：MTR 以官方首末班＋班距估算，唔會當成實時到站時間。 */
+function commuteMtrEtas(leg, force){
+  const k = leg.line + '|' + leg.from;
+  if(force){ try{ if(C.mtrnt) delete C.mtrnt[k]; }catch(e){} }
+  return mtrNext(leg.line, leg.from).then(function(pack){
+    if(!pack || pack.ok === false) return {ok: false, etas: []};
+    const allowed = {};
+    commuteMtrAllowedDests(leg).forEach(function(c){ allowed[c] = 1; });
+    const out = [];
+    mtrGroups(pack).forEach(function(g){
+      if(allowed[g.dest]){
+        g.arr.forEach(function(t){ if(isFinite(+t.m)) out.push(Math.max(0, +t.m)); });
+      }
+    });
+    out.sort(function(a, b){ return a - b; });
+    const uq = [];
+    out.forEach(function(m){ if(!uq.length || Math.abs(m - uq[uq.length - 1]) > 0.001) uq.push(m); });
+    return {ok: true, etas: uq.slice(0, 8)};
+  }).catch(function(){ return {ok: false, etas: []}; });
+}
+function commuteFetchLegEtas(leg, force){
+  if(!leg) return Promise.resolve({ok: false, etas: []});
+  if(leg.k === 'mtr') return commuteMtrEtas(leg, !!force);
+  return stopEtaList(leg.boardStop, !!force).then(function(rows){
+    const seen = {}, list = [];
+    (rows || []).forEach(function(e){
+      if(e.routeKey !== leg.routeKey || e.dir !== leg.bound || !e.eta) return;
+      const s = String(e.eta);
+      if(seen[s]) return;
+      seen[s] = 1;
+      const m = minsLeft(e.eta);
+      if(m === null) return;
+      list.push(Math.max(0, m));
+    });
+    list.sort(function(a, b){ return a - b; });
+    const uq = [];
+    list.forEach(function(m){ if(!uq.length || Math.abs(m - uq[uq.length - 1]) > 0.001) uq.push(m); });
+    return {ok: true, etas: uq};
+  }).catch(function(){ return {ok: false, etas: []}; });
+}
+function commuteEnsureLegRide(leg, key){
+  if(!state.cmLegRides) state.cmLegRides = {};
+  state.cmLegRides[key] = {status: 'loading', at: Date.now()};
+  commuteFetchStops(leg.routeKey, leg.bound).then(function(stops){
+    let okList = false;
+    const r = commuteRideLookup(leg.routeKey, leg.bound, leg.boardStop, leg.alightStop, stops, commuteDayClass());
+    if(r && isFinite(+r.min) && +r.min > 0){
+      state.cmLegRides[key] = {status: 'ok', at: Date.now(), min: Math.round(+r.min), matched: r.matched || 0};
+      okList = true;
+    }
+    if(!okList) state.cmLegRides[key] = {status: 'err', at: Date.now()};
+    commuteRenderIfOn();
+  }).catch(function(){
+    state.cmLegRides[key] = {status: 'err', at: Date.now()};
+    commuteRenderIfOn();
+  });
+}
+function commuteLegRideGet(leg){
+  if(!leg) return {status: 'err', min: null};
+  if(leg.k === 'mtr'){
+    return (leg.rideMin && +leg.rideMin > 0)
+      ? {status: 'ok', min: Math.round(+leg.rideMin), est: true}
+      : {status: 'err', min: null, est: true};
+  }
+  if(!state.cmLegRides) state.cmLegRides = {};
+  const key = commuteLegSig(leg) + '|' + commuteDayClass();
+  const rec = state.cmLegRides[key];
+  if(rec && rec.status === 'ok' && Date.now() - rec.at < 3600000) return {status: 'ok', min: rec.min, est: false};
+  if(rec && rec.status === 'loading' && Date.now() - rec.at < 25000) return {status: 'loading', min: null};
+  if(rec && rec.status === 'err' && Date.now() - rec.at < 15000) return {status: 'err', min: null};
+  commuteEnsureLegRide(leg, key);
+  return {status: 'loading', min: null};
+}
+function commuteJourneyRides(cfg){
+  return ((cfg && cfg.legs) || []).map(commuteLegRideGet);
+}
+function commuteJLoadSlot(cfg, J, slot, leg, force){
+  const cur = J[slot];
+  const loading = cur && cur.status === 'loading' && Date.now() - cur.at < 20000;
+  if(loading) return;
+  if(!force && cur){
+    if(cur.status === 'ok' && Date.now() - cur.at < 15000) return;
+    if(cur.status === 'err' && Date.now() - cur.at < 15000) return;
+  }
+  J[slot] = {status: 'loading', at: Date.now(), etas: cur ? (cur.etas || []) : []};
+  commuteJourneyLoadEta(cfg, J, slot, leg, !!force);
+}
+function commuteJourneyLoadEta(cfg, J, slot, leg, force){
+  commuteFetchLegEtas(leg, force).then(function(res){
+    if(state.cmJourney !== J) return;
+    J[slot] = res && res.ok
+      ? {status: 'ok', at: Date.now(), etas: res.etas || []}
+      : {status: 'err', at: Date.now(), etas: []};
+    commuteRenderIfOn();
+  });
+}
+function commuteEnsureJourney(cfg, force){
+  if(!cfg || !Array.isArray(cfg.legs) || !cfg.legs.length) return;
+  const key = commuteSig(cfg);
+  let J = state.cmJourney;
+  if(!J || J.key !== key){
+    J = state.cmJourney = {key: key, first: null, second: null, ret: null};
+  }
+  commuteJLoadSlot(cfg, J, 'first', cfg.legs[0], force);
+  if(cfg.legs.length > 1) commuteJLoadSlot(cfg, J, 'second', cfg.legs[1], force);
+  /* 行車時間：巴士 leg 會經官方班次表／站序估算；港鐵用官方站序估算 */
+  cfg.legs.forEach(function(leg){ if(leg.k === 'bus') commuteLegRideGet(leg); });
+  /* 下班時段才抓返程第一程（唔好朝早浪費 request） */
+  if(cfg.ret && Array.isArray(cfg.ret.legs) && cfg.ret.legs.length && cfg.offWork){
+    const nowP = hkParts(), nowMin = nowP.h * 60 + nowP.m, wd = nowP.wd;
+    const dm = commuteDeadlineMin(cfg.deadline), om = commuteDeadlineMin(cfg.offWork);
+    if(dm !== null && om !== null){
+      let offAbs = om; if(offAbs <= dm) offAbs += 1440;
+      if(nowMin >= offAbs - 0.001 && cfg.days.indexOf(wd) > -1){
+        commuteJLoadSlot(cfg, J, 'ret', cfg.ret.legs[0], force);
+      }
+    }
+  }
+}
+function commuteJourneyRuntime(cfg){
+  const J = state.cmJourney && state.cmJourney.key === commuteSig(cfg) ? state.cmJourney : null;
+  return J || {key: commuteSig(cfg), first: null, second: null, ret: null};
+}
+function commuteWidgetTotalRide(cfg){
+  if(!cfg || !Array.isArray(cfg.legs)) return null;
+  if(cfg.mode === 'bus'){
+    const r = commuteRideGet(cfg);
+    return (r && r.status === 'ok' && r.min) ? {min: +r.min, est: false} : null;
+  }
+  let total = 0;
+  for(let i = 0; i < cfg.legs.length; i++){
+    const leg = cfg.legs[i];
+    if(i > 0){
+      total += Math.max(0, +leg.xferMin || 0);
+      if(leg.k === 'mtr') total += commuteMtrHeadwayHalf(leg.line);
+      else return null; /* 第二程巴士嘅下班候車唔亂估 */
+    }
+    if(leg.k === 'mtr'){
+      if(!leg.rideMin || +leg.rideMin <= 0) return null;
+      total += +leg.rideMin;
+    } else {
+      const r = commuteLegRideGet(leg);
+      if(!r || r.status !== 'ok' || !r.min) return null;
+      total += +r.min;
+    }
+  }
+  return total > 0 ? {min: Math.round(total), est: true} : null;
+}
+/* ===== v2.12.18：draft 同時支援巴士／港鐵／轉乘 ===== */
+function commuteCloneLegs(legs){
+  try{ return JSON.parse(JSON.stringify(legs || [])); }catch(e){ return []; }
+}
+function commuteEmptyBusFields(){
+  return {routeKey:'', bound:'O', boardStop:'', alightStop:'', boardName:'', alightName:'', boardSeq:0, alightSeq:0};
+}
+function commuteDraftEmpty(){
+  return {mode:'bus', bus:commuteEmptyBusFields(), mtrBoard:'', mtrAlight:'', mtrLegs:[], transferLegs:[],
+    deadline:'', offWork:'', ret:null, days:[1,2,3,4,5], walkMode:'auto', walkMin:null, bufferMin:0, dest:null,
+    routeKey:'', bound:'O', boardStop:'', alightStop:'', boardName:'', alightName:'', boardSeq:0, alightSeq:0};
+}
+function commuteBusLegFromFields(b){
+  if(!b || !b.routeKey || !b.bound) return null;
+  return {k:'bus', routeKey:b.routeKey, bound:b.bound, boardStop:b.boardStop || '', alightStop:b.alightStop || '',
+    boardName:b.boardName || '', alightName:b.alightName || '', boardSeq:+b.boardSeq || 0, alightSeq:+b.alightSeq || 0};
+}
+function commuteDraftRetFromJourney(r){
+  if(!r) return null;
+  const o = {mode:r.mode || commuteJourneyMode(r.legs || []), walkMin:r.walkMin,
+    home:r.home ? Object.assign({}, r.home) : null, bus:commuteEmptyBusFields(),
+    mtrBoard:'', mtrAlight:'', mtrLegs:[], transferLegs:[]};
+  const legs = r.legs || [];
+  if(o.mode === 'bus' && legs[0] && legs[0].k === 'bus'){
+    const l = legs[0];
+    o.bus = {routeKey:l.routeKey, bound:l.bound, boardStop:l.boardStop, alightStop:l.alightStop,
+      boardName:l.boardName || '', alightName:l.alightName || '', boardSeq:+l.boardSeq || 0, alightSeq:+l.alightSeq || 0};
+  }
+  if(o.mode === 'transfer') o.transferLegs = commuteCloneLegs(legs);
+  if(legs.length && legs.every(function(l){ return l.k === 'mtr'; })){
+    o.mtrLegs = commuteCloneLegs(legs);
+    o.mtrBoard = legs[0].from || '';
+    o.mtrAlight = legs[legs.length - 1].to || '';
+  }
+  return o;
+}
+function commuteDraftFromCfg(c){
+  const d = commuteDraftEmpty();
+  d.deadline = c.deadline || ''; d.offWork = c.offWork || '';
+  d.days = c.days.slice(); d.walkMode = c.walkMode; d.walkMin = c.walkMin; d.bufferMin = c.bufferMin;
+  d.dest = c.dest ? Object.assign({}, c.dest) : null;
+  d.mode = c.mode;
+  const legs = c.legs || [];
+  if(c.mode === 'bus' && legs[0] && legs[0].k === 'bus'){
+    const l = legs[0];
+    d.bus = {routeKey:l.routeKey, bound:l.bound, boardStop:l.boardStop, alightStop:l.alightStop,
+      boardName:l.boardName || '', alightName:l.alightName || '', boardSeq:+l.boardSeq || 0, alightSeq:+l.alightSeq || 0};
+  }
+  if(c.mode === 'transfer') d.transferLegs = commuteCloneLegs(legs);
+  if(legs.length && legs.every(function(l){ return l.k === 'mtr'; })){
+    d.mtrLegs = commuteCloneLegs(legs);
+    d.mtrBoard = legs[0].from || '';
+    d.mtrAlight = legs[legs.length - 1].to || '';
+  }
+  d.ret = commuteDraftRetFromJourney(c.ret);
+  commuteDraftSync(d);
+  return d;
+}
+function commuteDraftActiveLegs(d){
+  if(!d) return [];
+  if(d.mode === 'bus'){
+    const l = commuteBusLegFromFields(d.bus);
+    return l ? [l] : [];
+  }
+  if(d.mode === 'mtr') return commuteParseLegs(d.mtrLegs) || [];
+  if(d.mode === 'transfer') return commuteParseLegs(d.transferLegs) || [];
+  return [];
+}
+function commuteDraftSyncRet(d){
+  if(!d || !d.ret) return;
+  const r = d.ret;
+  if(!r.bus) r.bus = commuteEmptyBusFields();
+  if(r.mode === 'bus'){
+    const b = r.bus;
+    r.routeKey = b.routeKey || ''; r.bound = b.bound || 'O';
+    r.boardStop = b.boardStop || ''; r.alightStop = b.alightStop || '';
+    r.boardName = b.boardName || ''; r.alightName = b.alightName || '';
+    r.boardSeq = +b.boardSeq || 0; r.alightSeq = +b.alightSeq || 0;
+    r.mtrBoard = ''; r.mtrAlight = '';
+  } else if(r.mode === 'mtr'){
+    r.routeKey = ''; r.bound = '';
+    const legs = commuteParseLegs(r.mtrLegs) || [];
+    if(legs.length){
+      r.boardStop = commuteLegBoardKey(legs[0]); r.alightStop = commuteLegAlightKey(legs[legs.length - 1]);
+      r.boardName = commuteLegBoardName(legs[0]); r.alightName = commuteLegAlightName(legs[legs.length - 1]);
+      r.boardSeq = 0; r.alightSeq = 0;
+      r.mtrBoard = legs[0].from; r.mtrAlight = legs[legs.length - 1].to;
+    } else {
+      r.boardStop = r.mtrBoard ? commuteMtrPointKey(r.mtrBoard) : '';
+      r.alightStop = r.mtrAlight ? commuteMtrPointKey(r.mtrAlight) : '';
+      r.boardName = ''; r.alightName = '';
+    }
+  } else if(r.mode === 'transfer'){
+    r.routeKey = ''; r.bound = '';
+    const legs = commuteParseLegs(r.transferLegs) || [];
+    if(legs.length){
+      r.boardStop = commuteLegBoardKey(legs[0]); r.alightStop = commuteLegAlightKey(legs[legs.length - 1]);
+      r.boardName = commuteLegBoardName(legs[0]); r.alightName = commuteLegAlightName(legs[legs.length - 1]);
+      r.boardSeq = 0; r.alightSeq = 0;
+    } else {
+      r.boardStop = ''; r.alightStop = '';
+    }
+  }
+}
+function commuteDraftSync(d){
+  if(!d) return d;
+  if(!d.bus) d.bus = commuteEmptyBusFields();
+  if(!Array.isArray(d.mtrLegs)) d.mtrLegs = [];
+  if(!Array.isArray(d.transferLegs)) d.transferLegs = [];
+  d.routeKey = ''; d.bound = ''; d.boardStop = ''; d.alightStop = ''; d.boardName = ''; d.alightName = '';
+  if(d.mode === 'bus'){
+    const b = d.bus;
+    d.routeKey = b.routeKey || ''; d.bound = b.bound || 'O';
+    d.boardStop = b.boardStop || ''; d.alightStop = b.alightStop || '';
+    d.boardName = b.boardName || ''; d.alightName = b.alightName || '';
+    d.boardSeq = +b.boardSeq || 0; d.alightSeq = +b.alightSeq || 0;
+  } else if(d.mode === 'mtr'){
+    const legs = commuteParseLegs(d.mtrLegs) || [];
+    if(legs.length){
+      d.boardStop = commuteLegBoardKey(legs[0]); d.alightStop = commuteLegAlightKey(legs[legs.length - 1]);
+      d.boardName = commuteLegBoardName(legs[0]); d.alightName = commuteLegAlightName(legs[legs.length - 1]);
+    } else {
+      d.boardStop = d.mtrBoard ? commuteMtrPointKey(d.mtrBoard) : '';
+      d.alightStop = d.mtrAlight ? commuteMtrPointKey(d.mtrAlight) : '';
+    }
+  } else if(d.mode === 'transfer'){
+    const legs = commuteParseLegs(d.transferLegs) || [];
+    if(legs.length){
+      d.boardStop = commuteLegBoardKey(legs[0]); d.alightStop = commuteLegAlightKey(legs[legs.length - 1]);
+      d.boardName = commuteLegBoardName(legs[0]); d.alightName = commuteLegAlightName(legs[legs.length - 1]);
+    }
+  }
+  commuteDraftSyncRet(d);
+  return d;
+}
+function commuteDraftPlaceLegs(d, part){
+  if(!d) return [];
+  if(part === 'pm') return d.ret ? commuteDraftActiveLegs(d.ret) : [];
+  return commuteDraftActiveLegs(d);
+}
 function commuteEnsureDraft(params){
   params = params || {};
   const qR = params.r ? normRouteKey(params.r) : '';
   const qB = params.b === 'I' ? 'I' : 'O';
   const qS = params.s ? (String(params.s).indexOf('|') > -1 ? String(params.s) : skey(rco(qR || 'KMB'), params.s)) : '';
   const edit = params.edit === '1';
-  const sig = qR ? ('q|' + qR + '|' + qB + '|' + qS)
-    : (edit && state.commute ? ('edit|' + state.commute.routeKey + '|' + state.commute.bound + '|' + (state.commute.savedAt || 0)) : '');
+  let sig = '';
+  if(qR) sig = 'q|' + qR + '|' + qB + '|' + qS;
+  else if(edit){
+    sig = state.commute ? ('edit|v2|' + (state.commute.savedAt || 0) + '|' + commuteSig(state.commute)) : 'edit|new';
+  }
   if(!sig){ state.commuteDraft = null; state.commuteDraftSig = ''; return null; }
   if(state.commuteDraft && state.commuteDraftSig === sig) return state.commuteDraft;
   let d = null;
   if(qR){
-    const base = (state.commute && state.commute.routeKey === qR && state.commute.bound === qB) ? state.commute : null;
-    const sameBoard = !!(base && qS && qS === base.boardStop);
-    d = {
-      routeKey: qR, bound: qB,
-      boardStop: qS || (base ? base.boardStop : ''),
-      alightStop: base ? (qS && !sameBoard ? '' : base.alightStop) : '',
-      deadline: base ? base.deadline : '',
-      offWork: base ? (base.offWork || '') : '',
-      ret: base && base.ret ? Object.assign({}, base.ret, {home: base.ret.home ? Object.assign({}, base.ret.home) : null}) : null,
-      days: base ? base.days.slice() : [1, 2, 3, 4, 5],
-      walkMode: base ? base.walkMode : 'auto',
-      walkMin: base ? base.walkMin : null,
-      bufferMin: base ? base.bufferMin : 0,
-      dest: base && base.dest ? Object.assign({}, base.dest) : null
-    };
+    const base = state.commute || null;
+    const sameBus = !!(base && base.mode === 'bus' && base.legs && base.legs[0] && base.legs[0].k === 'bus' &&
+      base.legs[0].routeKey === qR && base.legs[0].bound === qB);
+    d = commuteDraftEmpty();
+    d.mode = 'bus';
+    if(base){
+      d.deadline = base.deadline; d.offWork = base.offWork || ''; d.days = base.days.slice();
+      d.walkMode = base.walkMode; d.walkMin = base.walkMin; d.bufferMin = base.bufferMin;
+      d.dest = base.dest ? Object.assign({}, base.dest) : null;
+      d.ret = commuteDraftRetFromJourney(base.ret);
+    }
+    const l = sameBus ? base.legs[0] : null;
+    d.bus = {routeKey:qR, bound:qB,
+      boardStop:qS || (l ? l.boardStop : ''),
+      alightStop: l ? ((qS && qS !== l.boardStop) ? '' : l.alightStop) : '',
+      boardName: l ? (l.boardName || '') : '', alightName: l ? (l.alightName || '') : '',
+      boardSeq: l ? (+l.boardSeq || 0) : 0, alightSeq: l ? (+l.alightSeq || 0) : 0};
   } else if(edit && state.commute){
-    const c = state.commute;
-    d = {routeKey: c.routeKey, bound: c.bound, boardStop: c.boardStop, alightStop: c.alightStop,
-         deadline: c.deadline, offWork: c.offWork || '',
-         ret: c.ret ? Object.assign({}, c.ret, {home: c.ret.home ? Object.assign({}, c.ret.home) : null}) : null,
-         days: c.days.slice(), walkMode: c.walkMode, walkMin: c.walkMin, bufferMin: c.bufferMin,
-         dest: c.dest ? Object.assign({}, c.dest) : null};
+    d = commuteDraftFromCfg(state.commute);
   }
   state.commuteDraft = d;
   state.commuteDraftSig = sig;
   return d;
 }
 function commuteNormalizeDraft(d, stops){
-  if(!d || !stops || !stops.length) return;
+  if(!d || !stops || !stops.length || !d.bus) return;
+  const b = d.bus;
   let bi = -1, ai = -1;
   for(let i = 0; i < stops.length; i++){
-    if(stops[i].key === d.boardStop) bi = i;
-    if(stops[i].key === d.alightStop) ai = i;
+    if(stops[i].key === b.boardStop) bi = i;
+    if(stops[i].key === b.alightStop) ai = i;
   }
-  if(bi < 0){ d.boardStop = ''; d.alightStop = ''; return; }
-  if(ai <= bi) d.alightStop = '';
+  if(bi < 0){
+    b.boardStop = ''; b.alightStop = ''; b.boardName = ''; b.alightName = ''; b.boardSeq = 0; b.alightSeq = 0;
+  } else {
+    b.boardName = stops[bi].name || ''; b.boardSeq = +stops[bi].seq || 0;
+    if(ai <= bi){
+      b.alightStop = ''; b.alightName = ''; b.alightSeq = 0;
+    } else {
+      b.alightName = stops[ai].name || ''; b.alightSeq = +stops[ai].seq || 0;
+    }
+  }
+  commuteDraftSync(d);
+}
+function commuteNormalizeRetDraft(d, list){
+  if(!d || !d.ret || !d.ret.bus || !list || !list.length) return;
+  const b = d.ret.bus;
+  let bi = -1, ai = -1;
+  for(let i = 0; i < list.length; i++){
+    if(list[i].key === b.boardStop) bi = i;
+    if(list[i].key === b.alightStop) ai = i;
+  }
+  if(bi < 0){ b.boardStop = ''; b.alightStop = ''; b.boardName = ''; b.alightName = ''; b.boardSeq = 0; b.alightSeq = 0; }
+  else {
+    b.boardName = list[bi].name || ''; b.boardSeq = +list[bi].seq || 0;
+    if(ai <= bi){ b.alightStop = ''; b.alightName = ''; b.alightSeq = 0; }
+    else { b.alightName = list[ai].name || ''; b.alightSeq = +list[ai].seq || 0; }
+  }
+  commuteDraftSync(d);
+}
+function commuteMtrLegsFromStations(board, alight){
+  if(!board || !alight || board === alight) return [];
+  if(typeof mtrPlans !== 'function') return [];
+  const pls = mtrPlans(board, alight);
+  if(!pls || !pls.length) return [];
+  const pl = pls[0];
+  if(!pl || !Array.isArray(pl.legs)) return [];
+  const raws = [];
+  for(let i = 0; i < pl.legs.length; i++){
+    const l = pl.legs[i];
+    if(!l || l.k === 'walk' || l.kind === 'walk' || l.walk) continue;
+    if(!l.line || !l.from || !l.to) return [];
+    raws.push({k:'mtr', line:l.line, fam:l.fam, from:l.from, to:l.to, dir:l.dir,
+      xferMin: raws.length ? MTR_XFER_MIN : undefined});
+    if(raws.length > 2) return [];
+  }
+  return commuteParseLegs(raws) || [];
+}
+function commuteBuildMtrDraft(d, isRet){
+  const target = isRet ? (d && d.ret) : d;
+  if(!target) return;
+  target.mtrLegs = commuteMtrLegsFromStations(target.mtrBoard, target.mtrAlight);
+  commuteDraftSync(d);
 }
 function commuteFormPart(params){
   params = params || (parseHash().params || {});
@@ -6897,33 +7777,53 @@ function commuteEnsureView(params){
   const part = commuteFormPart(params);
   const draft = commuteEnsureDraft(params);
   if(draft){
-    if(part === 'pm'){
-      if(draft.ret && draft.ret.routeKey && draft.ret.bound) commuteEnsureStops(draft.ret.routeKey, draft.ret.bound, 'ret');
-      return;
+    commuteInjectMtrStops();
+    commuteDraftSync(draft);
+    /* 保留巴士欄位資料：即使而家揀咗港鐵／轉乘，切返巴士都唔會唔見 */
+    if(draft.bus.routeKey && draft.bus.bound && DB.byRoute && DB.byRoute[draft.bus.routeKey]){
+      commuteEnsureStops(draft.bus.routeKey, draft.bus.bound);
+      const st = state.commuteStops;
+      const key = commuteStopsKey(draft.bus.routeKey, draft.bus.bound);
+      if(st && st.key === key && st.list && st.list.length) commuteNormalizeDraft(draft, st.list);
     }
-    const key = commuteStopsKey(draft.routeKey, draft.bound);
-    if(!DB.byRoute || !DB.byRoute[draft.routeKey]) return;
-    commuteEnsureStops(draft.routeKey, draft.bound);
-    const st = state.commuteStops;
-    if(st && st.key === key && st.list && st.list.length){
-      commuteNormalizeDraft(draft, st.list);
-      commuteEnsureWalk(draft, false, {form: true});
+    if(draft.ret){
+      commuteDraftSyncRet(draft);
+      if(draft.ret.bus.routeKey && draft.ret.bus.bound && DB.byRoute && DB.byRoute[draft.ret.bus.routeKey]){
+        commuteEnsureStops(draft.ret.bus.routeKey, draft.ret.bus.bound, 'ret');
+        const rSt = state.commuteRetStops;
+        const rKey = commuteStopsKey(draft.ret.bus.routeKey, draft.ret.bus.bound);
+        if(rSt && rSt.key === rKey && rSt.list && rSt.list.length) commuteNormalizeRetDraft(draft, rSt.list);
+      }
     }
-    if(draft.ret && draft.ret.routeKey && draft.ret.bound) commuteEnsureStops(draft.ret.routeKey, draft.ret.bound, 'ret');
+    if(part === 'am' && draft.boardStop) commuteEnsureWalk(draft, false, {form: true});
     return;
   }
   const cfg = state.commute;
   if(!cfg) return;
-  if(!DB.byRoute || !DB.byRoute[cfg.routeKey]) return;
-  commuteEnsureStops(cfg.routeKey, cfg.bound);
-  commuteRideGet(cfg);
+  commuteInjectMtrStops();
+  const legacyBusDash = cfg.mode === 'bus' && (!cfg.ret || cfg.ret.mode === 'bus');
+  if(legacyBusDash){
+    if(!DB.byRoute || !DB.byRoute[cfg.routeKey]) return;
+    commuteEnsureStops(cfg.routeKey, cfg.bound);
+    commuteRideGet(cfg);
+    commuteEnsureWalk(cfg, false);
+    commuteEnsureMorningHome(cfg, false);
+    commuteEnsureDestWalk(cfg, false);
+    commuteEnsure(cfg, false);
+    if(cfg.offWork && cfg.ret){
+      if(DB.byRoute[cfg.ret.routeKey]) commuteEnsureStops(cfg.ret.routeKey, cfg.ret.bound, 'ret');
+      commuteEnsureRet(cfg, false);
+      commuteEnsureRetWalk('retboard', cfg, false);
+      commuteEnsureRetWalk('rethome', cfg, false);
+    }
+    return;
+  }
+  /* 新行程（港鐵／轉乘／或返程唔係巴士）：逐段班次＋行程時間 */
+  commuteEnsureJourney(cfg, false);
   commuteEnsureWalk(cfg, false);
   commuteEnsureMorningHome(cfg, false);
   commuteEnsureDestWalk(cfg, false);
-  commuteEnsure(cfg, false);
-  if(cfg.offWork && cfg.ret){
-    if(DB.byRoute[cfg.ret.routeKey]) commuteEnsureStops(cfg.ret.routeKey, cfg.ret.bound, 'ret');
-    commuteEnsureRet(cfg, false);
+  if(cfg.ret){
     commuteEnsureRetWalk('retboard', cfg, false);
     commuteEnsureRetWalk('rethome', cfg, false);
   }
@@ -6986,6 +7886,11 @@ function cmsShortPlace(name){
 }
 function cmsRetBoardName(d){
   const r = d && d.ret ? d.ret : null;
+  if(r && r.mode && r.mode !== 'bus'){
+    const legs = (typeof commuteDraftPlaceLegs === 'function') ? commuteDraftPlaceLegs(d, 'pm') : [];
+    if(legs.length) return commuteLegBoardName(legs[0]) || '返程上車站';
+    return '返程上車站';
+  }
   if(!r || !r.boardStop) return '返程上車站';
   const key = commuteStopsKey(r.routeKey, r.bound);
   const rs = state.commuteRetStops && state.commuteRetStops.key === key ? state.commuteRetStops : null;
@@ -7040,8 +7945,8 @@ function cmsRouteBadge(rKey){
   const sz = txt.length >= 4 ? 13 : (txt.length === 3 ? 15 : 18);
   return '<div class="badge" style="background:' + esc(cc.bg) + ';color:' + esc(cc.fg) + ';font-size:' + sz + 'px">' + esc(txt) + '</div>';
 }
-function cmsTimeline(items){
-  return '<div class="timeline"><div class="tl-line"></div>' + items.map(function(it){
+function cmsTimeline(items, cls){
+  return '<div class="timeline' + (cls ? ' ' + cls : '') + '"><div class="tl-line"></div>' + items.map(function(it){
     return '<div class="tl-node"><span class="tl-cap">' + esc(it.cap) + '</span><i class="tl-dot"></i><b>' + esc(it.name) + '</b><small>' + esc(it.small) + '</small></div>';
   }).join('') + '</div>';
 }
@@ -8430,6 +9335,329 @@ function commuteCoverRetRow(preview, context){
     + '<div class="cmv-return-right"><span class="cmv-eyebrow">安排</span>'
     + '<button class="cmv-ret-edit big" type="button" data-act="go" data-href="' + editHref + '">' + btnTxt + '</button></div></div>';
 }
+function cmjClock(absMin){
+  const v = ((Math.round(+absMin) % 1440) + 1440) % 1440;
+  const h = Math.floor(v / 60), m = v % 60;
+  return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+}
+function cmjEstNote(cfg, d){
+  const legs = cfg.legs || [];
+  const hasMtr = legs.some(function(l){ return l.k === 'mtr'; });
+  const hasBus = legs.some(function(l){ return l.k === 'bus'; });
+  if(hasMtr && hasBus) return '巴士班次為官方實時 ETA；港鐵按官方站序同班距估算；轉乘時間只作參考';
+  if(hasMtr) return (legs.length > 1 ? '轉乘第二程按班距估算；' : '') + '港鐵按官方站序、首末班同班距估算，唔當實時班次';
+  return '班次為官方實時 ETA；行車時間按官方逐站時間或班次表估算';
+}
+function commuteApplyPlanLegs(legs, ctx){
+  ctx = ctx === 'pm' ? 'pm' : 'am';
+  if(!legs || !legs.length){ toast('未能帶入行程'); return; }
+  const mode = commuteJourneyMode(legs);
+  let d = state.commuteDraft;
+  if(!d){ d = state.commute ? commuteDraftFromCfg(state.commute) : commuteDraftEmpty(); state.commuteDraft = d; }
+  if(ctx === 'am'){
+    d.mode = mode;
+    if(mode === 'bus'){
+      const l = legs[0];
+      d.bus = {routeKey:l.routeKey, bound:l.bound, boardStop:l.boardStop, alightStop:l.alightStop,
+        boardName:l.boardName || '', alightName:l.alightName || '', boardSeq:+l.boardSeq || 0, alightSeq:+l.alightSeq || 0};
+    } else if(mode === 'mtr'){
+      d.mtrBoard = legs[0].from; d.mtrAlight = legs[legs.length - 1].to;
+      d.mtrLegs = commuteCloneLegs(legs);
+    } else {
+      d.transferLegs = commuteCloneLegs(legs);
+    }
+  } else {
+    if(!d.ret) d.ret = {mode:mode, bus:commuteEmptyBusFields(), mtrBoard:'', mtrAlight:'', mtrLegs:[], transferLegs:[], walkMin:0, home:null};
+    d.ret.mode = mode;
+    if(mode === 'bus'){
+      const l = legs[0];
+      d.ret.bus = {routeKey:l.routeKey, bound:l.bound, boardStop:l.boardStop, alightStop:l.alightStop,
+        boardName:l.boardName || '', alightName:l.alightName || '', boardSeq:+l.boardSeq || 0, alightSeq:+l.alightSeq || 0};
+    } else if(mode === 'mtr'){
+      d.ret.mtrBoard = legs[0].from; d.ret.mtrAlight = legs[legs.length - 1].to;
+      d.ret.mtrLegs = commuteCloneLegs(legs);
+    } else {
+      d.ret.transferLegs = commuteCloneLegs(legs);
+    }
+  }
+  commuteDraftSync(d);
+  const base = state.commute;
+  state.commuteDraftSig = base ? ('edit|v2|' + (base.savedAt || 0) + '|' + commuteSig(base)) : 'edit|new';
+  state.commutePlanReturn = false;
+  if(!state.cmAcc) state.cmAcc = {};
+  state.cmAcc[ctx] = ctx === 'pm' ? 'ret' : 'places';
+  if(ctx === 'pm') state.commuteMapPage = 'pm';
+  go('#/commute?edit=1&part=' + ctx);
+  toast('已帶入通勤' + (ctx === 'pm' ? '返程' : '上班') + '行程，確認後儲存');
+}
+function commuteApplyMtrPlan(pl){
+  if(!pl || !Array.isArray(pl.legs) || !pl.legs.length){ toast('未能帶入港鐵行程'); return; }
+  if(pl.legs.length > 2){ toast('通勤設定最多支援轉乘 1 次，請揀直達或一次轉乘方案'); return; }
+  const raws = [];
+  for(let i = 0; i < pl.legs.length; i++){
+    const l = pl.legs[i];
+    raws.push({k:'mtr', line:l.line, fam:l.fam, from:l.from, to:l.to, dir:l.dir,
+      xferMin: i ? MTR_XFER_MIN : undefined});
+  }
+  const legs = commuteParseLegs(raws);
+  if(!legs || !legs.length){ toast('港鐵行程資料有誤'); return; }
+  commuteApplyPlanLegs(legs, state.commutePlanCtx === 'pm' ? 'pm' : 'am');
+}
+function commutePlanPickStops(list, p0, p1){
+  if(!list || !list.length) return null;
+  function dist(s, p){
+    if(!s || !p || !isFinite(+s.la) || !isFinite(+s.lo)) return 1e9;
+    const a = (+s.la - p[0]), b = (+s.lo - p[1]);
+    return a * a + b * b;
+  }
+  const suffix = new Array(list.length);
+  let nearestIdx = -1, nearestD = 1e18;
+  for(let i = list.length - 1; i >= 0; i--){
+    suffix[i] = {idx:nearestIdx, d:nearestD};
+    const d1 = dist(list[i], p1);
+    if(d1 < nearestD){ nearestD = d1; nearestIdx = i; }
+  }
+  let best = null;
+  for(let i = 0; i < list.length - 1; i++){
+    const sa = suffix[i];
+    if(!sa || sa.idx <= i || sa.d >= 1e8) continue;
+    const db = dist(list[i], p0);
+    if(db >= 1e8) continue;
+    const sum = db + sa.d;
+    if(!best || sum < best.sum) best = {i:i, j:sa.idx, sum:sum};
+  }
+  if(!best) return null;
+  return {board:list[best.i], alight:list[best.j]};
+}
+function commutePlanBusMeta(l){
+  try{
+    const G = RP.G(), g = G[l.gi];
+    if(!g) return null;
+    let rKey = '', bound = '';
+    const lk = String(g.lk || '');
+    if(lk.indexOf('|') > -1){
+      const parts = lk.split('|');
+      rKey = normRouteKey(parts[0]);
+      bound = parts[1] === 'I' ? 'I' : 'O';
+    }
+    if(!rKey){
+      const op = (typeof RP.opOf === 'function') ? RP.opOf(g.op) : g.op;
+      rKey = normRouteKey(String(op || '') + '.' + String(g.no || ''));
+      bound = (String(g.dir) === 'I' || String(g.dir) === '2') ? 'I' : 'O';
+    }
+    if(!rKey || !DB.byRoute || !DB.byRoute[rKey]) return null;
+    const rows = DB.byRoute[rKey];
+    const row = rows.filter(function(r){ return r.bound === bound; })[0] || rows[0];
+    if(!row) return null;
+    bound = row.bound || bound;
+    return {rKey:rKey, bound:bound, p0:RP.nodePos(l.nodes[0]), p1:RP.nodePos(l.nodes[l.nodes.length - 1])};
+  }catch(e){ return null; }
+}
+function commuteUseRpPlan(i){
+  const list = (state.rpAfter && state.rpAfter.plans) ? rsList(state.rpAfter.plans, state.rpTab || 'rec') : [];
+  const pl = list[i];
+  if(!pl){ toast('搵唔到呢個方案'); return; }
+  const rideIdx = [];
+  pl.legs.forEach(function(l, k){ if(l.k !== 'walk') rideIdx.push(k); });
+  if(!rideIdx.length){ toast('全程步行，不需要設定通勤'); return; }
+  if(rideIdx.length > 2){ toast('通勤設定最多支援轉乘 1 次，請揀直達或一次轉乘方案'); return; }
+  toast('正在帶入行程…');
+  const tasks = [];
+  const usedFetch = {};
+  for(let r = 0; r < rideIdx.length; r++){
+    const pos = rideIdx[r], l = pl.legs[pos];
+    let xfer = 0;
+    if(r > 0){
+      const prevPos = rideIdx[r - 1];
+      for(let k = prevPos + 1; k < pos; k++){
+        if(pl.legs[k] && pl.legs[k].k === 'walk') xfer += (+pl.legs[k].min || 0);
+      }
+      xfer = Math.round(xfer);
+      if(l.k === 'mtr' && pl.legs[prevPos].k === 'mtr' && xfer <= 0) xfer = MTR_XFER_MIN;
+      xfer = Math.max(0, Math.min(30, xfer));
+    }
+    if(l.k === 'mtr'){
+      let from = '', to = '';
+      try{ from = RP.mtrCodeOf(l.nodes[0]); to = RP.mtrCodeOf(l.nodes[l.nodes.length - 1]); }catch(e){}
+      if(!from || !to) return Promise.resolve().then(function(){ toast('港鐵站資料有誤，請再試'); });
+      tasks.push(Promise.resolve({k:'mtr', line:l.line, from:from, to:to, xferMin: r ? xfer : undefined}));
+    } else {
+      const meta = commutePlanBusMeta(l);
+      if(!meta){ toast('未能對應巴士路線站點，請再試'); return; }
+      const fk = meta.rKey + '|' + meta.bound;
+      if(!usedFetch[fk]) usedFetch[fk] = commuteFetchStops(meta.rKey, meta.bound);
+      tasks.push(usedFetch[fk].then(function(list){
+        const pr = commutePlanPickStops(list, meta.p0, meta.p1);
+        if(!pr){ throw new Error('stops-match'); }
+        return {k:'bus', routeKey:meta.rKey, bound:meta.bound,
+          boardStop:pr.board.key, alightStop:pr.alight.key,
+          boardName:pr.board.name || '', alightName:pr.alight.name || '',
+          boardSeq:+pr.board.seq || 0, alightSeq:+pr.alight.seq || 0,
+          xferMin: r ? xfer : undefined};
+      }));
+    }
+  }
+  Promise.all(tasks).then(function(raws){
+    const legs = commuteParseLegs(raws);
+    if(!legs || !legs.length){ toast('行程資料有誤，未能帶入'); return; }
+    commuteApplyPlanLegs(legs, state.commutePlanCtx === 'pm' ? 'pm' : 'am');
+  }).catch(function(){
+    toast('未能讀取路線站序，請稍後再試');
+  });
+}
+function commuteViewJourneyDashboard(cfg, params){
+  params = params || {};
+  state.commuteRetPick = false;
+  if(!cfg || !Array.isArray(cfg.legs) || !cfg.legs.length){
+    return '<div class="cmv page dark">' + commuteEditorialHeader() + '<main class="cmv-content"><div class="cmv-error"><b>通勤資料有誤</b><span>請重新設定一次。</span></div></main></div>';
+  }
+  commuteInjectMtrStops();
+  const now = hkParts();
+  const nowMin = now.h * 60 + now.m;
+  const locked = commuteMorningLocked(cfg, nowMin);
+  const walk = locked ? commuteMorningWalkInfo(cfg, nowMin) : commuteWalkInfo(cfg);
+  const destInfo = cfg.dest ? commuteDestWalkInfo(cfg) : null;
+  const destOk = !!(cfg.dest && destInfo && destInfo.status === 'ok' && isFinite(+destInfo.min));
+  const J = commuteJourneyRuntime(cfg);
+  const fslot = J.first;
+  const firstEtas = fslot && fslot.status === 'ok' ? (fslot.etas || []) : null;
+  const firstErr = !!(fslot && fslot.status === 'err');
+  const sslot = J.second;
+  const secondEtas = sslot && sslot.status === 'ok' ? (sslot.etas || []) : null;
+  const secondErr = !!(sslot && sslot.status === 'err');
+  const rslot = J.ret;
+  const retEtas = rslot ? (rslot.status === 'ok' ? (rslot.etas || []) : (rslot.status === 'err' ? [] : null)) : null;
+  const firstRetAbs = commuteRetFirstGet(cfg);
+  const d = commuteDecideJourney({
+    cfg: cfg, wd: now.wd, nowMin: nowMin,
+    firstEtas: firstEtas, firstErr: firstErr,
+    secondEtas: secondEtas, secondErr: secondErr,
+    walkMin: walk ? walk.min : null,
+    rides: commuteJourneyRides(cfg),
+    postWalkMin: cfg.dest ? (destOk ? destInfo.min : null) : 0,
+    retEtas: retEtas,
+    retWalkMin: cfg.ret ? cfg.ret.walkMin : null,
+    firstReturnAbs: firstRetAbs
+  });
+  if(d.retFirstAbs !== null && d.retFirstAbs !== undefined && d.retFirstAbs !== firstRetAbs){
+    commuteRetFirstPut(cfg, d.retFirstAbs);
+  }
+  const jstate = d.state || 'unset';
+  const headlineSm = d.headline && d.headline.length > 9;
+  let kicker = '出門教練';
+  if(jstate === 'return' || jstate === 'retloading' || jstate === 'rest') kicker = '放工第一班';
+  else if(jstate === 'working') kicker = '已返到公司／學校';
+  else if(jstate === 'off') kicker = '今日休息';
+  else if(jstate === 'go' || jstate === 'wait' || jstate === 'tight') kicker = '出門時機';
+  else if(jstate === 'miss') kicker = '趕唔上';
+  else if(jstate === 'noeta' || jstate === 'notime' || jstate === 'nowalk' || jstate === 'nodestwalk') kicker = '出門教練';
+  let sub = '';
+  if(jstate === 'go' || jstate === 'wait' || jstate === 'tight'){
+    const arrSlack = (d.arriveMin !== null && d.arriveMin !== undefined && d.deadlineAbs !== null)
+      ? Math.max(0, Math.round(d.deadlineAbs - d.arriveMin)) : null;
+    sub = (d.etaMin !== null && d.etaMin !== undefined ? ('下一班約 ' + Math.round(d.etaMin) + ' 分鐘後') : '')
+      + (arrSlack !== null ? (' · 到公司仲有約 ' + arrSlack + ' 分鐘走盞') : '');
+  } else if(jstate === 'miss'){
+    sub = '以而家班次同步行時間計，趕唔到 ' + cfg.deadline + ' 前到；可考慮早一班或改緩衝。';
+  } else if(jstate === 'working'){
+    sub = '已過 ' + cfg.deadline + '；下班設定：' + (cfg.ret ? ('放工時間 ' + (cfg.offWork || '--:--') + ' · ' + cmsDaysPhrase(cfg.days)) : '未設定返程');
+  } else if(jstate === 'return'){
+    sub = '放工後第一班約 ' + cmjClock(d.retFirstAbs) + ' 開（等約 ' + Math.round(d.retWaitMin || 0) + ' 分鐘）' + (cfg.ret && cfg.ret.walkMin ? (' · 行去返程站約 ' + cfg.ret.walkMin + ' 分') : '');
+  } else if(jstate === 'rest'){
+    sub = d.reason === 'ret_nocfg' ? '未設定返程，設定後可見放工第一班。' : '今日放工第一班已過或暫時未有班次，休息中。';
+  } else if(jstate === 'retloading'){
+    sub = '正在讀取放工後第一班官方班次…';
+  } else if(jstate === 'noeta'){
+    sub = d.reason === 'err' ? '暫時未能讀取官方班次，請稍後再更新。' : (d.reason === 'loading' ? '正在讀取官方班次…' : '暫時未有合適班次，請稍後再更新。');
+  } else if(jstate === 'nowalk'){
+    sub = '未能計算去車站步行時間，可打開「修改上班設定」手動填寫。';
+  } else if(jstate === 'notime'){
+    sub = d.reason === 'rideloading' ? '正在計算行車時間…' : '未能判斷行車時間，請稍後再試。';
+  } else if(jstate === 'nodestwalk'){
+    sub = '正在計算落車後去目的地嘅步行時間…';
+  } else if(jstate === 'off'){
+    sub = '今日唔係生效日，出門教練休息一天。';
+  }
+  let chips = '';
+  if((jstate === 'go' || jstate === 'wait' || jstate === 'tight' || jstate === 'miss' || jstate === 'noeta') && d.etas && d.etas.length){
+    const needWalk = (walk ? walk.min : 0) + Math.max(0, +cfg.bufferMin || 0);
+    d.etas.slice(0, 3).forEach(function(m, i){
+      const isChosen = d.chosenEtaMin !== null && d.chosenEtaMin !== undefined && Math.abs(m - d.chosenEtaMin) < 0.001;
+      const isOff = !isChosen && m < needWalk - 0.001;
+      chips += '<span class="cmj-eta-chip' + (isChosen ? ' on' : (isOff ? ' off' : '')) + '">' + (i === 0 ? '下一班' : (i === 1 ? '再下班' : '第三班')) + ' <b>' + Math.round(m) + ' 分</b></span>';
+    });
+  }
+  if(d.mode === 'transfer' && (jstate === 'go' || jstate === 'wait' || jstate === 'tight')){
+    if(d.transferWaitMin !== null && d.transferWaitMin !== undefined){
+      chips += '<span class="cmj-eta-chip">轉乘 <b>等 ' + Math.round(d.transferWaitMin) + ' 分</b></span>';
+    }
+    if(d.secondEst) chips += '<span class="cmj-eta-chip">第二程 <b>班距估算</b></span>';
+  }
+  if(jstate === 'return'){
+    chips += '<span class="cmj-eta-chip">第一班 <b>' + cmjClock(d.retFirstAbs) + '</b></span>';
+    chips += '<span class="cmj-eta-chip">仲有 <b>' + Math.round(d.retWaitMin || 0) + ' 分</b></span>';
+  }
+
+  const topbar = '<header class="topbar cms-top">'
+    + '<button class="cmj-back" data-act="back" aria-label="返回">' + I.back + '</button>'
+    + '<div class="t-title"><strong>出門教練</strong><span>我的通勤 · 每日自動計算</span></div>'
+    + '<span class="cms-price-pill">PRO 內測免費</span></header>';
+
+  const live = '<section class="cmj-live" aria-label="出門教練即時狀態">'
+    + '<div class="cmj-live-top"><span class="cmj-live-tag">PRO · 出門教練</span><span class="cmj-live-clock">香港時間 ' + cmjClock(nowMin) + ' · ' + cmsDaysLabel(cfg.days) + '</span></div>'
+    + '<span class="cmj-live-kicker">' + esc(kicker) + '</span>'
+    + '<b class="cmj-live-headline' + (headlineSm ? ' sm' : '') + '">' + esc(d.headline || '未設定') + '</b>'
+    + '<p class="cmj-live-sub">' + esc(sub) + '</p>'
+    + (chips ? '<div class="cmj-eta-row">' + chips + '</div>' : '')
+    + '<div class="cmj-live-foot"><span class="cmj-est">' + esc(cmjEstNote(cfg, d)) + '</span>'
+    + '<button type="button" class="cmj-refresh" data-act="commuteRefresh">更新</button></div>'
+    + '</section>';
+
+  const actions = '<div class="cmj-actions">'
+    + '<button type="button" data-act="go" data-href="#/commute?edit=1&part=am">修改上班設定</button>'
+    + '<button type="button" class="primary" data-act="go" data-href="#/commute?edit=1&part=pm">修改下班設定</button>'
+    + '</div>';
+
+  const wInfo = commuteWalkInfo(cfg);
+  const walkMeta = cfg.walkMode === 'manual' ? ('手動步行 ' + (cfg.walkMin !== null && cfg.walkMin !== undefined ? cfg.walkMin : 0) + ' 分鐘')
+    : (wInfo ? ('自動步行 ' + wInfo.min + ' 分鐘' + (wInfo.est ? '（估算）' : '')) : '步行時間計算中');
+  const amMeta = [
+    {t: walkMeta},
+    {t: commuteDraftRideMeta(cfg.legs)},
+    {t: '預留 ' + (Number.isInteger(cfg.bufferMin) ? cfg.bufferMin : 0) + ' 分鐘'}
+  ];
+  const amSummary = cmsJourneySummary(cfg.legs, {
+    daysLabel: cmsDaysLabel(cfg.days), timeKicker: '最遲到達', timeEm: '前到',
+    timeId: 'cmjAmTime', time: cfg.deadline || '--:--',
+    destLine: cfg.dest ? cfg.dest.name : '未設定目的地',
+    part: 'am', destName: cfg.dest ? cfg.dest.name : '未設定目的地', meta: amMeta
+  });
+  let pmSummary = '';
+  if(cfg.ret && cfg.ret.legs && cfg.ret.legs.length){
+    const rw = Number.isInteger(cfg.ret.walkMin) ? cfg.ret.walkMin : 0;
+    const rLast = cfg.ret.legs[cfg.ret.legs.length - 1];
+    pmSummary = cmsJourneySummary(cfg.ret.legs, {
+      daysLabel: cmsDaysLabel(cfg.days), timeKicker: '下班時間', timeEm: '收工',
+      timeId: 'cmjPmTime', time: cfg.offWork || '--:--',
+      destLine: '由 ' + (cfg.dest ? cfg.dest.name : '公司／學校') + ' 出發返屋企',
+      part: 'pm', companyName: cfg.dest ? cfg.dest.name : '公司／學校',
+      homeName: cfg.ret.home ? cfg.ret.home.name : '未設定',
+      meta: [{t: '放工步行 ' + rw + ' 分鐘'}, {t: '落車 ' + commuteLegAlightName(rLast)}, {t: cmsDaysLabel(cfg.days)}]
+    });
+  }
+  const clearBtn = '<button type="button" class="cms-clear" data-act="commuteClear">移除通勤設定</button>';
+  return topbar
+    + '<div class="cms cmj">'
+    +   '<div class="cms-body">'
+    +     live + actions
+    +     '<div class="edit-head"><h2>上班行程</h2><span>' + esc(commuteJourneyShortText(cfg.legs)) + '</span></div>'
+    +     amSummary
+    +     (pmSummary ? ('<div class="edit-head"><h2>下班行程</h2><span>' + esc(commuteJourneyShortText(cfg.ret.legs)) + '</span></div>' + pmSummary) : '')
+    +     clearBtn
+    +     '<p class="foot-note">出門教練只作參考，請預留緩衝；官方 ETA 以營辦商即時資料為準。</p>'
+    +   '</div>'
+    + '</div>';
+}
 function commuteViewDashboard(cfg, params){
   state.commuteRetPick = false;
   const row = commuteRow(cfg.routeKey, cfg.bound);
@@ -8638,73 +9866,419 @@ function commuteViewDashboard(cfg, params){
     + '</main>'
     + '</div>';
 }
+function cmsLineBadgeText(line){
+  const m = {TWL:'TW', ISL:'IS', KTL:'KT', TCL:'TC', TKL:'TK', TML:'TM', EAL:'EA', SIL:'SI', AEL:'AE', DRL:'DR'};
+  return m[line] || String(line || 'M').slice(0, 2);
+}
+function cmsLineTagFg(line){
+  const col = String(commuteLineColor(line) || '').replace('#','');
+  if(col.length !== 6) return '#FFFFFF';
+  try{
+    const r = parseInt(col.slice(0,2),16)/255, g = parseInt(col.slice(2,4),16)/255, b = parseInt(col.slice(4,6),16)/255;
+    const lum = 0.2126*r + 0.7152*g + 0.0722*b;
+    return lum > 0.62 ? '#102A3A' : '#FFFFFF';
+  }catch(e){ return '#FFFFFF'; }
+}
+function cmsLineTagHtml(leg){
+  if(!leg) return '';
+  if(leg.k === 'mtr'){
+    const col = commuteLineColor(leg.line), tc = cmsLineTagFg(leg.line);
+    return '<span class="line-tag" style="background:' + col + ';color:' + tc + '">' + esc(commuteMtrLineName(leg.line)) + '</span>';
+  }
+  const ci = CO_INFO[opOfCo(rco(leg.routeKey), rno(leg.routeKey))] || CO_INFO.KMB || {bg:'#1B5E52', fg:'#fff'};
+  return '<span class="line-tag" style="background:' + ci.bg + ';color:' + ci.fg + '">' + esc(rno(leg.routeKey) || '巴士') + '</span>';
+}
+function cmsLineTagsHtml(legs){
+  let h = '';
+  for(let i = 0; i < legs.length; i++){
+    if(i) h += '<span class="jc-arrow">→</span>';
+    h += cmsLineTagHtml(legs[i]);
+  }
+  return h;
+}
+function cmsLegLineShort(leg){
+  if(!leg) return '';
+  if(leg.k === 'mtr') return commuteMtrLineName(leg.line);
+  return rno(leg.routeKey) || '巴士';
+}
+function cmsXferStationShort(prev, cur){
+  const nm = String(cur && cur.xferName || '');
+  const parts = nm.split(/\s*→\s*/);
+  if(parts.length === 2){
+    const a = parts[0].trim(), b = parts[1].trim();
+    if(a && a === b) return a;
+    if(a) return a;
+    if(b) return b;
+  }
+  if(nm) return nm;
+  return commuteLegPlaceName(prev, 'alight') || commuteLegPlaceName(cur, 'board');
+}
+function cmsBusStopSmall(seq, fallback){
+  const n = +seq;
+  return (Number.isFinite(n) && n > 0) ? ((n < 10 ? '0' : '') + n + ' 站') : (fallback || '');
+}
+function cmsTimelineForLegs(legs, o){
+  o = o || {};
+  const part = o.part || 'am';
+  const destName = o.destName || '未設定目的地';
+  const destShort = (destName && destName !== '未設定目的地') ? (cmsShortPlace(destName) || '未設定') : '未設定';
+  const companyName = o.companyName || '未設定公司／學校';
+  const homeName = o.homeName || '未設定';
+  const arr = Array.isArray(legs) ? legs : [];
+  if(part === 'am'){
+    if(!arr.length){
+      return cmsTimeline([
+        {cap:'上車', name:'未設定', small:'上車站'},
+        {cap:'落車', name:'未設定', small:'落車站'},
+        {cap:'到達', name: destShort, small:'目的地'}
+      ]);
+    }
+    if(arr.length === 1){
+      const l = arr[0];
+      if(l.k === 'bus'){
+        return cmsTimeline([
+          {cap:'上車', name: commuteLegBoardName(l) || '未揀上車站', small: cmsBusStopSmall(l.boardSeq, '上車站')},
+          {cap:'落車', name: commuteLegAlightName(l) || '未揀落車站', small: cmsBusStopSmall(l.alightSeq, '落車站')},
+          {cap:'到達', name: destShort, small:'目的地'}
+        ]);
+      }
+      return cmsTimeline([
+        {cap:'上車', name: commuteLegBoardName(l), small: cmsLegLineShort(l)},
+        {cap:'落車', name: commuteLegAlightName(l), small:'約 ' + Math.round(l.rideMin || 0) + ' 分'},
+        {cap:'到達', name: destShort, small:'目的地'}
+      ]);
+    }
+    const l1 = arr[0], l2 = arr[arr.length - 1];
+    return cmsTimeline([
+      {cap:'上車', name: commuteLegBoardName(l1), small: cmsLegLineShort(l1)},
+      {cap:'轉乘', name: cmsXferStationShort(l1, l2), small:'轉乘 ' + (l2.xferMin || 0) + ' 分'},
+      {cap:'落車', name: commuteLegAlightName(l2), small: cmsLegLineShort(l2)},
+      {cap:'到達', name: destShort, small:'目的地'}
+    ], 'four');
+  }
+  if(!arr.length){
+    return cmsTimeline([
+      {cap:'出發', name: cmsShortPlace(companyName) || '未設定', small:'公司／學校'},
+      {cap:'返程上車', name:'未設定', small:'上車站'},
+      {cap:'回家', name: cmsShortPlace(homeName) || '未設定', small:'目的地'}
+    ]);
+  }
+  if(arr.length === 1 && arr[0].k === 'bus'){
+    const l = arr[0];
+    return cmsTimeline([
+      {cap:'出發', name: cmsShortPlace(companyName) || '未設定', small:'公司／學校'},
+      {cap:'返程上車', name: commuteLegBoardName(l) || '未設定返程上車站', small: cmsBusStopSmall(l.boardSeq, '上車站')},
+      {cap:'回家', name: cmsShortPlace(homeName) || '未設定', small:'目的地'}
+    ]);
+  }
+  if(arr.length === 1){
+    const l = arr[0];
+    return cmsTimeline([
+      {cap:'出發', name: cmsShortPlace(companyName) || '未設定', small:'公司／學校'},
+      {cap:'上車', name: commuteLegBoardName(l), small: cmsLegLineShort(l)},
+      {cap:'落車', name: commuteLegAlightName(l), small: cmsLegLineShort(l)},
+      {cap:'回家', name: cmsShortPlace(homeName) || '未設定', small:'目的地'}
+    ], 'four');
+  }
+  const l1 = arr[0], l2 = arr[arr.length - 1];
+  return cmsTimeline([
+    {cap:'出發', name: cmsShortPlace(companyName) || '未設定', small:'公司／學校'},
+    {cap:'上車', name: commuteLegBoardName(l1), small: cmsLegLineShort(l1)},
+    {cap:'落車', name: commuteLegAlightName(l2), small: cmsLegLineShort(l2)},
+    {cap:'回家', name: cmsShortPlace(homeName) || '未設定', small:'目的地'}
+  ], 'four');
+}
+function commuteJourneyTotalEstimate(legs){
+  if(!Array.isArray(legs) || !legs.length) return null;
+  if(legs.length === 1) return legs[0].k === 'mtr' ? Math.round(legs[0].rideMin || 0) : null;
+  let total = 0;
+  for(let i = 0; i < legs.length; i++){
+    const l = legs[i];
+    if(l.k === 'mtr'){
+      if(!isFinite(+l.rideMin)) return null;
+      total += +l.rideMin;
+    } else {
+      return null;
+    }
+    if(i > 0) total += +(l.xferMin || 0);
+  }
+  if(legs[0].k === 'mtr') total += 2;
+  return Math.round(total);
+}
+function commuteDraftRideMeta(legs){
+  if(!Array.isArray(legs) || !legs.length) return '車程待設定';
+  if(legs.length === 1){
+    if(legs[0].k === 'mtr') return '車程約 ' + Math.round(legs[0].rideMin || 0) + ' 分';
+    return '等候官方 ETA';
+  }
+  const total = commuteJourneyTotalEstimate(legs);
+  const xf = legs[1].xferMin || 0;
+  return '轉乘 ' + xf + ' 分' + (total !== null ? (' · 全程約 ' + total + ' 分') : '');
+}
+function cmsJourneySummary(legs, o){
+  o = o || {};
+  const arr = Array.isArray(legs) ? legs : [];
+  const n = arr.length;
+  let chip = o.chip || '';
+  if(!chip){
+    if(n > 1) chip = '轉乘 ' + (n - 1) + ' 次';
+    else if(n === 1 && arr[0].k === 'mtr') chip = '港鐵';
+    else if(n === 1 && arr[0].k === 'bus') chip = '巴士';
+  }
+  const top = '<div class="jc-top"><span class="jc-eyebrow">' + esc(o.eyebrow || 'PRO 出門教練 · 每日自動計算') + '</span>'
+    + '<span class="jc-top-r">' + (chip ? '<span class="jc-chip">' + esc(chip) + '</span>' : '')
+    + '<span class="jc-days">' + esc(o.daysLabel || '') + '</span></span></div>';
+  let routeHtml = '';
+  if(o.routeHtml !== undefined){
+    routeHtml = o.routeHtml;
+  } else if(!n){
+    routeHtml = '<div class="jc-route"><div class="route-main" style="padding-left:1px"><b>' + esc(o.emptyTitle || '未設定行程') + '</b><span>' + esc(o.emptySub || '') + '</span></div></div>';
+  } else if(n === 1 && arr[0].k === 'bus'){
+    const l = arr[0];
+    const row = commuteRow(l.routeKey, l.bound) || {};
+    const co = rco(l.routeKey);
+    const coInfo = CO_INFO[opOfCo(co, rno(l.routeKey))] || CO_INFO.KMB || {name: co};
+    routeHtml = '<div class="jc-route">' + cmsRouteBadge(l.routeKey)
+      + '<div class="route-main"><b><span class="to">往</span>' + esc(row.dest || l.routeDest || '') + '</b>'
+      + '<span>由 ' + esc(row.orig || '') + ' 開出 · ' + esc(coInfo.name || co) + '</span></div></div>';
+  } else if(n === 1 && arr[0].k === 'mtr'){
+    const l = arr[0];
+    routeHtml = '<div class="jc-route"><div class="route-main" style="padding-left:1px"><div class="jc-line-tags">' + cmsLineTagHtml(l) + '</div>'
+      + '<b><span class="to">往</span>' + esc(commuteMtrTerminal(l)) + '</b>'
+      + '<span>由 ' + esc(commuteStationLabel(commuteLegBoardName(l))) + ' 開出 · 車程約 ' + Math.round(l.rideMin || 0) + ' 分</span></div></div>';
+  } else {
+    const first = arr[0], last = arr[n - 1];
+    const total = commuteJourneyTotalEstimate(arr);
+    const xferName = cmsXferStationShort(first, last);
+    routeHtml = '<div class="jc-route"><div class="route-main" style="padding-left:1px"><div class="jc-line-tags">' + cmsLineTagsHtml(arr) + '</div>'
+      + '<b><span class="to">往</span>' + esc(commuteLegDirText(last) || commuteLegAlightName(last)) + '</b>'
+      + '<span>由 ' + esc(commuteLegPlaceName(first, 'board')) + ' 開出 · 於 ' + esc(xferName) + ' 轉乘' + (total !== null ? (' · 全程約 ' + total + ' 分') : '') + '</span></div></div>';
+  }
+  let timeHtml = '';
+  if(o.time !== undefined){
+    timeHtml = '<div class="jc-time"><span class="jc-kicker">' + esc(o.timeKicker || '最遲到達') + '</span>'
+      + '<div class="jc-line"><b' + (o.timeId ? ' id="' + o.timeId + '"' : '') + '>' + esc(o.time || '--:--') + '</b><em>' + esc(o.timeEm || '前到') + '</em></div>'
+      + '<div class="jc-dest">' + esc(o.destLine || '') + '</div></div>';
+  }
+  const timelineHtml = cmsTimelineForLegs(arr, o);
+  const metaHtml = o.meta ? cmsMetaItems(o.meta) : '';
+  return '<section class="journey">' + top + routeHtml + timeHtml + timelineHtml + metaHtml + '</section>';
+}
+function cmsSeg3Html(active, isRet){
+  const act = isRet ? 'commuteRetType' : 'commuteType';
+  const label = isRet ? '返程行程類型' : '行程類型';
+  const items = [['bus', '巴士'], ['mtr', '港鐵'], ['transfer', '轉乘']];
+  return '<div class="cms-seg3" role="group" aria-label="' + label + '">' + items.map(function(it){
+    const on = active === it[0];
+    return '<button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-act="' + act + '" data-type="' + it[0] + '">' + it[1] + '</button>';
+  }).join('') + '</div>';
+}
+function cmsLegsCard(legs, head, actHtml){
+  let rows = '';
+  for(let i = 0; i < legs.length; i++){
+    const l = legs[i];
+    if(i > 0){
+      const xf = +l.xferMin || 0;
+      let nm = l.xferName || '';
+      if(!nm){
+        const pv = legs[i - 1];
+        nm = commuteStationLabel(commuteLegPlaceName(pv, 'alight')) + '轉乘';
+      } else if(!/轉乘/.test(nm)){
+        nm += '轉乘';
+      }
+      rows += '<div class="leg-xfer"><span class="leg-xfer-bar"></span><span><b>' + esc(nm) + '</b>'
+        + (xf ? ('　站內步行約 ' + xf + ' 分') : '') + '</span></div>';
+    }
+    let tag = '', title = '', sub = '', right = '';
+    if(l.k === 'mtr'){
+      tag = cmsLineTagHtml(l);
+      title = esc(commuteStationLabel(commuteLegBoardName(l))) + ' → ' + esc(commuteStationLabel(commuteLegAlightName(l)));
+      const nst = l.n ? (String(l.n).padStart(2, '0') + ' 站') : '';
+      sub = (nst ? nst + ' · ' : '') + '往' + esc(commuteLegDirText(l)) + '方向';
+      right = '約 ' + Math.round(l.rideMin || 0) + ' 分';
+    } else {
+      tag = cmsLineTagHtml(l);
+      const bn = l.boardName || (l.boardStop ? l.boardStop.split('|').slice(1).join('|') : '');
+      const an = l.alightName || (l.alightStop ? l.alightStop.split('|').slice(1).join('|') : '');
+      title = esc(bn || '上車站') + ' → ' + esc(an || '落車站');
+      const nst = (l.boardSeq && l.alightSeq && l.alightSeq > l.boardSeq) ? (String(l.alightSeq - l.boardSeq).padStart(2, '0') + ' 站 · ') : '';
+      sub = nst + esc(rno(l.routeKey) || '巴士') + ' 往 ' + esc(commuteLegDirText(l) || '') + '方向';
+      let rd = null;
+      try{ if(typeof commuteLegRideGet === 'function') rd = commuteLegRideGet(l); }catch(e){}
+      right = (rd !== null && rd !== undefined && isFinite(+rd)) ? ('約 ' + Math.round(rd) + ' 分') : '—';
+    }
+    rows += '<div class="leg-row"><div class="leg-top">' + tag + '<b class="leg-title">' + title + '</b>'
+      + '<span class="leg-min">' + right + '</span></div><div class="leg-sub">' + sub + '</div></div>';
+  }
+  return '<div class="legs-card"><div class="legs-head"><span>' + esc(head || '已選行程') + '</span>' + (actHtml || '') + '</div>' + rows + '</div>';
+}
+function cmsMtrStations(){
+  const out = [];
+  try{
+    if(typeof MTR_RAIL === 'undefined' || !MTR_RAIL.S) return out;
+    Object.keys(MTR_RAIL.S).forEach(function(code){
+      const st = mtrS(code);
+      if(!st || !st.zh) return;
+      out.push({code: code, zh: st.zh, lines: (st.lines || []).map(commuteMtrLineName).join('／')});
+    });
+    out.sort(function(a, b){
+      try{ return a.zh.localeCompare(b.zh, 'zh-HK'); }catch(e){ return 0; }
+    });
+  }catch(e){}
+  return out;
+}
+function cmsMtrOptionsHtml(selected, ph){
+  let h = '<option value="">' + esc(ph || '請揀港鐵站') + '</option>';
+  cmsMtrStations().forEach(function(s){
+    const tx = s.zh + (s.lines ? ('（' + s.lines + '）') : '');
+    h += '<option value="' + esc(s.code) + '"' + (s.code === selected ? ' selected' : '') + '>' + esc(tx) + '</option>';
+  });
+  return h;
+}
+function cmsMtrSelectBlock(part, target, isRet){
+  const idB = isRet ? 'cmRetMtrBoard' : 'cmMtrBoard';
+  const idA = isRet ? 'cmRetMtrAlight' : 'cmMtrAlight';
+  const cmB = isRet ? 'retMtrBoard' : 'mtrBoard';
+  const cmA = isRet ? 'retMtrAlight' : 'mtrAlight';
+  const b = target.mtrBoard || '', a = target.mtrAlight || '';
+  const legs = commuteParseLegs(target.mtrLegs) || [];
+  let note = '';
+  if(legs.length === 1){
+    note = '<p class="cms-inline-note">' + esc(commuteMtrLineName(legs[0].line)) + ' 直達 · 約 ' + Math.round(legs[0].rideMin || 0) + ' 分</p>';
+  } else if(legs.length > 1){
+    note = '<p class="cms-inline-note">此站組合要轉乘 1 次，已自動建立轉乘行程；下方可查看。</p>';
+  } else if(b && a && b === a){
+    note = '<p class="cms-inline-note">起點同終點不可相同，請再揀。</p>';
+  } else if(b && a){
+    note = '<p class="cms-inline-note">呢兩個站暫時未有港鐵路線組合，請重新揀站。</p>';
+  } else if(b || a){
+    note = '<p class="cms-hint">再揀' + (b ? '落車站' : '起點站') + '，會自動判斷直達定轉乘。</p>';
+  }
+  let h = '<div class="cms-sel-grid">'
+    + '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
+    + '<label class="cms-flabel" for="' + idB + '">起點站</label>'
+    + '<div class="cms-select-wrap"><select id="' + idB + '" class="cms-select-inline" data-cm="' + cmB + '">' + cmsMtrOptionsHtml(b, '請揀起點站') + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
+    + '</div></div>'
+    + '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
+    + '<label class="cms-flabel" for="' + idA + '">終點站</label>'
+    + '<div class="cms-select-wrap"><select id="' + idA + '" class="cms-select-inline" data-cm="' + cmA + '">' + cmsMtrOptionsHtml(a, '請揀終點站') + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
+    + '</div></div></div>';
+  if(note) h += note;
+  if(legs.length > 1) h += cmsLegsCard(legs, '已自動安排轉乘', '');
+  h += '<p class="cms-hint">港鐵車程按官方站序、首末班同班距估算，唔當實時班次；轉乘站內步行預留約 ' + MTR_XFER_MIN + ' 分鐘。</p>';
+  return h;
+}
+function commdBusRoutePickListHtml(){
+  const picks = commuteRoutePicks();
+  if(!picks.length) return '';
+  return '<div class="cm-pick-list cms-pick-list">' + picks.map(function(p){
+    return '<button class="cm-pick" type="button" data-act="commutePickRoute" data-r="' + esc(p.rKey) + '" data-b="' + p.bound + '">'
+      + chip(rno(p.rKey), rco(p.rKey))
+      + '<span class="cm-pick-main"><b>往 ' + esc(p.row.dest || '') + '</b><span>' + esc(p.row.orig || '') + ' → ' + esc(p.row.dest || '') + '</span></span>'
+      + '<span class="row-chev">' + I.chev + '</span></button>';
+  }).join('') + '</div>';
+}
 function commuteRetFieldsHtml(draft){
   const r = draft.ret;
-  const rStKey = r ? commuteStopsKey(r.routeKey, r.bound) : '';
-  const rSt = r && state.commuteRetStops && state.commuteRetStops.key === rStKey ? state.commuteRetStops : null;
-  let routeVal = '未設定返程路線';
-  let routeSub = '點擊展開，揀返程路線同上車站';
+  const isRet = true;
+  const mode = r ? (r.mode || 'bus') : 'bus';
+  const seg = '<div class="cms-acc-field cms-block"><span class="cms-flabel">行程類型</span>' + cmsSeg3Html(mode, true) + '</div>';
   let routeBody = '';
-  if(!r){
-    routeBody = '<div class="cms-acc-field cms-block">'
-      + '<button type="button" class="cms-add-btn" data-act="commuteRetPickStart">' + CMS_ICO.route + '<span>揀下班／放學返程路線</span></button>'
-      + '<p class="cms-hint">所有路線通用：喺路線頁揀好方向，點選工作地點附近嘅站，再撳「+ 返程」。返程路線同上車站同去程完全獨立，循環線同非循環線都適用。</p></div>';
-  } else {
-    const rr = commuteRow(r.routeKey, r.bound);
-    const optLabel = function(s){ return (s.seq < 10 ? '0' : '') + s.seq + '  ' + s.name; };
-    const rLoading = !!(rr && (!rSt || rSt.key !== rStKey || rSt.loading));
-    const rErr = !!(rr && rSt && rSt.key === rStKey && !rSt.loading && (rSt.err || !rSt.list || !rSt.list.length));
-    routeVal = rr ? (rno(r.routeKey) + ' 往 ' + (rr.dest || '')) : '返程路線資料未載入';
-    routeSub = rr ? ((rr.orig || '') + ' 開出 · ' + (r.boardStop ? cmsRetBoardName(draft) : '未揀返程上車站')) : '可以更換返程路線，或返回上一頁再試';
-    let boardSel = '', alightSel = '';
-    if(!rr){
-      boardSel = '<div class="cms-acc-field cms-block"><div class="cms-inline" style="margin-top:0"><span><b>返程路線資料未載入</b><span>可以更換返程路線，或返回上一頁再試</span></span></div></div>';
-    } else if(rLoading){
-      boardSel = '<div class="cms-acc-field cms-block"><div class="cms-state-msg" style="margin-top:0;padding-top:0;border-top:0">' + I.spin + '<span>正在讀取返程站序，稍等…</span></div></div>';
-    } else if(rErr || !rSt.list || !rSt.list.length){
-      boardSel = '<div class="cms-acc-field cms-block"><div class="cms-inline" style="margin-top:0"><span><b>未能讀取返程站序</b><span>請檢查網絡再試</span></span>'
-        + '<button type="button" class="cms-inline-link" data-act="commuteRetStopsRetry">重試</button></div></div>';
+  if(mode === 'bus'){
+    const b = r && r.bus ? r.bus : commuteEmptyBusFields();
+    if(!r || !b.routeKey){
+      routeBody = seg + '<div class="cms-acc-field cms-block">'
+        + '<button type="button" class="cms-add-btn" data-act="commuteRetPickStart">' + CMS_ICO.route + '<span>揀下班／放學返程路線</span></button>'
+        + commdBusRoutePickListHtml()
+        + '<p class="cms-hint">所有路線通用：喺路線頁揀好方向，點選工作地點附近嘅站，再撳「+ 返程」。返程路線同上車站同去程完全獨立，循環線同非循環線都適用。想搭港鐵或轉乘？上面揀「港鐵」或「轉乘」。</p></div>';
     } else {
-      let rbi = -1, rai = -1;
-      for(let i = 0; i < rSt.list.length; i++){
-        if(rSt.list[i].key === r.boardStop) rbi = i;
-        if(rSt.list[i].key === r.alightStop) rai = i;
-      }
-      if(rbi < 0) r.alightStop = '';
-      else if(rai <= rbi) r.alightStop = '';
-      let opts = '<option value="">請揀返程上車站</option>';
-      rSt.list.forEach(function(stop){
-        opts += '<option value="' + esc(stop.key) + '"' + (stop.key === r.boardStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
-      });
-      boardSel = '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
-        + '<label class="cms-flabel" for="cmRetBoard">返程上車站</label>'
-        + '<div class="cms-select-wrap"><select id="cmRetBoard" class="cms-select-inline" data-cm="retBoard">' + opts + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
-        + '</div></div>';
-      let aOpts = '<option value="">' + (rbi < 0 ? '請先揀返程上車站' : '請揀返程下車站（可選）') + '</option>';
-      if(rbi >= 0){
-        rSt.list.slice(rbi + 1).forEach(function(stop){
-          aOpts += '<option value="' + esc(stop.key) + '"' + (stop.key === r.alightStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
+      const rr = commuteRow(b.routeKey, b.bound);
+      const rStKey = commuteStopsKey(b.routeKey, b.bound);
+      const rSt = state.commuteRetStops && state.commuteRetStops.key === rStKey ? state.commuteRetStops : null;
+      let routeExtra = '';
+      if(!rr){
+        routeExtra = '<div class="cms-acc-field cms-block"><div class="cms-inline" style="margin-top:0"><span><b>返程路線資料未載入</b><span>可以更換返程路線，或返回上一頁再試</span></span></div></div>';
+      } else if(!rSt || rSt.key !== rStKey || rSt.loading){
+        routeExtra = '<div class="cms-acc-field cms-block"><div class="cms-state-msg" style="margin-top:0;padding-top:0;border-top:0">' + I.spin + '<span>正在讀取返程站序，稍等…</span></div></div>';
+      } else if(rSt.err || !rSt.list || !rSt.list.length){
+        routeExtra = '<div class="cms-acc-field cms-block"><div class="cms-inline" style="margin-top:0"><span><b>未能讀取返程站序</b><span>請檢查網絡再試</span></span>'
+          + '<button type="button" class="cms-inline-link" data-act="commuteRetStopsRetry">重試</button></div></div>';
+      } else {
+        commuteNormalizeRetDraft(draft, rSt.list);
+        const rb = r.bus;
+        let rbi = -1, rai = -1;
+        for(let i = 0; i < rSt.list.length; i++){
+          if(rSt.list[i].key === rb.boardStop) rbi = i;
+          if(rSt.list[i].key === rb.alightStop) rai = i;
+        }
+        const optLabel = function(s){ return (s.seq < 10 ? '0' : '') + s.seq + '  ' + s.name; };
+        let opts = '<option value="">請揀返程上車站</option>';
+        rSt.list.forEach(function(stop){
+          opts += '<option value="' + esc(stop.key) + '"' + (stop.key === rb.boardStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
         });
+        let aOpts = '<option value="">' + (rbi < 0 ? '請先揀返程上車站' : '請揀返程下車站（可選）') + '</option>';
+        if(rbi >= 0){
+          rSt.list.slice(rbi + 1).forEach(function(stop){
+            aOpts += '<option value="' + esc(stop.key) + '"' + (stop.key === rb.alightStop ? ' selected' : '') + '>' + esc(optLabel(stop)) + '</option>';
+          });
+        }
+        routeExtra = '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
+          + '<label class="cms-flabel" for="cmRetBoard">返程上車站</label>'
+          + '<div class="cms-select-wrap"><select id="cmRetBoard" class="cms-select-inline" data-cm="retBoard">' + opts + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
+          + '</div></div>'
+          + '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
+          + '<label class="cms-flabel" for="cmRetAlight">返程下車站</label>'
+          + '<div class="cms-select-wrap"><select id="cmRetAlight" class="cms-select-inline" data-cm="retAlight"' + (rbi < 0 ? ' disabled' : '') + '>' + aOpts + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
+          + '<p class="cms-hint">揀返程路線喺邊個站落車；「下班」頁會畫出落車站行返屋企嘅最短步行路線。</p>'
+          + '</div></div>'
+          + '<div class="cms-acc-link-row"><button type="button" class="cms-acc-link" data-act="commuteRetPickStart">更換返程路線</button></div>';
       }
-      alightSel = '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
-        + '<label class="cms-flabel" for="cmRetAlight">返程下車站</label>'
-        + '<div class="cms-select-wrap"><select id="cmRetAlight" class="cms-select-inline" data-cm="retAlight"' + (rbi < 0 ? ' disabled' : '') + '>' + aOpts + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
-        + '<p class="cms-hint">揀返程路線喺邊個站落車；「下班」頁會畫出落車站行返屋企嘅最短步行路線。</p>'
-        + '</div></div>';
+      routeBody = seg + routeExtra;
     }
-    routeBody = boardSel + alightSel
-      + '<div class="cms-acc-link-row"><button type="button" class="cms-acc-link" data-act="commuteRetPickStart">更換返程路線</button></div>';
+  } else if(mode === 'mtr'){
+    routeBody = seg + cmsMtrSelectBlock('pm', r, true);
+  } else {
+    const legs = commuteParseLegs(r && r.transferLegs) || [];
+    if(legs.length){
+      routeBody = seg + cmsLegsCard(legs, '已選返程行程', '<button type="button" class="cms-linkbtn" data-act="commuteRetPlanPick">更換行程</button>')
+        + '<p class="cms-hint">由路線規劃一鍵帶入，設定時只需揀一次；日後喺「更換行程」改。</p>';
+    } else {
+      routeBody = seg + '<div class="legs-card"><div class="legs-head"><span>未選返程轉乘行程</span></div>'
+        + '<p class="cms-hint" style="margin:6px 0 8px">喺路線規劃揀好行程，一鍵帶入；支援巴士／港鐵組合同一次轉乘。</p>'
+        + '<button type="button" class="cms-add-btn" data-act="commuteRetPlanPick">' + CMS_ICO.route + '<span>用路線規劃搵返程行程</span></button></div>';
+    }
   }
-  const accRoute = cmsAcc('pm', 'ret', CMS_ICO.route, '返程路線與站點', esc(routeVal), esc(routeSub), routeBody);
+  let routeVal = '未設定返程行程', routeSub = '點擊展開，揀返程路線或行程';
+  const retLegs = commuteDraftPlaceLegs(draft, 'pm');
+  if(retLegs.length){
+    const f = retLegs[0], last = retLegs[retLegs.length - 1];
+    routeVal = retLegs.length > 1
+      ? (commuteLegPlaceName(f, 'board') + ' → ' + commuteLegPlaceName(last, 'alight'))
+      : (mode === 'bus' ? (commuteLegBoardName(f) || '未揀返程上車站') + ' → ' + (commuteLegAlightName(last) || '未揀落車站')
+        : (commuteLegBoardName(f) + ' → ' + commuteLegAlightName(last)));
+    if(mode === 'bus'){
+      const rr = commuteRow(f.routeKey, f.bound);
+      routeSub = rr ? ((rr.orig || '') + ' 開出 · ' + (f.boardStop ? (f.boardName || '返程上車站') : '未揀返程上車站')) : '返程路線資料未載入';
+    } else if(mode === 'mtr'){
+      routeSub = retLegs.length > 1 ? '需轉乘 1 次 · 已自動建立' : (commuteMtrLineName(f.line) + ' 直達');
+    } else {
+      routeSub = '於 ' + cmsXferStationShort(f, last) + ' 轉乘 · 已由規劃帶入';
+    }
+  } else if(r){
+    routeVal = mode === 'bus' ? '未設定返程路線' : (mode === 'mtr' ? '未設定港鐵返程' : '未設定返程轉乘');
+    routeSub = '點擊展開揀返程' + (mode === 'bus' ? '路線' : '行程');
+  }
+  const accRouteTitle = (mode === 'bus' ? '返程路線與站點' : '返程行程與站點');
+  const accRoute = cmsAcc('pm', 'ret', CMS_ICO.route, accRouteTitle, esc(routeVal), esc(routeSub), routeBody);
   if(!r){
     const accWalkEmpty = cmsAcc('pm', 'walk', CMS_ICO.walk, '放工步行與回家', '先揀返程路線', '設定返程路線後可填步行時間同回家目的地',
-      '<div class="cms-acc-field cms-block"><p class="cms-hint" style="margin:0">請先喺上面「返程路線與站點」揀返程路線。</p></div>');
+      '<div class="cms-acc-field cms-block"><p class="cms-hint" style="margin:0">請先喺上面「' + accRouteTitle + '」揀返程' + (mode === 'bus' ? '路線' : '行程') + '。</p></div>');
     return accRoute + accWalkEmpty;
   }
   const w = cmsPmWalk(draft);
   const retWalkVal = (r.walkMin !== null && r.walkMin !== undefined && r.walkMin !== '' && Number.isFinite(Number(r.walkMin))) ? Math.round(Number(r.walkMin)) : 0;
   const retWalkField = '<div class="cms-acc-field cms-block">'
-    + '<label class="cms-flabel" for="cmRetWalk">放工／放學行去車站（分鐘）</label>'
+    + '<label class="cms-flabel" for="cmRetWalk">放工／放學行去' + (r.mode === 'bus' ? '車站' : '返程站') + '（分鐘）</label>'
     + '<div class="cms-step-row"><div class="cms-step">'
     + '<button type="button" class="cms-step-btn" data-act="commuteRetWalkStep" data-dir="-1" aria-label="減少放工步行時間">−</button>'
     + '<input id="cmRetWalk" class="cms-step-input" type="number" inputmode="numeric" min="0" max="60" step="1" value="' + retWalkVal + '" data-cm="retWalk" aria-label="放工步行分鐘">'
@@ -8724,101 +10298,107 @@ function commuteRetFieldsHtml(draft){
 }
 function commuteViewAmForm(draft, params){
   params = params || {};
-  const row = commuteRow(draft.routeKey, draft.bound);
-  if(!row){
-    return commuteFormChrome('am', '<div class="cm-err"><b>找不到這條路線</b>'
-      + '<span>路線資料可能未載入或已更新，請返回再揀一次。</span>'
-      + '<button class="cm-btn ghost" type="button" data-act="commuteCancel">返回我的通勤</button></div>', {reassure: false});
-  }
-  const co = rco(draft.routeKey);
-  const coInfo = CO_INFO[opOfCo(co, rno(draft.routeKey))] || CO_INFO.KMB || {name: co};
-  const key = commuteStopsKey(draft.routeKey, draft.bound);
-  const st = state.commuteStops;
-  const loading = !st || st.key !== key || st.loading;
-  const err = st && st.key === key && !st.loading && st.err;
-  const stateRoute = '<div class="cms-state-route">' + cmsRouteBadge(draft.routeKey)
-    + '<div class="route-main"><b><span class="to">往</span>' + esc(row.dest || '') + '</b>'
-    + '<span>由 ' + esc(row.orig || '') + ' 開出 · ' + esc(coInfo.name || co) + '</span></div></div>';
-  if(loading){
-    return commuteFormChrome('am', '<div class="cms-state-card">' + stateRoute
-      + '<div class="cms-state-msg">' + I.spin + '<span>正在讀取官方站序，稍等…</span></div></div>'
-      + '<div class="cms-state-actions"><button type="button" class="cms-btn-ghost" data-act="commuteCancel">取消</button></div>', {reassure: false});
-  }
-  if(err || !st.list || !st.list.length){
-    return commuteFormChrome('am', '<div class="cms-state-card">' + stateRoute + '</div>'
-      + '<div class="cm-err"><b>未能讀取官方站序</b><span>未能向官方取得呢條路線嘅站點次序，可能係網絡問題；未取得站序前唔會亂估行車時間。</span>'
-      + '<button class="cm-btn primary" type="button" data-act="commuteStopsRetry">重試</button></div>'
-      + '<div class="cms-state-actions"><button type="button" class="cms-btn-ghost" data-act="commuteCancel">取消</button></div>', {reassure: false});
-  }
-  const list = st.list;
-  commuteNormalizeDraft(draft, list);
-  let bi = -1, ai = -1;
-  for(let i = 0; i < list.length; i++){
-    if(list[i].key === draft.boardStop) bi = i;
-    if(list[i].key === draft.alightStop) ai = i;
-  }
-  const bStop = bi > -1 ? list[bi] : null;
-  const aStop = ai > -1 ? list[ai] : null;
-  const bNo = cmsStopNo(bStop), aNo = cmsStopNo(aStop);
-  const bName = bStop ? bStop.name : '未揀上車站';
-  const aName = aStop ? aStop.name : '未揀下車站';
-  const destName = draft.dest ? draft.dest.name : '未設定目的地';
-  const walk = cmsAmWalk(draft);
-  const timeTxt = draft.deadline || '--:--';
-  const daysShort = cmsDaysLabel(draft.days);
-  const daysPhrase = cmsDaysPhrase(draft.days);
+  commuteInjectMtrStops();
+  const stKey = commuteStopsKey(draft.bus.routeKey, draft.bus.bound);
+  const stNow = state.commuteStops && state.commuteStops.key === stKey ? state.commuteStops : null;
+  if(stNow && stNow.list && stNow.list.length) commuteNormalizeDraft(draft, stNow.list);
+  else commuteDraftSync(draft);
   const isEdit = !params.r && params.edit === '1' && !!state.commute;
   state.commuteRetPick = false;
 
-  const journey = '<section class="journey">'
-    + '<div class="jc-top"><span class="jc-eyebrow">PRO 出門教練 · 每日自動計算</span><span class="jc-days">' + esc(daysShort) + '</span></div>'
-    + '<div class="jc-route">' + cmsRouteBadge(draft.routeKey)
-    +   '<div class="route-main"><b><span class="to">往</span>' + esc(row.dest || '') + '</b>'
-    +   '<span>由 ' + esc(row.orig || '') + ' 開出 · ' + esc(coInfo.name || co) + '</span></div></div>'
-    + '<div class="jc-time"><span class="jc-kicker">最遲到達</span>'
-    +   '<div class="jc-line"><b id="cmsAmTime">' + esc(timeTxt) + '</b><em>前到</em></div>'
-    +   '<div class="jc-dest">' + esc(destName) + '</div></div>'
-    + cmsTimeline([
-        {cap: '上車', name: bName, small: bStop ? (bNo ? bNo + ' 站' : '上車站') : '未設定'},
-        {cap: '落車', name: aName, small: aStop ? (aNo ? aNo + ' 站' : '落車站') : '未設定'},
-        {cap: '到達', name: cmsShortPlace(destName), small: '目的地'}
-      ])
-    + cmsMetaItems([{id: 'cmsAmMetaWalk', t: walk.meta}, {id: 'cmsAmMetaBuf', t: walk.buf}, {id: 'cmsAmMetaThird', t: walk.third}])
-    + '</section>';
-
-  const optLabel = function(s){ return (s.seq < 10 ? '0' : '') + s.seq + '  ' + s.name; };
-  const boardOpts = '<option value="">請揀上車站</option>' + list.map(function(s){
-    return '<option value="' + esc(s.key) + '"' + (s.key === draft.boardStop ? ' selected' : '') + '>' + esc(optLabel(s)) + '</option>';
-  }).join('');
-  let alightOpts = '<option value="">' + (bi < 0 ? '請先揀上車站' : '請揀下車站') + '</option>';
-  if(bi >= 0){
-    list.slice(bi + 1).forEach(function(s){
-      alightOpts += '<option value="' + esc(s.key) + '"' + (s.key === draft.alightStop ? ' selected' : '') + '>' + esc(optLabel(s)) + '</option>';
-    });
+  const legs = commuteDraftPlaceLegs(draft, 'am');
+  const destName = draft.dest ? draft.dest.name : '未設定目的地';
+  const walk = cmsAmWalk(draft);
+  const daysShort = cmsDaysLabel(draft.days);
+  const daysPhrase = cmsDaysPhrase(draft.days);
+  let meta = [];
+  if(draft.mode === 'bus'){
+    meta = [{id:'cmsAmMetaWalk', t:walk.meta}, {id:'cmsAmMetaBuf', t:walk.buf}, {id:'cmsAmMetaThird', t:walk.third}];
+  } else {
+    meta = [{id:'cmsAmMetaWalk', t:walk.meta}, {t:commuteDraftRideMeta(legs)}, {id:'cmsAmMetaBuf', t:walk.buf}];
   }
-  const dayOrder = [1, 2, 3, 4, 5, 6, 0];
-  const daysHtml = dayOrder.map(function(d){
-    const on = draft.days.indexOf(d) > -1;
-    return '<button type="button" class="cm-day' + (on ? ' on' : '') + '" data-act="commuteDay" data-d="' + d + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + COMMUTE_DAYS[d] + '</button>';
-  }).join('');
+  const journey = cmsJourneySummary(legs, {
+    daysLabel: daysShort,
+    timeId: 'cmsAmTime', time: draft.deadline || '--:--', timeKicker: '最遲到達', timeEm: '前到',
+    destLine: destName, part: 'am', destName: destName, meta: meta,
+    emptyTitle: '未設定行程', emptySub: '請點開下面「行程與站點」開始設定'
+  });
 
-  const timeBody = '<div class="cms-acc-field cms-block">'
-    + '<label class="cms-flabel" for="cmDeadline">返工／返學時間（最遲到達）</label>'
-    + '<input id="cmDeadline" class="cms-time-input" type="time" data-cm="deadline" value="' + esc(draft.deadline || '') + '" required>'
-    + '<p class="cms-hint">用 24 小時制，例如返工 09:00、返學 08:15；到咗呢個時間會自動顯示「上班中」。</p></div>'
-    + '<div class="cms-acc-field cms-block"><span class="cms-flabel">生效日</span>'
-    + '<div class="cm-days" role="group" aria-label="生效日">' + daysHtml + '</div></div>';
-  const accTime = cmsAcc('am', 'time', CMS_ICO.clock, '返工時間與日程', esc((draft.deadline || '未設定') + ' · ' + daysPhrase), '到點自動顯示「上班中」', timeBody, 'cmsAmTimeAccVal');
-
-  const boardField = '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
-    + '<label class="cms-flabel" for="cmBoard">上車站</label>'
-    + '<div class="cms-select-wrap"><select id="cmBoard" class="cms-select-inline" data-cm="board">' + boardOpts + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
-    + '</div></div>';
-  const alightField = '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
-    + '<label class="cms-flabel" for="cmAlight">下車站</label>'
-    + '<div class="cms-select-wrap"><select id="cmAlight" class="cms-select-inline" data-cm="alight"' + (bi < 0 ? ' disabled' : '') + '>' + alightOpts + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
-    + '<p class="cms-hint">只可揀上車站之後嘅站；九巴／龍運行車時間取自官方逐站行車時間，其他營辦商按班次表估算。</p>'
-    + '</div></div>';
+  /* 行程類型 + 對應設定 */
+  let modeBody = '';
+  if(draft.mode === 'bus'){
+    const b = draft.bus;
+    if(!b.routeKey){
+      modeBody = '<div class="cms-acc-field cms-block">'
+        + '<button type="button" class="cms-add-btn" data-act="go" data-href="#/search">' + CMS_ICO.route + '<span>去搜尋巴士路線</span></button>'
+        + commdBusRoutePickListHtml()
+        + '<p class="cms-hint">揀好路線後返嚟，再揀上車站同落車站；想搭港鐵或者要轉乘，可以喺上面切換行程類型。</p></div>';
+    } else {
+      const rr = commuteRow(b.routeKey, b.bound);
+      if(!rr){
+        modeBody = '<div class="cms-acc-field cms-block"><div class="cms-inline" style="margin-top:0"><span><b>找不到這條路線</b><span>路線資料可能未載入或已更新，請返回再揀一次。</span></span>'
+          + '<button type="button" class="cms-inline-link" data-act="commuteCancel">返回</button></div></div>';
+      } else {
+        const st = state.commuteStops;
+        const key = stKey;
+        const loading = !st || st.key !== key || st.loading;
+        const err = st && st.key === key && !st.loading && st.err;
+        const co = rco(b.routeKey);
+        const coInfo = CO_INFO[opOfCo(co, rno(b.routeKey))] || CO_INFO.KMB || {name: co};
+        const stateRoute = '<div class="cms-state-route">' + cmsRouteBadge(b.routeKey)
+          + '<div class="route-main"><b><span class="to">往</span>' + esc(rr.dest || '') + '</b>'
+          + '<span>由 ' + esc(rr.orig || '') + ' 開出 · ' + esc(coInfo.name || co) + '</span></div></div>';
+        if(loading){
+          modeBody = '<div class="cms-state-card">' + stateRoute
+            + '<div class="cms-state-msg">' + I.spin + '<span>正在讀取官方站序，稍等…</span></div></div>';
+        } else if(err || !st.list || !st.list.length){
+          modeBody = '<div class="cms-state-card">' + stateRoute + '</div>'
+            + '<div class="cm-err"><b>未能讀取官方站序</b><span>未能向官方取得呢條路線嘅站點次序，可能係網絡問題；未取得站序前唔會亂估行車時間。</span>'
+            + '<button class="cm-btn primary" type="button" data-act="commuteStopsRetry">重試</button></div>';
+        } else {
+          commuteNormalizeDraft(draft, st.list);
+          const list = st.list;
+          let bi = -1, ai = -1;
+          for(let i = 0; i < list.length; i++){
+            if(list[i].key === b.boardStop) bi = i;
+            if(list[i].key === b.alightStop) ai = i;
+          }
+          const optLabel = function(s){ return (s.seq < 10 ? '0' : '') + s.seq + '  ' + s.name; };
+          const boardOpts = '<option value="">請揀上車站</option>' + list.map(function(s){
+            return '<option value="' + esc(s.key) + '"' + (s.key === b.boardStop ? ' selected' : '') + '>' + esc(optLabel(s)) + '</option>';
+          }).join('');
+          let alightOpts = '<option value="">' + (bi < 0 ? '請先揀上車站' : '請揀下車站') + '</option>';
+          if(bi >= 0){
+            list.slice(bi + 1).forEach(function(s){
+              alightOpts += '<option value="' + esc(s.key) + '"' + (s.key === b.alightStop ? ' selected' : '') + '>' + esc(optLabel(s)) + '</option>';
+            });
+          }
+          modeBody = '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
+            + '<label class="cms-flabel" for="cmBoard">上車站</label>'
+            + '<div class="cms-select-wrap"><select id="cmBoard" class="cms-select-inline" data-cm="board">' + boardOpts + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
+            + '</div></div>'
+            + '<div class="cms-acc-field cms-select-field"><div class="cms-field-main">'
+            + '<label class="cms-flabel" for="cmAlight">下車站</label>'
+            + '<div class="cms-select-wrap"><select id="cmAlight" class="cms-select-inline" data-cm="alight"' + (bi < 0 ? ' disabled' : '') + '>' + alightOpts + '</select><span class="cms-sel-chev">' + CMS_ICO.chev + '</span></div>'
+            + '<p class="cms-hint">只可揀上車站之後嘅站；九巴／龍運行車時間取自官方逐站行車時間，其他營辦商按班次表估算。</p>'
+            + '</div></div>'
+            + '<div class="cms-acc-link-row"><button type="button" class="cms-acc-link" data-act="commutePickChangeBus">更換巴士路線</button></div>';
+        }
+      }
+    }
+  } else if(draft.mode === 'mtr'){
+    modeBody = cmsMtrSelectBlock('am', draft, false);
+  } else {
+    const tLegs = commuteParseLegs(draft.transferLegs) || [];
+    if(tLegs.length){
+      modeBody = cmsLegsCard(tLegs, '已選行程', '<button type="button" class="cms-linkbtn" data-act="commutePlanPick">更換行程</button>')
+        + '<p class="cms-hint">由路線規劃一鍵帶入，設定時只需揀一次；日後喺「更換行程」改。</p>';
+    } else {
+      modeBody = '<div class="legs-card"><div class="legs-head"><span>未選轉乘行程</span></div>'
+        + '<p class="cms-hint" style="margin:6px 0 8px">喺路線規劃揀好行程，一鍵帶入；支援巴士／港鐵組合同一次轉乘。</p>'
+        + '<button type="button" class="cms-add-btn" data-act="commutePlanPick">' + CMS_ICO.route + '<span>用路線規劃搵行程</span></button></div>';
+    }
+  }
   const destHtml = draft.dest
     ? '<div class="cms-dest-row"><span class="cms-dest-ico">' + CMS_ICO.pin + '</span>'
       + '<div class="cms-dest-main"><b>' + esc(draft.dest.name) + '</b><span>落車後最短步行路線同時間會計入判斷</span></div>'
@@ -8827,7 +10407,31 @@ function commuteViewAmForm(draft, params){
     : '<button type="button" class="cms-add-btn" data-act="commutePlaceOpen">' + CMS_ICO.pin + '<span>設定目的地（地址／大廈／地點）</span></button>'
       + '<p class="cms-hint">設定後會顯示落車後最短可行走路線圖，並把步行時間計入最遲出發判斷；呢個位置亦會做下班「公司 → 返程站」嘅起點。</p>';
   const destField = '<div class="cm-field cms-acc-field cms-block"><span class="cms-flabel">落車目的地（公司／學校）</span>' + destHtml + '</div>';
-  const accPlaces = cmsAcc('am', 'places', CMS_ICO.route, '站點與目的地', esc(bName) + '<span class="arrow">→</span>' + esc(aName), '落車後去 ' + esc(destName), boardField + alightField + destField);
+  const segField = '<div class="cms-acc-field cms-block"><span class="cms-flabel">行程類型</span>' + cmsSeg3Html(draft.mode, false) + '</div>';
+
+  const viewLegs = commuteDraftPlaceLegs(draft, 'am');
+  let bName = '未設定行程', aName = '';
+  if(viewLegs.length){
+    const f = viewLegs[0], last = viewLegs[viewLegs.length - 1];
+    bName = commuteLegBoardName(f) || '未揀上車站';
+    aName = commuteLegAlightName(last) || '未揀落車站';
+  }
+  const accPlacesLabel = draft.mode === 'bus' ? '站點與目的地' : '行程與站點';
+  const accPlacesVal = viewLegs.length ? (esc(bName) + '<span class="arrow">→</span>' + esc(aName)) : esc(draft.mode === 'mtr' ? '未設定港鐵行程' : (draft.mode === 'transfer' ? '未設定轉乘行程' : '未設定行程'));
+  const accPlaces = cmsAcc('am', 'places', CMS_ICO.route, accPlacesLabel, accPlacesVal, '落車後去 ' + esc(destName), segField + modeBody + destField);
+
+  const dayOrder = [1, 2, 3, 4, 5, 6, 0];
+  const daysHtml = dayOrder.map(function(d){
+    const on = draft.days.indexOf(d) > -1;
+    return '<button type="button" class="cm-day' + (on ? ' on' : '') + '" data-act="commuteDay" data-d="' + d + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + COMMUTE_DAYS[d] + '</button>';
+  }).join('');
+  const timeBody = '<div class="cms-acc-field cms-block">'
+    + '<label class="cms-flabel" for="cmDeadline">返工／返學時間（最遲到達）</label>'
+    + '<input id="cmDeadline" class="cms-time-input" type="time" data-cm="deadline" value="' + esc(draft.deadline || '') + '" required>'
+    + '<p class="cms-hint">用 24 小時制，例如返工 09:00、返學 08:15；到咗呢個時間會自動顯示「上班中」。</p></div>'
+    + '<div class="cms-acc-field cms-block"><span class="cms-flabel">生效日</span>'
+    + '<div class="cm-days" role="group" aria-label="生效日">' + daysHtml + '</div></div>';
+  const accTime = cmsAcc('am', 'time', CMS_ICO.clock, '返工時間與日程', esc((draft.deadline || '未設定') + ' · ' + daysPhrase), '到點自動顯示「上班中」', timeBody, 'cmsAmTimeAccVal');
 
   let walkHtml = '';
   if(draft.walkMode === 'manual'){
@@ -8880,49 +10484,42 @@ function commuteViewAmForm(draft, params){
 }
 function commuteViewRetForm(draft, params){
   params = params || {};
-  if(!state.commute || !draft || !draft.routeKey){
+  if(!state.commute || !draft){
     return commuteFormChrome('pm', '<div class="cm-err"><b>未有上班通勤設定</b>'
       + '<span>請先設定上班／返學通勤，再設定下班／放學返程。</span>'
       + '<button class="cm-btn primary" type="button" data-act="go" data-href="#/commute?edit=1&part=am">去上班設定</button></div>'
-      + '<div class="cms-state-actions"><button type="button" class="cms-btn-ghost" data-act="commuteCancel">取消</button></div>', {reassure: false});
+      + '<div class="cms-state-actions"><button class="cms-btn-ghost" type="button" data-act="commuteCancel">取消</button></div>', {reassure: false});
   }
   state.commuteRetPick = false;
+  commuteDraftSync(draft);
   const r = draft.ret;
-  const rr = r ? commuteRow(r.routeKey, r.bound) : null;
-  const rStKey = r ? commuteStopsKey(r.routeKey, r.bound) : '';
-  const rSt = r && state.commuteRetStops && state.commuteRetStops.key === rStKey ? state.commuteRetStops : null;
-  const rList = rSt && rSt.list ? rSt.list : null;
-  const rBoard = r ? cmsStopByKey(rList, r.boardStop) : null;
-  const rAlight = r ? cmsStopByKey(rList, r.alightStop) : null;
-  const rBoardName = r ? (r.boardStop ? (rBoard ? rBoard.name : '讀取站名中…') : '未設定返程上車站') : '未設定';
-  const rAlightName = r ? (r.alightStop ? (rAlight ? rAlight.name : '讀取站名中…') : '未設定落車站') : '未設定';
-  const rHomeName = r && r.home ? r.home.name : '未設定';
+  const legs = commuteDraftPlaceLegs(draft, 'pm');
   const companyName = draft.dest ? draft.dest.name : '未設定公司／學校';
+  const rHomeName = r && r.home ? r.home.name : '未設定';
   const walk = cmsPmWalk(draft);
-
-  const journey = '<section class="journey">'
-    + '<div class="jc-top"><span class="jc-eyebrow">PRO 出門教練 · 每日自動計算</span><span class="jc-days">' + esc(cmsDaysLabel(draft.days)) + '</span></div>'
-    + '<div class="jc-route">' + cmsRouteBadge(r ? r.routeKey : '')
-    +   '<div class="route-main">'
-    +     (r && rr
-            ? '<b><span class="to">往</span>' + esc(rr.dest || '') + '</b><span>' + esc(rr.orig || '') + ' 開出 · 返程</span>'
-            : (r ? '<b>返程路線資料未載入</b><span>可更換返程路線，或返回再試</span>'
-                 : '<b>未設定返程路線</b><span>點開下面「返程路線與站點」開始設定</span>'))
-    +   '</div></div>'
-    + '<div class="jc-time"><span class="jc-kicker">下班時間</span>'
-    +   '<div class="jc-line"><b id="cmsPmTime">' + esc(draft.offWork || '--:--') + '</b><em>收工</em></div>'
-    +   '<div class="jc-dest">由 ' + esc(companyName) + ' 出發返屋企</div></div>'
-    + cmsTimeline([
-        {cap: '出發', name: cmsShortPlace(companyName), small: '公司／學校'},
-        {cap: '返程上車', name: rBoardName, small: (r && r.boardStop) ? (cmsStopNo(rBoard) ? cmsStopNo(rBoard) + ' 站' : '上車站') : '上車站'},
-        {cap: '回家', name: cmsShortPlace(rHomeName), small: '目的地'}
-      ])
-    + cmsMetaItems([
-        {id: 'cmsPmMetaWalk', t: walk.walk},
-        {id: 'cmsPmMetaAlight', t: (r && r.alightStop) ? ('落車 ' + rAlightName) : '未設落車站'},
-        {t: cmsDaysLabel(draft.days)}
-      ])
-    + '</section>';
+  let meta = [];
+  if(r && r.mode !== 'bus'){
+    const last = legs.length ? legs[legs.length - 1] : null;
+    meta = [{id:'cmsPmMetaWalk', t:walk.walk},
+      {id:'cmsPmMetaAlight', t: last ? ('落車 ' + commuteLegAlightName(last)) : '未設落車站'},
+      {t: cmsDaysLabel(draft.days)}];
+  } else {
+    const rBoard = r && r.bus ? r.bus.boardStop : '';
+    const rAlight = r && r.bus ? r.bus.alightStop : '';
+    const rList = state.commuteRetStops && state.commuteRetStops.list ? state.commuteRetStops.list : null;
+    const rAlightStop = cmsStopByKey(rList, rAlight);
+    const rAlightName = rAlight ? (rAlightStop ? rAlightStop.name : '讀取站名中…') : '未設定落車站';
+    meta = [{id:'cmsPmMetaWalk', t:walk.walk},
+      {id:'cmsPmMetaAlight', t: (r && rAlight) ? ('落車 ' + rAlightName) : '未設落車站'},
+      {t: cmsDaysLabel(draft.days)}];
+  }
+  const journey = cmsJourneySummary(legs, {
+    daysLabel: cmsDaysLabel(draft.days),
+    timeId: 'cmsPmTime', time: draft.offWork || '--:--', timeKicker: '下班時間', timeEm: '收工',
+    destLine: '由 ' + companyName + ' 出發返屋企', part: 'pm', companyName: companyName, homeName: rHomeName,
+    meta: meta,
+    emptyTitle: '未設定返程路線', emptySub: '點開下面「返程路線與站點」開始設定'
+  });
 
   const companyCard = draft.dest
     ? '<div class="quick-card"><span class="quick-ico">' + CMS_ICO.pin + '</span>'
@@ -8948,7 +10545,7 @@ function commuteViewRetForm(draft, params){
     + '<div class="edit-head"><h2>修改設定</h2><span>點擊展開</span></div>'
     + accTime
     + commuteRetFieldsHtml(draft)
-    + '<p class="foot-note">所有路線通用（循環線／非循環線）；返程路線同上車站同去程完全獨立。</p>'
+    + '<p class="foot-note">所有路線通用（循環線／非循環線）；返程同上車站同去程完全獨立；港鐵同轉乘亦支援。</p>'
     + '<div class="savebar"><button class="cancel" type="button" data-act="commuteCancel">取消</button>'
     + '<button class="save" type="button" data-act="commuteSave">儲存下班設定</button></div>'
   );
@@ -8962,7 +10559,83 @@ function viewCommute(params){
   const draft = commuteEnsureDraft(params);
   if(draft) return commuteViewForm(draft, params);
   if(!state.commute) return commuteEmptyState();
-  return commuteViewDashboard(state.commute, params);
+  const legacyBusDash = state.commute.mode === 'bus' && (!state.commute.ret || state.commute.ret.mode === 'bus');
+  if(legacyBusDash) return commuteViewDashboard(state.commute, params);
+  return commuteViewJourneyDashboard(state.commute, params);
+}
+function commuteValidateDraftLegs(d, part){
+  /* 回傳 {legs, err}；同步 draft 入面嘅站名／站序 */
+  if(part === 'am'){
+    if(d.mode === 'bus'){
+      const st = state.commuteStops;
+      const key = commuteStopsKey(d.bus.routeKey, d.bus.bound);
+      if(!d.bus.routeKey || !d.bus.bound){ return {err:'請先揀巴士路線'}; }
+      if(!st || st.key !== key || !st.list || !st.list.length){
+        return {err:'官方站序仲未載入，請稍後再試'};
+      }
+      let bi = -1, ai = -1;
+      for(let i = 0; i < st.list.length; i++){
+        if(st.list[i].key === d.bus.boardStop) bi = i;
+        if(st.list[i].key === d.bus.alightStop) ai = i;
+      }
+      if(bi < 0){ return {err:'請揀上車站'}; }
+      if(ai < 0 || ai <= bi){ return {err:'請揀上車站之後嘅下車站'}; }
+      commuteNormalizeDraft(d, st.list);
+      const leg = commuteBusLegResolve(d.bus);
+      if(!leg){ return {err:'巴士站點設定有誤，請重新揀站'}; }
+      return {legs:[leg]};
+    }
+    if(d.mode === 'mtr'){
+      if(!d.mtrBoard || !d.mtrAlight){ return {err:'請揀港鐵起點同終點站'}; }
+      if(d.mtrBoard === d.mtrAlight){ return {err:'港鐵起點同終點不可相同'}; }
+      d.mtrLegs = commuteMtrLegsFromStations(d.mtrBoard, d.mtrAlight);
+      commuteDraftSync(d);
+      const legs = commuteParseLegs(d.mtrLegs) || [];
+      if(!legs.length){ return {err:'呢兩個站暫時未有港鐵路線，請重新揀站'}; }
+      return {legs:legs};
+    }
+    if(d.mode === 'transfer'){
+      const legs = commuteParseLegs(d.transferLegs) || [];
+      if(legs.length !== 2){ return {err:'請先用路線規劃揀轉乘行程'}; }
+      return {legs:legs};
+    }
+    return {err:'請揀行程類型'};
+  }
+  /* part === pm */
+  const r = d.ret;
+  if(!r){ return {err:'請揀下班／放學返程路線'}; }
+  if(r.mode === 'bus'){
+    const key = commuteStopsKey(r.bus.routeKey, r.bus.bound);
+    const rSt = state.commuteRetStops;
+    if(!r.bus.routeKey || !r.bus.bound || !r.bus.boardStop){ return {err:'請揀下班／放學返程路線同上車站'}; }
+    if(!rSt || rSt.key !== key || !rSt.list || !rSt.list.length){ return {err:'返程站序仲未載入，請稍後再試'}; }
+    let rbi = -1, rai = -1;
+    for(let i = 0; i < rSt.list.length; i++){
+      if(rSt.list[i].key === r.bus.boardStop) rbi = i;
+      if(rSt.list[i].key === r.bus.alightStop) rai = i;
+    }
+    if(r.bus.alightStop && (rai < 0 || rai <= rbi)){ return {err:'返程下車站要喺返程上車站之後'}; }
+    if(!r.bus.alightStop){ return {err:'請揀返程下車站'}; }
+    commuteNormalizeRetDraft(d, rSt.list);
+    const leg = commuteBusLegResolve(r.bus);
+    if(!leg){ return {err:'返程巴士站點設定有誤，請重新揀站'}; }
+    return {legs:[leg]};
+  }
+  if(r.mode === 'mtr'){
+    if(!r.mtrBoard || !r.mtrAlight){ return {err:'請揀港鐵返程起點同終點站'}; }
+    if(r.mtrBoard === r.mtrAlight){ return {err:'港鐵起點同終點不可相同'}; }
+    r.mtrLegs = commuteMtrLegsFromStations(r.mtrBoard, r.mtrAlight);
+    commuteDraftSync(d);
+    const legs = commuteParseLegs(r.mtrLegs) || [];
+    if(!legs.length){ return {err:'呢兩個站暫時未有港鐵路線，請重新揀站'}; }
+    return {legs:legs};
+  }
+  if(r.mode === 'transfer'){
+    const legs = commuteParseLegs(r.transferLegs) || [];
+    if(legs.length !== 2){ return {err:'請先用路線規劃揀返程轉乘行程'}; }
+    return {legs:legs};
+  }
+  return {err:'請揀返程行程類型'};
 }
 function commuteSaveDraft(){
   const d = state.commuteDraft;
@@ -8975,67 +10648,47 @@ function commuteSaveDraft(){
   const bfEl = document.getElementById('cmBuffer');
   if(bfEl) d.bufferMin = bfEl.value.trim() === '' ? 0 : Number(bfEl.value);
   const rbEl = document.getElementById('cmRetBoard');
-  if(rbEl && d.ret) d.ret.boardStop = rbEl.value || '';
+  if(rbEl && d.ret && d.ret.mode === 'bus') d.ret.bus.boardStop = rbEl.value || '';
   const raEl = document.getElementById('cmRetAlight');
-  if(raEl && d.ret) d.ret.alightStop = raEl.value || '';
+  if(raEl && d.ret && d.ret.mode === 'bus') d.ret.bus.alightStop = raEl.value || '';
   const rwEl = document.getElementById('cmRetWalk');
   if(rwEl && d.ret) d.ret.walkMin = rwEl.value.trim() === '' ? 0 : Number(rwEl.value);
   if(d.walkMode === 'manual'){
     const wEl = document.getElementById('cmWalkMin');
     if(wEl) d.walkMin = wEl.value.trim() === '' ? null : Number(wEl.value);
   }
+  commuteDraftSync(d);
+  let legs = [];
   if(part === 'am'){
-    const st = state.commuteStops;
-    const key = commuteStopsKey(d.routeKey, d.bound);
-    if(!st || st.key !== key || !st.list || !st.list.length){
-      toast('官方站序仲未載入，請稍後再試');
-      return;
-    }
-    let bi = -1, ai = -1;
-    for(let i = 0; i < st.list.length; i++){
-      if(st.list[i].key === d.boardStop) bi = i;
-      if(st.list[i].key === d.alightStop) ai = i;
-    }
-    if(bi < 0){ toast('請揀上車站'); return; }
-    if(ai < 0 || ai <= bi){ toast('請揀上車站之後嘅下車站'); return; }
     if(commuteDeadlineMin(d.deadline) === null){ toast('請設定返工／返學時間'); return; }
     if(d.offWork){
       const offMinCheck = commuteDeadlineMin(d.offWork);
       if(offMinCheck === null){ toast('下班／放學時間格式有誤'); return; }
       if(offMinCheck <= commuteDeadlineMin(d.deadline)){ toast('下班／放學時間要遲過返工／返學時間，請去「下班設定」調整'); return; }
     }
+    const vr = commuteValidateDraftLegs(d, 'am');
+    if(vr.err){ toast(vr.err); return; }
+    legs = vr.legs;
   } else {
-    if(!d.routeKey || !d.boardStop || !d.alightStop || commuteDeadlineMin(d.deadline) === null){
-      toast('請先完成上班設定');
-      return;
+    if(!state.commute || !state.commute.legs || !state.commute.legs.length){
+      toast('請先完成上班設定'); return;
     }
     if(commuteDeadlineMin(d.offWork) === null){ toast('請設定下班／放學時間'); return; }
     if(commuteDeadlineMin(d.offWork) <= commuteDeadlineMin(d.deadline)){
-      toast('下班／放學時間要遲過上班／返學時間（' + d.deadline + '）');
-      return;
+      toast('下班／放學時間要遲過上班／返學時間（' + d.deadline + '）'); return;
     }
-    if(!d.ret || !d.ret.routeKey || !d.ret.bound || !d.ret.boardStop){
-      toast('請揀下班／放學返程路線同上車站');
-      return;
+    if(!d.ret){ toast('請揀下班／放學返程路線或行程'); return; }
+    if(d.ret.mode === 'bus' && (!Number.isInteger(d.ret.walkMin) || d.ret.walkMin < 0 || d.ret.walkMin > 60)){
+      toast('放工／放學行去車站時間請填 0–60 分鐘整數'); return;
     }
-    if(!Number.isInteger(d.ret.walkMin) || d.ret.walkMin < 0 || d.ret.walkMin > 60){
-      toast('放工／放學行去車站時間請填 0–60 分鐘整數');
-      return;
+    if(d.ret.mode !== 'bus' && d.ret.walkMin !== null && d.ret.walkMin !== undefined && d.ret.walkMin !== ''){
+      const rw = Number(d.ret.walkMin);
+      if(!Number.isInteger(rw) || rw < 0 || rw > 60){ toast('放工／放學行去返程站時間請填 0–60 分鐘整數'); return; }
+      d.ret.walkMin = rw;
     }
-    if(d.ret.alightStop){
-      const rSt = state.commuteRetStops;
-      const rKey = commuteStopsKey(d.ret.routeKey, d.ret.bound);
-      if(!rSt || rSt.key !== rKey || !rSt.list || !rSt.list.length){
-        toast('返程站序仲未載入，請稍後再試');
-        return;
-      }
-      let rbi = -1, rai = -1;
-      for(let i = 0; i < rSt.list.length; i++){
-        if(rSt.list[i].key === d.ret.boardStop) rbi = i;
-        if(rSt.list[i].key === d.ret.alightStop) rai = i;
-      }
-      if(rai < 0 || rai <= rbi){ toast('返程下車站要喺返程上車站之後'); return; }
-    }
+    const vr = commuteValidateDraftLegs(d, 'pm');
+    if(vr.err){ toast(vr.err); return; }
+    legs = vr.legs;
   }
   const days = (d.days || []).map(Number).filter(function(x, i, a){
     return Number.isInteger(x) && x >= 0 && x <= 6 && a.indexOf(x) === i;
@@ -9044,21 +10697,60 @@ function commuteSaveDraft(){
   let walkMin = null;
   if(d.walkMode === 'manual'){
     if(d.walkMin === null || d.walkMin === undefined || !Number.isInteger(d.walkMin) || d.walkMin < 0 || d.walkMin > 60){
-      toast('步行時間請填 0–60 分鐘整數');
-      return;
+      toast('步行時間請填 0–60 分鐘整數'); return;
     }
     walkMin = d.walkMin;
   }
   const buf = (d.bufferMin === undefined || d.bufferMin === null) ? 0 : d.bufferMin;
   if(!Number.isInteger(buf) || buf < 0 || buf > 30){
-    toast('預留時間請填 0–30 分鐘整數');
-    return;
+    toast('預留時間請填 0–30 分鐘整數'); return;
   }
-  const clean = parseCommute({v: 1, routeKey: d.routeKey, bound: d.bound, boardStop: d.boardStop,
-    alightStop: d.alightStop, deadline: d.deadline,
-    offWork: d.offWork || '', ret: d.offWork ? d.ret : null,
-    days: days, walkMode: d.walkMode,
-    walkMin: walkMin, bufferMin: buf, dest: d.dest || null, savedAt: Date.now()});
+  let retRaw = null;
+  if(part === 'am'){
+    /* 上班儲存時保留原本已設定嘅返程（可能係 v2 或舊版，parseCommute 會處理） */
+    if(state.commute && state.commute.ret && state.commute.offWork){
+      retRaw = {
+        v:2, mode: state.commute.ret.mode, legs: state.commute.ret.legs,
+        walkMin: state.commute.ret.walkMin, home: state.commute.ret.home || null
+      };
+    } else if(d.ret && d.offWork){
+      retRaw = {
+        v:2, mode: d.ret.mode, walkMin: d.ret.walkMin, home: d.ret.home || null,
+        legs: (function(){
+          const t = commuteDraftSync(d);
+          const tmp = {mode:d.ret.mode, bus:d.ret.bus, mtrBoard:d.ret.mtrBoard, mtrAlight:d.ret.mtrAlight, mtrLegs:d.ret.mtrLegs, transferLegs:d.ret.transferLegs};
+          return commuteDraftActiveLegs(tmp);
+        })()
+      };
+      if(!retRaw.legs || !retRaw.legs.length) retRaw = null;
+    }
+  }
+  let raw = null;
+  if(part === 'pm'){
+    const amCfg = state.commute;
+    raw = {
+      v: 2, mode: amCfg.mode || commuteJourneyMode(amCfg.legs), legs: amCfg.legs,
+      deadline: amCfg.deadline,
+      offWork: d.offWork || '',
+      ret: {
+        v: 2, mode: commuteJourneyMode(legs), legs: legs,
+        walkMin: d.ret ? d.ret.walkMin : 0,
+        home: d.ret && d.ret.home ? d.ret.home : null
+      },
+      days: amCfg.days.slice(), walkMode: amCfg.walkMode, walkMin: amCfg.walkMin,
+      bufferMin: amCfg.bufferMin, dest: amCfg.dest ? amCfg.dest : null, savedAt: Date.now()
+    };
+  } else {
+    raw = {
+      v: 2, mode: commuteJourneyMode(legs), legs: legs,
+      deadline: d.deadline,
+      offWork: state.commute ? (state.commute.offWork || '') : '',
+      ret: retRaw,
+      days: days, walkMode: d.walkMode, walkMin: walkMin, bufferMin: buf,
+      dest: d.dest || null, savedAt: Date.now()
+    };
+  }
+  const clean = parseCommute(raw);
   if(!clean){ toast('設定格式有誤，請再檢查'); return; }
   writeStore('bt.commute', clean);
   state.commute = clean;
@@ -9075,6 +10767,9 @@ function commuteSaveDraft(){
   state.commuteRetBoardWalkSeq = (state.commuteRetBoardWalkSeq || 0) + 1;
   state.commuteRetHomeWalk = null;
   state.commuteRetHomeWalkSeq = (state.commuteRetHomeWalkSeq || 0) + 1;
+  state.cmJourney = null;
+  state.cmLegRides = {};
+  state.cmAcc = null;
   state.commuteMapPage = part === 'pm' ? 'pm' : 'am';
   if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
   go('#/commute');
@@ -12270,6 +13965,9 @@ function rsCard(pl,i){
         : (pl.arr!=null? ' · 約 ' + planClock(pl.arr) + ' 到達' : ''))
     + pdFareTxt(pl) + '</div>'
     + '<div class="rs-chips">' + chips + '</div>'
+    + (rides.length ? ('<button type="button" class="rp-use' + (rides.length > 2 ? ' disabled' : '') + '"'
+        + (rides.length > 2 ? ' disabled' : '') + ' data-act="commuteUseRpPlan" data-i="' + i + '">'
+        + (rides.length > 2 ? '只支援最多 1 次轉乘' : '設為通勤行程') + '</button>') : '')
     + '</article>';
 }
 function rsList(pl,tab){
@@ -12921,6 +14619,9 @@ function viewPlanDet(){
             return '<button class="pd-dot' + (k===idx?' on':'') + '" data-act="pdDot" data-i="' + k + '" aria-label="方案 ' + (k+1) + '"></button>';
           }).join('') + '</div></div>'
       + pdTimeline(pl)
+      + (rides.length ? ('<div class="pd-use-row"><button type="button" class="rp-use' + (rides.length > 2 ? ' disabled' : '') + '"'
+          + (rides.length > 2 ? ' disabled' : '') + ' data-act="commuteUseRpPlan" data-i="' + idx + '">'
+          + (rides.length > 2 ? '只支援最多 1 次轉乘' : '設為通勤行程') + '</button></div>') : '')
       + '<div class="foot-note">班次／票價：運輸署 GTFS 與票價資料（' + FARE_DATA_AT + ' 版）；沿途站時間按官方首末班與站距比例估算，只供參考；港鐵班距為估算；上落車限制已按官方 pickup/drop_off 標記</div>';
   }
   state.pdAnim=0;
@@ -13590,26 +15291,38 @@ document.addEventListener('click', function(e){
     if(state.commuteRetPick){
       state.commuteRetPick = false;
       let d = state.commuteDraft;
-      if(!d && state.commute){
-        const c = state.commute;
-        d = {routeKey: c.routeKey, bound: c.bound, boardStop: c.boardStop, alightStop: c.alightStop,
-          deadline: c.deadline, offWork: c.offWork || '', ret: c.ret ? Object.assign({}, c.ret) : null,
-          days: c.days.slice(), walkMode: c.walkMode, walkMin: c.walkMin, bufferMin: c.bufferMin,
-          dest: c.dest ? Object.assign({}, c.dest) : null};
+      if(!d){
+        d = state.commute ? commuteDraftFromCfg(state.commute) : commuteDraftEmpty();
         state.commuteDraft = d;
-        state.commuteDraftSig = 'edit|' + c.routeKey + '|' + c.bound + '|' + (c.savedAt || 0);
+        if(state.commute) state.commuteDraftSig = 'edit|v2|' + (state.commute.savedAt || 0) + '|' + commuteSig(state.commute);
+        else state.commuteDraftSig = 'edit|new';
       }
-      if(d){
-        const prevWalk = d.ret && d.ret.walkMin !== undefined && d.ret.walkMin !== null ? d.ret.walkMin : 0;
-        const prevHome = d.ret && d.ret.home ? Object.assign({}, d.ret.home) : null;
-        d.ret = {routeKey: h.p1, bound: bound, boardStop: stop || '', alightStop: '', walkMin: prevWalk, home: prevHome};
-        state.commuteRetStops = null;
-      }
+      const prevR = d.ret;
+      d.ret = {mode:'bus',
+        bus:{routeKey:h.p1, bound:bound, boardStop:stop || '', alightStop:'', boardName:'', alightName:'', boardSeq:0, alightSeq:0},
+        mtrBoard:'', mtrAlight:'', mtrLegs:[], transferLegs:[],
+        walkMin: prevR && Number.isFinite(+prevR.walkMin) ? Math.round(+prevR.walkMin) : 0,
+        home: prevR && prevR.home ? Object.assign({}, prevR.home) : null};
+      commuteDraftSync(d);
+      state.commuteRetStops = null;
       state.focusStop = '';
+      if(!state.cmAcc) state.cmAcc = {};
+      state.cmAcc.pm = 'ret';
       go('#/commute?edit=1&part=pm');
       return;
     }
     go('#/commute?r=' + encodeURIComponent(h.p1) + '&b=' + bound + (stop ? '&s=' + encodeURIComponent(stop) : ''));
+  }
+  else if(act === 'commuteUseMtrPlan'){
+    const i = +el.dataset.i || 0;
+    const pls = (state.mtrO && state.mtrD) ? mtrPlans(state.mtrO, state.mtrD) : [];
+    const pl = pls[i];
+    if(!pl){ toast('搵唔到呢個港鐵方案'); return; }
+    commuteApplyMtrPlan(pl);
+  }
+  else if(act === 'commuteUseRpPlan'){
+    const i = +el.dataset.i || 0;
+    commuteUseRpPlan(i);
   }
   else if(act === 'commuteRetPickStart'){
     state.commuteRetPick = true;
@@ -13620,7 +15333,80 @@ document.addEventListener('click', function(e){
   else if(act === 'commutePickRoute'){
     const rk = normRouteKey(el.dataset.r || '');
     if(!rk) return;
-    go('#/commute?r=' + encodeURIComponent(rk) + '&b=' + (el.dataset.b === 'I' ? 'I' : 'O'));
+    const b = el.dataset.b === 'I' ? 'I' : 'O';
+    if(parseHash().view === 'commute' && state.commuteDraft){
+      const d = state.commuteDraft;
+      d.mode = 'bus';
+      d.bus = {routeKey:rk, bound:b, boardStop:'', alightStop:'', boardName:'', alightName:'', boardSeq:0, alightSeq:0};
+      commuteDraftSync(d);
+      state.commuteStops = null;
+      state.commuteRide = null;
+      if(!state.cmAcc) state.cmAcc = {};
+      state.cmAcc.am = 'places';
+      render({keepScroll: false});
+      return;
+    }
+    go('#/commute?r=' + encodeURIComponent(rk) + '&b=' + b);
+  }
+  else if(act === 'commutePickChangeBus'){
+    const d = state.commuteDraft;
+    if(!d) return;
+    d.mode = 'bus';
+    d.bus = commuteEmptyBusFields();
+    commuteDraftSync(d);
+    state.commuteStops = null;
+    state.commuteRide = null;
+    if(!state.cmAcc) state.cmAcc = {};
+    state.cmAcc.am = 'places';
+    render({keepScroll: true});
+  }
+  else if(act === 'commuteType'){
+    const d = state.commuteDraft;
+    if(!d) return;
+    const tp = el.dataset.type;
+    if(['bus','mtr','transfer'].indexOf(tp) === -1) return;
+    d.mode = tp;
+    if(tp === 'mtr' && d.mtrBoard && d.mtrAlight) commuteBuildMtrDraft(d, false);
+    else commuteDraftSync(d);
+    if(tp === 'bus' && d.bus.routeKey && d.bus.bound && DB.byRoute && DB.byRoute[d.bus.routeKey] && typeof commuteEnsureStops === 'function'){
+      commuteEnsureStops(d.bus.routeKey, d.bus.bound);
+    }
+    if(!state.cmAcc) state.cmAcc = {};
+    state.cmAcc.am = 'places';
+    render({keepScroll: true});
+  }
+  else if(act === 'commuteRetType'){
+    const d = state.commuteDraft;
+    if(!d) return;
+    const tp = el.dataset.type;
+    if(['bus','mtr','transfer'].indexOf(tp) === -1) return;
+    if(!d.ret){
+      d.ret = {mode:tp, bus:commuteEmptyBusFields(), mtrBoard:'', mtrAlight:'', mtrLegs:[], transferLegs:[], walkMin:0, home:null};
+    } else {
+      d.ret.mode = tp;
+    }
+    if(tp === 'mtr' && d.ret.mtrBoard && d.ret.mtrAlight) commuteBuildMtrDraft(d, true);
+    else commuteDraftSync(d);
+    if(tp === 'bus' && d.ret.bus.routeKey && d.ret.bus.bound && DB.byRoute && DB.byRoute[d.ret.bus.routeKey] && typeof commuteEnsureStops === 'function'){
+      commuteEnsureStops(d.ret.bus.routeKey, d.ret.bus.bound, 'ret');
+    }
+    if(!state.cmAcc) state.cmAcc = {};
+    state.cmAcc.pm = 'ret';
+    render({keepScroll: true});
+  }
+  else if(act === 'commutePlanPick' || act === 'commuteRetPlanPick'){
+    const isRet = act === 'commuteRetPlanPick';
+    let d = state.commuteDraft;
+    if(!d){
+      d = state.commute ? commuteDraftFromCfg(state.commute) : commuteDraftEmpty();
+      state.commuteDraft = d;
+    }
+    if(isRet && !d.ret) d.ret = {mode:'transfer', bus:commuteEmptyBusFields(), mtrBoard:'', mtrAlight:'', mtrLegs:[], transferLegs:[], walkMin:0, home:null};
+    state.commutePlanCtx = isRet ? 'pm' : 'am';
+    state.commutePlanReturn = true;
+    if(!state.cmAcc) state.cmAcc = {};
+    if(isRet) state.cmAcc.pm = 'ret'; else state.cmAcc.am = 'places';
+    go('#/plan');
   }
   else if(act === 'commutePlaceOpen'){
     const h = parseHash();
@@ -13745,6 +15531,11 @@ document.addEventListener('click', function(e){
     state.commuteBusy = false;
     commuteEnsure(cfg, true);
     commuteEnsureRet(cfg, true);
+    if(!(cfg.mode === 'bus' && (!cfg.ret || cfg.ret.mode === 'bus'))){
+      state.cmJourney = null;
+      state.cmLegRides = {};
+      commuteEnsureJourney(cfg, true);
+    }
     commuteEnsureWalk(cfg, true);
     if(commuteMorningLocked(cfg)) commuteEnsureMorningHome(cfg, true);
     commuteEnsureDestWalk(cfg, true);
@@ -13761,6 +15552,9 @@ document.addEventListener('click', function(e){
   else if(act === 'commuteCancel'){
     const part = commuteFormPart(parseHash().params);
     state.commuteRetPick = false;
+    state.commuteDraft = null;
+    state.commuteDraftSig = '';
+    state.commutePlanReturn = false;
     if(part === 'pm') state.commuteMapPage = 'pm';
     go('#/commute');
   }
@@ -13775,6 +15569,7 @@ document.addEventListener('click', function(e){
     state.commuteRetBoardWalk = null; state.commuteRetBoardWalkSeq = (state.commuteRetBoardWalkSeq || 0) + 1;
     state.commuteRetHomeWalk = null; state.commuteRetHomeWalkSeq = (state.commuteRetHomeWalkSeq || 0) + 1;
     state.commuteMapPage = 'am';
+    state.cmJourney = null; state.cmLegRides = {}; state.cmAcc = null;
     state.commutePlaceQ = ''; state.commutePlaceRes = null; state.commutePlaceSeq = (state.commutePlaceSeq || 0) + 1;
     if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
     try{ history.replaceState({btIdx: curNavIdx()}, '', '#/saved'); }catch(e){ location.hash = '#/saved'; }
@@ -14169,35 +15964,71 @@ document.addEventListener('change', function(e){
     if(!d) return;
     const f = t.dataset.cm;
     if(f === 'board'){
-      d.boardStop = t.value || '';
+      if(!d.bus) d.bus = commuteEmptyBusFields();
+      d.bus.boardStop = t.value || '';
+      d.bus.alightStop = '';
+      d.bus.alightName = ''; d.bus.alightSeq = 0;
       const st = state.commuteStops;
       if(st && st.list) commuteNormalizeDraft(d, st.list);
+      else commuteDraftSync(d);
+      state.commuteRide = null;
       render({keepScroll: true});
       return;
     }
     if(f === 'alight'){
-      d.alightStop = t.value || '';
+      if(!d.bus) d.bus = commuteEmptyBusFields();
+      d.bus.alightStop = t.value || '';
+      const st = state.commuteStops;
+      if(st && st.list) commuteNormalizeDraft(d, st.list);
+      else commuteDraftSync(d);
+      state.commuteRide = null;
       render({keepScroll: true});
       return;
     }
     if(f === 'retBoard'){
       if(d.ret){
-        d.ret.boardStop = t.value || '';
+        if(!d.ret.bus) d.ret.bus = commuteEmptyBusFields();
+        d.ret.bus.boardStop = t.value || '';
+        d.ret.bus.alightStop = '';
+        d.ret.bus.alightName = ''; d.ret.bus.alightSeq = 0;
         const rSt = state.commuteRetStops;
-        if(rSt && rSt.list && rSt.key === commuteStopsKey(d.ret.routeKey, d.ret.bound)){
-          let rbi = -1, rai = -1;
-          for(let i = 0; i < rSt.list.length; i++){
-            if(rSt.list[i].key === d.ret.boardStop) rbi = i;
-            if(rSt.list[i].key === d.ret.alightStop) rai = i;
-          }
-          if(rbi < 0 || rai <= rbi) d.ret.alightStop = '';
-        }
+        if(rSt && rSt.list && rSt.key === commuteStopsKey(d.ret.bus.routeKey, d.ret.bus.bound)) commuteNormalizeRetDraft(d, rSt.list);
+        else commuteDraftSync(d);
       }
       render({keepScroll: true});
       return;
     }
     if(f === 'retAlight'){
-      if(d.ret) d.ret.alightStop = t.value || '';
+      if(d.ret){
+        if(!d.ret.bus) d.ret.bus = commuteEmptyBusFields();
+        d.ret.bus.alightStop = t.value || '';
+        const rSt = state.commuteRetStops;
+        if(rSt && rSt.list && rSt.key === commuteStopsKey(d.ret.bus.routeKey, d.ret.bus.bound)) commuteNormalizeRetDraft(d, rSt.list);
+        else commuteDraftSync(d);
+      }
+      render({keepScroll: true});
+      return;
+    }
+    if(f === 'mtrBoard'){
+      d.mode = 'mtr';
+      d.mtrBoard = t.value || '';
+      commuteBuildMtrDraft(d, false);
+      render({keepScroll: true});
+      return;
+    }
+    if(f === 'mtrAlight'){
+      d.mode = 'mtr';
+      d.mtrAlight = t.value || '';
+      commuteBuildMtrDraft(d, false);
+      render({keepScroll: true});
+      return;
+    }
+    if(f === 'retMtrBoard' || f === 'retMtrAlight'){
+      if(!d.ret) d.ret = {mode:'mtr', bus:commuteEmptyBusFields(), mtrBoard:'', mtrAlight:'', mtrLegs:[], transferLegs:[], walkMin:0, home:null};
+      d.ret.mode = 'mtr';
+      if(f === 'retMtrBoard') d.ret.mtrBoard = t.value || '';
+      else d.ret.mtrAlight = t.value || '';
+      commuteBuildMtrDraft(d, true);
       render({keepScroll: true});
       return;
     }
@@ -16291,16 +18122,23 @@ function widgetFallbackWalk(la, lo, la2, lo2){
 function widgetCommuteSnapshot(){
   const cfg = state.commute;
   if(!cfg) return null;
-  const row = commuteRow(cfg.routeKey, cfg.bound) || {};
-  const bs = (DB.stopMap && DB.stopMap[cfg.boardStop]) || {};
-  const as = (DB.stopMap && DB.stopMap[cfg.alightStop]) || {};
+  commuteInjectMtrStops();
+  const legs = Array.isArray(cfg.legs) ? cfg.legs : [];
+  if(!legs.length) return null;
+  const first = legs[0], last = legs[legs.length - 1];
+  const firstBus = first.k === 'bus';
+  const row = firstBus ? (commuteRow(first.routeKey, first.bound) || {}) : {};
   const sidOf = function(key){
     const s = String(key || '');
     return s.indexOf('|') > -1 ? s.slice(s.indexOf('|') + 1) : s;
   };
+  const boardName = firstBus ? (first.boardName || commuteStopName(first.boardStop)) : commuteLegBoardName(first);
+  const alightName = last.k === 'bus' ? (last.alightName || commuteStopName(last.alightStop)) : commuteLegAlightName(last);
   const rCfg = cfg.ret || null;
-  const retRow = (rCfg && commuteRow(rCfg.routeKey, rCfg.bound)) || {};
-  const retBs = (rCfg && DB.stopMap && DB.stopMap[rCfg.boardStop]) || {};
+  const rLegs = rCfg && Array.isArray(rCfg.legs) ? rCfg.legs : [];
+  const rFirst = rLegs.length ? rLegs[0] : null;
+  const rFirstBus = !!(rFirst && rFirst.k === 'bus');
+  const retRow = rFirstBus ? (commuteRow(rFirst.routeKey, rFirst.bound) || {}) : {};
   let walkMin = null, walkEst = false;
   if(cfg.walkMode === 'manual'){
     if(cfg.walkMin !== null && cfg.walkMin !== undefined && isFinite(+cfg.walkMin)) walkMin = Math.max(0, Math.round(+cfg.walkMin));
@@ -16312,6 +18150,7 @@ function widgetCommuteSnapshot(){
       if(rec) walkMin = Math.max(0, Math.round(+rec.min));
     }
     if(walkMin === null){
+      const bs = (DB.stopMap && DB.stopMap[cfg.boardStop]) || {};
       const p = pos();
       if(p && isFinite(+bs.la) && isFinite(+bs.lo)) walkMin = widgetFallbackWalk(+p.la, +p.lo, +bs.la, +bs.lo).min;
       if(walkMin !== null) walkEst = true;
@@ -16326,33 +18165,63 @@ function widgetCommuteSnapshot(){
       const rec = cmDestWalkPick(cfg);
       if(rec) postWalkMin = Math.max(0, Math.round(+rec.min));
     }
-    if(postWalkMin === null && isFinite(+as.la) && isFinite(+as.lo)){
-      const fb = widgetFallbackWalk(+as.la, +as.lo, +cfg.dest.la, +cfg.dest.lo);
-      postWalkMin = fb.dist <= 15 ? 0 : fb.min;
+    if(postWalkMin === null){
+      const as = (DB.stopMap && DB.stopMap[last.k === 'bus' ? last.alightStop : commuteMtrPointKey(last.to)]) || {};
+      if(isFinite(+as.la) && isFinite(+as.lo)){
+        const fb = widgetFallbackWalk(+as.la, +as.lo, +cfg.dest.la, +cfg.dest.lo);
+        postWalkMin = fb.dist <= 15 ? 0 : fb.min;
+      }
     }
   }
   let rideMin = null;
   try{
-    const rd = commuteRideGet(cfg);
-    if(rd && rd.status === 'ok' && rd.min !== null && rd.min !== undefined && isFinite(+rd.min) && +rd.min > 0) rideMin = Math.round(+rd.min);
+    const tot = commuteWidgetTotalRide(cfg);
+    if(tot && tot.min !== null && tot.min !== undefined && isFinite(+tot.min) && +tot.min > 0) rideMin = Math.round(+tot.min);
   }catch(e){}
+  if(rideMin === null && cfg.mode === 'bus'){
+    try{
+      const rd = commuteRideGet(cfg);
+      if(rd && rd.status === 'ok' && rd.min !== null && rd.min !== undefined && isFinite(+rd.min) && +rd.min > 0) rideMin = Math.round(+rd.min);
+    }catch(e){}
+  }
+  let firstDests = [];
+  if(!firstBus){
+    try{ firstDests = commuteMtrAllowedDests(first) || []; }catch(e){ firstDests = []; }
+  }
+  let retDests = [];
+  if(rFirst && !rFirstBus){
+    try{ retDests = commuteMtrAllowedDests(rFirst) || []; }catch(e){ retDests = []; }
+  }
   return {
-    routeKey: cfg.routeKey, co: rco(cfg.routeKey) || '', routeNo: rno(cfg.routeKey) || '', bound: cfg.bound,
-    routeDest: row.dest || row.destTc || row.destEn || '', destEn: row.destEn || '',
-    routeId: row.routeId || '', routeSeq: row.gseq ? +row.gseq : 0,
-    boardStop: cfg.boardStop, boardStopId: sidOf(cfg.boardStop), boardName: commuteStopName(cfg.boardStop),
-    alightStop: cfg.alightStop, alightName: commuteStopName(cfg.alightStop),
+    /* 舊版單一巴士欄位：第一程係巴士時照填，港鐵行程則留空（由 firstKind/firstLine/firstStation 接手） */
+    routeKey: firstBus ? first.routeKey : '', co: firstBus ? (rco(first.routeKey) || '') : '',
+    routeNo: firstBus ? (rno(first.routeKey) || '') : '', bound: firstBus ? first.bound : '',
+    routeDest: !firstBus ? ('往 ' + (commuteLegDirText(first) || '')) : (row.dest || row.destTc || row.destEn || ''),
+    destEn: firstBus ? (row.destEn || '') : '',
+    routeId: firstBus ? (row.routeId || '') : '', routeSeq: firstBus && row.gseq ? +row.gseq : 0,
+    boardStop: commuteLegBoardKey(first), boardStopId: sidOf(commuteLegBoardKey(first)), boardName: boardName,
+    alightStop: commuteLegAlightKey(last), alightName: alightName,
     destName: cfg.dest ? String(cfg.dest.name || '') : '', hasDest: !!cfg.dest,
     deadline: cfg.deadline, offWork: cfg.offWork || '',
-    retRouteKey: rCfg ? rCfg.routeKey : '', retCo: rCfg ? (rco(rCfg.routeKey) || '') : '',
-    retRouteNo: rCfg ? (rno(rCfg.routeKey) || '') : '', retBound: rCfg ? rCfg.bound : '',
-    retRouteDest: retRow.dest || retRow.destTc || retRow.destEn || '', retDestEn: retRow.destEn || '',
-    retRouteId: retRow.routeId || '', retRouteSeq: retRow.gseq ? +retRow.gseq : 0,
-    retBoardStop: rCfg ? rCfg.boardStop : '', retBoardStopId: rCfg ? sidOf(rCfg.boardStop) : '',
-    retBoardName: rCfg ? (retBs.name || commuteStopName(rCfg.boardStop)) : '',
+    retRouteKey: rFirstBus ? rFirst.routeKey : '', retCo: rFirstBus ? (rco(rFirst.routeKey) || '') : '',
+    retRouteNo: rFirstBus ? (rno(rFirst.routeKey) || '') : '', retBound: rFirstBus ? rFirst.bound : '',
+    retRouteDest: (rFirst && !rFirstBus) ? ('往 ' + (commuteLegDirText(rFirst) || '')) : (retRow.dest || retRow.destTc || retRow.destEn || ''),
+    retDestEn: rFirstBus ? (retRow.destEn || '') : '',
+    retRouteId: rFirstBus ? (retRow.routeId || '') : '', retRouteSeq: rFirstBus && retRow.gseq ? +retRow.gseq : 0,
+    retBoardStop: rFirst ? commuteLegBoardKey(rFirst) : '', retBoardStopId: rFirst ? sidOf(commuteLegBoardKey(rFirst)) : '',
+    retBoardName: rFirst ? (rFirstBus ? (rFirst.boardName || commuteStopName(rFirst.boardStop)) : commuteLegBoardName(rFirst)) : '',
     retWalkMin: rCfg ? (Number.isInteger(+rCfg.walkMin) ? +rCfg.walkMin : 0) : 0,
     days: (cfg.days || []).slice(), bufferMin: cfg.bufferMin || 0,
     walkMin: walkMin, walkEst: walkEst, rideMin: rideMin, postWalkMin: postWalkMin,
+    /* v2.12.18 多模態行程 */
+    mode: cfg.mode || '', firstKind: first.k,
+    firstLine: first.k === 'mtr' ? first.line : '', firstStation: first.k === 'mtr' ? first.from : '',
+    firstDests: firstDests,
+    retMode: rCfg ? (rCfg.mode || '') : '', retFirstKind: rFirst ? rFirst.k : '',
+    retMtrLine: (rFirst && rFirst.k === 'mtr') ? rFirst.line : '',
+    retMtrStation: (rFirst && rFirst.k === 'mtr') ? rFirst.from : '',
+    retMtrDests: retDests,
+    journeyTitle: commuteJourneyShortText(legs),
     savedAt: cfg.savedAt || 0, syncedAt: Date.now()
   };
 }

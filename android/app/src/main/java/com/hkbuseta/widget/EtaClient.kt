@@ -23,6 +23,7 @@ object EtaClient {
     private const val NLB_BATCH_ETA = "https://rt.data.gov.hk/v1/transport/batch/stop-eta/nlb/"
     private const val GMB_STOP_ETA = "https://data.etagmb.gov.hk/eta/stop/"
     private const val MTR_BUS_SCHEDULE = "https://rt.data.gov.hk/v1/transport/mtr/bus/getSchedule"
+    private const val MTR_NEXT_TRAIN = "https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php"
 
     fun supports(co: String): Boolean {
         return co.trim().uppercase() in setOf("KMB", "LWB", "CTB", "NLB", "GMB", "MTR")
@@ -47,6 +48,41 @@ object EtaClient {
     fun fetchList(fav: WidgetFavorite, limit: Int = 6): List<Long>? {
         val times = fetchAll(fav) ?: return null
         return times.sorted().take(limit.coerceIn(1, 12))
+    }
+
+    /**
+     * v2.12.18 港鐵重鐵出門教練：抓指定綫／站官方下一班，只保留 valid!='N' 同指定終點站方向，
+     * 回傳絕對到站 epoch 毫秒（ttnt 分鐘，同網頁 mtrNext 一致，唔做估算）。
+     * 網絡／接口錯誤回傳 null；官方話冇班次回傳空 list。
+     */
+    fun fetchMtrList(line: String, sta: String, dests: List<String>, limit: Int = 6): List<Long>? {
+        val ln = line.trim().uppercase()
+        val st = sta.trim().uppercase()
+        if (ln.isBlank() || st.isBlank()) return null
+        val url = MTR_NEXT_TRAIN + "?line=" + URLEncoder.encode(ln, "UTF-8") +
+            "&sta=" + URLEncoder.encode(st, "UTF-8")
+        val raw = getJson(url) ?: return null
+        val root = raw as? JSONObject ?: return null
+        val status = parseLong(root.opt("status"))
+        val data = root.optJSONObject("data")
+        val box = data?.optJSONObject(ln + "-" + st)
+        if (box == null) return if (status == 1L || status == 0L) emptyList() else emptyList()
+        val allowed = dests.map { it.trim().uppercase() }.filter { it.isNotBlank() }.toSet()
+        val now = System.currentTimeMillis()
+        val out = ArrayList<Long>()
+        for (dir in listOf("UP", "DOWN")) {
+            val arr = box.optJSONArray(dir) ?: continue
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                if (o.optString("valid").trim() == "N") continue
+                val dest = o.optString("dest").trim().uppercase()
+                if (allowed.isNotEmpty() && !allowed.contains(dest)) continue
+                val ttnt = parseLong(o.opt("ttnt")) ?: continue
+                if (ttnt < 0) continue
+                out.add(now + ttnt * 60_000L)
+            }
+        }
+        return out.sorted().take(limit.coerceIn(1, 12))
     }
 
     private fun fetchAll(fav: WidgetFavorite): List<Long>? {
