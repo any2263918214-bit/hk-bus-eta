@@ -8,6 +8,7 @@
 - 港鐵班次用官方 MTR next train API（`getSchedule.php`）按方向／目的地過濾；轉乘第二程優先用手機實時班次，無合適班次時按官方首末班／班距估算並在畫面標示「第二程・班距估算」；港鐵行車時間按官方站序同首末班估算，明確標示「唔當實時班次」；巴士第二程冇 ETA 時不造假
 - 出門教練新即時狀態版面（港鐵／轉乘）：深墨藍 live 卡顯示出門時機、大字狀態、到埗走盞、下一班 chips（未能趕上嘅班次淡化、選中班次反白）、轉乘候車／第二程估算 chip、更新按鈕；自動配對港鐵綫色同雙程摘要卡；修正新 dashboard 內 `state` 同名遮蔽（TDZ）、`d.state` 誤讀、`commuteClampInt` const 賦值、`window.RP` 不存在、轉乘第二程 ETA 未傳入決策等問題
 - 港鐵／轉乘收費不變；修正港鐵綫 tag 白字對比、已選行程卡排版、時間線「未設定目的地」截字、轉乘決策到埗走盞計算同港鐵返程表單保存
+- 兼容 v2.12.17 舊版返程資料（只設定返程上車站、未揀落車站）：`parseCommute` 保留舊 routeKey／bound／boardStop／walkMin，唔會升級後遺失返程設定；小工具 snapshot 舊巴士欄位照舊填寫；`tests/widget_commute_sync_check.py` 全過
 - Android 小工具同步：`CommuteSnapshot` 新增 mode／firstKind／firstLine／firstStation／firstDests／retMode／retFirstKind／retMtrLine／retMtrStation／retMtrDests；`EtaClient.fetchMtrList` 讀官方港鐵 next train；Worker 對港鐵第一程／港鐵返程抓官方 ETA；Renderer 納入新簽名比較；WebView asset 同網頁版 `index.html` 同步
 - 測試：新增 Playwright `tests/commute_settings_v21218_check.py` 五組情境（港鐵直達即時狀態、港鐵選站／修改／儲存、港鐵轉乘決策＋摘要＋legs 卡、港鐵返程表單儲存、18:05 下班第一班狀態），全部通過；舊 `commute_settings_v21217_check.py` 四情境全過；`scripts/verify_site.py`、`verify_p1.py`、`verify_ped_pilot.py` 全過；Android 單元測試 50 個全過
 - versionCode 43／versionName 2.12.18，可直接覆蓋安裝 v2.12.17；簽名證書不變；WebView 同網頁版 `index.html` 同步更新

@@ -6061,6 +6061,17 @@ function parseCommute(raw){
       rj.walkMin = rw;
       rj.home = commuteParseDest(raw.ret.home);
       ret = rj;
+    } else if(!Array.isArray(raw.ret.legs)){
+      /* v2.12.17 舊版返程：可能只設定到「返程上車站」而未揀落車站；照舊保留，唔好喺升級後跌返程設定 */
+      const rrKey = normRouteKey(raw.ret.routeKey);
+      const rBound = raw.ret.bound === 'I' ? 'I' : (raw.ret.bound === 'O' ? 'O' : '');
+      const rBoard = String(raw.ret.boardStop || '');
+      const rAliRaw = String(raw.ret.alightStop || '');
+      const rAli = (rAliRaw && rAliRaw !== rBoard && /^[A-Z]+\|.+/.test(rAliRaw)) ? rAliRaw : '';
+      if(rrKey && rrKey.indexOf('.') > 0 && rBound && /^[A-Z]+\|.+/.test(rBoard) && Number.isInteger(rw) && rw >= 0 && rw <= 60){
+        ret = {v: 2, mode: 'bus', legs: [], routeKey: rrKey, bound: rBound, boardStop: rBoard, alightStop: rAli,
+          walkMin: rw, home: commuteParseDest(raw.ret.home), legacyRet: 1};
+      }
     }
   }
   const dest = commuteParseDest(raw.dest);
@@ -18137,8 +18148,12 @@ function widgetCommuteSnapshot(){
   const rCfg = cfg.ret || null;
   const rLegs = rCfg && Array.isArray(rCfg.legs) ? rCfg.legs : [];
   const rFirst = rLegs.length ? rLegs[0] : null;
-  const rFirstBus = !!(rFirst && rFirst.k === 'bus');
-  const retRow = rFirstBus ? (commuteRow(rFirst.routeKey, rFirst.bound) || {}) : {};
+  /* 舊版 v2.12.17 返程（只設到上車站、未有 legs）：保留舊 routeKey/bound 欄位 */
+  const rLegacyBus = !!(rCfg && !rLegs.length && rCfg.routeKey && rCfg.bound && rCfg.boardStop);
+  const rFirstBus = rLegacyBus || !!(rFirst && rFirst.k === 'bus');
+  const rBusKey = rLegacyBus ? rCfg.routeKey : (rFirstBus ? rFirst.routeKey : '');
+  const rBusBound = rLegacyBus ? rCfg.bound : (rFirstBus ? rFirst.bound : '');
+  const retRow = rFirstBus ? (commuteRow(rBusKey, rBusBound) || {}) : {};
   let walkMin = null, walkEst = false;
   if(cfg.walkMode === 'manual'){
     if(cfg.walkMin !== null && cfg.walkMin !== undefined && isFinite(+cfg.walkMin)) walkMin = Math.max(0, Math.round(+cfg.walkMin));
@@ -18203,13 +18218,14 @@ function widgetCommuteSnapshot(){
     alightStop: commuteLegAlightKey(last), alightName: alightName,
     destName: cfg.dest ? String(cfg.dest.name || '') : '', hasDest: !!cfg.dest,
     deadline: cfg.deadline, offWork: cfg.offWork || '',
-    retRouteKey: rFirstBus ? rFirst.routeKey : '', retCo: rFirstBus ? (rco(rFirst.routeKey) || '') : '',
-    retRouteNo: rFirstBus ? (rno(rFirst.routeKey) || '') : '', retBound: rFirstBus ? rFirst.bound : '',
+    retRouteKey: rFirstBus ? rBusKey : '', retCo: rFirstBus ? (rco(rBusKey) || '') : '',
+    retRouteNo: rFirstBus ? (rno(rBusKey) || '') : '', retBound: rFirstBus ? rBusBound : '',
     retRouteDest: (rFirst && !rFirstBus) ? ('往 ' + (commuteLegDirText(rFirst) || '')) : (retRow.dest || retRow.destTc || retRow.destEn || ''),
     retDestEn: rFirstBus ? (retRow.destEn || '') : '',
     retRouteId: rFirstBus ? (retRow.routeId || '') : '', retRouteSeq: rFirstBus && retRow.gseq ? +retRow.gseq : 0,
-    retBoardStop: rFirst ? commuteLegBoardKey(rFirst) : '', retBoardStopId: rFirst ? sidOf(commuteLegBoardKey(rFirst)) : '',
-    retBoardName: rFirst ? (rFirstBus ? (rFirst.boardName || commuteStopName(rFirst.boardStop)) : commuteLegBoardName(rFirst)) : '',
+    retBoardStop: rFirst ? commuteLegBoardKey(rFirst) : (rLegacyBus ? rCfg.boardStop : ''),
+    retBoardStopId: rFirst ? sidOf(commuteLegBoardKey(rFirst)) : (rLegacyBus ? sidOf(rCfg.boardStop) : ''),
+    retBoardName: rFirst ? (rFirstBus ? (rFirst.boardName || commuteStopName(rFirst.boardStop)) : commuteLegBoardName(rFirst)) : (rLegacyBus ? (rCfg.boardName || commuteStopName(rCfg.boardStop)) : ''),
     retWalkMin: rCfg ? (Number.isInteger(+rCfg.walkMin) ? +rCfg.walkMin : 0) : 0,
     days: (cfg.days || []).slice(), bufferMin: cfg.bufferMin || 0,
     walkMin: walkMin, walkEst: walkEst, rideMin: rideMin, postWalkMin: postWalkMin,
@@ -18217,7 +18233,7 @@ function widgetCommuteSnapshot(){
     mode: cfg.mode || '', firstKind: first.k,
     firstLine: first.k === 'mtr' ? first.line : '', firstStation: first.k === 'mtr' ? first.from : '',
     firstDests: firstDests,
-    retMode: rCfg ? (rCfg.mode || '') : '', retFirstKind: rFirst ? rFirst.k : '',
+    retMode: rCfg ? (rCfg.mode || (rLegacyBus ? 'bus' : '')) : '', retFirstKind: rFirst ? rFirst.k : (rLegacyBus ? 'bus' : ''),
     retMtrLine: (rFirst && rFirst.k === 'mtr') ? rFirst.line : '',
     retMtrStation: (rFirst && rFirst.k === 'mtr') ? rFirst.from : '',
     retMtrDests: retDests,
