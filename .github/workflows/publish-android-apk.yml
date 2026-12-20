@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.49)
+      - name: Download APK and project zip (v2.12.50)
         run: |
           set -e
           dl() {
@@ -34,16 +34,16 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/i4EqrMqMD5" /tmp/nextbus-release-v2.12.49.apk
-          dl "https://aka.doubaocdn.com/s/UMasasdELT" /tmp/nextbus-android-v2.12.49.zip
-          echo "784eff7ee4fc8ff9b940c55f7a9456bc9682a7ba074f7572558d10ef4bd28057  /tmp/nextbus-release-v2.12.49.apk" | sha256sum -c -
-          echo "cd38cc57e50402d0d3a2e3870fecd1e2e24e75e6d7560d75e85adffa6a38eb89  /tmp/nextbus-android-v2.12.49.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/Z1WiISTGy2" /tmp/nextbus-release-v2.12.50.apk
+          dl "https://aka.doubaocdn.com/s/JfBPzpoqUV" /tmp/nextbus-android-v2.12.50.zip
+          echo "c76239539ca86e98b4f044f5b2b8d3a66f312ae81fa052ad8fa744c3b68e3f1a  /tmp/nextbus-release-v2.12.50.apk" | sha256sum -c -
+          echo "84e8261115fe714cfdd8ae34273ad663051466f7e9f97a587699360109c64105  /tmp/nextbus-android-v2.12.50.zip" | sha256sum -c -
 
       - name: Unpack staged Android source and static-verify
         run: |
           set -e
           rm -rf /tmp/src && mkdir -p /tmp/src
-          unzip -q /tmp/nextbus-android-v2.12.49.zip -d /tmp/src
+          unzip -q /tmp/nextbus-android-v2.12.50.zip -d /tmp/src
           chmod +x /tmp/src/android/gradlew
           test -s /tmp/src/android/app/src/main/java/com/hkbuseta/widget/WidgetUpdateWorker.kt
           python3 /tmp/src/android/tools/verify_widget_layout.py
@@ -79,9 +79,9 @@ jobs:
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.49"
+          TAG="android-v2.12.50"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.49 (Android) · 小工具到站下方只顯示次班＋到站藍色加深" --notes "v2.12.49：收藏行到站時間下方只顯示「次班 N 分」，唔再顯示「預定班次」佔位；即使主班係預定班次，有次班就照顯示次班分鐘，冇次班就留空；行車受阻／暫停／停止只喺冇次班時保留。標題列仍按實際顯示「預定班次／含預定班次」。到站數字藍色由 #5DB3FF 加深至 #2F8CFF（柔藍 #A8D4FF→#6FB2F8），預定班次同實時班次統一用加深藍色，提升深色玻璃背景清晰度。JVM 單元測試 94 個、五個靜態校驗同 assembleRelease（R8＋lint vital）全過；versionCode 76／versionName 2.12.49，正式簽名不變；未做新一輪真機回歸。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.50 (Android) · 路線頁佈局重構（追蹤已確認高保真原型）" --notes "v2.12.50：路線頁按已確認高保真原型重構——標題加大、右上淺薄荷「巴士 ＋ 港鐵」徽章、移除重複「路線規劃」標題列；主規劃卡改為起訖點圓點連接線、起點「定位」膠囊、右側圓形對調按鈕，卡底固定全寬「查詢路線」主按鈕（未選齊顯示停用態與提示，選齊變深綠可用態）；常用地點改為白色三欄卡（家／公司／收藏地點），最近查詢改為矮身橫向空狀態卡；深色模式同步適配。路線計算與資料邏輯不變，Service Worker 快取升至 shell-v26。JVM 單元測試 94 個、五項靜態校驗、assembleRelease（R8＋lint vital）全過；versionCode 77／versionName 2.12.50，正式簽名不變；未做新一輪真機回歸。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.49.apk /tmp/nextbus-android-v2.12.49.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.50.apk /tmp/nextbus-android-v2.12.50.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
