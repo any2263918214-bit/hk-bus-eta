@@ -38,7 +38,7 @@ class NearbySearchTest {
             "1" to listOf(EtaClient.OfficialEtaRow("1", "O", "", "", 0, listOf(now + 10 * min))),
             "2" to listOf(EtaClient.OfficialEtaRow("2", "O", "", "", 0, listOf(now + 8 * min)))
         )
-        val out = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99", now) { _, id, _ ->
+        val out = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99", clock = { now }) { _, id, _ ->
             if (id == "S2") rows["2"] else rows["1"]
         }
         val trip = out.trip
@@ -59,7 +59,7 @@ class NearbySearchTest {
     @Test fun rejectsOfficialEtaThatIsTooSoonToWalkThere() {
         val idx = index(route("1", intArrayOf(0, 1), intArrayOf(0, 150)))
         // 起點距上車站約 111 米，估算步行 2 分；buffer 2 → 要最少 4 分；官方 2 分後到站 → 趕唔切
-        val out = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99", now) { _, _, _ ->
+        val out = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99", clock = { now }) { _, _, _ ->
             listOf(EtaClient.OfficialEtaRow("1", "O", "", "", 0, listOf(now + 2 * min)))
         }
         assertNull(out.trip)
@@ -68,25 +68,25 @@ class NearbySearchTest {
 
     @Test fun neverInventsTripWhenOfficialEndpointFailsOrReturnsNothing() {
         val idx = index(route("1", intArrayOf(0, 1), intArrayOf(0, 150)))
-        val failed = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99", now) { _, _, _ -> null }
+        val failed = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99", clock = { now }) { _, _, _ -> null }
         assertNull(failed.trip)
         assertEquals("network", failed.reason)
 
-        val empty = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99", now) { _, _, _ -> emptyList() }
+        val empty = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99", clock = { now }) { _, _, _ -> emptyList() }
         assertNull(empty.trip)
         assertEquals("no_candidate", empty.reason)
     }
 
     @Test fun excludesOriginalRouteAndRespectsDeadline() {
         val idx = index(route("1", intArrayOf(0, 1), intArrayOf(0, 150)))
-        val excluded = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "1", now) { _, _, _ ->
+        val excluded = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "1", clock = { now }) { _, _, _ ->
             listOf(EtaClient.OfficialEtaRow("1", "O", "", "", 0, listOf(now + 5 * min)))
         }
         assertNull(excluded.trip)
 
         // deadline 只剩 10 分鐘，車程 15 分 → 靜態已經唔夠時間，唔會浪費官方請求
         var calls = 0
-        val tight = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, now + 10 * min, 2, "KMB", "99", now) { _, _, _ ->
+        val tight = NearbySearch.findBest(idx, 22.3000, 114.1700, 22.3200, 114.1700, now + 10 * min, 2, "KMB", "99", clock = { now }) { _, _, _ ->
             calls++; emptyList()
         }
         assertNull(tight.trip)
@@ -95,9 +95,41 @@ class NearbySearchTest {
 
     @Test fun noLocationIsReportedHonestly() {
         val idx = index(route("1", intArrayOf(0, 1), intArrayOf(0, 150)))
-        val out = NearbySearch.findBest(idx, Double.NaN, Double.NaN, 22.32, 114.17, deadline, 2, "KMB", "99", now) { _, _, _ -> emptyList() }
+        val out = NearbySearch.findBest(idx, Double.NaN, Double.NaN, 22.32, 114.17, deadline, 2, "KMB", "99", clock = { now }) { _, _, _ -> emptyList() }
         assertNull(out.trip)
         assertEquals("no_location", out.reason)
+    }
+
+    @Test fun usesFreshClockWhenNetworkFetchRunsSlow() {
+        val idx = index(route("1", intArrayOf(0, 1), intArrayOf(0, 150)))
+        // 搜尋開始時係 now；網絡期間真實時間過咗 5 分鐘，官方 ETA now+3 分（評估時已過站 2 分鐘）唔可以再當趕得切
+        var tick = now
+        val seenFetchNow = java.util.concurrent.atomic.AtomicLong(-1L)
+        val stale = NearbySearch.findBest(
+            idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99",
+            clock = { tick }
+        ) { _, _, fetchNow ->
+            seenFetchNow.set(fetchNow)
+            tick = now + 5 * min
+            listOf(EtaClient.OfficialEtaRow("1", "O", "", "", 0, listOf(now + 3 * min)))
+        }
+        assertEquals(now, seenFetchNow.get())
+        assertNull(stale.trip)
+        assertEquals("no_candidate", stale.reason)
+
+        // 同一慢網絡情況下 ETA 係 now+12 分、評估時 now+5 分（仲有 7 分鐘）→ 要接受
+        tick = now
+        val fresh = NearbySearch.findBest(
+            idx, 22.3000, 114.1700, 22.3200, 114.1700, deadline, 2, "KMB", "99",
+            clock = { tick }
+        ) { _, _, _ ->
+            tick = now + 5 * min
+            listOf(EtaClient.OfficialEtaRow("1", "O", "", "", 0, listOf(now + 12 * min)))
+        }
+        val trip = fresh.trip
+        assertNotNull(trip)
+        assertEquals(now + 27 * min, trip!!.arrivalAt)
+        assertEquals(BoardingLogic.KIND_ALT, trip.kind)
     }
 
     @Test fun decodesBothGzipAssetAndAgpDecompressedJson() {

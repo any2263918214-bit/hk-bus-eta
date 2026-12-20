@@ -29,8 +29,8 @@ import kotlin.math.roundToInt
 
 /**
  * 把收藏同小工具快照畫成 RemoteViews。
- * v2.3：按參考排版重整——大號路線公司色牌、粗體方向、藍色到站狀態、狀態膠囊；
- * 保留「下班」下一班判斷與更新時間，唔再顯示步行距離文字。
+ * 深色煙熏毛玻璃卡片、大號路線公司色牌、粗體方向、藍色到站時間；
+ * 保留「次班 N 分」第二班資訊與更新時間，唔顯示步行距離文字。
  */
 object WidgetRenderer {
     private const val MAX_ROWS = WidgetLogic.MAX_ROWS
@@ -39,6 +39,9 @@ object WidgetRenderer {
     private val BOARDING_SEARCH_HEADLINE_SP = floatArrayOf(22f, 20f, 18f, 16f)
     private val BOARDING_DONE_HEADLINE_SP = floatArrayOf(30f, 28f, 26f, 24f, 22f)
     private val BOARDING_SUB_SP = floatArrayOf(12f, 11f, 10.5f, 10f, 9.5f)
+    // v2.12.42：上車卡底部提示同「搵唔到」副標題都按實際闊度動態揀字級
+    private val BOARDING_FOOTNOTE_SP = floatArrayOf(11.5f, 11f, 10.5f, 10f, 9.5f, 9f, 8.5f)
+    private val BOARDING_NOALT_SUB_SP = floatArrayOf(13f, 12.5f, 12f, 11.5f, 11f, 10.5f, 10f, 9.5f)
     private const val BOARDING_COUNTDOWN_RESERVE_DP = 46f
     private val COMMUTE_SUB_SP = floatArrayOf(14.5f, 13.5f, 12.5f, 11.5f, 10.5f, 9.5f)
     private const val DEFAULT_WIDGET_WIDTH_DP = 300f
@@ -899,7 +902,7 @@ object WidgetRenderer {
                 bindCountdown()
                 setBoardingHeadline(views, "上到車未？", contentWidthDp, fontScale)
                 setBoardingSub(views, "班次已到站 · ${BoardingNotifier.formatClock(ev.tripAt)}", contentWidthDp, fontScale)
-                views.setTextViewText(R.id.boarding_footnote, "60 秒內無回覆會自動關閉，並當作趕上")
+                setFittedText(views, R.id.boarding_footnote, "60 秒內無回覆會自動關閉，並當作趕上", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
                 views.setTextViewText(R.id.boarding_btn_yes, "是")
                 views.setTextViewText(R.id.boarding_btn_no, "不是")
                 views.setOnClickPendingIntent(R.id.boarding_btn_yes, actionIntent(context, BoardingManager.ACTION_YES, ev.id, 9331))
@@ -917,7 +920,7 @@ object WidgetRenderer {
                     "${BoardingNotifier.formatClock(ev.tripAt)} 班次追唔到 · ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到$dest",
                     contentWidthDp, fontScale
                 )
-                views.setTextViewText(R.id.boarding_footnote, "同時搵同線下一班＋附近最快到公司；60 秒無回覆自動開始")
+                setFittedText(views, R.id.boarding_footnote, "同時搵同線下一班＋附近最快到公司；60 秒無回覆自動開始", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
                 views.setTextViewText(R.id.boarding_btn_yes, "需要，幫我搵")
                 views.setTextViewText(R.id.boarding_btn_no, "唔使住")
                 views.setOnClickPendingIntent(R.id.boarding_btn_yes, actionIntent(context, BoardingManager.ACTION_YES, ev.id, 9331))
@@ -958,7 +961,7 @@ object WidgetRenderer {
                     setBoardingBadge(context, views, "未趕上", amber, R.drawable.boarding_pill_amber_bg)
                     views.setViewVisibility(R.id.boarding_noalt_body, View.VISIBLE)
                     views.setViewVisibility(R.id.boarding_secondary_row, View.GONE)
-                    views.setTextViewText(R.id.boarding_noalt_sub, "同線下一班趕唔切，附近站亦冇可行班次")
+                    setFittedText(views, R.id.boarding_noalt_sub, "同線下一班趕唔切，附近站亦冇可行班次", contentWidthDp, BOARDING_NOALT_SUB_SP, fontScale)
                     views.setOnClickPendingIntent(R.id.boarding_btn_noalt_dismiss, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9335))
                     return
                 }
@@ -988,7 +991,7 @@ object WidgetRenderer {
                     setBoardingBadge(context, views, "趕不上", amber, R.drawable.boarding_pill_amber_bg)
                     views.setViewVisibility(R.id.boarding_noalt_body, View.VISIBLE)
                     setFittedText(views, R.id.boarding_noalt_headline, "暫時搵唔到", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
-                    views.setTextViewText(R.id.boarding_noalt_sub, "同線下一班同附近站都冇趕得切嘅班次")
+                    setFittedText(views, R.id.boarding_noalt_sub, "同線下一班同附近站都冇趕得切嘅班次", contentWidthDp, BOARDING_NOALT_SUB_SP, fontScale)
                     views.setOnClickPendingIntent(R.id.boarding_btn_noalt_dismiss, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9335))
                     return
                 }
@@ -1017,7 +1020,7 @@ object WidgetRenderer {
                     else -> if (missFlow) "同線下一班同附近站都冇趕得切嘅班次"
                     else "同線下一班趕唔切，附近站亦冇可行班次"
                 }
-                views.setTextViewText(R.id.boarding_noalt_sub, sub)
+                setFittedText(views, R.id.boarding_noalt_sub, sub, contentWidthDp, BOARDING_NOALT_SUB_SP, fontScale)
                 views.setOnClickPendingIntent(R.id.boarding_btn_noalt_dismiss, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9335))
                 views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
             }

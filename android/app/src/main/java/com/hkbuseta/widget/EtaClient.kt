@@ -43,16 +43,6 @@ object EtaClient {
     }
 
     /**
-     * 回傳 [第一班到站 epoch, 第二班到站 epoch]；網絡／接口錯誤回傳 null。
-     * 冇班次回傳 Pair(null, null)，等 widget 顯示「暫無班次」而唔係「未能更新」。
-     */
-    fun fetch(fav: WidgetFavorite): Pair<Long?, Long?>? {
-        val res = fetchDetailed(fav) ?: return null
-        val sorted = res.arrivals.map { it.at }.sorted().take(2)
-        return Pair(sorted.getOrNull(0), sorted.getOrNull(1))
-    }
-
-    /**
      * v2.12 出門教練用：回傳最多 [limit] 班未來到站時間（已排序，epoch 毫秒）。
      * 判斷「邊一班趕得切」要睇多過兩班（例如第一班太趕、第二班先啱），所以唔可以只取 2 班。
      * 網絡／接口錯誤回傳 null；官方話冇班次回傳空 list。

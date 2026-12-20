@@ -244,8 +244,7 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
                 deadlineAt = ev.deadlineAt,
                 bufferMin = ev.bufferMin,
                 excludeCo = excludeCo,
-                excludeRouteNo = excludeRouteNoArg,
-                nowMs = now
+                excludeRouteNo = excludeRouteNoArg
             )
         } catch (e: Exception) {
             Log.w(TAG, "nearby search failed", e)

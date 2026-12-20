@@ -159,9 +159,7 @@ class WidgetUpdateWorker(
             routeSeq = snap.routeSeq,
             href = "",
             walkMin = null,
-            walkDist = null,
-            webEta = null,
-            webEtaAt = 0L
+            walkDist = null
         )
         val supported = EtaClient.supports(snap.co) && snap.boardStopId.isNotBlank()
         val res = if (supported) {
@@ -214,9 +212,7 @@ class WidgetUpdateWorker(
             routeSeq = snap.retRouteSeq,
             href = "",
             walkMin = null,
-            walkDist = null,
-            webEta = null,
-            webEtaAt = 0L
+            walkDist = null
         )
         val supported = EtaClient.supports(snap.retCo) && snap.retBoardStopId.isNotBlank()
         val res = if (supported) {
@@ -271,17 +267,11 @@ class WidgetUpdateWorker(
             fav.walkMin == null -> "noloc"
             else -> WidgetLogic.verdictForMargin(eta1 - fav.walkMin)
         }
-        val verdict2 = if (eta2 != null && fav.walkMin != null) {
-            WidgetLogic.verdictForMargin(eta2 - fav.walkMin)
-        } else {
-            ""
-        }
         return WidgetDisplay(
             key = fav.key,
             eta1 = eta1,
             eta2 = eta2,
             verdict = verdict,
-            verdict2 = verdict2,
             updatedAt = now,
             eta1At = eta1At,
             eta2At = eta2At,

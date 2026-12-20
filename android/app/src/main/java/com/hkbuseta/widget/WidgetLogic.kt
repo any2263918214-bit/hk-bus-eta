@@ -24,22 +24,10 @@ internal object WidgetLogic {
         return if (m < 0) 0 else m
     }
 
-    /** 第一班有效就做主 ETA、第二班做「下班」；第一班過站就將第二班提升做主 ETA。 */
-    fun promoteEtas(eta1Live: Int?, eta2Live: Int?): Pair<Int?, Int?> = when {
-        eta1Live != null -> eta1Live to eta2Live
-        eta2Live != null -> eta2Live to null
-        else -> null to null
-    }
-
     fun verdictForMargin(margin: Int): String = when {
         margin >= 2 -> "ok"
         margin >= 0 -> "tight"
         else -> "miss"
-    }
-
-    fun liveVerdict(walkMin: Int?, etaMin: Int): String {
-        if (walkMin == null) return "noloc"
-        return verdictForMargin(etaMin - walkMin)
     }
 
     /**

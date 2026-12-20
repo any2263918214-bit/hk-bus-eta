@@ -29,25 +29,11 @@ class WidgetLogicTest {
         assertNull(WidgetLogic.minsUntil(null, now))
     }
 
-    @Test fun promoteEtasDropsPassedFirstBus() {
-        assertEquals(3 to 7, WidgetLogic.promoteEtas(3, 7))
-        assertEquals(3 to null, WidgetLogic.promoteEtas(3, null))
-        assertEquals(7 to null, WidgetLogic.promoteEtas(null, 7))
-        assertEquals(null to null, WidgetLogic.promoteEtas(null, null))
-    }
-
     @Test fun verdictThresholdsMatchWebRules() {
         assertEquals("ok", WidgetLogic.verdictForMargin(2))
         assertEquals("tight", WidgetLogic.verdictForMargin(0))
         assertEquals("tight", WidgetLogic.verdictForMargin(1))
         assertEquals("miss", WidgetLogic.verdictForMargin(-1))
-    }
-
-    @Test fun liveVerdictNeedsWalkTime() {
-        assertEquals("noloc", WidgetLogic.liveVerdict(null, 5))
-        assertEquals("ok", WidgetLogic.liveVerdict(5, 7))
-        assertEquals("tight", WidgetLogic.liveVerdict(5, 5))
-        assertEquals("miss", WidgetLogic.liveVerdict(5, 4))
     }
 
     @Test fun rowsForHeightThresholds() {
@@ -185,6 +171,23 @@ class WidgetLogicTest {
         // 未知闊度（<= 0）或空字串：保持原本最大字級
         assertEquals(14.5f, WidgetLogic.fitTextSp(longSub, 0f, subSizes, 1f, 0.012f), 0.01f)
         assertEquals(14.5f, WidgetLogic.fitTextSp("", 100f, subSizes, 1f, 0.012f), 0.01f)
+    }
+
+    @Test fun fitTextSpFitsBoardingFootnoteAndNoAltSub() {
+        val footSizes = floatArrayOf(11.5f, 11f, 10.5f, 10f, 9.5f, 9f, 8.5f)
+        val noaltSizes = floatArrayOf(13f, 12.5f, 12f, 11.5f, 11f, 10.5f, 10f, 9.5f)
+        val foot = "60 秒內無回覆會自動關閉，並當作趕上"
+        val longFoot = "同時搵同線下一班＋附近最快到公司；60 秒無回覆自動開始"
+        val noalt = "同線下一班同附近站都冇趕得切嘅班次"
+        // 預設 4 欄約 276dp：短提示用最大 11.5sp，長提示要縮到 10sp；窄格再縮一至兩級
+        assertEquals(11.5f, WidgetLogic.fitTextSp(foot, 276f, footSizes, 1f), 0.01f)
+        assertEquals(10.5f, WidgetLogic.fitTextSp(foot, 190f, footSizes, 1f), 0.01f)
+        assertEquals(10f, WidgetLogic.fitTextSp(longFoot, 276f, footSizes, 1f), 0.01f)
+        assertEquals(8.5f, WidgetLogic.fitTextSp(longFoot, 220f, footSizes, 1f), 0.01f)
+        // 「搵唔到」副標題：闊格 13sp，窄格 11sp；系統字體放大 1.3 倍會再降級
+        assertEquals(13f, WidgetLogic.fitTextSp(noalt, 276f, noaltSizes, 1f), 0.01f)
+        assertEquals(11f, WidgetLogic.fitTextSp(noalt, 190f, noaltSizes, 1f), 0.01f)
+        assertEquals(12f, WidgetLogic.fitTextSp(noalt, 276f, noaltSizes, 1.3f), 0.01f)
     }
 
     @Test fun rowRemarkHidesScheduledLabelSoNextBusCanShow() {

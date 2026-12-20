@@ -1,5 +1,15 @@
 # 更新記錄
 
+## 2026-12-20 · 附近搜尋實時時鐘＋死碼清理＋README 對齊＋上車卡提示動態字級（v2.12.42）
+
+- 附近搜尋實時時鐘（P3-5）：`NearbySearch.findBest()` 以前由頭到尾都用啟動時嘅 `nowMs`——如果網絡慢或者跨午夜，最後評估官方 ETA 時可能用咗過期時間，把已經到站嘅班次當成仲趕得切；而家截止時間檢查、逐個站抓 ETA 傳入嘅時間、以及評估每個官方 ETA 都用 `clock()` 當刻實時時間（預設 `System.currentTimeMillis()`，單測可注入固定時鐘），`BoardingSearchWorker` 呼叫時唔再傳舊 `nowMs`
+- 死碼清理（P3-6）：移除零引用嘅 `EtaClient.fetch()`、`WidgetLogic.promoteEtas()`／`liveVerdict()`，以及冇畫面讀取嘅 `WidgetFavorite.webEta/webEtaAt`、`WidgetDisplay.verdict2` 同 Worker 入面多餘嘅 verdict2 計算；舊 SharedPreferences／網頁 payload 嘅同名欄位會自動忽略，唔影響升級
+- README 對齊（P2-4）：Android `README.md` 由 v2.10.0 更新到 v2.12.42，刪除「趕得上／偏緊／趕唔切彩色膠囊」舊描述，改為現行「次班 N 分」、預定班次柔藍色、營運備註同特殊狀態；附近替代改為已支援港鐵巴士（MTR Bus 41 條 pattern，索引 11,278 站／3,250 條 pattern）；補回 `RideWatchService` 前台定位服務、權限、Worker 時段門控、返程失敗態同 79 個單測
+- 上車卡動態字級補完：`boarding_footnote`（上到車未／趕不上詢問底部提示）同 `boarding_noalt_sub`（「搵唔到」副標題）接入 `WidgetLogic.fitTextSp()`；`BOARDING_FOOTNOTE_SP` 由 11.5 至 8.5sp、`BOARDING_NOALT_SUB_SP` 由 13 至 9.5sp 逐級縮字，窄格同系統字體放大都唔會被 ellipsize 截字
+- 未改動：收藏行「次班 N 分」、預定班次柔藍色、營運備註、行數同高度計算、v2.12.41 嘅 Worker 門控同 v2.12.40 嘅返程失敗態全部不變
+- 驗證：JVM 單元測試 79 個全過（新增 `usesFreshClockWhenNetworkFetchRunsSlow`、`fitTextSpFitsBoardingFootnoteAndNoAltSub`；移除已刪除死碼嘅 `promoteEtas`、`liveVerdict` 兩個測試）；`tools/verify_widget_layout.py` 通過（142 View 全部 RemoteViews 相容）；`tools/verify_nearby_index.py` 通過（stops=11278 routes=3250 mtr=41）；APK 正式簽名證書 SHA-256 不變
+- 版本：versionCode 69／versionName 2.12.42，可直接覆蓋安裝 v2.12.41；未進行真機實測
+
 ## 2026-12-20 · Worker 通勤時段門控＋非通勤日唔再顯示 ETA＋CI 單測門禁＋附近索引校驗補港鐵巴士（v2.12.41）
 
 - 背景刷新時段門控（P2-1）：`WidgetUpdateWorker` 以前只要開咗出門教練，全日每分鐘都抓去程＋返程 ETA（非通勤日、上班中、放工後照抓）；而家按通勤日＋`CommuteLogic.commuteEtaNeeds()` 門控——出門時段（未到 deadline，包含跨午夜 deadline）先抓去程，放工後（offWork 有效且大過 deadline，nowMin >= offAbs）先抓返程（有設定返程先），非通勤日／上班中兩種都唔抓，其餘狀態 Worker 唔提交通勤 ETA 任務

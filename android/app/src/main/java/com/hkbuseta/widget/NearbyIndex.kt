@@ -246,15 +246,15 @@ internal object NearbySearch {
         bufferMin: Int,
         excludeCo: String,
         excludeRouteNo: String,
-        nowMs: Long,
-        maxResults: Int = 1,
+        clock: () -> Long = { System.currentTimeMillis() },
         fetcher: (String, String, Long) -> List<EtaClient.OfficialEtaRow>? = { co, id, now -> EtaClient.fetchStopEtas(co, id, now) }
     ): Outcome {
         if (index == null) return Outcome(reason = "index_error")
         if (originLat.isNaN() || originLon.isNaN() || destLat.isNaN() || destLon.isNaN()) {
             return Outcome(reason = "no_location")
         }
-        val remainMin = (deadlineAt - nowMs) / 60_000.0
+        // v2.12.42：唔好全程沿用啟動時嘅 nowMs——網絡慢或者跨午夜時，要用當時真實時間判斷趕唔趕得切。
+        val remainMin = (deadlineAt - clock()) / 60_000.0
         if (remainMin <= 0.0) return Outcome(reason = "past_deadline")
 
         // 1) 目的地附近可落車站
@@ -367,7 +367,7 @@ internal object NearbySearch {
             val co = entry.value.first().route.co
             var lastRows: List<EtaClient.OfficialEtaRow>? = null
             for (id in stop.ids.take(3)) {
-                val rows = fetcher(co, id, nowMs)
+                val rows = fetcher(co, id, clock())
                 if (rows == null) continue
                 lastRows = rows
                 val hit = entry.value.any { plan -> rows.any { rowMatches(plan.route, it) } }
@@ -413,10 +413,11 @@ internal object NearbySearch {
                     for (t in row.etas) {
                         // 官方標明「原定／預定班次」唔係實時 GPS，唔當佢係實時可趕班次
                         if (t in row.nonRealtime) continue
-                        // 幾秒前剛到站嘅官方 ETA 唔好當仲趕得切
-                        if (t < nowMs - 15_000L) continue
+                        // 幾秒前剛到站嘅官方 ETA 唔好當仲趕得切；用評估嗰刻嘅實時時間，避免跨午夜用咗過期 now
+                        val evalNow = clock()
+                        if (t < evalNow - 15_000L) continue
                         val ev = BoardingLogic.evaluateTrip(
-                            etaAt = t, nowMs = nowMs, walkMin = plan.walkMin,
+                            etaAt = t, nowMs = evalNow, walkMin = plan.walkMin,
                             bufferMin = buffer, rideMin = plan.rideMin,
                             postWalkMin = plan.postWalkMin, deadlineAt = deadlineAt
                         )

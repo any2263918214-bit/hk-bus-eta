@@ -21,9 +21,7 @@ data class WidgetFavorite(
     val routeSeq: Int,
     val href: String,
     val walkMin: Int?,
-    val walkDist: Int?,
-    val webEta: Int?,
-    val webEtaAt: Long
+    val walkDist: Int?
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
@@ -42,8 +40,6 @@ data class WidgetFavorite(
         o.put("href", href)
         if (walkMin != null) o.put("walkMin", walkMin)
         if (walkDist != null) o.put("walkDist", walkDist)
-        if (webEta != null) o.put("webEta", webEta)
-        o.put("webEtaAt", webEtaAt)
         return o
     }
 
@@ -63,9 +59,7 @@ data class WidgetFavorite(
             routeSeq = o.optInt("routeSeq", 0),
             href = o.optString("href"),
             walkMin = optIntOrNull(o, "walkMin"),
-            walkDist = optIntOrNull(o, "walkDist"),
-            webEta = optIntOrNull(o, "webEta"),
-            webEtaAt = o.optLong("webEtaAt", 0L)
+            walkDist = optIntOrNull(o, "walkDist")
         )
 
         private fun optIntOrNull(o: JSONObject, name: String): Int? {
@@ -84,7 +78,6 @@ data class WidgetDisplay(
     val eta1: Int?,
     val eta2: Int?,
     val verdict: String,
-    val verdict2: String = "",
     val updatedAt: Long,
     val eta1At: Long? = null,
     val eta2At: Long? = null,
@@ -104,7 +97,6 @@ data class WidgetDisplay(
         if (eta1At != null) o.put("eta1At", eta1At)
         if (eta2At != null) o.put("eta2At", eta2At)
         o.put("verdict", verdict)
-        if (verdict2.isNotBlank()) o.put("verdict2", verdict2)
         o.put("updatedAt", updatedAt)
         if (remark1.isNotBlank()) o.put("remark1", remark1)
         if (remark2.isNotBlank()) o.put("remark2", remark2)
@@ -120,7 +112,6 @@ data class WidgetDisplay(
             eta1 = optIntOrNull(o, "eta1"),
             eta2 = optIntOrNull(o, "eta2"),
             verdict = o.optString("verdict", "none"),
-            verdict2 = o.optString("verdict2", ""),
             updatedAt = o.optLong("updatedAt", 0L),
             eta1At = optLongOrNull(o, "eta1At"),
             eta2At = optLongOrNull(o, "eta2At"),
@@ -467,9 +458,7 @@ object WidgetStore {
                 if (prev != null) {
                     fav = fav.copy(
                         walkMin = fav.walkMin ?: prev.walkMin,
-                        walkDist = fav.walkDist ?: prev.walkDist,
-                        webEta = fav.webEta ?: prev.webEta,
-                        webEtaAt = if (fav.webEta != null) fav.webEtaAt else prev.webEtaAt
+                        walkDist = fav.walkDist ?: prev.walkDist
                     )
                 }
                 dedup[fav.key] = fav

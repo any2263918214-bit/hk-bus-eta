@@ -506,9 +506,7 @@ internal object BoardingManager {
                     routeSeq = if (trip.gmbRouteSeq > 0) trip.gmbRouteSeq else ev.routeSeq,
                     href = "",
                     walkMin = null,
-                    walkDist = null,
-                    webEta = null,
-                    webEtaAt = 0L
+                    walkDist = null
                 )
                 EtaClient.fetchList(fav, 6)
             }
@@ -543,9 +541,7 @@ internal object BoardingManager {
                     routeSeq = if ((trip?.gmbRouteSeq ?: 0) > 0) trip!!.gmbRouteSeq else ev.routeSeq,
                     href = "",
                     walkMin = null,
-                    walkDist = null,
-                    webEta = null,
-                    webEtaAt = 0L
+                    walkDist = null
                 )
                 EtaClient.fetchList(fav, 6)
             }
