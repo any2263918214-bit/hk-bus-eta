@@ -1,0 +1,54 @@
+{
+  "format": "PEDG",
+  "version": 1,
+  "bytes": 35049380,
+  "sha256": "6d7a59528442357b9561962f517e75ed9f1ea7eda722f3675ec4822aff43ea8b",
+  "generated": "2026-12-20T03:18:05Z",
+  "source": "Lands Department 3D Pedestrian Network (CSDI)",
+  "sourceMeta": {
+    "service": "CSDI landsd_rcd_1637222018065_52265 PedestrianRoute",
+    "where": "1=1",
+    "bbox": [
+      22.1,
+      113.8,
+      22.6,
+      114.5
+    ],
+    "serverCount": 465892,
+    "fetched": 465892,
+    "uniqueIds": 465892,
+    "enabled": 465866,
+    "disabled": 26,
+    "generated": "2026-12-17T09:58:21Z"
+  },
+  "tileManifest": {
+    "tiles": 1048,
+    "nodes": 387147,
+    "edges": 476504,
+    "disabledEdges": 26,
+    "bytes": 72712625,
+    "fetchedFeatures": 465892,
+    "enabledFeatures": 465866,
+    "disabledFeatures": 26,
+    "lineParts": 465892,
+    "featureTileAssignments": 476504,
+    "noGeom": 0,
+    "emptyLines": 0,
+    "noId": 0
+  },
+  "unique": {
+    "nodes": 365073,
+    "edges": 465892,
+    "arcs": 863814,
+    "geomPoints": 1032128,
+    "names": 25212
+  },
+  "sectionsBytes": {
+    "header": 40,
+    "nodes": 3650730,
+    "edges": 10715516,
+    "geometry": 8257024,
+    "names": 600001,
+    "adjacency": 11826064
+  }
+}

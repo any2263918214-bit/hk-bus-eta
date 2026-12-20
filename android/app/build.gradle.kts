@@ -12,8 +12,8 @@ android {
         applicationId = "com.hkbuseta.widget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 49
-        versionName = "2.12.24"
+        versionCode = 64
+        versionName = "2.12.37"
     }
 
     val releaseStorePath = System.getenv("RELEASE_KEYSTORE_PATH")
@@ -38,6 +38,7 @@ android {
 
     buildTypes {
         release {
+            
             isMinifyEnabled = false
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")

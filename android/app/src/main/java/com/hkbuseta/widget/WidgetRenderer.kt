@@ -1235,15 +1235,15 @@ object WidgetRenderer {
     }
 
     private fun refreshIntent(context: Context): PendingIntent {
-        val intent = Intent(context, BusWidgetProvider::class.java).apply {
-            action = BusWidgetProvider.ACTION_REFRESH
-            // App 被強制停止後 package 處於 stopped state：明確允許喚醒已停止嘅包收刷新廣播，
-            // 否則第一次點刷新會跌落 root 點擊而打開 App。
-            addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+        val intent = Intent(context, WidgetRefreshActivity::class.java).apply {
+            action = "com.hkbuseta.widget.ACTION_WIDGET_REFRESH"
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or
+                Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
         }
-        return PendingIntent.getBroadcast(
+        // 新 requestCode（9021）確保唔會重用舊版嘅廣播 PendingIntent。
+        return PendingIntent.getActivity(
             context,
-            9001,
+            9021,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

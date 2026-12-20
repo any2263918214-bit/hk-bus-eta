@@ -119,6 +119,39 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     @JavascriptInterface
     fun isPro(): Boolean = true
 
+    /** 設定頁「匯出備份 JSON」：Android WebView 唔支援 blob 下載，改由原生寫入「下載」資料夾。 */
+    @JavascriptInterface
+    fun saveBackup(fileName: String?, content: String?): Boolean {
+        if (content.isNullOrEmpty() || content.length > 500_000) return false
+        val base = (fileName ?: "").replace(Regex("[^A-Za-z0-9._-]"), "_").take(80)
+            .ifBlank { "nextbus-backup.json" }
+        val name = if (base.endsWith(".json")) base else "$base.json"
+        return try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
+                    put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json")
+                    put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                    put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val resolver = appContext.contentResolver
+                val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
+                resolver.openOutputStream(uri)?.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+                values.clear()
+                values.put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } else {
+                val dir = appContext.getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS) ?: appContext.filesDir
+                dir.mkdirs()
+                java.io.File(dir, name).writeText(content, Charsets.UTF_8)
+            }
+            true
+        } catch (e: Exception) {
+            android.util.Log.w("NextBusWidget", "saveBackup failed", e)
+            false
+        }
+    }
+
     // ================= v2.12.21 追蹤詳情頁橋接 =================
     /** 俾 Web 詳情頁讀取目前手動追蹤班次（只含官方 ETA／站點／目的地座標，冇資料時回 null）。 */
     @JavascriptInterface

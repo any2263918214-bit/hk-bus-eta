@@ -1118,6 +1118,13 @@ svg{width:20px;height:20px;display:block}
 .nr-eta i{font-style:normal;font-size:11.5px;line-height:1;font-weight:700;color:var(--ink2)}
 .nr-eta-soon b{font-size:25px;line-height:1;letter-spacing:-.04em;white-space:nowrap}
 .nr-eta-none{min-width:58px;text-align:center;font-size:11.5px;line-height:1.25;font-weight:700;color:var(--ink3);flex:none}
+.nr-eta-box,.fav-eta-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none}
+.eta-sched,.eb-sched,.tl-sched,.tp-sched{font-style:normal;font-weight:700;font-size:9.5px;line-height:1.3;color:#A05A00;background:rgba(255,159,10,.14);border-radius:5px;padding:1px 5px;white-space:nowrap}
+[data-theme="dark"] .eta-sched,[data-theme="dark"] .eb-sched,[data-theme="dark"] .tl-sched,[data-theme="dark"] .tp-sched{color:#FFC46B;background:rgba(255,196,107,.16)}
+.eb-sched{font-size:9px;padding:1px 4px;letter-spacing:0}
+.eb-mini{font-style:normal;font-size:9px;font-weight:700;color:#FFC46B;margin-left:2px}
+.tl-sched{font-size:9px;padding:0 4px;margin-left:4px}
+.tp-sched{display:inline-block;margin-left:3px;font-size:9px;vertical-align:1px}
 
 .fav-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:14px 0}
 .fav-text{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -2635,6 +2642,19 @@ function minsLeft(iso){
   if(m < -1) return null;   /* 已過站超過 1 分鐘：視為失效，不再顯示「即將到站」 */
   return m < 0 ? 0 : m;
 }
+/* 官方備註明示「原定班次／預定」＝非實時 GPS 追蹤班次，UI 必須如實標示，唔可以當成實時 */
+function isScheduledRemark(rmk){ return /原定|預定|預約|定時/.test(String(rmk || '')); }
+/* 從一批官方 ETA 中取最早而仍有效的一班，保留官方備註（時間與備註不可分開，否則會漏標「原定班次」） */
+function bestEtaOf(list, pred){
+  let best = null;
+  (list || []).forEach(function(e){
+    if(!e || !e.eta || (pred && !pred(e))) return;
+    const m = minsLeft(e.eta);
+    if(m === null) return;
+    if(!best || m < best.m) best = {m: m, rmk: e.rmk || e.rmk_tc || ''};
+  });
+  return best;
+}
 
 function etaAtStop(id, force){
   const c = C.stop[id];
@@ -3195,8 +3215,8 @@ function ensureHistEta(force){
     if(state.pending['hist:' + key]) return;
     state.pending['hist:' + key] = 1;
     const co = rco(h.r);
-    const finish = function(m, err){
-      C.hist[key] = {t: Date.now(), m: m, err: err || 0};
+    const finish = function(m, err, rmk){
+      C.hist[key] = {t: Date.now(), m: m, rmk: rmk || '', err: err || 0};
       delete state.pending['hist:' + key];
       if(onScreen('nearby') && state.geo.status !== 'ok') renderCoalesced('nearby', null, 100);
     };
@@ -3215,18 +3235,14 @@ function ensureHistEta(force){
       ]).then(function(res){
         const seq = res[0], etas = res[1] || [];
         if(!seq){ finish(null); return; }
-        const mine = etas.filter(function(e){ return e.dir === h.b && +e.seq === seq && e.eta; })
-          .map(function(e){ return minsLeft(e.eta); })
-          .filter(function(m){ return m !== null; }).sort(function(a, b){ return a - b; });
-        finish(mine.length ? mine[0] : null);
+        const best = bestEtaOf(etas, function(e){ return e.dir === h.b && +e.seq === seq; });
+        finish(best ? best.m : null, 0, best ? best.rmk : '');
       }).catch(function(){ finish(null, 1); });
       return;
     }
     stopEtaList(h.stop, force).then(function(list){
-      const mine = (list || []).filter(function(e){ return e.routeKey === h.r && e.eta; })
-        .map(function(e){ return minsLeft(e.eta); })
-        .filter(function(m){ return m !== null; }).sort(function(a, b){ return a - b; });
-      finish(mine.length ? mine[0] : null);
+      const best = bestEtaOf(list, function(e){ return e.routeKey === h.r; });
+      finish(best ? best.m : null, 0, best ? best.rmk : '');
     }).catch(function(){ finish(null, 1); });
   });
 }
@@ -3353,7 +3369,8 @@ function ensureRoute(rKey, bound, force){
   Promise.all(sts.map(function(s){
     return Promise.all([
       routeStops(rno(rKey), bound, s).catch(function(){ return []; }),
-      etaOnRoute(rno(rKey), s).catch(function(){ return []; })
+      etaOnRoute(rno(rKey), s).then(function(list){ return {ok: true, list: list || []}; })
+        .catch(function(){ return {ok: false, list: []}; })
     ]);
   })).then(function(pairs){
     const base = pairs[0] || [[], []];
@@ -3367,7 +3384,8 @@ function ensureRoute(rKey, bound, force){
       const seqMap = {};
       const stopList = (pairs[i] && pairs[i][0]) || [];
       stopList.forEach(function(x){ seqMap[+x.seq] = x.stop; });
-      const etas = ((pairs[i] && pairs[i][1]) || []).filter(function(e){ return e.dir === bound; });
+      const etaPack = (pairs[i] && pairs[i][1]) || {ok: true, list: []};
+      const etas = (etaPack.list || []).filter(function(e){ return e.dir === bound; });
       etas.forEach(function(e){
         const sid = seqMap[+e.seq];
         if(!sid) return;
@@ -3379,10 +3397,14 @@ function ensureRoute(rKey, bound, force){
         flat.push(item);
       });
     });
+    /* 官方 ETA 讀取失敗時要明示「未能更新」，不可將空清單當成「官方預報」 */
+    const etaFails = pairs.filter(function(p){ return p && p[1] && p[1].ok === false; }).length;
     state.rData = {
       key: key, at: Date.now(), co: 'KMB', rKey: rKey, route: rno(rKey), routeId: '',
       bound: bound, st: st, sts: sts,
-      stops: stops, etas: flat, byStop: byStop, err: stops.length ? '' : 'on'
+      stops: stops, etas: flat, byStop: byStop, err: stops.length ? '' : 'on',
+      etaErr: etaFails > 0 && etaFails >= sts.length ? 1 : '',
+      partialErr: etaFails > 0 && etaFails < sts.length ? 1 : ''
     };
     if(stops.length){ noteRouteEtas(state.rData); snapSave(state.rData); }
   }).catch(function(){
@@ -3489,17 +3511,15 @@ function etaStopRoute(rKey, bound, stopId, key, after, force){
   if(force) delete C.hist[key];
   if(state.pending['sr:' + key]) return;
   state.pending['sr:' + key] = 1;
-  const finish = function(m, err){
-    C.hist[key] = {t: Date.now(), m: m, err: err || 0};
+  const finish = function(m, err, rmk){
+    C.hist[key] = {t: Date.now(), m: m, rmk: rmk || '', err: err || 0};
     delete state.pending['sr:' + key];
     if(after) after();
   };
   if(rco(rKey) !== 'KMB'){
     stopEtaList(stopId, force).then(function(list){
-      const mine = (list || []).filter(function(e){ return e.routeKey === rKey && e.eta; })
-        .map(function(e){ return minsLeft(e.eta); })
-        .filter(function(m){ return m !== null; }).sort(function(a, b){ return a - b; });
-      finish(mine.length ? mine[0] : null);
+      const best = bestEtaOf(list, function(e){ return e.routeKey === rKey; });
+      finish(best ? best.m : null, 0, best ? best.rmk : '');
     }).catch(function(){ finish(null, 1); });
     return;
   }
@@ -3521,13 +3541,11 @@ function etaStopRoute(rKey, bound, stopId, key, after, force){
     items.forEach(function(it){
       map[it.st] = it.seq;
       if(!it.seq) return;
-      it.etas.filter(function(e){ return e.dir === bound && +e.seq === it.seq && e.eta; })
-        .map(function(e){ return minsLeft(e.eta); })
-        .filter(function(m){ return m !== null; })
-        .forEach(function(m){ if(best === null || m < best) best = m; });
+      const one = bestEtaOf(it.etas, function(e){ return e.dir === bound && +e.seq === it.seq; });
+      if(one && (best === null || one.m < best.m)) best = one;
     });
     C.histseq[key] = {map: map};
-    finish(best);
+    finish(best ? best.m : null, 0, best ? best.rmk : '');
   }).catch(function(){ finish(null, 1); });
 }
 function ensureSavedStopEta(force){
@@ -3564,8 +3582,8 @@ function ensureSaved(force){
     if(!force && f && Date.now() - f.at < CACHE_TTL) return;
     if(state.pending['fav:' + rKey]) return;
     state.pending['fav:' + rKey] = 1;
-    const done = function(m, label, dist, dest, orig){
-      state.favData[rKey] = {at: Date.now(), m: m, label: label, dist: dist, dest: dest, orig: orig};
+    const done = function(m, label, dist, dest, orig, rmk){
+      state.favData[rKey] = {at: Date.now(), m: m, rmk: rmk || '', label: label, dist: dist, dest: dest, orig: orig};
       delete state.pending['fav:' + rKey];
       if(onScreen('saved')) renderCoalesced('saved', null, 120);
     };
@@ -3577,10 +3595,8 @@ function ensureSaved(force){
         const dist = p && sm.la ? distM(p, sm) : null;
         const label = sm.name || '總站';
         stopEtaList(first, force).then(function(list){
-          const mine = (list || []).filter(function(e){ return e.routeKey === rKey && e.eta; })
-            .map(function(e){ return minsLeft(e.eta); }).filter(function(m){ return m !== null; })
-            .sort(function(a, b){ return a - b; });
-          done(mine.length ? mine[0] : null, label, dist, row.dest || '', row.orig || '');
+          const best = bestEtaOf(list, function(e){ return e.routeKey === rKey; });
+          done(best ? best.m : null, label, dist, row.dest || '', row.orig || '', best ? best.rmk : '');
         }).catch(function(){ done(null, label, dist, row.dest || '', row.orig || ''); });
       });
       return;
@@ -3603,10 +3619,9 @@ function ensureSaved(force){
         });
         if(best && best.d < 1200){ seq = best.s.seq; label = best.s.name || '途中站'; dist = best.d; }
       }
-      const list = res[1].filter(function(e){ return e.dir === 'O' && +e.seq === seq; })
-        .sort(function(a, b){ return (minsLeft(a.eta) === null ? 9999 : minsLeft(a.eta)) - (minsLeft(b.eta) === null ? 9999 : minsLeft(b.eta)); });
+      const best = bestEtaOf(res[1], function(e){ return e.dir === 'O' && +e.seq === seq; });
       const row = rowOfKey(rKey, 'O') || {};
-      done(list.length ? minsLeft(list[0].eta) : null, label, dist, row.dest || '', row.orig || '');
+      done(best ? best.m : null, label, dist, row.dest || '', row.orig || '', best ? best.rmk : '');
     }).catch(function(){
       done(null, '讀取失敗', null, '', '');
     });
@@ -4361,6 +4376,7 @@ function mtrPickBody(field){
 
 /* 港鐵站詳情頁 */
 function viewMtr(code){
+  if(!code) return viewMtrPick('o');
   const s = mtrS(code);
   if(!s){
     return '<header class="topbar"><button class="back-btn" data-act="back">' + I.back + '</button>'
@@ -4502,10 +4518,14 @@ function etaFirst(r){
   return r && r.next ? r.next.m : null;
 }
 /* 附近页 / 收藏页的大字 ETA 单元格（对齐截图：蓝色大数字 + 下方「分鐘」） */
-function bigEtaCell(m){
+function bigEtaCell(m, rmk){
   if(m === null || m === undefined) return '<span class="nr-eta-none">沒有預報</span>';
-  if(m <= 0) return '<span class="nr-eta nr-eta-soon"><b>即將</b><i>到站</i></span>';
-  return '<span class="nr-eta"><b>' + m + '</b><i>分鐘</i></span>';
+  const main = m <= 0
+    ? '<span class="nr-eta nr-eta-soon"><b>即將</b><i>到站</i></span>'
+    : '<span class="nr-eta"><b>' + m + '</b><i>分鐘</i></span>';
+  return isScheduledRemark(rmk)
+    ? '<span class="nr-eta-box"><em class="eta-sched">預定班次</em>' + main + '</span>'
+    : main;
 }
 
 /* 附近车站卡 */
@@ -4527,7 +4547,7 @@ function cardHTML(g){
         + chip(r.route, r.co)
         + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name"><span class="scroll-text">' + esc(r.dest) + '</span></span></span>'
         + '<span class="nr-sub"><span class="scroll-text">' + esc(g.name) + '</span></span></span>'
-        + bigEtaCell(etaFirst(r))
+        + bigEtaCell(etaFirst(r), r.next && r.next.rmk)
         + '</li>';
     }).join('');
   }
@@ -4564,7 +4584,7 @@ function histRow(h){
     + chip(rno(h.r), rco(h.r))
     + '<span class="nr-main"><span class="nr-dest"><span class="dir">往</span><span class="dest-name"><span class="scroll-text">' + esc(row.dest || '') + '</span></span></span>'
     + (stopName ? '<span class="nr-sub"><span class="scroll-text">' + esc(stopName) + '</span></span>' : '') + '</span>'
-    + (h.stop ? (c ? bigEtaCell(c.m) : '<span class="nr-eta-none">' + I.spin + '<span>讀取中</span></span>') : '<span class="nr-eta-none">—</span>')
+    + (h.stop ? (c ? bigEtaCell(c.m, c.rmk) : '<span class="nr-eta-none">' + I.spin + '<span>讀取中</span></span>') : '<span class="nr-eta-none">—</span>')
     + '</li>';
 }
 function defaultRoutes(n){
@@ -5029,9 +5049,14 @@ function viewRoute(rKey, params){
   const full = fullFareOf(rKey);
 
   /* 副標題吃掉原本獨立一行「數據來源 · 時間」，少佔一行高度 */
-  const subTxt = (!d ? (coInfo.name + ' 實時到站')
+  const upcoming = (d && !d.offline && d.etas) ? d.etas.filter(function(e){ return e && e.eta && minsLeft(e.eta) !== null; }) : [];
+  const hasLiveEta = upcoming.some(function(e){ return !isScheduledRemark(e.rmk_tc || e.rmk); });
+  const subTxt = (!d ? (coInfo.name + ' 官方預報')
     : d.offline ? (coInfo.name + ' · 離線站序 ' + hkClock(d.snapAt))
-    : (coInfo.name + ' 官方實時 · ' + clockSec()));
+    : (d.etaErr || d.partialErr) ? (coInfo.name + ' · 到站時間未能更新')
+    : upcoming.length && !hasLiveEta ? (coInfo.name + ' 官方預報 · 預定班次 · ' + clockSec())
+    : upcoming.length ? (coInfo.name + ' 官方實時 · ' + clockSec())
+    : (coInfo.name + ' 官方預報 · ' + clockSec()));
 
   const head = '<header class="topbar">'
     + '<button class="back-btn" data-act="back" aria-label="返回">' + I.back + '</button>'
@@ -5099,25 +5124,29 @@ function viewRoute(rKey, params){
   }
   state.focusStop = focus ? focus.key : '';
   const fEtas = focus ? etasAt(focus).filter(function(e){ return e.eta; })
-    .map(function(e){ return minsLeft(e.eta); })
-    .filter(function(m){ return m !== null; })
-    .sort(function(a, b){ return a - b; }) : [];
-  const m1 = fEtas.length ? fEtas[0] : null;
-  const m2 = fEtas.length > 1 ? fEtas[1] : null;
-  const m3 = fEtas.length > 2 ? fEtas[2] : null;
+    .map(function(e){ return {m: minsLeft(e.eta), rmk: e.rmk_tc || e.rmk || ''}; })
+    .filter(function(x){ return x.m !== null; })
+    .sort(function(a, b){ return a.m - b.m; }) : [];
+  const m1 = fEtas.length ? fEtas[0].m : null;
+  const m2 = fEtas.length > 1 ? fEtas[1].m : null;
+  const m3 = fEtas.length > 2 ? fEtas[2].m : null;
+  const r1 = fEtas.length ? fEtas[0].rmk : '';
+  const r2 = fEtas.length > 1 ? fEtas[1].rmk : '';
+  const r3 = fEtas.length > 2 ? fEtas[2].rmk : '';
 
   const focusErr = focus && d.stopErr && d.stopErr[focus.id] && m1 === null;
   const bigTxt = d.offline ? '離線'
     : (m1 === null ? (focusErr ? '暫時失敗' : '暫無預報') : (m1 <= 0 ? '即將到站' : null));
   const heroCard = '<div class="eta-bar">'
     + '<div class="eb-left"><div class="eb-lab"><i></i><span>下一班</span>'
-    +   '<span class="eb-stop">' + esc(focus ? focus.name : '沿線車站載入中') + '</span></div>'
+    +   '<span class="eb-stop">' + esc(focus ? focus.name : '沿線車站載入中') + '</span>'
+    +   (isScheduledRemark(r1) ? '<span class="eb-sched">預定班次</span>' : '') + '</div>'
     +   (bigTxt ? '<b class="eb-big">' + bigTxt + '</b>'
              : '<b class="eb-big num">' + m1 + '<span class="u">分鐘</span></b>')
     + '</div>'
     + '<div class="eb-right">'
-    +   (m2 !== null ? '<div class="eb-nrow"><span class="k">隨後</span><b>' + m2 + '</b><span class="u">分</span></div>' : '')
-    +   (m3 !== null ? '<div class="eb-nrow"><span class="k">再過</span><b>' + m3 + '</b><span class="u">分</span></div>' : '')
+    +   (m2 !== null ? '<div class="eb-nrow"><span class="k">隨後</span><b>' + m2 + '</b><span class="u">分</span>' + (isScheduledRemark(r2) ? '<em class="eb-mini">預定</em>' : '') + '</div>' : '')
+    +   (m3 !== null ? '<div class="eb-nrow"><span class="k">再過</span><b>' + m3 + '</b><span class="u">分</span>' + (isScheduledRemark(r3) ? '<em class="eb-mini">預定</em>' : '') + '</div>' : '')
     + '</div>'
     + '</div>';
 
@@ -5130,7 +5159,7 @@ function viewRoute(rKey, params){
         return (x === null ? 9999 : x) - (y === null ? 9999 : y);
       })
       .slice(0, 3);
-    const et = list.map(function(e){ return minsLeft(e.eta); }).filter(function(m){ return m !== null; });
+    const et = list.map(function(e){ return {m: minsLeft(e.eta), rmk: e.rmk_tc || e.rmk || ''}; }).filter(function(x){ return x.m !== null; });
     const here = p && distM(p, s) < 120;
     const open = state.openStop === s.id;
     const isDest = ride && ride.destKey === s.key;
@@ -5139,8 +5168,8 @@ function viewRoute(rKey, params){
       + '<span class="tl-dot"></span>'
       + '<span class="tl-name"><span class="nm">' + esc(s.name) + '</span>'
       +   (isDest ? '<span class="dest-tag">下車</span>' : '') + (here ? '<span class="here-tag">你在此</span>' : '') + '</span>'
-      + '<span class="tl-eta' + (et.length && et[0] <= 1 ? ' soon' : '') + (d.stopErr && d.stopErr[s.id] && !et.length ? ' err' : '') + '">'
-      +   (et.length ? (et[0] <= 0 ? '即將到站' : et[0] + ' 分') : (d.stopErr && d.stopErr[s.id] ? '未能更新' : '—')) + '</span>'
+      + '<span class="tl-eta' + (et.length && et[0].m <= 1 ? ' soon' : '') + (d.stopErr && d.stopErr[s.id] && !et.length ? ' err' : '') + '">'
+      +   (et.length ? (et[0].m <= 0 ? '即將到站' : et[0].m + ' 分') + (isScheduledRemark(et[0].rmk) ? '<em class="tl-sched">預定</em>' : '') : (d.stopErr && d.stopErr[s.id] ? '未能更新' : '—')) + '</span>'
       + '<span class="tl-chev' + (open ? ' up' : '') + '">' + I.chev + '</span>'
       + '</li>';
     if(open){
@@ -5206,7 +5235,7 @@ function stopPanel(d, s, list, index, coInfo){
       + '<span class="tp-tag">' + tags[k] + '</span>'
       + '<span class="tp-min"' + (m === null ? ' data-none="1"' : (m <= 0 ? ' data-full="1"' : '')) + '>'
       +   (m === null ? '—' : (m <= 0 ? '即將到站' : m + '<i>分</i>')) + '</span>'
-      + '<span class="tp-clock">' + (e ? hhmm(e.eta) : '—') + '</span>'
+      + '<span class="tp-clock">' + (e ? hhmm(e.eta) : '—') + (e && isScheduledRemark(e.rmk_tc || e.rmk) ? '<em class="tp-sched">預定</em>' : '') + '</span>'
       + '</div>';
   }
   const destLine = (coInfo ? coInfo.name + ' 開往 ' + esc(endName) : '開往 ' + esc(endName))
@@ -5740,11 +5769,12 @@ function searchResults(){
     if(sc >= 99) return;
     rHit.push({r: r, sc: sc});
   });
-  /* 同号同公司同起终点只留一条（九巴的常规班次优先；小巴同一号码的重复变体也并成一条） */
+  /* 同一路線頁（rKey＋方向）只留一條：九巴／龍運不同服務類型共用同一詳情頁，
+     若只按起終點名去重，官方名稱有細微差異時會出現兩行完全相同的搜尋結果。 */
   const seen = {}, ded = [];
   rHit.forEach(function(o){
     const r = o.r;
-    const k = (r.co || 'KMB') + '.' + r.route + '|' + normName(r.orig) + '|' + normName(r.dest);
+    const k = (r.rKey || ((r.co || 'KMB') + '.' + r.route + '.' + (r.routeId || ''))) + '|' + r.bound;
     if(seen[k]) return;
     seen[k] = 1;
     ded.push(o);
@@ -5852,7 +5882,7 @@ function favRows(){
       kind: 'route', key: 'r:' + rKey,
       href: '#/route/' + encodeURIComponent(rKey) + '?b=O',
       r: rno(rKey), co: rco(rKey), dest: row.dest || '', sub: row.orig ? '全程 · ' + row.orig : '全程',
-      m: f && f.m !== undefined ? f.m : null, at: f && f.at ? f.at : 0, ready: !!f
+      m: f && f.m !== undefined ? f.m : null, rmk: f && f.rmk ? f.rmk : '', at: f && f.at ? f.at : 0, ready: !!f
     });
   });
   savedStopList().forEach(function(e){
@@ -5865,7 +5895,7 @@ function favRows(){
         kind: 'stop', key: 's:' + e.id,
         href: '#/route/' + encodeURIComponent(e.r) + '?b=' + b + '&s=' + encodeURIComponent(e.id),
         r: rno(e.r), co: rco(e.r), dest: row.dest || '', sub: s.name || '',
-        m: c && c.m !== undefined ? c.m : null, ready: !!c
+        m: c && c.m !== undefined ? c.m : null, rmk: c && c.rmk ? c.rmk : '', ready: !!c
       });
       return;
     }
@@ -5876,7 +5906,7 @@ function favRows(){
         kind: 'stop', key: 's:' + e.id,
         href: '#/route/' + encodeURIComponent(first.routeKey) + '?b=' + first.dir + '&s=' + encodeURIComponent(e.id),
         r: first.route, co: first.co, dest: first.dest || '', sub: s.name || '',
-        m: etaFirst(first), ready: true
+        m: etaFirst(first), rmk: first.next && first.next.rmk ? first.next.rmk : '', ready: true
       });
     } else {
       out.push({kind: 'stop', key: 's:' + e.id, href: '#/stop/' + encodeURIComponent(e.id), r: '', co: '', dest: '', sub: s.name || '', m: null, ready: false});
@@ -5892,8 +5922,12 @@ function favEtaHTML(x){
   if(!x.ready) return '<span class="eta-none">' + I.spin + '</span>';
   if(x.at && Date.now() - x.at > 15 * 60000) return '<span class="eta-none">資料過期</span>';
   if(x.m === null) return '<span class="eta-none">無預報</span>';
-  if(x.m <= 0) return '<span class="fav-eta fav-eta-soon"><b>即將</b><i>到站</i></span>';
-  return '<span class="fav-eta"><b>' + x.m + '</b><i>分鐘</i></span>';
+  const main = x.m <= 0
+    ? '<span class="fav-eta fav-eta-soon"><b>即將</b><i>到站</i></span>'
+    : '<span class="fav-eta"><b>' + x.m + '</b><i>分鐘</i></span>';
+  return isScheduledRemark(x.rmk)
+    ? '<span class="fav-eta-box"><em class="eta-sched">預定班次</em>' + main + '</span>'
+    : main;
 }
 function favRowHTML(x, edit){
   const body = (x.r ? chip(x.r, x.co) : '<span class="fav-no">—</span>')
@@ -6790,20 +6824,35 @@ function commuteFetchStops(rKey, bound){
       .sort(function(a, b){ return a.seq - b.seq; });
   });
 }
+function commuteStopsCache(which){
+  const f = which === 'ret' ? 'commuteRetStopsMap' : 'commuteStopsMap';
+  if(!state[f] || typeof state[f] !== 'object') state[f] = {};
+  return state[f];
+}
+function commuteStopsRec(rKey, bound, which){
+  if(!rKey || !bound) return null;
+  const cache = commuteStopsCache(which);
+  return cache[commuteStopsKey(rKey, bound)] || null;
+}
 function commuteEnsureStops(rKey, bound, which){
   if(!rKey || !DB.byRoute || !DB.byRoute[rKey]) return;
-  const field = which === 'ret' ? 'commuteRetStops' : 'commuteStops';
   const key = commuteStopsKey(rKey, bound);
-  const cur = state[field];
-  if(cur && cur.key === key){
+  /* v2.12.28：站序快取改用 keyed map。以前係全頁一個 state.commuteStops 單格，
+     編輯新路線（例如 CTB N930）時小工具同時讀舊通勤（KMB 31），兩個 key 互相覆蓋，
+     觸發 render → 覆蓋 → fetch → render 每 100ms 一次，畫面永遠卡「正在讀取官方站序」。 */
+  const cache = commuteStopsCache(which);
+  const cur = cache[key];
+  if(cur){
     if(cur.loading || (cur.list && cur.list.length)) return;
     /* 失敗後 10 秒內唔自動重試，避免 render → 失敗 → render 無限打官方接口；用戶可按「重試」 */
     if(cur.err && Date.now() - (cur.at || 0) < 10000) return;
   }
-  state[field] = {key: key, list: null, loading: true, err: '', at: Date.now()};
+  const rec = {key: key, list: null, loading: true, err: '', at: Date.now()};
+  cache[key] = rec;
   commuteFetchStops(rKey, bound).then(function(list){
-    if(!state[field] || state[field].key !== key) return;
-    state[field] = {key: key, list: list, loading: false, err: list.length ? '' : 'empty', at: Date.now()};
+    const c2 = commuteStopsCache(which);
+    if(c2[key] !== rec) return;
+    c2[key] = {key: key, list: list, loading: false, err: list.length ? '' : 'empty', at: Date.now()};
     if(which !== 'ret'){
       if(state.commuteRide && state.commuteRide.key.indexOf(key + '|') !== 0) state.commuteRide = null;
       const cmNow = state.commute;
@@ -6815,8 +6864,9 @@ function commuteEnsureStops(rKey, bound, which){
     }
     commuteRenderIfOn();
   }).catch(function(){
-    if(!state[field] || state[field].key !== key) return;
-    state[field] = {key: key, list: null, loading: false, err: 'on', at: Date.now()};
+    const c2 = commuteStopsCache(which);
+    if(c2[key] !== rec) return;
+    c2[key] = {key: key, list: null, loading: false, err: 'on', at: Date.now()};
     commuteRenderIfOn();
   });
 }
@@ -6892,9 +6942,9 @@ function commuteKmbJtFetch(jtKey, rkey, no, bParam, svc, s1, s2){
     .catch(function(){ clearTimeout(tm); finish(0, false); });
 }
 function commuteRideGet(cfg){
-  const st = state.commuteStops;
   const key = commuteStopsKey(cfg.routeKey, cfg.bound);
-  if(!st || st.key !== key){
+  const st = commuteStopsRec(cfg.routeKey, cfg.bound);
+  if(!st){
     commuteEnsureStops(cfg.routeKey, cfg.bound);
     return {min: null, status: 'loading', key: ''};
   }
@@ -6951,14 +7001,14 @@ function commuteValidPath(path){
   return true;
 }
 function commuteSrcLabel(src){
-  if(src === 'gov') return '政府行人路網';
-  if(src === 'osrm') return 'OSRM';
-  if(src === 'valhalla') return 'Valhalla';
+  if(src === 'gov') return '政府 3D 行人路網';
+  if(src === 'osrm') return 'OSRM（後備）';
+  if(src === 'valhalla') return 'Valhalla（後備）';
   if(src === 'same') return '落車即到';
   return '';
 }
-/* 去程：用 WALK_ROUTE.best（政府行人路網 / OSRM / Valhalla 三源比較，取最短可行走路線） */
-const CM_WALK_LS = 'bt.cmWalk.v1';
+/* 去程：用 WALK_ROUTE.best（地政總署 3D 行人路網全港圖最短路；未能連接時才如實標示後備） */
+const CM_WALK_LS = 'bt.cmWalk.v3';
 function cmWalkStore(){
   try{
     const o = JSON.parse(localStorage.getItem(CM_WALK_LS) || '{}');
@@ -6991,7 +7041,7 @@ function cmWalkPut(boardStop, rec){
 }
 /* 上次算好嘅上車步行路線：即刻畫返出嚟，再喺背景更新，避免每次開卡都轉圈。
    v2.12.16：另外保存「早上出門方案」快照；返工後／收工後唔再用地盤／公司 GPS 重算早上步行。 */
-const CM_MORNING_LS = 'bt.cmMorningWalk.v1';
+const CM_MORNING_LS = 'bt.cmMorningWalk.v3';
 let CM_MORNING_HOME = {sig: '', busy: false, at: 0, failed: false};
 function cmMorningSig(cfg){
   if(!cfg) return '';
@@ -7189,7 +7239,7 @@ function commuteEnsureWalk(cfg, force, opts){
   const req = Promise.resolve().then(function(){
     if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.best !== 'function') return null;
     return WALK_ROUTE.best([+p.la, +p.lo], [+bs.la, +bs.lo], function(first){
-      /* 第一個可用路線（通常 1 秒內）先畫出嚟，唔使等三源比較完 */
+      /* 第一個可用路線先畫出嚟，唔使等後備路線 */
       if(state.commuteWalkSeq !== seq) return;
       if(!state.commuteWalk || state.commuteWalk.key !== pkey) return;
       if(state.commuteWalk.path && !state.commuteWalk.est) return;
@@ -7273,7 +7323,7 @@ function commuteDestWalkKey(cfg){
   return cfg.alightStop + '|' + (+cfg.dest.la).toFixed(5) + ',' + (+cfg.dest.lo).toFixed(5);
 }
 /* 上次算好嘅落車後步行時間：Android 小工具同步嗰陣就算未開過通勤頁，都有真實結果可用 */
-const CM_DEST_LS = 'bt.cmDestWalk.v1';
+const CM_DEST_LS = 'bt.cmDestWalk.v3';
 function cmDestWalkStore(){
   try{
     const o = JSON.parse(localStorage.getItem(CM_DEST_LS) || '{}');
@@ -7945,7 +7995,7 @@ function commuteEnsureView(params){
     /* 保留巴士欄位資料：即使而家揀咗港鐵／轉乘，切返巴士都唔會唔見 */
     if(draft.bus.routeKey && draft.bus.bound && DB.byRoute && DB.byRoute[draft.bus.routeKey]){
       commuteEnsureStops(draft.bus.routeKey, draft.bus.bound);
-      const st = state.commuteStops;
+      const st = commuteStopsRec(draft.bus.routeKey, draft.bus.bound);
       const key = commuteStopsKey(draft.bus.routeKey, draft.bus.bound);
       if(st && st.key === key && st.list && st.list.length) commuteNormalizeDraft(draft, st.list);
     }
@@ -7953,7 +8003,7 @@ function commuteEnsureView(params){
       commuteDraftSyncRet(draft);
       if(draft.ret.bus.routeKey && draft.ret.bus.bound && DB.byRoute && DB.byRoute[draft.ret.bus.routeKey]){
         commuteEnsureStops(draft.ret.bus.routeKey, draft.ret.bus.bound, 'ret');
-        const rSt = state.commuteRetStops;
+        const rSt = commuteStopsRec(draft.ret.bus.routeKey, draft.ret.bus.bound, 'ret');
         const rKey = commuteStopsKey(draft.ret.bus.routeKey, draft.ret.bus.bound);
         if(rSt && rSt.key === rKey && rSt.list && rSt.list.length) commuteNormalizeRetDraft(draft, rSt.list);
       }
@@ -8056,7 +8106,7 @@ function cmsRetBoardName(d){
   }
   if(!r || !r.boardStop) return '返程上車站';
   const key = commuteStopsKey(r.routeKey, r.bound);
-  const rs = state.commuteRetStops && state.commuteRetStops.key === key ? state.commuteRetStops : null;
+  const rs = commuteStopsRec(r.routeKey, r.bound, 'ret');
   const st = cmsStopByKey(rs && rs.list, r.boardStop);
   return st && st.name ? st.name : '返程上車站';
 }
@@ -9117,7 +9167,7 @@ function commuteMapSlotHtml(leg, data){
   if(data.status === 'ok') return '<div class="cm-map-slot" id="' + id + '" data-cm-map="' + leg + '"></div>';
   if(data.status === 'loading'){
     return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state">' + I.spin
-      + '<b>正在比對最短可行走路線…</b><span>政府行人路網、OSRM、Valhalla 各自計最短路，再取最短</span></div></div>';
+      + '<b>正在用政府行人路網計最短路…</b><span>地政總署 3D 行人道路網全港官方圖（465,892 段）逐段計算最短路徑</span></div></div>';
   }
   if(data.status === 'nopos'){
     return '<div class="cm-map-slot cm-map-slot-state"><div class="cm-map-state"><b>未取得目前位置</b>'
@@ -9163,7 +9213,7 @@ function commuteLegCard(leg, cfg, walk){
       foot = '<div class="cm-leg-foot"><span>' + (via.length ? '途經 ' + esc(via.join(' · ')) : '已選最短可行走路線') + '</span>'
         + '<span class="cm-src-badge">' + esc(commuteSrcLabel(data.src) || '最短路線') + '</span></div>';
     } else if(data && data.status === 'loading'){
-      foot = '<div class="cm-leg-foot"><span>比對政府行人路網／OSRM／Valhalla</span><span class="cm-src-badge">計算中</span></div>';
+      foot = '<div class="cm-leg-foot"><span>政府 3D 行人路網計算中</span><span class="cm-src-badge">計算中</span></div>';
     } else if(data && data.status === 'manual'){
       foot = '<div class="cm-leg-foot"><span>手動填寫步行時間，未計算路線圖</span><span class="cm-src-badge">手動</span></div>';
     } else if(data && data.status === 'nopos'){
@@ -9205,7 +9255,7 @@ function commuteLegCard(leg, cfg, walk){
       foot = '<div class="cm-leg-foot"><span>' + esc(viaTxt) + '</span>'
         + '<span class="cm-src-badge">' + esc(commuteSrcLabel(data.src) || '最短路線') + '</span></div>';
     } else if(data && data.status === 'loading'){
-      foot = '<div class="cm-leg-foot"><span>比對政府行人路網／OSRM／Valhalla</span><span class="cm-src-badge">計算中</span></div>';
+      foot = '<div class="cm-leg-foot"><span>政府 3D 行人路網計算中</span><span class="cm-src-badge">計算中</span></div>';
     } else {
       foot = '<div class="cm-leg-foot"><span>未能取得落車後最短步行路線</span><span class="cm-src-badge">重試</span></div>';
     }
@@ -9247,7 +9297,7 @@ function commuteLegCard(leg, cfg, walk){
       foot = '<div class="cm-leg-foot"><span>' + esc(viaTxt) + '</span>'
         + '<span class="cm-src-badge">' + esc(commuteSrcLabel(data.src) || '最短路線') + '</span></div>';
     } else if(data && data.status === 'loading'){
-      foot = '<div class="cm-leg-foot"><span>比對政府行人路網／OSRM／Valhalla</span><span class="cm-src-badge">計算中</span></div>';
+      foot = '<div class="cm-leg-foot"><span>政府 3D 行人路網計算中</span><span class="cm-src-badge">計算中</span></div>';
     } else {
       foot = '<div class="cm-leg-foot"><span>未能取得公司／學校去返程站嘅步行路線</span><span class="cm-src-badge">重試</span></div>';
     }
@@ -9299,7 +9349,7 @@ function commuteLegCard(leg, cfg, walk){
     foot = '<div class="cm-leg-foot"><span>' + esc(viaTxt) + '</span>'
       + '<span class="cm-src-badge">' + esc(commuteSrcLabel(data.src) || '最短路線') + '</span></div>';
   } else if(data && data.status === 'loading'){
-    foot = '<div class="cm-leg-foot"><span>比對政府行人路網／OSRM／Valhalla</span><span class="cm-src-badge">計算中</span></div>';
+    foot = '<div class="cm-leg-foot"><span>政府 3D 行人路網計算中</span><span class="cm-src-badge">計算中</span></div>';
   } else {
     foot = '<div class="cm-leg-foot"><span>未能取得落車後返屋企嘅步行路線</span><span class="cm-src-badge">重試</span></div>';
   }
@@ -9315,7 +9365,7 @@ function commuteRouteMapsHtml(cfg, walk){
   const tabs = '<div class="cm-pager-tabs" role="tablist" aria-label="上班下班步行路線">'
     + '<button type="button" class="cm-pager-tab' + (page === 'am' ? ' on' : '') + '" role="tab" aria-selected="' + (page === 'am' ? 'true' : 'false') + '" data-act="commuteMapPage" data-page="am"><b>上班</b><small>起點 → 上車站 → 目的地</small></button>'
     + '<button type="button" class="cm-pager-tab' + (page === 'pm' ? ' on' : '') + '" role="tab" aria-selected="' + (page === 'pm' ? 'true' : 'false') + '" data-act="commuteMapPage" data-page="pm"><b>下班</b><small>公司 → 返程站 → 回家</small></button>'
-    + '<span class="cm-mtab-note">政府路網 × OSRM × Valhalla</span>'
+    + '<span class="cm-mtab-note">政府 3D 行人路網最短路</span>'
     + '</div>';
   const amPage = '<section class="cm-pager-page" data-page="am" aria-label="上班路線">'
     + commuteLegCard('board', cfg, walk)
@@ -9874,7 +9924,7 @@ function commuteViewDashboard(cfg, params){
   }
   let sub = commuteDetailText(d, cfg, now, ride, walk, data, stale, morningLoading);
   if(!morningLoading && cfg.dest && !clockPhase){
-    if(destLoading) sub = '正在比對政府行人路網、OSRM 同 Valhalla 嘅最短可行走路線…';
+    if(destLoading) sub = '正在用地政總署 3D 行人路網全港圖計算最短步行路線…';
     else if(destErr) sub = '未能取得落車後最短步行路線；請檢查網絡後撳「更新」重試。';
   }
   const stopName = commuteStopName(cfg.alightStop);
@@ -10021,11 +10071,11 @@ function commuteViewDashboard(cfg, params){
     +   commuteRouteMapsHtml(cfg, walk)
     +   '<section class="cmv-pro" aria-label="Pro 出門教練">'
     +     '<div class="cmv-pro-head"><span class="cmv-pro-mark">PRO</span>'
-    +       '<div class="cmv-pro-titles"><b>出門教練</b><span>官方 ETA・三源最短步行・下班第一班</span></div>'
+    +       '<div class="cmv-pro-titles"><b>出門教練</b><span>官方 ETA・政府行人路網最短路・下班第一班</span></div>'
     +       '<span class="cmv-pro-state">內測免費</span></div>'
     +     '<button class="cmv-pro-cta" type="button" data-act="go" data-href="#/pro"><span>了解 Pro 出門教練</span><span>→</span></button>'
     +   '</section>'
-    +   '<p class="cmv-foot-note">ETAs 直接來自營辦商官方實時預報；九巴／龍運行車時間取自九巴官方逐站行車時間，其他營辦商按運輸署班次表估算；兩段步行路線會比對政府行人路網、OSRM 同 Valhalla，取最短可行走路線，失敗時如實提示、不以直線冒充。出門判斷只作參考，請預留緩衝。</p>'
+    +   '<p class="cmv-foot-note">ETAs 直接來自營辦商官方實時預報；九巴／龍運行車時間取自九巴官方逐站行車時間，其他營辦商按運輸署班次表估算；步行路線按地政總署 3D 行人道路網全港官方圖計算最短路線；只有政府路網未能連接時，才如實標示改用 OSRM／Valhalla 後備；失敗時如實提示、不以直線冒充。出門判斷只作參考，請預留緩衝。</p>'
     + '</main>'
     + '</div>';
 }
@@ -10357,7 +10407,7 @@ function commuteRetFieldsHtml(draft){
     } else {
       const rr = commuteRow(b.routeKey, b.bound);
       const rStKey = commuteStopsKey(b.routeKey, b.bound);
-      const rSt = state.commuteRetStops && state.commuteRetStops.key === rStKey ? state.commuteRetStops : null;
+      const rSt = commuteStopsRec(b.routeKey, b.bound, 'ret');
       let routeExtra = '';
       if(!rr){
         routeExtra = '<div class="cms-acc-field cms-block"><div class="cms-inline" style="margin-top:0"><span><b>返程路線資料未載入</b><span>可以更換返程路線，或返回上一頁再試</span></span></div></div>';
@@ -10463,7 +10513,7 @@ function commuteViewAmForm(draft, params){
   params = params || {};
   commuteInjectMtrStops();
   const stKey = commuteStopsKey(draft.bus.routeKey, draft.bus.bound);
-  const stNow = state.commuteStops && state.commuteStops.key === stKey ? state.commuteStops : null;
+  const stNow = commuteStopsRec(draft.bus.routeKey, draft.bus.bound);
   if(stNow && stNow.list && stNow.list.length) commuteNormalizeDraft(draft, stNow.list);
   else commuteDraftSync(draft);
   const isEdit = !params.r && params.edit === '1' && !!state.commute;
@@ -10502,7 +10552,7 @@ function commuteViewAmForm(draft, params){
         modeBody = '<div class="cms-acc-field cms-block"><div class="cms-inline" style="margin-top:0"><span><b>找不到這條路線</b><span>路線資料可能未載入或已更新，請返回再揀一次。</span></span>'
           + '<button type="button" class="cms-inline-link" data-act="commuteCancel">返回</button></div></div>';
       } else {
-        const st = state.commuteStops;
+        const st = commuteStopsRec(b.routeKey, b.bound);
         const key = stKey;
         const loading = !st || st.key !== key || st.loading;
         const err = st && st.key === key && !st.loading && st.err;
@@ -10669,7 +10719,7 @@ function commuteViewRetForm(draft, params){
   } else {
     const rBoard = r && r.bus ? r.bus.boardStop : '';
     const rAlight = r && r.bus ? r.bus.alightStop : '';
-    const rList = state.commuteRetStops && state.commuteRetStops.list ? state.commuteRetStops.list : null;
+    const rList = (commuteStopsRec(r && r.bus ? r.bus.routeKey : '', r && r.bus ? r.bus.bound : '', 'ret') || {}).list || null;
     const rAlightStop = cmsStopByKey(rList, rAlight);
     const rAlightName = rAlight ? (rAlightStop ? rAlightStop.name : '讀取站名中…') : '未設定落車站';
     meta = [{id:'cmsPmMetaWalk', t:walk.walk},
@@ -10730,7 +10780,7 @@ function commuteValidateDraftLegs(d, part){
   /* 回傳 {legs, err}；同步 draft 入面嘅站名／站序 */
   if(part === 'am'){
     if(d.mode === 'bus'){
-      const st = state.commuteStops;
+      const st = commuteStopsRec(d.bus.routeKey, d.bus.bound);
       const key = commuteStopsKey(d.bus.routeKey, d.bus.bound);
       if(!d.bus.routeKey || !d.bus.bound){ return {err:'請先揀巴士路線'}; }
       if(!st || st.key !== key || !st.list || !st.list.length){
@@ -10769,7 +10819,7 @@ function commuteValidateDraftLegs(d, part){
   if(!r){ return {err:'請揀下班／放學返程路線'}; }
   if(r.mode === 'bus'){
     const key = commuteStopsKey(r.bus.routeKey, r.bus.bound);
-    const rSt = state.commuteRetStops;
+    const rSt = commuteStopsRec(r.bus.routeKey, r.bus.bound, 'ret');
     if(!r.bus.routeKey || !r.bus.bound || !r.bus.boardStop){ return {err:'請揀下班／放學返程路線同上車站'}; }
     if(!rSt || rSt.key !== key || !rSt.list || !rSt.list.length){ return {err:'返程站序仲未載入，請稍後再試'}; }
     let rbi = -1, rai = -1;
@@ -10992,10 +11042,21 @@ function backupDownload(){
     const payload = JSON.stringify(backupCollect(), null, 2);
     const d = new Date();
     const stamp = d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
+    const fileName = 'nextbus-backup-' + stamp + '.json';
+    if(window.HKWidgetBridge && typeof window.HKWidgetBridge.saveBackup === 'function'){
+      const ok = window.HKWidgetBridge.saveBackup(fileName, payload);
+      if(ok){
+        if(window.NextBusDiag) NextBusDiag.add('backup', '已匯出本機備份', '');
+        toast('已匯出備份 JSON 到「下載」資料夾');
+        return true;
+      }
+      toast('匯出備份失敗');
+      return false;
+    }
     const blob = new Blob([payload], {type: 'application/json'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'nextbus-backup-' + stamp + '.json';
+    a.href = url; a.download = fileName;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 1500);
     if(window.NextBusDiag) NextBusDiag.add('backup', '已匯出本機備份', '');
@@ -13050,15 +13111,23 @@ function rpDepLabel(m){
   const h=Math.floor(m/60), r=m%60;
   return (h? h+' 小時' : '') + (r? (h?' ':'')+r+' 分' : '') + '後';
 }
-/* 沿真實道路的步行路線：首選 FOSSGIS OSRM foot；失敗時由地圖退回直線虛線。
-   只快取步行接駁，不影響巴士／小巴的運輸署官方 CSDI 線形。 */
+/* 步行路線：以地政總署 3D 行人道路網「全港官方圖」（ped-graph.bin，465,892 段官方 enabled 路段）
+   計最短路線。起終點各取多條官方路段候選（最多 8 條、接駁上限 160 米），
+   以「起點接駁 + 官方路網最短路 + 終點接駁」總成本最小為準，避免被單一最近邊綁死而繞路。
+   只有政府路網未能連接（非行人路網範圍、離路網 >160 米、圖資未載入）時，
+   才如實標示改用 OSRM／Valhalla 後備；不以外部路線冒充政府路網，也不以直線冒充。 */
 const WALK_ROUTE=(function(){
   const API='https://routing.openstreetmap.de/routed-foot/route/v1/foot/';
-  const LS='bt.walkRoad.v2', MAXC=140;
+  const LS='bt.walkRoad.v4', MAXC=140;
   const mem={}, pending={}, memBest={}, pendingBest={};
   let store=null;
   function r5(v){ return Math.round((+v)*1e5)/1e5; }
   function coordKey(a,b){ return r5(a[0])+','+r5(a[1])+';'+r5(b[0])+','+r5(b[1]); }
+  function freshRec(rec){
+    if(!rec || !rec.path || rec.path.length<2) return false;
+    if(rec.src==='gov') return true;
+    return !!(rec.at && (Date.now()-rec.at) < 3*86400000);
+  }
   function loadStore(){
     if(store) return store;
     try{
@@ -13125,6 +13194,7 @@ const WALK_ROUTE=(function(){
     });
     return out.slice(0,3);
   }
+  /* ── 後備 1：FOSSGIS OSRM foot（只在政府路網未能連接時使用） ───────── */
   function fetchOSRM(a,b){
     const url=API+a[1].toFixed(6)+','+a[0].toFixed(6)+';'+b[1].toFixed(6)+','+b[0].toFixed(6)
       +'?overview=full&geometries=geojson&steps=true&alternatives=true';
@@ -13147,7 +13217,7 @@ const WALK_ROUTE=(function(){
           if(best && dist>=best.dist) return;
           const sec=(isFinite(+rt.duration) && +rt.duration>0)? +rt.duration : null;
           const min=sec? Math.max(1, Math.round(sec/60)) : Math.max(1, Math.round(dist/78));
-          best={path:path, dist:dist, min:min, via:viaOf(rt), at:Date.now(), src:'osrm'};
+          best={path:path, dist:dist, min:min, via:viaOf(rt), at:Date.now(), src:'osrm', fallback:true};
         }catch(e){ lastErr=e; }
       });
       if(!best) throw lastErr || new Error('walk route empty');
@@ -13158,6 +13228,7 @@ const WALK_ROUTE=(function(){
       clearTimeout(tm); throw err;
     });
   }
+  /* ── 後備 2：Valhalla pedestrian（只在政府路網未能連接時使用） ─────── */
   function fetchValhalla(a,b){
     const req={locations:[{lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]}],costing:'pedestrian',
       directions_options:{units:'kilometers',language:'zh-HK'}};
@@ -13178,34 +13249,23 @@ const WALK_ROUTE=(function(){
       if(!dist) throw new Error('valhalla distance invalid');
       const sec=(isFinite(+sum.time) && +sum.time>0)? +sum.time : null;
       const min=sec? Math.max(1, Math.round(sec/60)) : Math.max(1, Math.round(dist/78));
-      return {path:path, dist:dist, min:min, via:viaOfValhalla(trip), at:Date.now(), src:'valhalla'};
+      return {path:path, dist:dist, min:min, via:viaOfValhalla(trip), at:Date.now(), src:'valhalla', fallback:true};
     }).then(function(res){
       clearTimeout(tm); return res;
     }, function(err){
       clearTimeout(tm); throw err;
     });
   }
-  function fetchOne(a,b){
-    /* 兩個獨立的 OpenStreetMap 步行路由服務並行，先成功者採用；
-       避免單一伺服器超時令整段步行退回直線。 */
-    return new Promise(function(resolve,reject){
-      let done=false, fails=0, lastErr=null;
-      function ok(res){ if(!done){ done=true; resolve(res); } }
-      function fail(err){
-        if(done) return;
-        fails++; lastErr=err||lastErr;
-        if(fails>=2){ done=true; reject(lastErr||new Error('walk route fail')); }
-      }
-      try{ fetchOSRM(a,b).then(ok,fail); }catch(e){ fail(e); }
-      try{ fetchValhalla(a,b).then(ok,fail); }catch(e){ fail(e); }
-    });
-  }
-  /* ── 方案 2 Phase 2：地政總署 3D 行人道路網（政府路網） ──────────────
-     只覆蓋已收錄圖塊（現時：葵青／荃灣 6 個 1km 圖塊）；範圍外會快速回傳 null，
-     由 OSRM／Valhalla 照常處理，不影響其他地區。 */
-  const PED_SCRIPT='ped-router.js', PED_TILES='ped-tiles/';
-  let pedLibP=null, pedManifestP=null, pedTileMap=null;
-  const pedGraphs={};
+  /* ── 主來源：地政總署 3D 行人道路網全港官方圖（PEDG v1） ─────────────
+     全港 465,892 段 enabled 官方路段（CSDI landsd_rcd_1637222018065_52265
+     PedestrianRoute，2026-12-17 快照）已經去重合併為單一 ped-graph.bin：
+     - 每次路由在完整全港圖上做 Dijkstra，不再用走廊圖塊或加寬啟發式，保證全港最短路；
+     - 起終點各自吸附到官方折線的多個候選路段（最多 8 條），以「起點接駁 + 官方路網最短路
+       + 終點接駁」總成本最小者為準（精確沿折線吸附），避免只取最近一條邊造成假繞路；
+     - 距離 = 官方 3D 路段長 + 起終點直線接駁距離（每端接駁上限 160 米）；
+     - 只接受 Enabled 路段、不通行收費路段（Location=3）。 */
+  const PED_SCRIPT='ped-router.js?v=21237', PED_GRAPH='ped-graph.bin';
+  let pedLibP=null, pedFullP=null, pedFullG=null;
   function pedBase(rel){
     try{ return new URL(rel, document.baseURI).href; }catch(e){ return rel; }
   }
@@ -13230,50 +13290,14 @@ const WALK_ROUTE=(function(){
     }
     return pedLibP;
   }
-  function ensurePedManifest(){
-    if(pedTileMap) return Promise.resolve(pedTileMap);
-    if(!pedManifestP){
-      pedManifestP=fetch(pedBase(PED_TILES+'index.json'),{cache:'force-cache'}).then(function(r){
-        if(!r || !r.ok) throw new Error('ped manifest '+ (r? r.status : 'fail'));
-        return r.json();
-      }).then(function(j){
-        const map={};
-        ((j && j.tiles)||[]).forEach(function(t){ if(t && t.id) map[t.id]=t; });
-        pedTileMap=map;
-        return map;
-      }).catch(function(err){ pedManifestP=null; throw err; });
+  function ensurePedGraph(){
+    if(pedFullG) return Promise.resolve(pedFullG);
+    if(!pedFullP){
+      pedFullP=ensurePedLib().then(function(P){
+        return P.loadFull(pedBase(PED_GRAPH)).then(function(g){ pedFullG=g; return g; });
+      }).catch(function(err){ pedFullP=null; throw err; });
     }
-    return pedManifestP;
-  }
-  function pedTileIdsCover(a,b,P,pad){
-    if(!a || !b) return null;
-    const minLat=Math.min(+a[0],+b[0]), maxLat=Math.max(+a[0],+b[0]);
-    const minLon=Math.min(+a[1],+b[1]), maxLon=Math.max(+a[1],+b[1]);
-    if(!isFinite(minLat)||!isFinite(minLon)||!isFinite(maxLat)||!isFinite(maxLon)) return null;
-    const ta=P.tileIdFor(+a[0],+a[1]), tb=P.tileIdFor(+b[0],+b[1]);
-    if(!pedTileMap[ta] || !pedTileMap[tb]) return null;
-    /* 全港圖塊已收錄：起終點所在圖塊必須存在；邊界附近額外帶入已存在的相鄰圖塊，
-       令跨圖塊、天橋或繞入隔鄰街區的路線都可以連通。
-       pad 可以按路程加寬（見 pedWideRoute），確保走廊外嘅更短通道都納入搜尋。 */
-    const p=(isFinite(+pad) && +pad>0)? +pad : 0.0006;
-    const ids=P.tileIdsForBBox(minLat,minLon,maxLat,maxLon,p);
-    const out=[];
-    for(let i=0;i<ids.length;i++){
-      const id=ids[i];
-      if(pedTileMap[id] && out.indexOf(id)<0) out.push(id);
-    }
-    if(out.indexOf(ta)<0) out.push(ta);
-    if(out.indexOf(tb)<0) out.push(tb);
-    return out;
-  }
-  function pedGraphFor(ids,P){
-    const key=ids.slice().sort().join('|');
-    if(pedGraphs[key]) return pedGraphs[key];
-    const base=pedBase(PED_TILES);
-    pedGraphs[key]=Promise.all(ids.map(function(id){ return P.loadTile(id, base); })).then(function(tiles){
-      return P.buildGraph(tiles);
-    }).catch(function(err){ delete pedGraphs[key]; throw err; });
-    return pedGraphs[key];
+    return pedFullP;
   }
   function govCleanName(nm){
     /* 地政總署原始數據有一批「與 之間的小巷」（缺樓名），照抄會變成斷句；
@@ -13285,12 +13309,12 @@ const WALK_ROUTE=(function(){
     return s;
   }
   function govFromResult(r,a,b){
-    if(!r || !r.path || r.path.length<2 || !(r.dist>0)) return null;
+    if(!r || !r.path || r.path.length<2 || !(r.dist>=0)) return null;
     let snapd=0;
     if(r.snap){
       const sd=(r.snap.start && isFinite(+r.snap.start.dist))? +r.snap.start.dist : 0;
       const ed=(r.snap.end && isFinite(+r.snap.end.dist))? +r.snap.end.dist : 0;
-      /* 起終點離行人道太遠（例如室內深處）就不要用，交返 OSRM／Valhalla */
+      /* 起終點離官方行人道太遠（例如室內深處／非行人路網）就不要冒充政府路網，交返後備 */
       if(sd>160 || ed>160) return null;
       snapd=sd+ed;
     }
@@ -13301,6 +13325,10 @@ const WALK_ROUTE=(function(){
       coords.push([q[1],q[0]]);
     }
     const path=cleanPath(coords,a,b);
+    if(path.length<2 && a && b){
+      /* 起終點完全重疊：保留兩點，距離 1 米 */
+      path.push([r5(a[0]),r5(a[1])]); path.push([r5(b[0]),r5(b[1])]);
+    }
     if(path.length<2) return null;
     const dist=Math.max(1, Math.round((+r.dist||0)+snapd));
     const via=[];
@@ -13310,7 +13338,8 @@ const WALK_ROUTE=(function(){
       if(nm.length>26) nm=nm.slice(0,25)+'…';
       if(via.indexOf(nm)<0) via.push(nm);
     });
-    return {path:path, dist:dist, min:Math.max(1, Math.round(dist/75)), via:via.slice(0,3), at:Date.now(), src:'gov'};
+    return {path:path, dist:dist, min:Math.max(1, Math.round(dist/75)), via:via.slice(0,3),
+      at:Date.now(), src:'gov', snap:{start:(r.snap&&r.snap.start)?r.snap.start.dist:0, end:(r.snap&&r.snap.end)?r.snap.end.dist:0}};
   }
   function straightMeters(a,b){
     if(!a || !b) return 0;
@@ -13319,98 +13348,58 @@ const WALK_ROUTE=(function(){
     const h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
     return Math.round(2*R*Math.asin(Math.min(1,Math.sqrt(h))));
   }
-  /* 政府行人路網：先計起終點走廊，若結果明顯繞路（>1.42 倍直線距離），
-     再按已算距離加寬走廊重算一次（走廊外的天橋／行人隧道／樓梯可能更短），兩次取最短。
-     圖塊只會增加、不會減少，所以第二次結果一定 ≤ 第一次；加寬受圖塊數上限約束。 */
-  function pedWideRoute(P,a,b,ids,deadline){
-    return pedGraphFor(ids,P).then(function(g){
-      const r1=govFromResult(P.route(g,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false}),a,b);
-      if(!r1) return null;
-      const st=straightMeters(a,b);
-      const winding=st>0 && r1.dist > Math.max(150, st*1.42);
-      if(!winding || Date.now()>deadline) return r1;
-      const pad=Math.min(0.0028, Math.max(0.0011, (r1.dist*0.55)/111320));
-      const ids2=pedTileIdsCover(a,b,P,pad);
-      if(!ids2 || ids2.length<=ids.length || ids2.length>18) return r1;
-      const wide=pedGraphFor(ids2,P).then(function(g2){
-        const r2=govFromResult(P.route(g2,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false}),a,b);
-        return (r2 && r2.dist < r1.dist) ? r2 : r1;
-      }).catch(function(){ return r1; });
-      const soft=new Promise(function(res){ setTimeout(function(){ res(r1); }, 1500); });
-      return Promise.race([wide, soft]);
-    });
-  }
-  function fetchGov(a,b){
+  function govRoute(a,b){
     if(!a || !b) return Promise.resolve(null);
-    const started=Date.now();
-    const work=Promise.all([ensurePedLib(), ensurePedManifest()]).then(function(rs){
-      const P=rs[0];
-      const ids=pedTileIdsCover(a,b,P);
-      if(!ids) return null;
-      return pedWideRoute(P,a,b,ids,started+3200);
+    const work=ensurePedGraph().then(function(g){
+      const P=window.PedRouter;
+      if(!P || typeof P.routeFull!=='function') return null;
+      const r=P.routeFull(g,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false});
+      return govFromResult(r,a,b);
     }).catch(function(){ return null; });
-    return withTimeout(work, 4200);
+    return withTimeout(work, 8000);
   }
-  /* 只供測試：同時回報窄走廊與加寬走廊的圖塊數同距離，用嚟核對「加寬唔會令路線變長」 */
-  function pedDebug(a,b){
-    return Promise.all([ensurePedLib(), ensurePedManifest()]).then(function(rs){
-      const P=rs[0];
-      const ids=pedTileIdsCover(a,b,P);
-      if(!ids) return {tiles1:0, tiles2:0, narrow:null, wide:null};
-      return pedGraphFor(ids,P).then(function(g){
-        const r1=govFromResult(P.route(g,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false}),a,b);
-        const pad=Math.min(0.0028, Math.max(0.0011, ((r1? r1.dist : 300)*0.55)/111320));
-        const ids2=pedTileIdsCover(a,b,P,pad)||[];
-        if(!ids2.length) return {tiles1:ids.length, tiles2:0, narrow:r1?r1.dist:null, wide:null};
-        return pedGraphFor(ids2,P).then(function(g2){
-          const r2=govFromResult(P.route(g2,{lat:+a[0],lon:+a[1]},{lat:+b[0],lon:+b[1]},{allowPaid:false}),a,b);
-          return {tiles1:ids.length, tiles2:ids2.length, narrow:r1?r1.dist:null, wide:r2?r2.dist:null};
-        });
-      });
-    }).catch(function(){ return {tiles1:0, tiles2:0, narrow:null, wide:null}; });
-  }
-  /* 政府路網：一次過計算同一點到多個站的最短沿路距離（只限已收錄圖塊） */
+  /* 政府路網：一次過計算同一點到多個站的最短沿路距離（全港官方圖，起點候選只 snap 一次） */
   function govTable(a,dests){
     if(!a || !dests || !dests.length) return Promise.resolve(null);
-    const work=Promise.all([ensurePedLib(), ensurePedManifest()]).then(function(rs){
-      const P=rs[0];
-      if(!pedTileIdsCover(a,a,P)) return null;
-      const out=new Array(dests.length).fill(null), groups={};
-      dests.forEach(function(b,i){
-        if(!b || !isFinite(+b[0]) || !isFinite(+b[1])) return;
-        const ids=pedTileIdsCover(a,b,P);
-        if(!ids) return;
-        const key=ids.slice().sort().join('|');
-        (groups[key] || (groups[key]=[])).push({ids:ids, i:i, b:b});
-      });
-      const keys=Object.keys(groups);
-      if(!keys.length) return out;
-      return Promise.all(keys.map(function(key){
-        const g=groups[key];
-        return pedGraphFor(g[0].ids,P).then(function(graph){
-          g.forEach(function(it){
-            try{
-              const r=P.route(graph,{lat:+a[0],lon:+a[1]},{lat:+it.b[0],lon:+it.b[1]},{allowPaid:false});
-              const res=govFromResult(r,a,it.b);
-              if(res) out[it.i]={dist:res.dist, dur:null};
-            }catch(e){}
-          });
-        }).catch(function(){});
-      })).then(function(){ return out; });
+    const work=ensurePedGraph().then(function(g){
+      const P=window.PedRouter;
+      if(!P || typeof P.snapFull!=='function' || typeof P.routeFull!=='function') return null;
+      const aPt={lat:+a[0],lon:+a[1]};
+      let saList;
+      if(typeof P.snapFullAll==='function'){
+        saList=P.snapFullAll(g,aPt.lat,aPt.lon,{allowPaid:false});
+        if(!saList || !saList.length || !(saList[0].d<=160)) return null;
+      } else {
+        const sa=P.snapFull(g,aPt.lat,aPt.lon,{allowPaid:false});
+        if(!sa || !(sa.d<=160)) return null;
+        saList=[sa];
+      }
+      const out=new Array(dests.length).fill(null);
+      for(let i=0;i<dests.length;i++){
+        const b=dests[i];
+        if(!b || !isFinite(+b[0]) || !isFinite(+b[1])) continue;
+        try{
+          const r=P.routeFull(g,aPt,{lat:+b[0],lon:+b[1]},{allowPaid:false,snappedFromList:saList});
+          const res=govFromResult(r,a,b);
+          if(res) out[i]={dist:res.dist, dur:null, src:'gov'};
+        }catch(e){}
+      }
+      return out;
     }).catch(function(){ return null; });
-    return withTimeout(work, 3500);
+    return withTimeout(work, 10000);
   }
   function get(l){
     if(!l || l.k!=='walk') return Promise.reject(new Error('not walk'));
     const a=RP.nodePos(l.from), b=RP.nodePos(l.to);
     if(!a || !b) return Promise.reject(new Error('no pos'));
     const key=coordKey(a,b);
-    if(mem[key] && mem[key].path && mem[key].path.length>=2) return Promise.resolve(mem[key]);
+    if(mem[key] && freshRec(mem[key])) return Promise.resolve(mem[key]);
     const st=loadStore();
-    if(st[key] && st[key].path && st[key].path.length>=2){ mem[key]=st[key]; return Promise.resolve(st[key]); }
+    if(st[key] && freshRec(st[key])){ mem[key]=st[key]; return Promise.resolve(st[key]); }
     if(pending[key]) return pending[key];
     pending[key]=best(a,b).then(function(res){
-      mem[key]=res; store[key]=res; saveStore(); delete pending[key]; return res;
+      if(res && res.src==='gov'){ mem[key]=res; store[key]=res; saveStore(); }
+      delete pending[key]; return res;
     }, function(err){
       delete pending[key]; throw err;
     });
@@ -13423,6 +13412,7 @@ const WALK_ROUTE=(function(){
     l.min=Math.max(1, Math.round(res.min||l.min||1));
     l.via=res.via||[];
     l.walkRoad=1;
+    l.walkSrc=res.src||'';
     return true;
   }
   function applyMem(l){
@@ -13466,13 +13456,13 @@ const WALK_ROUTE=(function(){
       return plans;
     });
   }
-  /* 由任意座標（例如即時定位）走到某站：與路線詳情共用同一個三源最短服務 */
+  /* 由任意座標（例如即時定位）走到某站：與路線詳情共用同一個政府最短路服務 */
   function route(a,b){
     if(!a || !b) return Promise.reject(new Error('no walk pos'));
     return best(a,b);
   }
-  /* 一次過計算由同一出發點步行到多個車站的最短沿路距離（OSRM table），用嚟比較所有候選車站 */
-  function table(a,dests){
+  /* OSRM table（只在政府路網未能連接時作後備，回傳與 dests 對齊的陣列） */
+  function osrmTable(a,dests){
     if(!a || !dests || !dests.length) return Promise.reject(new Error('no table input'));
     const coords=[a[1].toFixed(6)+','+a[0].toFixed(6)];
     dests.forEach(function(b){
@@ -13485,7 +13475,7 @@ const WALK_ROUTE=(function(){
     const ctrl=(typeof AbortController!=='undefined')? new AbortController():null;
     const tm=setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} }, 5000);
     const opts=ctrl? {signal:ctrl.signal}:{};
-    const osrmP=fetch(url,opts).then(function(r){
+    return fetch(url,opts).then(function(r){
       if(!r || !r.ok) throw new Error('walk table '+ (r? r.status : 'fail'));
       return r.json();
     }).then(function(j){
@@ -13501,86 +13491,105 @@ const WALK_ROUTE=(function(){
         const dstSnap=(j.destinations && j.destinations[i] && isFinite(+j.destinations[i].distance))? +j.destinations[i].distance : 0;
         const dur=durs[i];
         out.push({dist: Math.max(1, Math.round(+dd + srcSnap + dstSnap)),
-          dur: (dur!==null && dur!==undefined && isFinite(+dur))? +dur : null});
+          dur: (dur!==null && dur!==undefined && isFinite(+dur))? +dur : null, src:'osrm', fallback:true});
       }
       return out;
     }, function(err){ clearTimeout(tm); throw err; });
-    return Promise.all([
-      osrmP.catch(function(err){ return {__err:err}; }),
-      govTable(a,dests).catch(function(){ return null; })
-    ]).then(function(rs){
-      const o=rs[0], g=rs[1];
-      const okO=Array.isArray(o);
-      if(!okO && !g) throw (o && o.__err ? o.__err : new Error('walk table fail'));
-      const out=[];
+  }
+  /* 步行距離矩陣：政府路網優先；只有政府回傳 null 的個別車站才用 OSRM table 後備 */
+  function table(a,dests){
+    if(!a || !dests || !dests.length) return Promise.reject(new Error('no table input'));
+    return govTable(a,dests).then(function(g){
+      const allGov = !!(g && g.length===dests.length && g.every(function(x){ return !!x; }));
+      if(allGov) return g.map(function(x){ return {dist:Math.round(+x.dist), dur:null, src:'gov'}; });
+      const need=[], idx=[];
       for(let i=0;i<dests.length;i++){
-        let one=null;
-        if(okO && o[i] && o[i].dist!==null && o[i].dist!==undefined && isFinite(+o[i].dist)){
-          one={dist:Math.round(+o[i].dist), dur:o[i].dur};
-        }
-        if(g && g[i] && g[i].dist!==null && g[i].dist!==undefined && isFinite(+g[i].dist)){
-          const gd=Math.round(+g[i].dist);
-          if(!one || gd < one.dist) one={dist:gd, dur:null};
-        }
-        out.push(one);
+        if(g && g[i] && isFinite(+g[i].dist)) continue;
+        need.push(dests[i]); idx.push(i);
       }
-      return out;
+      if(!need.length) return g;
+      return osrmTable(a,need).then(function(o){
+        const out=new Array(dests.length).fill(null);
+        if(g && g.length===dests.length) for(let i=0;i<dests.length;i++) if(g[i]) out[i]={dist:Math.round(+g[i].dist), dur:null, src:'gov'};
+        for(let k=0;k<idx.length;k++){
+          if(o && o[k] && isFinite(+o[k].dist)) out[idx[k]]={dist:Math.round(+o[k].dist), dur:o[k].dur, src:'osrm', fallback:true};
+        }
+        return out;
+      });
     });
   }
-  /* 同時向政府路網、OSRM、Valhalla 三個步行來源取路，等三方或 4.5 秒後採用最短嘅一條 */
-  /* onFirst：第一個可用路線一到就回報，令地圖即刻有嘢睇；Promise 仍然等齊三源再揀最短 */
+  /* 政府路網優先取最短路；政府未能連接時才並行 OSRM／Valhalla 後備，4.5 秒取最短後備。
+     onFirst：第一個可用路線一到就回報，令地圖即刻有嘢睇；Promise 仍以政府結果為權威。 */
   function best(a,b,onFirst){
     if(!a || !b) return Promise.reject(new Error('no walk pos'));
     const key=coordKey(a,b);
     if(memBest[key] && memBest[key].path && memBest[key].path.length>=2) return Promise.resolve(memBest[key]);
     if(pendingBest[key]) return pendingBest[key];
     pendingBest[key]=new Promise(function(resolve,reject){
-      let done=false, settled=0, oks=[], lastErr=null, tm=null, firstSent=false;
-      function firstOut(res){
-        if(firstSent || typeof onFirst!=='function') return;
-        firstSent=true;
+      let done=false;
+      function firstNotify(res){
+        if(typeof onFirst!=='function') return;
         try{ onFirst(res); }catch(e){}
       }
-      function pick(){
+      function doneWith(res){
         if(done) return;
-        if(!oks.length){
-          if(settled>=3){ done=true; clearTimeout(tm); reject(lastErr||new Error('walk route fail')); }
-          return;
-        }
-        if(settled>=3){
-          done=true; clearTimeout(tm);
-          oks.sort(function(x,y){ return ((x.dist||0)-(y.dist||0)) || ((x.min||0)-(y.min||0)); });
-          resolve(oks[0]);
-        }
-      }
-      tm=setTimeout(function(){
-        if(done || !oks.length) return;
         done=true;
-        oks.sort(function(x,y){ return ((x.dist||0)-(y.dist||0)) || ((x.min||0)-(y.min||0)); });
-        resolve(oks[0]);
-      }, 4500);
-      function one(p){
-        p.then(function(res){
-          if(done) return;
-          if(res && res.path && res.path.length>=2){ oks.push(res); firstOut(res); }
-          settled++; pick();
-        }, function(err){
-          if(done) return;
-          lastErr=err||lastErr; settled++; pick();
-        });
+        if(res && res.src==='gov') memBest[key]=res;
+        delete pendingBest[key];
+        resolve(res);
       }
-      try{ one(Promise.resolve().then(function(){ return fetchOSRM(a,b); })); }
-      catch(e){ lastErr=e; settled++; pick(); }
-      try{ one(Promise.resolve().then(function(){ return fetchValhalla(a,b); })); }
-      catch(e){ lastErr=e; settled++; pick(); }
-      try{ one(Promise.resolve().then(function(){ return fetchGov(a,b); })); }
-      catch(e){ lastErr=e; settled++; pick(); }
-      pick();
-    }).then(function(res){ memBest[key]=res; delete pendingBest[key]; return res; },
-      function(err){ delete pendingBest[key]; throw err; });
+      function failAll(err){
+        if(done) return;
+        done=true;
+        delete pendingBest[key];
+        reject(err||new Error('walk route fail'));
+      }
+      govRoute(a,b).then(function(g){
+        if(done) return;
+        if(g && g.path && g.path.length>=2){
+          firstNotify(g); doneWith(g); return;
+        }
+        /* 後備：兩個 OpenStreetMap 步行路由服務並行，4.5 秒內取最短；結果如實標示 src */
+        let settled=0, oks=[], lastErr=null, tm=null, firstSent=false;
+        function notify(res){
+          if(firstSent) return;
+          firstSent=true; firstNotify(res);
+        }
+        function pick(){
+          if(done) return;
+          if(settled>=2){
+            clearTimeout(tm);
+            if(oks.length){
+              oks.sort(function(x,y){ return ((x.dist||0)-(y.dist||0)) || ((x.min||0)-(y.min||0)); });
+              doneWith(oks[0]);
+            } else failAll(lastErr || new Error('walk route fail'));
+          }
+        }
+        tm=setTimeout(function(){
+          if(done || !oks.length) return;
+          oks.sort(function(x,y){ return ((x.dist||0)-(y.dist||0)) || ((x.min||0)-(y.min||0)); });
+          doneWith(oks[0]);
+        }, 4500);
+        function one(p){
+          p.then(function(res){
+            if(done) return;
+            if(res && res.path && res.path.length>=2){ res.fallback=true; oks.push(res); notify(res); }
+            settled++; pick();
+          }, function(err){
+            if(done) return;
+            lastErr=err||lastErr; settled++; pick();
+          });
+        }
+        try{ one(Promise.resolve().then(function(){ return fetchOSRM(a,b); })); }
+        catch(e){ lastErr=e; settled++; pick(); }
+        try{ one(Promise.resolve().then(function(){ return fetchValhalla(a,b); })); }
+        catch(e){ lastErr=e; settled++; pick(); }
+        pick();
+      }, function(err){ failAll(err); });
+    });
     return pendingBest[key];
   }
-  /* Valhalla 步行距離矩陣：與 OSRM table 一齊比較，確保每個候選站都取最短嘅實際沿路距離 */
+  /* Valhalla 步行距離矩陣：只在政府路網未能連接時作後備 */
   function matrixValhalla(a,dests){
     if(!a || !dests || !dests.length) return Promise.reject(new Error('no matrix input'));
     const req={sources:[{lat:+a[0],lon:+a[1]}],
@@ -13605,48 +13614,64 @@ const WALK_ROUTE=(function(){
         if(it.distance===null || it.distance===undefined || !isFinite(+it.distance)) return;
         const m=+it.distance*1000;
         if(!(m>0)) return;
-        out[i]={dist:Math.round(m), dur:(isFinite(+it.time) && +it.time>0)? +it.time : null};
+        out[i]={dist:Math.round(m), dur:(isFinite(+it.time) && +it.time>0)? +it.time : null, src:'valhalla', fallback:true};
       });
       return out;
     }, function(err){ clearTimeout(tm); throw err; });
   }
-  /* 對所有候選站同時用 OSRM table 與 Valhalla matrix 計實際步行距離，逐站取最短者 */
+  /* 對所有候選站：政府全港圖逐站取最短；只有政府回傳 null 的站才用 OSRM table + Valhalla matrix 後備 */
   function tableBest(a,dests){
     if(!a || !dests || !dests.length) return Promise.reject(new Error('no table input'));
-    const CH=40, jobs=[];
-    for(let i=0;i<dests.length;i+=CH){
-      const sub=dests.slice(i,i+CH);
-      jobs.push(Promise.all([
-        table(a,sub).catch(function(){ return null; }),
-        matrixValhalla(a,sub).catch(function(){ return null; })
-      ]).then(function(rs){
-        const o=rs[0], v=rs[1], out=[];
-        for(let k=0;k<sub.length;k++){
-          let bestOne=null;
-          [o,v].forEach(function(arr){
-            if(!arr || !arr[k]) return;
-            const it=arr[k];
-            if(it.dist===null || it.dist===undefined || !isFinite(+it.dist)) return;
-            if(!bestOne || +it.dist < bestOne.dist) bestOne={dist:Math.round(+it.dist), dur:it.dur};
-          });
-          out.push(bestOne);
-        }
-        return out;
-      }));
-    }
-    return Promise.all(jobs).then(function(parts){
-      let all=[];
-      parts.forEach(function(p){ all=all.concat(p||[]); });
-      return all;
+    return govTable(a,dests).then(function(g){
+      const out=new Array(dests.length).fill(null);
+      const need=[], idx=[];
+      for(let i=0;i<dests.length;i++){
+        if(g && g[i] && isFinite(+g[i].dist)){ out[i]={dist:Math.round(+g[i].dist), dur:null, src:'gov'}; }
+        else { need.push(dests[i]); idx.push(i); }
+      }
+      if(!need.length) return out;
+      const CH=40, jobs=[];
+      for(let i=0;i<need.length;i+=CH){
+        const sub=need.slice(i,i+CH), subIdx=idx.slice(i,i+CH);
+        jobs.push(Promise.all([
+          osrmTable(a,sub).catch(function(){ return null; }),
+          matrixValhalla(a,sub).catch(function(){ return null; })
+        ]).then(function(rs){
+          const o=rs[0], v=rs[1];
+          for(let k=0;k<sub.length;k++){
+            let bestOne=null;
+            [o,v].forEach(function(arr){
+              if(!arr || !arr[k]) return;
+              const it=arr[k];
+              if(it.dist===null || it.dist===undefined || !isFinite(+it.dist)) return;
+              if(!bestOne || +it.dist < bestOne.dist) bestOne={dist:Math.round(+it.dist), dur:it.dur, src:it.src||'osrm', fallback:true};
+            });
+            if(bestOne) out[subIdx[k]]=bestOne;
+          }
+        }));
+      }
+      return Promise.all(jobs).then(function(){ return out; });
     });
   }
-  return {get:get, route:route, best:best, table:table, tableBest:tableBest, enrich:enrich, keyOf:coordKey, gov:fetchGov, govTable:govTable, ready:function(l){ return !!(l && l.path && l.path.length>=2); },
+  function pedDebug(a,b){
+    return govRoute(a,b).then(function(r){
+      return {tiles1:1, tiles2:1, narrow:r?r.dist:null, wide:r?r.dist:null, src:r?r.src:null,
+        dist:r?r.dist:null, snapStart:(r&&r.snap)?r.snap.start:null, snapEnd:(r&&r.snap)?r.snap.end:null};
+    }).catch(function(){ return {tiles1:0, tiles2:0, narrow:null, wide:null, src:null}; });
+  }
+  return {get:get, route:route, best:best, table:table, tableBest:tableBest, enrich:enrich, keyOf:coordKey, gov:govRoute, govTable:govTable, ready:function(l){ return !!(l && l.path && l.path.length>=2); },
     /* 只供測試核對覆蓋邏輯，唔屬公開 API */
-    _pedTiles:pedTileIdsCover, _pedWide:pedWideRoute, _pedDebug:pedDebug, _straight:straightMeters};
+    _pedDebug:pedDebug, _straight:straightMeters, _srcOf:function(r){ return r?r.src:null; }};
 })();
 /* 步行路網自檢入口（只讀，不影響路由行為） */
 window.__walkDebug = {ped: function(a, b){ return WALK_ROUTE._pedDebug(a, b); },
-  straight: function(a, b){ return WALK_ROUTE._straight(a, b); }};
+  straight: function(a, b){ return WALK_ROUTE._straight(a, b); },
+  best: function(a, b, cb){ return WALK_ROUTE.best(a, b, cb); },
+  gov: function(a, b){ return WALK_ROUTE.gov(a, b); },
+  table: function(a, d){ return WALK_ROUTE.table(a, d); },
+  tableBest: function(a, d){ return WALK_ROUTE.tableBest(a, d); },
+  enrich: function(p, ms){ return WALK_ROUTE.enrich(p, ms); },
+  keyOf: function(a, b){ return WALK_ROUTE.keyOf(a, b); }};
 function rpPlansNow(){
   state.rpO=rpDec(state.rpO); state.rpD=rpDec(state.rpD);
   const o=state.rpO, d=state.rpD;
@@ -15470,7 +15495,7 @@ document.addEventListener('click', function(e){
         walkMin: prevR && Number.isFinite(+prevR.walkMin) ? Math.round(+prevR.walkMin) : 0,
         home: prevR && prevR.home ? Object.assign({}, prevR.home) : null};
       commuteDraftSync(d);
-      state.commuteRetStops = null;
+      state.commuteRetStopsMap = {};
       state.focusStop = '';
       if(!state.cmAcc) state.cmAcc = {};
       state.cmAcc.pm = 'ret';
@@ -15505,7 +15530,7 @@ document.addEventListener('click', function(e){
       d.mode = 'bus';
       d.bus = {routeKey:rk, bound:b, boardStop:'', alightStop:'', boardName:'', alightName:'', boardSeq:0, alightSeq:0};
       commuteDraftSync(d);
-      state.commuteStops = null;
+      state.commuteStopsMap = {};
       state.commuteRide = null;
       if(!state.cmAcc) state.cmAcc = {};
       state.cmAcc.am = 'places';
@@ -15520,7 +15545,7 @@ document.addEventListener('click', function(e){
     d.mode = 'bus';
     d.bus = commuteEmptyBusFields();
     commuteDraftSync(d);
-    state.commuteStops = null;
+    state.commuteStopsMap = {};
     state.commuteRide = null;
     if(!state.cmAcc) state.cmAcc = {};
     state.cmAcc.am = 'places';
@@ -15678,12 +15703,12 @@ document.addEventListener('click', function(e){
     toast('正在重新定位');
   }
   else if(act === 'commuteStopsRetry'){
-    state.commuteStops = null;
+    state.commuteStopsMap = {};
     state.commuteRide = null;
     render({keepScroll: true});
   }
   else if(act === 'commuteRetStopsRetry'){
-    state.commuteRetStops = null;
+    state.commuteRetStopsMap = {};
     render({keepScroll: true});
   }
   else if(act === 'commuteRefresh'){
@@ -16134,7 +16159,7 @@ document.addEventListener('change', function(e){
       d.bus.boardStop = t.value || '';
       d.bus.alightStop = '';
       d.bus.alightName = ''; d.bus.alightSeq = 0;
-      const st = state.commuteStops;
+      const st = commuteStopsRec(d.bus.routeKey, d.bus.bound);
       if(st && st.list) commuteNormalizeDraft(d, st.list);
       else commuteDraftSync(d);
       state.commuteRide = null;
@@ -16144,7 +16169,7 @@ document.addEventListener('change', function(e){
     if(f === 'alight'){
       if(!d.bus) d.bus = commuteEmptyBusFields();
       d.bus.alightStop = t.value || '';
-      const st = state.commuteStops;
+      const st = commuteStopsRec(d.bus.routeKey, d.bus.bound);
       if(st && st.list) commuteNormalizeDraft(d, st.list);
       else commuteDraftSync(d);
       state.commuteRide = null;
@@ -16157,7 +16182,7 @@ document.addEventListener('change', function(e){
         d.ret.bus.boardStop = t.value || '';
         d.ret.bus.alightStop = '';
         d.ret.bus.alightName = ''; d.ret.bus.alightSeq = 0;
-        const rSt = state.commuteRetStops;
+        const rSt = commuteStopsRec(d.ret.bus.routeKey, d.ret.bus.bound, 'ret');
         if(rSt && rSt.list && rSt.key === commuteStopsKey(d.ret.bus.routeKey, d.ret.bus.bound)) commuteNormalizeRetDraft(d, rSt.list);
         else commuteDraftSync(d);
       }
@@ -16168,7 +16193,7 @@ document.addEventListener('change', function(e){
       if(d.ret){
         if(!d.ret.bus) d.ret.bus = commuteEmptyBusFields();
         d.ret.bus.alightStop = t.value || '';
-        const rSt = state.commuteRetStops;
+        const rSt = commuteStopsRec(d.ret.bus.routeKey, d.ret.bus.bound, 'ret');
         if(rSt && rSt.list && rSt.key === commuteStopsKey(d.ret.bus.routeKey, d.ret.bus.bound)) commuteNormalizeRetDraft(d, rSt.list);
         else commuteDraftSync(d);
       }
@@ -16829,7 +16854,7 @@ function pdMapDraw(){
   pdPreviewEl.innerHTML=pdPreviewSvg(segs, coords, sP, eP);
   pdMapMsgEl=document.createElement('div'); pdMapMsgEl.className='pd-map-msg';
   pdMapAt=document.createElement('div'); pdMapAt.className='pd-map-attr';
-  pdMapAt.textContent='\u00a9 OpenStreetMap \u00b7 OpenFreeMap \u00b7 實線：運輸署 CSDI 官方線形（原樣）；步行：OpenStreetMap 沿路步行路徑';
+  pdMapAt.textContent='\u00a9 OpenStreetMap \u00b7 OpenFreeMap \u00b7 實線：運輸署 CSDI 官方線形（原樣）；步行：地政總署 3D 行人路網（後備 OSRM／Valhalla）';
   box.innerHTML='';
   box.appendChild(pdPreviewEl); box.appendChild(pdMapMsgEl); box.appendChild(pdMapAt);
   pdMapMsg('地圖載入中…');
@@ -17485,8 +17510,9 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;KMB.1|
     ME.fitKeys = {main: '', sheet: ''};
     return true;
   }
-  /* 比較整條路線所有車站的實際沿路步行距離（OSRM table + Valhalla matrix 逐站取最短），
-     揀最短嘅一間；若兩個矩陣都失敗，才對直線最近 6 站逐條真實路線比較 */
+  /* 比較整條路線所有車站的實際沿路步行距離（政府全港路網逐站取最短；
+     只有政府未能連接嘅站才用 OSRM table + Valhalla matrix 後備），揀最短嘅一間；
+     若全部來源都失敗，才對直線最近 6 站逐條真實路線比較 */
   function meRequestOpt(d){
     if(!ME.pos) return;
     var cands = meCandidates(d);
@@ -17921,7 +17947,7 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;KMB.1|
       + '<div class="rmap-tag">' + esc(d.route) + ' · ' + d.stops.length + ' 站</div>'
       + '<button class="rmap-fs" data-rfs="1">全屏 ⤢</button>'
       + '<button class="rmap-loc" type="button" data-rme="recenter" aria-label="回到我的位置">◎ 定位</button>'
-      + '<div class="rmap-attr">© OpenStreetMap · 線形：運輸署 CSDI；步行：地政總署 3D 行人路網／OSRM</div>'
+      + '<div class="rmap-attr">© OpenStreetMap · 線形：運輸署 CSDI；步行：地政總署 3D 行人路網（後備 OSRM／Valhalla）</div>'
       + '<div class="rmap-load" id="rmapLoad"><span>路線圖載入中…</span></div>'
       + '</div>'
       + '<div class="rmap-me" id="rmapMe"><div class="rme-row"><span class="rme-main">正在讀取你的位置…</span></div></div>';
@@ -17943,7 +17969,7 @@ const GEO_IDX_STR="KMB.1|O,1001;GMB.1|I,2006408;CTB.1|O,1480;CTB.1|I,1480;KMB.1|
         + '<span>' + S.stops.length + ' 站 · ' + (S.data ? '運輸署 CSDI 官方線形' : '車站位置') + '</span></div>'
         + '<button data-rclose="1">收起</button></div>'
         + '<div class="rmap rsheet-map"><div class="rsheet-in" id="rsheetIn"></div>'
-        + '<div class="rmap-attr">© OpenStreetMap · 線形：運輸署 CSDI；步行：地政總署 3D 行人路網／OSRM</div></div>'
+        + '<div class="rmap-attr">© OpenStreetMap · 線形：運輸署 CSDI；步行：地政總署 3D 行人路網（後備 OSRM／Valhalla）</div></div>'
         + '<div class="rs-foot"><button data-rme="recenter">我的位置</button>'
         + '<button data-rfit="1">全程</button>'
         + '<button class="pri" data-rclose="1">收起地圖</button></div>';
@@ -18525,7 +18551,7 @@ setTimeout(function(){ widgetSyncSoon(true); }, 6000);
    資料來源全部官方／真實：
    - 班次、ETA：小工具傳入嘅官方 ETA（EtaClient），詳情頁再用 stopEtaList 直接查官方端點更新；
    - 站名、站序：NearbyIndex／官方站點表；路線線形：運輸署 CSDI FeatureServer；
-   - 步行：WALK_ROUTE.best（地政總署行人路網／OSRM／Valhalla 取最短）；
+   - 步行：WALK_ROUTE.best（地政總署 3D 行人路網全港圖最短路；未能連接才標示 OSRM／Valhalla 後備）；
    - 用戶位置：WebView 實時 GPS；冇定位就如實顯示未定位，唔會作假。 */
 const TrackDetail = (function(){
   const TA = {
@@ -18625,9 +18651,9 @@ const TrackDetail = (function(){
   }
   function srcName(src){
     const s = String(src || '').toLowerCase();
-    if(s === 'gov') return '地政總署行人路網';
-    if(s === 'osrm') return 'OSRM';
-    if(s === 'valhalla') return 'Valhalla';
+    if(s === 'gov') return '地政總署 3D 行人路網';
+    if(s === 'osrm') return 'OSRM（後備）';
+    if(s === 'valhalla') return 'Valhalla（後備）';
     return '步行路線';
   }
   function computeTimes(){
@@ -18869,7 +18895,7 @@ const TrackDetail = (function(){
       '</span></div><div class="trk-tl-side"></div></div>';
     h += '<div class="trk-tl-row"><span class="trk-tl-dot go">行</span><div class="trk-tl-main"><b>' +
       (w ? '步行 ' + w.min + ' 分・跟住藍線去上車站' : (TA.walkBusy ? '計算緊最近可行走路線…' : '最近可行走路線')) +
-      '</b><span>' + (w ? esc(w.dist + ' 米・' + srcName(w.src) + '（OSRM／Valhalla／地政總署路網取最短）') : esc(TA.walkErr || '有定位同目標座標先計算')) +
+      '</b><span>' + (w ? esc(w.dist + ' 米・' + srcName(w.src)) : esc(TA.walkErr || '有定位同目標座標先計算')) +
       walkErrHtml() + '</span></div><div class="trk-tl-side">' + (w ? '約 ' + w.dist + ' 米' : '') + '</div></div>';
     h += '<div class="trk-tl-row"><span class="trk-tl-dot amb">落</span><div class="trk-tl-main"><b>落車後再步行 ' + tr.postWalkMin + ' 分到' + esc(dest) + '</b><span>' +
       (tt.alightAt && tt.arrivalAt ? '預計 ' + clock(tt.alightAt) + ' 落車・' + clock(tt.arrivalAt) + ' 到' + esc(dest) : '官方 ETA 更新後顯示預計時間') +
@@ -19593,6 +19619,8 @@ const TrackDetail = (function(){
   return {view: view, afterRender: afterRender, dispose: dispose, onPos: onPos, onPosErr: onPosErr};
 })();
 window.TrackDetail = TrackDetail;
+/* v2.12.30 FIX: 冷啟動直接打開 #/track 時，上面第一次 render() 仲未定義 TrackDetail，會渲染成空白頁；定義好之後補一次 render */
+if(parseHash().view === 'track') render({keepScroll: true});
 
 })();
 </script></body></html>

@@ -443,7 +443,9 @@ internal object BoardingManager {
         val etas = fetchTrackedEtas(ev, trip) ?: return false
         val upcoming = etas.filter { it >= nowMs - 20_000L }.sorted()
         if (upcoming.isEmpty()) return false
-        val t = upcoming.first()
+        // 只追蹤用戶揀咗嗰班：官方清單可能仲留住啱啱到站／已過嘅上一班（同線下一班搜尋後尤其常見），
+        // 一定要跳過早過追蹤班次超過 2 分鐘嘅 ETA，否則會將「上一班」當成追蹤班次再彈「上到車未？」。
+        val t = upcoming.firstOrNull { it >= trip.etaAt - 120_000L } ?: return false
         val arrivalAt = t + trip.rideMin * 60_000L + trip.postWalkMin * 60_000L
         val slack = Math.floorDiv(ev.deadlineAt - arrivalAt, 60_000L).toInt()
         val updatedTrip = trip.copy(etaAt = t, arrivalAt = arrivalAt, slackMin = slack)

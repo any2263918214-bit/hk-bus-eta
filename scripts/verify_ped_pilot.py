@@ -159,15 +159,27 @@ def main():
         if needle not in html:
             fail("ped-pilot.html missing " + needle)
     router_js = open(os.path.join(ROOT, "ped-router.js"), encoding="utf-8").read()
-    for needle in ("ped-tiles/", "if (e.x) return;"):
+    for needle in ("ped-tiles/", "if (e.x) return;", "function loadFull", "function parseFull",
+                   "function fullSnapCandidates", "function routeFull", "snapFullAll: fullSnapCandidates"):
         if needle not in router_js:
-            fail("ped-router.js missing " + needle)
+            fail("ped-router.js missing full-graph marker: " + needle)
     index_html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-    for needle in ("PED_SCRIPT='ped-router.js'", "function fetchGov", "function govTable",
-                   "return {get:get, route:route, best:best, table:table, tableBest:tableBest",
-                   "destinations='+destIdx.join(';')", "pedTileMap[ta]"):
+    for needle in ("PED_SCRIPT='ped-router.js", "function ensurePedGraph", "function govRoute", "function govTable",
+                   "snapFullAll", "snappedFromList", "return {get:get, route:route, best:best, table:table, tableBest:tableBest",
+                   "ped-graph.bin"):
         if needle not in index_html:
-            fail("index.html missing Phase 2/3 integration marker: " + needle)
+            fail("index.html missing full-graph integration marker: " + needle)
+    meta_path = os.path.join(ROOT, "ped-graph.meta.json")
+    graph_path = os.path.join(ROOT, "ped-graph.bin")
+    if not os.path.isfile(meta_path) or not os.path.isfile(graph_path):
+        fail("missing ped-graph.bin / ped-graph.meta.json (official full HK pedestrian graph)")
+    gmeta = json.load(open(meta_path, encoding="utf-8"))
+    if gmeta.get("format") != "PEDG" or gmeta.get("version") != 1:
+        fail("unexpected ped-graph.meta format")
+    if os.path.getsize(graph_path) != gmeta.get("bytes"):
+        fail("ped-graph.bin size mismatch")
+    if gmeta.get("sourceMeta", {}).get("serverCount") != 465892:
+        fail("official source feature count mismatch in ped-graph.meta.json")
 
     js = r'''
 const fs = require('fs');
@@ -180,20 +192,22 @@ function graphAround(a, b){
   const ids = PedRouter.tileIdsForBBox(Math.min(a[0],b[0]), Math.min(a[1],b[1]), Math.max(a[0],b[0]), Math.max(a[1],b[1]), 0.0006);
   return PedRouter.buildGraph(loadIds(ids));
 }
-// 1. Kwai Chung shortcut regression (Phase 2 case)
+// 1. Official full-HK graph: Kwai Chung complaint regression (S -> D must use direct 屏麗徑/打磚坪街 route)
 {
-  const a = [%s, %s], b = [%s, %s];
-  const g = graphAround(a, b);
-  const r = PedRouter.route(g, {lat:a[0], lon:a[1]}, {lat:b[0], lon:b[1]}, {allowPaid:false});
-  if (!r) { console.error('no Kwai Chung route'); process.exit(1); }
-  if (!(r.dist > 200 && r.dist < 300)) { console.error('unexpected Kwai dist', r.dist); process.exit(1); }
-  if (!(r.min >= 1 && r.min <= 5)) { console.error('unexpected Kwai min', r.min); process.exit(1); }
-  const near = r.path.some(p => Math.hypot((p[0]-22.3660)*110540, (p[1]-114.1356)*102500) < 45);
-  if (!near) { console.error('path does not cross the Po Sing / Kwai Sing block shortcut'); process.exit(1); }
-  if (!r.via.join(',').includes('行人道')) { console.error('via missing 行人道', r.via); process.exit(1); }
-  console.log('Kwai Chung route ok:', JSON.stringify({dist:r.dist, min:r.min, via:r.via}));
+  const buf = fs.readFileSync('ped-graph.bin');
+  const g = PedRouter.parseFull(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  if (g.nE !== 465892 || g.nN !== 365073) { console.error('unexpected official graph totals', g.nN, g.nE); process.exit(1); }
+  const a = [22.36736, 114.134946], b = [22.36759, 114.13708];
+  const r = PedRouter.routeFull(g, {lat:a[0], lon:a[1]}, {lat:b[0], lon:b[1]}, {allowPaid:false});
+  if (!r) { console.error('no Kwai Chung full-graph route'); process.exit(1); }
+  const total = Math.round(r.dist + r.snap.start.dist + r.snap.end.dist);
+  if (total < 295 || total > 315) { console.error('unexpected Kwai full-graph total', total); process.exit(1); }
+  if (!r.via.includes('屏麗徑') || !r.via.includes('打磚坪街')) { console.error('via mismatch', r.via); process.exit(1); }
+  if (r.via.includes('屏富徑')) { console.error('still taking southern 屏富徑 detour', r.via); process.exit(1); }
+  if (r.snap.end.edge === 76016) { console.error('destination still snapped to suspicious edge 76016'); process.exit(1); }
+  console.log('Kwai Chung official full-graph route ok:', JSON.stringify({total:total, via:r.via, snap:r.snap}));
 }
-// 2. Cross-tile boundary route in Central
+// 2. Cross-tile boundary route in Central (legacy tile API still usable for pilot page)
 {
   const a = [22.2870, 114.1492], b = [22.2860, 114.1510];
   const g = graphAround(a, b);
@@ -215,7 +229,7 @@ function graphAround(a, b){
   if (failed.length) { console.error('district coverage failed:', failed.join('; ')); process.exit(1); }
   console.log('district coverage ok:', pts.length, 'points');
 }
-// 4. Disabled edges are stored but never routable
+// 4. Disabled edges are stored but never routable in the legacy graph builder
 {
   let checked = 0;
   for (const e of manifest.tiles) {
@@ -229,8 +243,7 @@ function graphAround(a, b){
   console.log('disabled edge preservation ok:', checked);
 }
 console.log('FULL HK ROUTER CHECK OK');
-''' % (ORIGIN["lat"], ORIGIN["lon"], DEST["lat"], DEST["lon"],
-       json.dumps(DISTRICT_POINTS), meta.get("disabled", 0))
+''' % (json.dumps(DISTRICT_POINTS), meta.get("disabled", 0))
     r = subprocess.run(["node", "-e", js], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         fail("node route check failed: " + (r.stderr or r.stdout).strip()[:500])

@@ -16,6 +16,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
 import android.view.animation.LinearInterpolator
 import android.webkit.GeolocationPermissions
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -48,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private var assetLoader: WebViewAssetLoader? = null
     private var localFallbackUsed = false
     private var lastDeepHash = ""
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -79,6 +81,17 @@ class MainActivity : AppCompatActivity() {
             }
         }
         reloadAfterLocationGrant = false
+    }
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val callback = fileChooserCallback
+        fileChooserCallback = null
+        if (callback != null) {
+            val uri = if (result.resultCode == RESULT_OK) result.data?.data else null
+            callback.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -213,6 +226,32 @@ class MainActivity : AppCompatActivity() {
                     geoOrigin = null
                     geoCallback = null
                     callback.invoke(origin, false, false)
+                }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileChooserCallback?.onReceiveValue(null)
+                fileChooserCallback = filePathCallback
+                return try {
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                        putExtra(
+                            Intent.EXTRA_MIME_TYPES,
+                            arrayOf("application/json", "text/plain", "application/octet-stream")
+                        )
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    fileChooserLauncher.launch(intent)
+                    true
+                } catch (e: Exception) {
+                    fileChooserCallback = null
+                    filePathCallback?.onReceiveValue(null)
+                    false
                 }
             }
         }
@@ -362,12 +401,13 @@ class MainActivity : AppCompatActivity() {
             else -> "#/" + deep.trimStart('/')
         }
         lastDeepHash = hash
+        val home = LOCAL_URL
         val target = when {
-            deep.isNullOrBlank() -> HOME_URL
+            deep.isNullOrBlank() -> home
             deep.startsWith("http://") || deep.startsWith("https://") ->
-                if (isTrustedRemoteUrl(deep)) deep else HOME_URL
-            hash.isNotEmpty() -> HOME_URL + hash
-            else -> HOME_URL
+                if (isTrustedRemoteUrl(deep)) deep else home
+            hash.isNotEmpty() -> home + hash
+            else -> home
         }
         webView.loadUrl(target)
     }
