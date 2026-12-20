@@ -22,33 +22,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip
+      - name: Download APK and project zip (v2.12.37)
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 240 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/89euRJqTwG" -o /tmp/nextbus-release-v2.12.22.apk; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 240 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/kM1oJdcnrA" -o /tmp/nextbus-release-v2.12.37.apk; then ok=1; break; fi
             echo "apk attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 240 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/0DZVkbUwWO" -o /tmp/nextbus-android-v2.12.22.zip; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 240 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/Y9VIVCw9TU" -o /tmp/nextbus-android-v2.12.37.zip; then ok=1; break; fi
             echo "zip attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "8574229810b4428554f7b9c143c31e3da8bea369f808d1c8b48a543d77283d11  /tmp/nextbus-release-v2.12.22.apk" | sha256sum -c -
-          echo "2815dd2a56751b8b2745ac26de1dbcad55bfec18d48d1ffbc3d312a4f35382b9  /tmp/nextbus-android-v2.12.22.zip" | sha256sum -c -
+          echo "7f536b3095152edbf404965da3937488f62f2c3172a0a0c089ad5b7168e7e705  /tmp/nextbus-release-v2.12.37.apk" | sha256sum -c -
+          echo "49c40ba851fa6d99e43469914151b681757a19afc9f49ede9440a86fdf3c4fb9  /tmp/nextbus-android-v2.12.37.zip" | sha256sum -c -
 
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.22"
+          TAG="android-v2.12.37"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.22 (Android) · 真机小工具修复版" --notes "v2.12.22 真机修复版：小工具追踪蓝点由普通 View 改为 ImageView（RemoteViews 仅允许 @RemoteView 组件），修复桌面「载入窗口小部件时出现问题」；新增 tools/verify_widget_layout.py 静态校验。真机 OnePlus Android 16 已验证小工具正常加载、两行收藏、出门教练及 #/track 深链；Web 资产不变。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.37 (Android) · 官方全港 3D 行人路网最短路线修复" --notes "v2.12.37 修复落车后步行路线绕路：改用政府地政总署 CSDI 官方全港 3D 行人路网二进制图（465,892 条 enabled 记录），采用多候选吸附 + 多源/多目标 Dijkstra，按「起点接驳 + 官方路网 + 终点接驳」总成本选最短路线。葵涌屏麗徑至和豐工業中心由 379m/5分钟修正为 306m/4分钟，不再误吸到穿越工业大厦的 e76016 折线边，也不再绕经屏富徑。同步更新网页版与 Android 工程。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.22.apk /tmp/nextbus-android-v2.12.22.zip --clobber
-          gh release delete android-v2.12.21-2 --yes --cleanup-tag || true
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.37.apk /tmp/nextbus-android-v2.12.37.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
