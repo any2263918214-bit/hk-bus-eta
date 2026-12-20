@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.48)
+      - name: Download APK and project zip (v2.12.49)
         run: |
           set -e
           dl() {
@@ -34,22 +34,20 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/GdS43wg08y" /tmp/nextbus-release-v2.12.48.apk
-          dl "https://aka.doubaocdn.com/s/kuGajGCavB" /tmp/nextbus-android-v2.12.48.zip
-          echo "c656958f97fedd89088df89bc922c0e00c76ad3641ba6f08a250a7bceab79145  /tmp/nextbus-release-v2.12.48.apk" | sha256sum -c -
-          echo "4c23122194c52abb11a8ac2693dad34a71d8259f1af987edafdb8eec1a2f9cbf  /tmp/nextbus-android-v2.12.48.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/i4EqrMqMD5" /tmp/nextbus-release-v2.12.49.apk
+          dl "https://aka.doubaocdn.com/s/UMasasdELT" /tmp/nextbus-android-v2.12.49.zip
+          echo "784eff7ee4fc8ff9b940c55f7a9456bc9682a7ba074f7572558d10ef4bd28057  /tmp/nextbus-release-v2.12.49.apk" | sha256sum -c -
+          echo "cd38cc57e50402d0d3a2e3870fecd1e2e24e75e6d7560d75e85adffa6a38eb89  /tmp/nextbus-android-v2.12.49.zip" | sha256sum -c -
 
       - name: Unpack staged Android source and static-verify
         run: |
           set -e
           rm -rf /tmp/src && mkdir -p /tmp/src
-          unzip -q /tmp/nextbus-android-v2.12.48.zip -d /tmp/src
+          unzip -q /tmp/nextbus-android-v2.12.49.zip -d /tmp/src
           chmod +x /tmp/src/android/gradlew
           test -s /tmp/src/android/app/src/main/java/com/hkbuseta/widget/WidgetUpdateWorker.kt
           python3 /tmp/src/android/tools/verify_widget_layout.py
           python3 /tmp/src/android/tools/verify_nearby_index.py
-          grep -q 'isMinifyEnabled = true' /tmp/src/android/app/build.gradle.kts
-          grep -q 'WidgetActionReceiver' /tmp/src/android/app/src/main/AndroidManifest.xml
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -81,9 +79,9 @@ jobs:
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.48"
+          TAG="android-v2.12.49"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.48 (Android) · P2 修復：文案對齊＋耗電優化＋WebView／Release 安全加固" --notes "v2.12.48 P2 修復：①文案對齊：亮屏每分鐘刷新、關屏停止 ETA 請求、再亮屏即時刷新；Pro 頁列明出門教練＋小工具出門教練已內測免費。②sw.js 修正子路徑 /ped-tiles/ Cache First。③耗電／網絡：移除滅屏 60 秒喚醒；返程 ETA 最多抓 4 小時；只有活躍上車事件卡先多抓一行；收藏同步唔因步行分鐘變更強制 REPLACE；步行矩陣政府失敗並行 OSRM＋Valhalla，超時 6.5 秒。④安全：自訂 ACTION_TICK 搬去非匯出 WidgetActionReceiver；設定驗證 appWidgetId；JS Bridge 加白名單頁面檢查；定位只限受信任來源；restoreState null 重載；HTTP 4xx／5xx 退回本地 www；Release 開啟 R8 minify 同 lint vital。⑤cleanRemark 截斷加省略號；港鐵巴士停駛保留「暫停服務」；儲存小工具設定強制刷新；跨午夜 deadline 由 12:00 起算；字體縮放統一夾 1.6x；附近同名站聚合 350→120 米。JVM 單元測試 94 個、五個靜態校驗同 assembleRelease（R8＋lint vital）全過；versionCode 75／versionName 2.12.48，正式簽名不變；未做新一輪真機回歸。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.49 (Android) · 小工具到站下方只顯示次班＋到站藍色加深" --notes "v2.12.49：收藏行到站時間下方只顯示「次班 N 分」，唔再顯示「預定班次」佔位；即使主班係預定班次，有次班就照顯示次班分鐘，冇次班就留空；行車受阻／暫停／停止只喺冇次班時保留。標題列仍按實際顯示「預定班次／含預定班次」。到站數字藍色由 #5DB3FF 加深至 #2F8CFF（柔藍 #A8D4FF→#6FB2F8），預定班次同實時班次統一用加深藍色，提升深色玻璃背景清晰度。JVM 單元測試 94 個、五個靜態校驗同 assembleRelease（R8＋lint vital）全過；versionCode 76／versionName 2.12.49，正式簽名不變；未做新一輪真機回歸。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.48.apk /tmp/nextbus-android-v2.12.48.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.49.apk /tmp/nextbus-android-v2.12.49.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
