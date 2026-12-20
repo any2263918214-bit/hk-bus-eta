@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: web-stage-sync
@@ -20,71 +21,30 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download and extract web/android stage
+      - name: Download and extract web/android stage (v2.12.37)
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/qhc8UR4FD3" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 300 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/hORxnETWLR" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "c62240166c9804c57cd2182a837987800a06717c458b58fc14eefcc9cc2cb50a  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "666e94f59e03ebdbccd075b89535d4960a29e3f97708a20248fed17b8f3d18a7  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
           test -s /tmp/web-stage/web/sw.js
-          test -s /tmp/web-stage/web/manifest.json
-          test -s /tmp/web-stage/web/privacy.html
-          test -s /tmp/web-stage/web/README.md
-          test -s /tmp/web-stage/web/splash.html
-          test -s /tmp/web-stage/web/scripts/verify_p1.py
-          test -s /tmp/web-stage/web/scripts/verify_site.py
-          test -s /tmp/web-stage/web/scripts/rebuild_static_pack.py
-          test -s /tmp/web-stage/web/scripts/build_timetable_pack.py
-          test -s /tmp/web-stage/web/tests/commute_check.py
-          test -s /tmp/web-stage/web/tests/commute_return_check.py
-          test -s /tmp/web-stage/web/tests/commute_pager_check.py
-          test -s /tmp/web-stage/web/tests/commute_settings_split_check.py
-          test -s /tmp/web-stage/web/tests/commute_settings_v21217_check.py
-          test -s /tmp/web-stage/web/tests/commute_settings_v21218_check.py
-          test -s /tmp/web-stage/web/tests/walk_route_check.py
-          test -s /tmp/web-stage/web/tests/map_live_check.py
-          test -s /tmp/web-stage/web/tests/commute_walk_state_check.py
-          test -s /tmp/web-stage/web/tests/widget_commute_sync_check.py
-          test -s /tmp/web-stage/web/tests/commute_editorial_v21216_check.py
+          test -s /tmp/web-stage/web/ped-router.js
+          test -s /tmp/web-stage/web/ped-graph.bin
+          test -s /tmp/web-stage/web/ped-graph.meta.json
+          test -s /tmp/web-stage/web/scripts/verify_ped_pilot.py
           test -x /tmp/web-stage/android/gradlew
           test -s /tmp/web-stage/android/app/src/main/assets/www/index.html
+          test -s /tmp/web-stage/android/app/src/main/assets/www/ped-graph.bin
           test -s /tmp/web-stage/android/app/src/main/assets/nearby_index.json.gz
-          test -s /tmp/web-stage/android/tools/verify_nearby_index.py
-          test -s /tmp/web-stage/android/tools/verify_widget_layout.py
-          cp /tmp/web-stage/web/index.html index.html
-          cp /tmp/web-stage/web/sw.js sw.js
-          cp /tmp/web-stage/web/manifest.json manifest.json
-          cp /tmp/web-stage/web/privacy.html privacy.html
-          cp /tmp/web-stage/web/CHANGELOG.md CHANGELOG.md
-          cp /tmp/web-stage/web/README.md README.md
-          cp /tmp/web-stage/web/splash.html splash.html
-          cp /tmp/web-stage/web/scripts/verify_p1.py scripts/verify_p1.py
-          cp /tmp/web-stage/web/scripts/verify_site.py scripts/verify_site.py
-          cp /tmp/web-stage/web/scripts/make_icons.py scripts/make_icons.py
-          cp /tmp/web-stage/web/scripts/rebuild_static_pack.py scripts/rebuild_static_pack.py
-          cp /tmp/web-stage/web/scripts/build_timetable_pack.py scripts/build_timetable_pack.py
-          mkdir -p tests docs
-          cp /tmp/web-stage/web/tests/browser_smoke.py tests/browser_smoke.py
-          cp /tmp/web-stage/web/tests/commute_check.py tests/commute_check.py
-          cp /tmp/web-stage/web/tests/commute_return_check.py tests/commute_return_check.py
-          cp /tmp/web-stage/web/tests/commute_pager_check.py tests/commute_pager_check.py
-          cp /tmp/web-stage/web/tests/commute_settings_split_check.py tests/commute_settings_split_check.py
-          cp /tmp/web-stage/web/tests/commute_settings_v21217_check.py tests/commute_settings_v21217_check.py
-          cp /tmp/web-stage/web/tests/commute_settings_v21218_check.py tests/commute_settings_v21218_check.py
-          cp /tmp/web-stage/web/tests/walk_route_check.py tests/walk_route_check.py
-          cp /tmp/web-stage/web/tests/map_live_check.py tests/map_live_check.py
-          cp /tmp/web-stage/web/tests/commute_walk_state_check.py tests/commute_walk_state_check.py
-          cp /tmp/web-stage/web/tests/widget_commute_sync_check.py tests/widget_commute_sync_check.py
-          cp /tmp/web-stage/web/tests/commute_editorial_v21216_check.py tests/commute_editorial_v21216_check.py
-          cp /tmp/web-stage/web/docs/GITHUB_SECRETS_AND_DEVICE_ACCEPTANCE.md docs/GITHUB_SECRETS_AND_DEVICE_ACCEPTANCE.md
+          cp -R /tmp/web-stage/web/. .
           rm -rf android
           cp -R /tmp/web-stage/android android
           chmod +x android/gradlew
@@ -97,8 +57,13 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          rm -rf web-stage
           git add -A
-          git commit -m "chore(release): Android v2.12.24 ETA honesty, remarks, hotspot and web landscape" || true
+          git commit -m "release: sync latest web + Android v2.12.37" || true
           git pull --rebase --autostash origin main
           git push
+
+      - name: Trigger Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run pages.yml --ref main

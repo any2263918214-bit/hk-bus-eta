@@ -29,6 +29,15 @@ jobs:
           test "$(wc -c < maplibre-gl.js)" -ge 500000
           test "$(wc -c < maplibre-gl.css)" -ge 20000
 
+      - name: Ensure full-HK official pedestrian graph
+        run: |
+          if [ ! -s ped-graph.bin ] || [ ! -s ped-graph.meta.json ]; then
+            curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 300 --retry 3 --retry-all-errors "https://aka.doubaocdn.com/s/5gIc3wn3wr" -o ped-graph.bin
+            curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 60 --retry 3 --retry-all-errors "https://aka.doubaocdn.com/s/kGrsVYx4AI" -o ped-graph.meta.json
+          fi
+          echo "6d7a59528442357b9561962f517e75ed9f1ea7eda722f3675ec4822aff43ea8b  ped-graph.bin" | sha256sum -c -
+          python3 -c "import json;m=json.load(open('ped-graph.meta.json'));assert m['format']=='PEDG' and m['unique']['edges']==465892,m"
+
       - name: Verify source
         run: python3 scripts/verify_site.py && python3 scripts/verify_ped_pilot.py && python3 scripts/verify_p1.py
 
@@ -36,7 +45,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site
-          cp index.html privacy.html splash.html ped-pilot.html ped-router.js manifest.json sw.js maplibre-gl.js maplibre-gl.css _site/
+          cp index.html privacy.html splash.html ped-pilot.html ped-router.js ped-graph.bin ped-graph.meta.json manifest.json sw.js maplibre-gl.js maplibre-gl.css _site/
           cp -R ped-tiles _site/
           python3 -m pip install --quiet pillow
           python3 scripts/make_icons.py _site
@@ -63,5 +72,3 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
-
-# v2.12.20 web assets deploy trigger
