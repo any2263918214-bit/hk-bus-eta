@@ -48,11 +48,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platform 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /tmp/sdk.log 2>&1 || (tail -n 40 /tmp/sdk.log; exit 1)
+      - name: Prepare Android SDK (preinstalled)
+        run: |
+          set -e
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "SDK=$SDK"
+          ls "$SDK/platforms" 2>/dev/null || true
+          SDKMAN="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMAN" ]; then SDKMAN="$SDK/cmdline-tools/latest/bin/sdkmanager"; fi
+          test -x "$SDKMAN"
+          yes | "$SDKMAN" --licenses >/dev/null 2>&1 || true
+          "$SDKMAN" "platforms;android-35" "build-tools;35.0.0" > /tmp/sdk.log 2>&1 || (tail -n 40 /tmp/sdk.log; exit 1)
+          ls "$SDK/platforms" 2>/dev/null || true
 
       - name: Run Android unit tests and static checks
         run: |
