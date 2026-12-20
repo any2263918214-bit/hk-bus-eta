@@ -951,31 +951,75 @@ svg{width:20px;height:20px;display:block}
 .rp-dsec b{font-size:11.5px;font-weight:800;letter-spacing:.02em}
 .rp-stops{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11.5px;color:var(--ink2);line-height:1.6}
 .rp-pickhint{font-size:11px;color:var(--ink3);padding:2px 4px 10px;line-height:1.6}
-.rp-quick{display:flex;gap:8px;padding:10px 2px 0}
-.rp-qwrap{position:relative;flex:1;min-width:0}
-.rp-qcard{width:100%;height:68px;border-radius:16px;border:1px solid transparent;background:rgba(0,122,255,.08);padding:11px 10px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:left;position:relative;overflow:hidden}
-.rp-qcard.fv{background:rgba(255,138,0,.13)}
-.rp-qcard .rp-qc-t{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:.02em}
-.rp-qcard .rp-qc-s{font-size:11px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
-.rp-qcard.set .rp-qc-s{color:var(--ink2);font-weight:600}
-.rp-qc-ic{position:absolute;right:-6px;bottom:-8px;width:48px;height:48px;opacity:.18;color:#0B63CE;pointer-events:none}
-.rp-qcard.fv .rp-qc-ic{color:#E8590C;opacity:.22}
-.rp-qc-ic svg{width:100%;height:100%}
-.rp-qx{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.07);color:var(--ink3);font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center}
+/* ===================== 路線頁：精緻卡片佈局（v2.12.50） ===================== */
+.route-head .head-top{align-items:center}
+.route-head h1{font-size:34px;letter-spacing:-.04em}
+.route-head .eyebrow{display:inline-flex;align-items:center;gap:6px}
+.route-head .eyebrow svg{width:13px;height:13px;color:var(--ink3);flex:none}
+.route-mode-pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:#DDEFE7;border:1px solid transparent;color:var(--ink);font-size:12px;font-weight:800;letter-spacing:.01em;white-space:nowrap;flex:none;margin-top:2px}
+[data-theme="dark"] .route-mode-pill{background:rgba(52,213,172,.14)}
+.route-mode-pill svg{width:16px;height:16px;color:var(--primary);flex:none}
+.route-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:6px 18px 16px}
+.rp-fields{position:relative}
+.rp-fields::before{content:"";position:absolute;left:7.5px;top:39px;bottom:39px;width:2px;border-radius:2px;background:linear-gradient(180deg,#2FC58E 0%,#C9DCD4 30%,#C9DCD4 70%,#FF8E75 100%);opacity:.55;pointer-events:none}
+.rp-row{position:relative;display:flex;align-items:center;gap:9px;min-height:78px;padding:12px 0}
+.rp-row-d::before{content:"";position:absolute;left:54px;right:0;top:0;height:1px;background:var(--line)}
+.rp-dot{flex:none;width:9px;height:9px;margin:0 5px 0 4px;border-radius:50%;position:relative;z-index:1}
+.rp-dot.o{background:#12B76A;box-shadow:0 0 0 4px rgba(18,183,106,.10)}
+.rp-dot.d{background:#F04438;box-shadow:0 0 0 4px rgba(240,68,56,.09)}
+.rp-pick{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:2px 0}
+.rp-lab{font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.25;letter-spacing:.02em}
+.rp-val{display:flex;align-items:baseline;gap:7px;max-width:100%;min-width:0;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.01em;line-height:1.35}
+.rp-val.rp-ph{font-size:17px;font-weight:700;color:var(--ink3);letter-spacing:0}
+.rp-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-sub{font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rp-geo{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:34px;padding:0 12px 0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-size:12.5px;font-weight:700;line-height:1;white-space:nowrap;margin-left:2px;box-shadow:0 1px 2px rgba(16,26,23,.04)}
+.rp-geo svg{width:15px;height:15px;flex:none}
+.rp-geo.on{background:var(--primary-soft);border-color:transparent;color:var(--primary)}
+.rp-x{flex:none;width:26px;height:26px;border-radius:50%;background:var(--bg);color:var(--ink3);font-size:16px;line-height:1;display:grid;place-items:center}
+.rp-swap{position:absolute;right:0;top:50%;transform:translateY(-50%);z-index:4;width:40px;height:40px;border-radius:50%;background:var(--surface);border:1px solid var(--line);box-shadow:0 4px 12px -4px rgba(16,26,23,.22);display:grid;place-items:center;color:var(--ink);transition:transform .16s ease}
+.rp-swap svg{width:18px;height:18px}
+.rp-swap:active{transform:translateY(-50%) rotate(180deg)}
+.rp-action{margin:6px -18px 0;padding:16px 18px 0;border-top:1px solid var(--line)}
+.rp-go{width:100%;height:48px;border-radius:999px;border:0;background:var(--primary);color:var(--on-primary);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px -14px rgba(11,107,89,.72);transition:transform .15s ease,opacity .15s ease}
+.rp-go:active{transform:scale(.985)}
+.rp-go svg{width:18px;height:18px}
+.rp-go[disabled]{background:#DDEBE6;color:#70857D;box-shadow:none;opacity:1;cursor:default}
+[data-theme="dark"] .rp-go[disabled]{background:rgba(52,213,172,.12);color:#8FB6AA}
+.rp-gohint{margin-top:10px;font-size:11.5px;font-weight:600;color:var(--ink3);text-align:center;line-height:1.5}
+.rp-quick-sec{margin-top:22px}
+.rp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.rp-head h2{font-size:15.5px;font-weight:800;color:var(--ink);letter-spacing:-.01em;line-height:1.3}
+.rp-head .hist-clear{font-size:12px;font-weight:700;color:var(--ink3)}
+.rp-quick{display:flex;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-sm);padding:10px 2px}
+.rp-qwrap{position:relative;flex:1;min-width:0;display:flex}
+.rp-qwrap + .rp-qwrap::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:1px;background:var(--line)}
+.rp-qcard{flex:1;min-width:0;min-height:58px;border-radius:14px;border:0;background:transparent;padding:8px 6px 8px 8px;display:flex;align-items:center;gap:8px;text-align:left;position:relative}
+.rp-qc-ic{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#DFF3EA;color:#0B6B59}
+.rp-qc-ic svg{width:19px;height:19px}
+.rp-qwrap.wk .rp-qc-ic{background:#E4EFFC;color:#2C68B5}
+.rp-qwrap.fv .rp-qc-ic{background:#FDECDD;color:#C46B1C}
+.rp-qc-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rp-qc-t{font-size:13.5px;font-weight:800;color:var(--ink);letter-spacing:.01em;line-height:1.3;white-space:nowrap}
+.rp-qc-s{font-size:11.2px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.rp-qcard.set .rp-qc-s{color:var(--ink2);font-weight:700}
+.rp-qx{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:var(--bg);color:var(--ink3);font-size:12px;line-height:1;display:grid;place-items:center}
 .rp-fx{width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.06);color:var(--ink3);font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.jq-geo{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink2);display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-left:4px}
-.jq-geo svg{width:15px;height:15px}
-.jq-geo.on{background:var(--primary-soft);border-color:transparent;color:var(--primary)}
-[data-theme="dark"] .rp-qcard{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.09)}
-[data-theme="dark"] .rp-qcard.fv{background:rgba(255,138,0,.10);border-color:rgba(255,138,0,.16)}
-[data-theme="dark"] .rp-qc-ic{opacity:.26}
-[data-theme="dark"] .rp-qx{background:rgba(255,255,255,.10);color:#B9C6C1}
-[data-theme="dark"] .rp-fx{background:rgba(255,255,255,.10);color:#B9C6C1}
-.rp-go{width:100%;height:46px;margin-top:12px;border-radius:14px;border:0;background:var(--primary);color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
-.rp-go svg{width:17px;height:17px}
-.rp-gohint{margin-top:10px;font-size:11.5px;color:var(--ink3);text-align:center;line-height:1.6}
-.hist-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:8px}
-.hist-row{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;background:transparent;border-top:1px solid var(--line);text-align:left}
+[data-theme="dark"] .rp-qc-ic{background:rgba(52,213,172,.13);color:var(--primary)}
+[data-theme="dark"] .rp-qwrap.wk .rp-qc-ic{background:rgba(95,160,255,.14);color:#8FC0FF}
+[data-theme="dark"] .rp-qwrap.fv .rp-qc-ic{background:rgba(255,158,80,.13);color:#FFB56E}
+[data-theme="dark"] .rp-qx,[data-theme="dark"] .rp-fx{background:rgba(255,255,255,.10);color:#B9C6C1}
+[data-theme="dark"] .rp-swap{box-shadow:0 4px 14px -4px rgba(0,0,0,.6)}
+@media (max-width:380px){
+  .route-card{padding-left:14px;padding-right:14px}
+  .rp-action{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
+  .rp-qc-ic{width:32px;height:32px;border-radius:11px}
+  .rp-qcard{padding:8px 4px 8px 6px;gap:6px}
+  .rp-qc-t{font-size:12.8px}
+  .rp-qc-s{font-size:10.8px}
+}
+.hist-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-sm);overflow:hidden}
+.hist-row{display:flex;align-items:center;gap:10px;width:100%;padding:12px 16px;border:0;background:transparent;border-top:1px solid var(--line);text-align:left}
 .hist-row:first-child{border-top:0}
 .hist-od{font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .hist-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
@@ -983,9 +1027,14 @@ svg{width:20px;height:20px;display:block}
 .hist-dot.d{background:#F04438}
 .hist-ar{color:var(--ink3);font-weight:400;margin:0 1px}
 .hist-t{margin-left:auto;font-size:11px;color:var(--ink3);flex:0 0 auto}
-.hist-empty{padding:24px 18px;text-align:center;font-size:12.5px;color:var(--ink3);line-height:1.7}
-.hist-empty span{font-size:11px;opacity:.85}
-.hist-clear{border:0;background:transparent;color:var(--ink3);font-size:11.5px;font-weight:600}
+.hist-empty{display:flex;align-items:center;gap:12px;padding:15px 16px;text-align:left;font-size:12px;color:var(--ink3);line-height:1.5}
+.hist-empty-ic{flex:none;width:42px;height:42px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center}
+.hist-empty-ic svg{width:21px;height:21px}
+.hist-empty-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hist-empty-tx b{font-size:13.8px;font-weight:800;color:var(--ink);letter-spacing:.01em}
+.hist-empty-tx span{font-size:11.5px;font-weight:500;color:var(--ink3);line-height:1.45}
+.hist-clear{border:0;background:transparent;color:var(--ink3);font-size:12px;font-weight:700}
+.rp-foot{padding:22px 20px 12px;text-align:center;font-size:11px;font-weight:500;color:var(--ink3);opacity:.72;letter-spacing:.01em;line-height:1.5}
 .rs-head{display:flex;align-items:center;gap:8px;padding:14px 14px 8px}
 .rs-head h2{flex:1;text-align:center;font-size:17px;font-weight:800;margin:0;color:var(--ink)}
 .rs-head .icon-btn{width:34px;height:34px}
@@ -13801,17 +13850,19 @@ function rpRow(field){
   rpODFix();
   const id=field==='o'? state.rpO : state.rpD;
   const has=(id!==null&&id!==undefined&&RP.nodeName(id)!=='');
-  return '<div class="jq-row">'
-    + '<span class="jq-lab">' + (field==='o'?'起點':'終點') + '</span>'
-    + '<button class="jq-pick' + (has?'':' jq-blank') + '" data-act="planPick" data-f="' + field + '">'
+  const isO=field==='o';
+  return '<div class="rp-row ' + (isO?'rp-row-o':'rp-row-d') + '">'
+    + '<span class="rp-dot ' + (isO?'o':'d') + '"></span>'
+    + '<button class="rp-pick" data-act="planPick" data-f="' + field + '">'
+    +   '<span class="rp-lab">' + (isO?'起點':'終點') + '</span>'
     + (has
-        ? '<span class="jq-name">' + esc(RP.nodeName(id)) + '</span><span class="jq-sub">' + esc(rpSub(id)) + '</span>'
-        : '<span class="jq-ph">選擇' + (field==='o'?'起點':'終點') + '</span>')
+        ? '<span class="rp-val"><span class="rp-name">' + esc(RP.nodeName(id)) + '</span><span class="rp-sub">' + esc(rpSub(id)) + '</span></span>'
+        : '<span class="rp-val rp-ph">選擇' + (isO?'起點':'終點') + '</span>')
     + '</button>'
-    + (field==='o'
-        ? '<button class="jq-geo' + (has && RP.nodeName(id)==='我的位置' ? ' on' : '') + '" data-act="rpLoc" aria-label="用我的位置做起點">' + I.pin + '</button>'
+    + (isO
+        ? '<button class="rp-geo' + (has && RP.nodeName(id)==='我的位置' ? ' on' : '') + '" data-act="rpLoc" aria-label="用我的位置做起點">' + I.pin + '<span>定位</span></button>'
         : '')
-    + (has ? '<button class="jq-x" data-act="planClear" data-f="' + field + '" aria-label="清除">×</button>' : '')
+    + (has ? '<button class="rp-x" data-act="planClear" data-f="' + field + '" aria-label="清除">×</button>' : '')
     + '</div>';
 }
 
@@ -13988,24 +14039,24 @@ function rpQuickRow(){
   const s=rpSlots(), fav=s.fav||[];
   const IC_HOME='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg>';
   const IC_WORK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/></svg>';
-  function card(k,cls,title,ic,sub){
+  function card(k,cls,title,ic){
     const v=s[k], has=!!v;
-    return '<div class="rp-qwrap">'
-      + '<button class="rp-qcard ' + cls + (has?' set':'') + '" data-act="rpQuick" data-slot="' + k + '">'
-      +   '<span class="rp-qc-t">' + title + '</span>'
-      +   '<span class="rp-qc-s">' + (has? esc(rpSlotName(v)) : '添加地址 ›') + '</span>'
+    return '<div class="rp-qwrap ' + cls + '">'
+      + '<button class="rp-qcard' + (has?' set':'') + '" data-act="rpQuick" data-slot="' + k + '">'
       +   '<span class="rp-qc-ic">' + ic + '</span>'
+      +   '<span class="rp-qc-tx"><span class="rp-qc-t">' + title + '</span>'
+      +   '<span class="rp-qc-s">' + (has? esc(rpSlotName(v)) : '設定 ›') + '</span></span>'
       + '</button>'
       + (has? '<button class="rp-qx" data-act="rpQuickClear" data-slot="' + k + '" aria-label="重設">×</button>' : '')
       + '</div>';
   }
-  return '<div class="rp-quick">'
+  return '<div class="rp-head"><h2>常用地點</h2></div><div class="rp-quick">'
     + card('home','hm','家',IC_HOME)
     + card('work','wk','公司',IC_WORK)
-    + '<div class="rp-qwrap"><button class="rp-qcard fv' + (fav.length?' set':'') + '" data-act="rpQuick" data-slot="fav">'
-    +   '<span class="rp-qc-t">收藏地點</span>'
-    +   '<span class="rp-qc-s">' + (fav.length? fav.length + ' 個地點 ›' : '添加地址 ›') + '</span>'
+    + '<div class="rp-qwrap fv"><button class="rp-qcard' + (fav.length?' set':'') + '" data-act="rpQuick" data-slot="fav">'
     +   '<span class="rp-qc-ic">' + I.star + '</span>'
+    +   '<span class="rp-qc-tx"><span class="rp-qc-t">收藏地點</span>'
+    +   '<span class="rp-qc-s">' + (fav.length? fav.length + ' 個地點 ›' : '設定 ›') + '</span></span>'
     + '</button></div>'
     + '</div>';
 }
@@ -14034,8 +14085,9 @@ function rpEmptyHTML(){
 function rpGoHTML(){
   const o=state.rpO, d=state.rpD;
   const ok=(o!==null&&o!==undefined&&d!==null&&d!==undefined&&o!==d);
-  if(!ok) return '<div class="rp-gohint">選好起點與終點，就可以查路線</div>';
-  return '<button class="rp-go" data-act="rpGo">' + I.search + '<span>查詢路線</span></button>';
+  return '<button class="rp-go" type="button"' + (ok ? ' data-act="rpGo"' : ' disabled aria-disabled="true"') + '>'
+    + I.search + '<span>查詢路線</span></button>'
+    + '<div class="rp-gohint">' + (ok ? '點擊查詢，比較巴士與港鐵路線' : '選好起點與終點就可以查路線') + '</div>';
 }
 function rpHist(){
   if(!state.hist){
@@ -14130,28 +14182,35 @@ function rpHistHTML(){
         + '<span class="hist-od"><i class="hist-dot o"></i>' + esc(x.on||'') + '<span class="hist-ar">→</span><i class="hist-dot d"></i>' + esc(x.dn||'') + '</span>'
         + '<span class="hist-t">' + rpWhen(x.t) + '</span>'
         + '</button>';
-    }).join('') : '<div class="hist-empty">還沒有查詢記錄<br><span>查過的路線會存在這裡，下次一鍵再查</span></div>';
-  return '<div class="section-head" style="margin-top:16px"><h2>歷史記錄</h2>'
-    + (h.length? '<button class="hist-clear" data-act="rpHistClear">清除</button>' : '<span></span>')
+    }).join('') : '<div class="hist-empty">'
+        + '<span class="hist-empty-ic">' + I.clock + '</span>'
+        + '<span class="hist-empty-tx"><b>還沒有查詢記錄</b><span>查過的路線會自動保存，下次一鍵再查</span></span>'
+      + '</div>';
+  return '<div class="rp-head"><h2>最近查詢</h2>'
+    + (h.length? '<button class="hist-clear" data-act="rpHistClear">清除</button>' : '')
     + '</div><div class="hist-card">' + rows + '</div>';
 }
 function viewPlan(){
-  const body='<section class="section" style="padding-top:14px">'
-    + '<div class="section-head"><h2>路線規劃</h2><span>巴士 ＋ 港鐵</span></div>'
-    + '<div class="jq-card">'
-    + rpRow('o')
-    + '<div class="jq-mid"><button class="jq-swap" data-act="planSwap" aria-label="對調">'
-    +   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
-    +   '<path d="M7 4v14"/><path d="M3.6 14.6 7 18l3.4-3.4"/><path d="M17 20V6"/><path d="M20.4 9.4 17 6l-3.4 3.4"/></svg>'
-    + '</button></div>'
-    + rpRow('d')
+  const MODE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="14" rx="4"/><path d="M5 10h14M8.5 20l1.5-2.8M15.5 20L14 17.2"/><circle cx="9" cy="13.8" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="13.8" r=".9" fill="currentColor" stroke="none"/></svg>';
+  const body='<section class="section route-page" style="padding-top:16px">'
+    + '<div class="route-card">'
+    +   '<div class="rp-fields">'
+    +     rpRow('o')
+    +     '<button class="rp-swap" data-act="planSwap" aria-label="對調">'
+    +       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    +       '<path d="M7 4v14"/><path d="M3.6 14.6 7 18l3.4-3.4"/><path d="M17 20V6"/><path d="M20.4 9.4 17 6l-3.4 3.4"/></svg>'
+    +     '</button>'
+    +     rpRow('d')
+    +   '</div>'
+    +   '<div class="rp-action">' + rpGoHTML() + '</div>'
     + '</div>'
-    + rpQuickRow()
-    + rpGoHTML()
+    + '<div class="rp-quick-sec">' + rpQuickRow() + '</div>'
     + '</section>'
-    + '<section class="section" style="padding-top:0">' + rpHistHTML() + '</section>';
-  return '<header class="head"><div class="head-top">'
+    + '<section class="section" style="padding-top:22px">' + rpHistHTML() + '</section>'
+    + '<div class="rp-foot">班次資料來自運輸署及港鐵開放數據</div>';
+  return '<header class="head route-head"><div class="head-top">'
     + '<div><span class="eyebrow">' + dateLabel() + '</span><h1>路線</h1></div>'
+    + '<span class="route-mode-pill">' + MODE_SVG + '巴士 ＋ 港鐵</span>'
     + '</div></header>'
     + body;
 }
