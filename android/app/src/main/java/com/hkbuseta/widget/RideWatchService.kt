@@ -38,8 +38,10 @@ class RideWatchService : Service() {
     private var lastLocation: Location? = null
     private val fired = ConcurrentHashMap<String, Int>()
     private val startedAt = ConcurrentHashMap<String, Long>()
+    private val destSeen = ConcurrentHashMap<String, Int>()
     private var listening = false
     private var lastOngoingText = ""
+    private var foregroundStarted = false
 
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -56,16 +58,28 @@ class RideWatchService : Service() {
         running = true
         lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         createChannels()
+        loadWatchState()
         // Must call startForeground within 5 seconds of startForegroundService().
         val notif = buildOngoing("下車提醒進行中", "正在背景監測位置")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(ONGOING_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-        } else {
-            startForeground(ONGOING_ID, notif)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(ONGOING_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            } else {
+                startForeground(ONGOING_ID, notif)
+            }
+            foregroundStarted = true
+        } catch (e: Exception) {
+            // Permission revoked / foreground service restriction: fail gracefully instead of crashing.
+            Log.w(TAG, "startForeground failed", e)
+            foregroundStarted = false
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!foregroundStarted) {
+            stopEverything()
+            return START_NOT_STICKY
+        }
         val rides = readRides()
         if (rides.isEmpty()) {
             stopEverything()
@@ -77,7 +91,9 @@ class RideWatchService : Service() {
             stopEverything()
             return START_NOT_STICKY
         }
-        startLocationUpdates()
+        if (!startLocationUpdates()) {
+            Log.w(TAG, "no location provider available yet; will retry")
+        }
         handler.removeCallbacks(tickRunnable)
         handler.post(tickRunnable)
         return START_STICKY
@@ -96,22 +112,25 @@ class RideWatchService : Service() {
         ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
-    private fun startLocationUpdates() {
-        if (listening) return
+    private fun startLocationUpdates(): Boolean {
+        if (listening) return true
+        var requested = 0
         try {
             val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
             for (p in providers) {
                 if (!lm.isProviderEnabled(p)) continue
                 try {
                     lm.requestLocationUpdates(p, 2000L, 5f, locationListener, Looper.getMainLooper())
+                    requested++
                 } catch (e: Exception) {
                     Log.w(TAG, "requestLocationUpdates failed for $p", e)
                 }
             }
-            listening = true
         } catch (e: Exception) {
             Log.w(TAG, "startLocationUpdates failed", e)
         }
+        listening = requested > 0
+        return listening
     }
 
     private fun stopLocationUpdates() {
@@ -143,6 +162,7 @@ class RideWatchService : Service() {
         }
         // App 在前台時由 WebView 的頁面內提醒負責，避免同一事件彈兩次通知。
         if (MainActivity.visible) return
+        if (!listening) startLocationUpdates()
         val now = System.currentTimeMillis()
         // Prefer the freshest last-known fix as initial value; live listener updates lastLocation.
         if (lastLocation == null) {
@@ -160,18 +180,30 @@ class RideWatchService : Service() {
             val destIdx = o.optInt("destIdx", -1)
             val stopsArr = o.optJSONArray("stops") ?: continue
             val stops = ArrayList<RideLogic.Stop>()
+            /* 跳過無效座標時要同步調整 destIdx，否則站序會位移，提醒可能提早或永遠唔響。 */
+            var compactDestIdx = -1
+            var destCoordOk = false
             for (i in 0 until stopsArr.length()) {
                 val a = stopsArr.optJSONArray(i) ?: continue
                 val lat = a.optDouble(2, Double.NaN)
                 val lon = a.optDouble(3, Double.NaN)
-                if (!lat.isFinite() || !lon.isFinite()) continue
+                val valid = lat.isFinite() && lon.isFinite() && lat in 22.0..22.6 && lon in 113.7..114.5
+                if (i == destIdx) {
+                    destCoordOk = valid
+                    if (valid) compactDestIdx = stops.size
+                }
+                if (!valid) continue
                 stops.add(RideLogic.Stop(a.optString(1), lat, lon))
             }
-            if (stops.size < 3 || destIdx <= 0 || destIdx >= stops.size) {
+            if (!destCoordOk || stops.size < 3 || compactDestIdx <= 0 || compactDestIdx >= stops.size) {
                 Log.w(TAG, "invalid ride $key")
                 continue
             }
-            if (RideLogic.isExpired(startedAt.getOrPut(key) { now }, now)) {
+            val safeDestIdx = compactDestIdx
+            val rideStart = RideWatchLogic.reconcileRide(
+                key, o.optLong("startsAt", 0L), safeDestIdx, now, fired, startedAt, destSeen
+            )
+            if (RideLogic.isExpired(rideStart, now)) {
                 Log.i(TAG, "ride expired: $key")
                 continue
             }
@@ -182,8 +214,8 @@ class RideWatchService : Service() {
             }
             val prevIdx = o.optInt("idx", -1)
             val dec = RideLogic.evaluate(
-                stops, destIdx, prevIdx,
-                loc.latitude, loc.longitude, loc.accuracy.toDouble(), now, loc.time
+                stops, safeDestIdx, prevIdx,
+                loc.latitude, loc.longitude, loc.accuracy.toDouble(), now, loc.time, o.optLong("lastFix", 0L)
             )
             if (!dec.ok) {
                 remaining.add(o)
@@ -240,19 +272,19 @@ class RideWatchService : Service() {
                             alert(
                                 "下車提醒",
                                 "準備下車：$destName",
-                                "「$route」還有約 ${dec.left.coerceAtLeast(0.0).toInt()} 米（${(destIdx - dec.idx).coerceAtLeast(0)} 個站）",
+                                "「$route」還有約 ${dec.left.coerceAtLeast(0.0).toInt()} 米（${(safeDestIdx - dec.idx).coerceAtLeast(0)} 個站）",
                                 key + "|two",
                                 strong = false
                             )
                         }
                     }
                     remaining.add(o)
-                    if (ongoingLine.isEmpty()) ongoingLine = "$route 往 $destName · 還有 ${(destIdx - dec.idx).coerceAtLeast(0)} 站"
+                    if (ongoingLine.isEmpty()) ongoingLine = "$route 往 $destName · 還有 ${(safeDestIdx - dec.idx).coerceAtLeast(0)} 站"
                 }
                 else -> {
                     remaining.add(o)
                     if (ongoingLine.isEmpty()) {
-                        ongoingLine = "$route 往 $destName · " + if (dec.idx < 0) "等待上車站" else "還有 ${(destIdx - dec.idx).coerceAtLeast(0)} 站"
+                        ongoingLine = "$route 往 $destName · " + if (dec.idx < 0) "等待上車站" else "還有 ${(safeDestIdx - dec.idx).coerceAtLeast(0)} 站"
                     }
                 }
             }
@@ -261,6 +293,8 @@ class RideWatchService : Service() {
         val activeKeys = rides.mapNotNull { it.optString("k").takeIf { k -> k.isNotEmpty() } }.toSet()
         RideWatchLogic.pruneFired(fired, activeKeys)
         RideWatchLogic.pruneStartedAt(startedAt, activeKeys)
+        RideWatchLogic.pruneDestSeen(destSeen, activeKeys)
+        saveWatchState()
 
         if (remaining.isEmpty()) {
             saveRides(JSONArray())
@@ -295,6 +329,38 @@ class RideWatchService : Service() {
 
     private fun saveRides(arr: JSONArray) {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_RIDES, arr.toString()).apply()
+    }
+
+    private fun loadWatchState() {
+        try {
+            val sp = getSharedPreferences(PREFS, MODE_PRIVATE)
+            JSONObject(sp.getString(KEY_FIRED_JSON, "{}") ?: "{}").let { o ->
+                for (k in o.keys()) fired[k] = o.optInt(k, 0)
+            }
+            JSONObject(sp.getString(KEY_STARTED_JSON, "{}") ?: "{}").let { o ->
+                for (k in o.keys()) startedAt[k] = o.optLong(k, 0L)
+            }
+            JSONObject(sp.getString(KEY_DEST_JSON, "{}") ?: "{}").let { o ->
+                for (k in o.keys()) destSeen[k] = o.optInt(k, -1)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "bad watch state", e)
+        }
+    }
+
+    private fun saveWatchState() {
+        try {
+            val f = JSONObject(); fired.forEach { (k, v) -> f.put(k, v) }
+            val st = JSONObject(); startedAt.forEach { (k, v) -> st.put(k, v) }
+            val d = JSONObject(); destSeen.forEach { (k, v) -> d.put(k, v) }
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(KEY_FIRED_JSON, f.toString())
+                .putString(KEY_STARTED_JSON, st.toString())
+                .putString(KEY_DEST_JSON, d.toString())
+                .apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "save watch state failed", e)
+        }
     }
 
     private fun createChannels() {
@@ -366,7 +432,7 @@ class RideWatchService : Service() {
         ) return
         try {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.notify(ONGOING_ID + 1, buildOngoing(title, text))
+            nm.notify(ONGOING_ID, buildOngoing(title, text))
         } catch (e: Exception) {
             // ignore
         }
@@ -387,6 +453,9 @@ class RideWatchService : Service() {
         private const val TAG = "NextBusRide"
         private const val PREFS = "nextbus_ride_watch"
         private const val KEY_RIDES = "rides"
+        private const val KEY_FIRED_JSON = "fired_json"
+        private const val KEY_STARTED_JSON = "started_json"
+        private const val KEY_DEST_JSON = "dest_json"
         private const val CH_ONGOING = "ride_ongoing"
         private const val CH_ALERTS = "ride_alerts"
         private const val ONGOING_ID = 4101

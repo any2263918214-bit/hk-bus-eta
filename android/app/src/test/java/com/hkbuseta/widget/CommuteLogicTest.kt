@@ -163,11 +163,17 @@ class CommuteLogicTest {
         assertEquals("ret_none", r.reason)
     }
 
-    @Test fun restOnColdStartLateProtectsFirstBus() {
+    @Test fun coldStartLateShowsNextReturnBusInsteadOfHidingIt() {
         val r = decide(nowMin = 1200, offWork = "18:00", hasReturn = true,
             retEtasIn = listOf(5), retWalkMin = 4)
-        assertEquals("rest", r.state)
-        assertEquals("ret_late", r.reason)
+        assertEquals("return_next", r.state)
+        assertEquals(5, r.retWaitMin)
+        assertEquals(1205, r.retFirstAbs)
+        // 完全冇班次時仍然如實休息（唔會無中生有）
+        val none = decide(nowMin = 1200, offWork = "18:00", hasReturn = true,
+            retEtasIn = emptyList(), retWalkMin = 4)
+        assertEquals("rest", none.state)
+        assertEquals("ret_late", none.reason)
     }
 
     @Test fun restWithoutReturnConfig() {
@@ -249,6 +255,8 @@ class CommuteLogicTest {
         assertEquals(CommuteLogic.ETA_NONE, CommuteLogic.etaSourceForState("rest"))
         assertEquals(CommuteLogic.ETA_NONE, CommuteLogic.etaSourceForState("retloading"))
         assertEquals(CommuteLogic.ETA_RETURN, CommuteLogic.etaSourceForState("return"))
+        assertEquals(CommuteLogic.ETA_RETURN, CommuteLogic.etaSourceForState("return_next"))
+        assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("expired"))
         assertEquals(CommuteLogic.ETA_RET_FAILED, CommuteLogic.etaSourceForState("retfailed"))
     }
 

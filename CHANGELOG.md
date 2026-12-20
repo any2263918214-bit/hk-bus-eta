@@ -1,5 +1,12 @@
 # 更新記錄
 
+## 2026-12-20 · P1 修復：下車提醒持久化／Worker 單飛／預定與估算標示（v2.12.47）
+
+- 下車提醒：同步 payload 加入 `startsAt` 同 `destIdx`，配合 Android 原生持久化 `fired`／`startedAt`／`destIdx`，重啟或改目的地唔會重複／漏提醒
+- 返程冷啟動：下班後好遲先開 App 但仍有實時返程班次時，原生小工具顯示「下班下一班」，唔再誤報「休息中」
+- 估算來源：通勤快照新增 `rideEst`，九巴官方逐站行車時間標 `official:true`，其他按班次表估算嘅車程標明估算；小工具副標題顯示「步行估算／車程估算」
+- 涵蓋版本：Android v2.12.47（versionCode 74）＋Web；詳情見 `android/README.md`
+
 ## 2026-12-20 · P0 修復：預定班次／實時班次分開＋位置時間與精度貫通（v2.12.46）
 
 - 預定班次標記（P0-3）：Web 擴充 `isScheduledRemark()`（英文 `Scheduled Bus`、`not yet departed`、`未開出` 等），新增 `officialRemarkOf/isScheduledEta/displayRemarkFor`；九巴／城巴／嶼巴／小巴／港鐵巴士 ETA 以完整官方備註判定預定班次，唔再因為備註被截短或欄位名不同而漏判

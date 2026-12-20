@@ -169,7 +169,7 @@ object WidgetRenderer {
         // 更新時間／紅點：計晒呢個小工具真正顯示嘅來源（收藏 + 出門教練而家顯示緊嘅 ETA），
         // 任何一個失敗都唔可以當成「實時」；取最舊一個時間，避免用新鮮嗰行遮住過期嗰行。
         val displayedSnaps = shown.mapNotNull { snapshots[it.key] }
-        val shownSnapsAligned = shown.map { snapshots[it.key] }
+        val missingShownSnap = shown.any { snapshots[it.key] == null }
         val commuteEtaNow = if (showCommute) WidgetStore.getCommuteEta(context) else null
         val commuteRetEtaNow = if (showCommute) WidgetStore.getCommuteRetEta(context) else null
         val commuteConfigured = showCommute && visibleCommute != null
@@ -197,6 +197,8 @@ object WidgetRenderer {
 
         val times = ArrayList<Long>()
         displayedSnaps.forEach { times.add(it.updatedAt) }
+        // 有已顯示收藏未有快照（載入中）時，頂欄唔可以借其他行嘅時間扮「已更新」。
+        if (missingShownSnap) times.add(0L)
         var commuteReady = true
         var commuteError = false
         when (commuteEtaSource) {
@@ -244,7 +246,8 @@ object WidgetRenderer {
         var schedTotal = favSchedSummaries.sumOf { it.total }
         var schedCount = favSchedSummaries.sumOf { it.scheduled }
         val clockPhaseForBadge = commuteState == "working" || commuteState == "rest" ||
-            commuteState == "retloading" || commuteState == "return" || commuteState == "retfailed"
+            commuteState == "retloading" || commuteState == "return" || commuteState == "return_next" ||
+            commuteState == "retfailed"
         val boardingOverridesCommute = showCommute && boardingEvent != null && !clockPhaseForBadge
         if (!boardingOverridesCommute && showCommute) {
             when (commuteEtaSource) {
@@ -507,14 +510,20 @@ object WidgetRenderer {
             retWalkMin = snap.retWalkMin, firstReturnAbs = storedFirst,
             retFailed = retEta?.failed == true
         )
-        if (d.state == "return" && d.retFirstAbs != null && d.retFirstAbs != storedFirst) {
+        if ((d.state == "return" || d.state == "return_next") && d.retFirstAbs != null && d.retFirstAbs != storedFirst) {
             WidgetStore.saveReturnFirst(context, retSig, dayKey, d.retFirstAbs)
         }
         val deadlineClock = CommuteLogic.clock(d.deadlineAbs ?: 0)
+        fun estSuffix(): String = when {
+            snap.walkEst && snap.rideEst -> context.getString(R.string.widget_commute_est_both)
+            snap.walkEst -> context.getString(R.string.widget_commute_est_walk)
+            snap.rideEst -> context.getString(R.string.widget_commute_est_ride)
+            else -> ""
+        }
 
         // v2.12.6：上班中／下班第一班／休息中／讀取下班班次 — 依時鐘判斷，唔受早上 ETA 未返嚟或失敗影響
         val clockPhase = d.state == "working" || d.state == "rest" || d.state == "retloading" ||
-            d.state == "return" || d.state == "retfailed"
+            d.state == "return" || d.state == "return_next" || d.state == "retfailed"
         // v2.12.19：到站詢問／補救結果只喺出門時段取替原本出門教練；上班中／放工／休息時段照顯示時鐘狀態
         if (!clockPhase && boardingEvent != null) {
             renderBoarding(context, views, boardingEvent, nowMs, contentWidthDp, fontScale)
@@ -529,12 +538,14 @@ object WidgetRenderer {
         }
         if (clockPhase) {
             when (d.state) {
-                "return" -> {
+                "return", "return_next" -> {
                     val wait = d.retWaitMin ?: 0
                     val arr = CommuteLogic.clock(nowMin + wait)
                     val stale = retEta?.failed == true
                     views.setViewVisibility(R.id.commute_eta_col, View.VISIBLE)
-                    dec(context.getString(R.string.widget_commute_return), primary)
+                    dec(context.getString(
+                        if (d.state == "return_next") R.string.widget_commute_return_next else R.string.widget_commute_return
+                    ), primary)
                     if (stale) {
                         // v2.12.43：斷網／更新失敗時保留上次確認首班，但唔再倒數扮實時
                         views.setTextViewText(R.id.commute_eta_num, "—")
@@ -669,21 +680,28 @@ object WidgetRenderer {
             setSub(context.getString(R.string.widget_commute_sub_failed))
             return d.state
         }
+        // 官方成功但快照已超過 3 分鐘、而且所有班次時間都已過去：係「資料過期」，
+        // 唔可以講成「暫時未有班次」（後者代表官方啱啱確認冇車）。
+        if (!eta.failed && eta.etasAt.isNotEmpty() && etasMin.isEmpty() && nowMs - eta.updatedAt > 3 * 60_000L) {
+            dec(context.getString(R.string.widget_commute_expired), neutral)
+            setSub(context.getString(R.string.widget_commute_sub_expired))
+            return "expired"
+        }
 
         when (d.state) {
             "go" -> {
                 dec(context.getString(R.string.widget_commute_go), primary)
-                setSub(context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
+                setSub(context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target) + estSuffix())
             }
             "wait" -> {
                 val wait = d.waitMin ?: 0
                 dec(context.getString(R.string.widget_commute_wait, wait), primary)
                 setSub(context.getString(R.string.widget_commute_sub_wait,
-                    CommuteLogic.clock(nowMin + wait), deadlineClock))
+                    CommuteLogic.clock(nowMin + wait), deadlineClock) + estSuffix())
             }
             "tight" -> {
                 dec(context.getString(R.string.widget_commute_tight), tightColor)
-                setSub(context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
+                setSub(context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target) + estSuffix())
             }
             "miss" -> {
                 dec(context.getString(R.string.widget_commute_miss), missColor)
@@ -698,7 +716,7 @@ object WidgetRenderer {
                         context.getString(R.string.widget_commute_sub_late, CommuteLogic.clock(arrive), late)
                     }
                 }
-                setSub(sub)
+                setSub(sub + estSuffix())
             }
             "off" -> {
                 dec(context.getString(R.string.widget_commute_off), neutral)

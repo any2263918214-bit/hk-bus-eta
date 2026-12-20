@@ -28,6 +28,12 @@ class EtaClientTest {
         assertFalse(EtaClient.scheduledMeta("行車受阻", noGps = false))
     }
 
+    @Test fun mtrAllowedDestinationsRequiresExplicitDirection() {
+        assertEquals(setOf("CENTRAL", "ADMIRALTY"), EtaClient.mtrAllowedDestinations(listOf(" central ", "Admiralty", "")))
+        assertTrue(EtaClient.mtrAllowedDestinations(emptyList()).isEmpty())
+        assertTrue(EtaClient.mtrAllowedDestinations(listOf(" ", "")).isEmpty())
+    }
+
     @Test fun mtrBusScheduledAndRemarkAreParsed() {
         val a = EtaClient.mtrBusArrival(60, "1", null, 1000L)
         assertTrue(a.scheduled)

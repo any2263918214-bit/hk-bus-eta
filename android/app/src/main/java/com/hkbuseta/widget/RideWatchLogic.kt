@@ -20,4 +20,39 @@ internal object RideWatchLogic {
     fun pruneStartedAt(startedAt: MutableMap<String, Long>, activeKeys: Set<String>) {
         startedAt.keys.removeAll { it !in activeKeys }
     }
+
+    fun pruneDestSeen(destSeen: MutableMap<String, Int>, activeKeys: Set<String>) {
+        destSeen.keys.removeAll { it !in activeKeys }
+    }
+
+    /**
+     * Reconcile a ride received from the WebView with persisted native markers.
+     *
+     * The ride key is "<routeKey>|<bound>", so re-setting a reminder to a different
+     * destination on the same route+direction reuses the same key. In that case
+     * the WebView sends a new startsAt / destIdx and old alert levels must be reset;
+     * otherwise "下一站下車" / "到達" would never fire again for the new destination.
+     * startsAt is also persisted so a service restart does not reset the 3-hour TTL or
+     * repeated-level protection.
+     */
+    fun reconcileRide(
+        key: String,
+        incomingStartAt: Long,
+        incomingDestIdx: Int,
+        now: Long,
+        fired: MutableMap<String, Int>,
+        startedAt: MutableMap<String, Long>,
+        destSeen: MutableMap<String, Int>
+    ): Long {
+        val prevStart = startedAt[key]
+        val prevDest = destSeen[key]
+        val validIncoming = incomingStartAt in 1..(now + 5 * 60_000L)
+        val start = if (validIncoming) incomingStartAt else (prevStart ?: now)
+        val startChanged = prevStart != null && start != prevStart
+        val destChanged = incomingDestIdx >= 0 && prevDest != null && incomingDestIdx != prevDest
+        if (startChanged || destChanged) fired.remove(key)
+        startedAt[key] = start
+        if (incomingDestIdx >= 0) destSeen[key] = incomingDestIdx
+        return start
+    }
 }

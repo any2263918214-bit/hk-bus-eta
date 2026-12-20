@@ -12,8 +12,8 @@ android {
         applicationId = "com.hkbuseta.widget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 73
-        versionName = "2.12.46"
+        versionCode = 74
+        versionName = "2.12.47"
     }
 
     val releaseStorePath = System.getenv("RELEASE_KEYSTORE_PATH")

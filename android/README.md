@@ -1,8 +1,19 @@
-# 下一班 — Android 桌面小組件（v2.12.46）
+# 下一班 — Android 桌面小組件（v2.12.47）
 
 「下一班」原生 Android 外殼 + 深色煙熏毛玻璃桌面小組件，原生直連運輸署／九巴／城巴／嶼巴／綠色專線小巴／港鐵巴士官方 ETA（唔估算、唔造假班次）。
 
-## 最新版本（v2.12.46，versionCode 73）
+## 最新版本（v2.12.47，versionCode 74）
+
+- **P1-5 下車提醒生命週期**：Web 同步加入 `startsAt`；原生 `RideWatchService` 將 `fired`／`startedAt`／`destIdx` 持久化到 SharedPreferences，服務重啟唔會重複通知；同一路線方向改目的地或重新開始會重置舊等級；無效座標站點跳過時同步校正 `destIdx`，唔會令站序位移。
+- **P1-6 定位監聽與進度**：`RideLogic.evaluate()` 拒絕未來 `fixAt`，加入與網頁一致嘅「45 秒無有效定位後全線重新定位」，wide 重定位單次最多跳 8 站；`RideWatchService.startLocationUpdates()` 只有真正成功登記 provider 才設 `listening=true`，未啟動會逐 tick 重試；`startForeground()` 失敗會安全停止而唔會崩潰。
+- **P1-7 詢問過期操作**：ARRIVAL／MISS_PROMPT 過期後用家明確按「是／不是／關閉」照其實際意願處理，唔會誤寫 `BOARDED_PRESUMED` 或偷偷自動搜尋；只有真正逾時（`onTimeout`）才當自動趕上／自動搜尋。
+- **P1-8 Worker 並發**：`WidgetUpdateWorker` 用公平鎖單飛序列化，周期／即時／廣播更新唔會並行覆蓋新快照、`updatedAt` 或重複觸發上車事件。
+- **P1-9 港鐵終點方向**：`EtaClient.fetchMtrDetailed()` 未設定／無法解析方向時回傳空 list，唔再當成雙向全收。
+- **P1-10 通勤過期／頂欄／返程首班**：舊快照全部班次已過且超過 3 分鐘顯示「資料過期」而唔係「暫時未有班次」；頂欄有已顯示收藏未有快照時唔會借用其他行時間扮已更新；下班後冷啟動仍有實時返程班次時顯示「下班下一班」而唔再長期誤報「休息中」。
+- **P1-11 估算來源標示**：`CommuteSnapshot` 新增 `rideEst`（Web 端按九巴官方逐站行車時間 vs 班次表估算區分），小工具在相關判斷副標題標示「步行估算／車程估算／步行、車程估算」。
+- **驗證**：JVM 單元測試全過（新增 future fix、wide 重定位、RideWatchLogic reconcile、MTR 終點方向、冷啟動下班下一班等測試）；`verify_site.py`／`verify_ped_pilot.py`／`verify_p1.py` 全過。未做新一輪真機回歸。
+
+## 舊版本（v2.12.46，versionCode 73）
 
 - **P0-1 下車提醒重複通知**：`RideWatchService` 用完整 key（營辦商＋路線＋方向／站）清理 `fired`／`startedAt`，修正 `substringBefore('|')` 令集合每輪被清空、同一等級提醒重複彈出。
 - **P0-2 MTR Bus 唔再誤判作港鐵重鐵**：新增 `BoardingLogic.usesRailEta()`；只有港鐵重鐵本身（冇 trip kind 或 `KIND_SAME`）先可以用重鐵 ETA，港鐵巴士及附近替代一律用巴士官方 ETA／排除規則。

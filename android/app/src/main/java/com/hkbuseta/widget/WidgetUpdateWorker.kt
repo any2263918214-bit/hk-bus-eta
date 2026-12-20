@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import java.util.concurrent.Executors
+import java.util.concurrent.locks.ReentrantLock
 
 class WidgetUpdateWorker(
     appContext: Context,
@@ -13,6 +14,17 @@ class WidgetUpdateWorker(
 
     override fun doWork(): Result {
         val ctx = applicationContext
+        // 單飛序列化：周期／即時／廣播 Worker 唔可以並行，否則舊請求完成後會覆蓋新快照同 updatedAt，
+        // 亦可能令上車事件同一時間被重複觸發。用公平鎖令排隊請求按到達次序逐個執行。
+        refreshLock.lock()
+        try {
+            return runRefresh(ctx)
+        } finally {
+            refreshLock.unlock()
+        }
+    }
+
+    private fun runRefresh(ctx: Context): Result {
         // 滅屏期間完全唔向官方 API 取 ETA；WorkManager 週期任務都一樣跳過。
         if (!WidgetRefreshScheduler.isInteractive(ctx)) {
             return Result.success()
@@ -347,4 +359,7 @@ class WidgetUpdateWorker(
         )
     }
 
+    companion object {
+        private val refreshLock = ReentrantLock(true)
+    }
 }

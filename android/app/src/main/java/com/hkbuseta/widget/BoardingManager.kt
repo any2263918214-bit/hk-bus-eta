@@ -256,12 +256,13 @@ internal object BoardingManager {
         val ev = current(context, eventId) ?: return
         val now = System.currentTimeMillis()
         if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
-            startMissSearch(context, ev, auto = now >= ev.expiresAt)
+            // 用家明確按「需要」：就算過咗 60 秒都係手動開始搜尋，唔算自動超時。
+            startMissSearch(context, ev, auto = false)
             return
         }
         if (ev.phase != BoardingLogic.PHASE_PROMPT) return
-        val next = if (now >= ev.expiresAt) ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
-        else ev.copy(phase = BoardingLogic.PHASE_BOARDED_CONFIRMED)
+        // 用家明確按「是」永遠當確認上車；只有 onTimeout() 先會寫入 BOARDED_PRESUMED。
+        val next = ev.copy(phase = BoardingLogic.PHASE_BOARDED_CONFIRMED)
         markTrackingStage(context, ev.id, TrackingSession.STAGE_ON_BOARD, now)
         saveAndRender(context, next, cancelAlarm = true)
     }
@@ -270,23 +271,16 @@ internal object BoardingManager {
         val ev = current(context, eventId) ?: return
         val now = System.currentTimeMillis()
         if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
-            if (now >= ev.expiresAt) {
-                startMissSearch(context, ev, auto = true)
-            } else {
-                BoardingNotifier.cancel(context)
-                saveAndRender(
-                    context,
-                    ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = null, secondary = null, reason = "miss_declined"),
-                    cancelAlarm = true
-                )
-            }
+            // 用家明確按「不用」：即使已過 60 秒都照佢意願婉拒，唔好偷偷自動搜尋。
+            BoardingNotifier.cancel(context)
+            saveAndRender(
+                context,
+                ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = null, secondary = null, reason = "miss_declined"),
+                cancelAlarm = true
+            )
             return
         }
         if (ev.phase != BoardingLogic.PHASE_PROMPT) return
-        if (now >= ev.expiresAt) {
-            saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
-            return
-        }
         if (WidgetStore.getTracking(context)?.id == ev.id) {
             WidgetStore.saveTracking(context, null)
         }
@@ -310,22 +304,16 @@ internal object BoardingManager {
         val ev = current(context, eventId) ?: return
         val now = System.currentTimeMillis()
         if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
-            if (now >= ev.expiresAt) {
-                startMissSearch(context, ev, auto = true)
-            } else {
-                BoardingNotifier.cancel(context)
-                saveAndRender(
-                    context,
-                    ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = null, secondary = null, reason = "miss_declined"),
-                    cancelAlarm = true
-                )
-            }
+            // 關閉／略過：過咗時都係用家明確婉拒，唔好當成自動搜尋。
+            BoardingNotifier.cancel(context)
+            saveAndRender(
+                context,
+                ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = null, secondary = null, reason = "miss_declined"),
+                cancelAlarm = true
+            )
             return
         }
-        if (ev.phase == BoardingLogic.PHASE_PROMPT && now >= ev.expiresAt) {
-            saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
-            return
-        }
+        // 過期提示嘅「關閉」只代表略過，唔可以變成「已當作趕上」。
         BoardingNotifier.cancel(context)
         if (WidgetStore.getTracking(context)?.id == ev.id) WidgetStore.saveTracking(context, null)
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = ev.result, secondary = null, reason = ""), cancelAlarm = true)

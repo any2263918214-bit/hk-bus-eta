@@ -92,7 +92,7 @@ internal object CommuteLogic {
 
     fun etaSourceForState(state: String): String = when (state) {
         "off", "working", "rest", "retloading" -> ETA_NONE
-        "return" -> ETA_RETURN
+        "return", "return_next" -> ETA_RETURN
         "retfailed" -> ETA_RET_FAILED
         else -> ETA_MORNING
     }
@@ -189,12 +189,20 @@ internal object CommuteLogic {
                 /* v2.12.40：返程 ETA 抓取失敗 ≠ 今日冇可趕班次；未確認到第一班之前如實報失敗，唔好扮「休息中」 */
                 if (retFailed) return rt.copy(state = "retfailed", reason = "ret_failed")
                 if (retEtasIn == null) return rt.copy(state = "retloading", reason = "retloading")
-                if (nowMin > readyAt + 60) return rt.copy(state = "rest", reason = "ret_late")
                 for (m in uniqRet) {
                     val abs = nowMin + m
                     if (abs >= readyAt) { firstAbs = abs; break }
                 }
-                if (firstAbs == null) return rt.copy(state = "rest", reason = "ret_none")
+                if (firstAbs == null) {
+                    return rt.copy(state = "rest", reason = if (nowMin > readyAt + 60) "ret_late" else "ret_none")
+                }
+                // 冷啟動／好遲先開 App：如果仲有實時返程班次，唔好因為未釘住「下班第一班」就永遠扮休息中；
+                // 改為如實顯示「下班下一班」，避免隱藏咗真係嚟緊嘅車。
+                if (nowMin > readyAt + 60) {
+                    val wait = maxOf(0, firstAbs - nowMin)
+                    return rt.copy(state = "return_next", reason = "return_next",
+                        retFirstAbs = firstAbs, retWaitMin = wait, retEtaMin = wait)
+                }
             }
             if (nowMin > firstAbs) return rt.copy(state = "rest", reason = "ret_passed")
             val wait = maxOf(0, firstAbs - nowMin)

@@ -55,6 +55,7 @@
     <string name="widget_commute_working">上班中</string>
     <string name="widget_commute_rest">休息中</string>
     <string name="widget_commute_return">下班第一班</string>
+    <string name="widget_commute_return_next">下班下一班</string>
     <string name="widget_commute_retloading">讀取下班班次…</string>
     <string name="widget_commute_retfailed">返程未能更新</string>
     <string name="widget_commute_sub_working">已到返工時間 %1$s</string>
@@ -65,6 +66,11 @@
     <string name="widget_commute_sub_rest_nocfg">未設定下班／放學返程</string>
     <string name="widget_commute_sub_retloading">正在查詢下班返程到站時間…</string>
     <string name="widget_commute_sub_retfailed">官方返程到站時間暫時未能更新，稍後會自動再試</string>
+    <string name="widget_commute_expired">資料過期</string>
+    <string name="widget_commute_sub_expired">上次班次已過 · 未能取得最新官方到站時間</string>
+    <string name="widget_commute_est_walk"> · 步行估算</string>
+    <string name="widget_commute_est_ride"> · 車程估算</string>
+    <string name="widget_commute_est_both"> · 步行、車程估算</string>
     <string name="widget_commute_sub_return">%1$s 到站 · 仲有 %2$d 分鐘</string>
     <string name="widget_commute_sub_return_soon">%1$s 到站 · 即將到站</string>
     <string name="widget_commute_sub_deadline">%1$s 前到 %2$s</string>

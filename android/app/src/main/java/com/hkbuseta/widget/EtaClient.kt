@@ -103,6 +103,9 @@ object EtaClient {
         return EtaResult(arrivals.sortedBy { it.at }.take(limit.coerceIn(1, 12)))
     }
 
+    internal fun mtrAllowedDestinations(dests: List<String>): Set<String> =
+        dests.map { it.trim().uppercase() }.filter { it.isNotBlank() }.toSet()
+
     /** 港鐵重鐵：保留官方 valid 狀態；接口 status != 1 一律當失敗，唔會假裝「暫無班次」。 */
     fun fetchMtrDetailed(line: String, sta: String, dests: List<String>, limit: Int = 6): List<EtaArrival>? {
         val ln = line.trim().uppercase()
@@ -116,7 +119,10 @@ object EtaClient {
         if (status != 1L) return null
         val data = root.optJSONObject("data") ?: return null
         val box = data.optJSONObject(ln + "-" + st) ?: return emptyList()
-        val allowed = dests.map { it.trim().uppercase() }.filter { it.isNotBlank() }.toSet()
+        val allowed = mtrAllowedDestinations(dests)
+        // 同 Web 版 commuteMtrEtas 一致：未設定／無法解析終點站方向時唔可以當成雙向全收，
+        // 否則會顯示唔屬於呢個行程方向嘅列車。官方成功但無匹配方向 → 空 list。
+        if (allowed.isEmpty()) return emptyList()
         val now = System.currentTimeMillis()
         val out = ArrayList<EtaArrival>()
         for (dir in listOf("UP", "DOWN")) {
@@ -125,7 +131,7 @@ object EtaClient {
                 val o = arr.optJSONObject(i) ?: continue
                 if (o.optString("valid").trim() == "N") continue
                 val dest = o.optString("dest").trim().uppercase()
-                if (allowed.isNotEmpty() && !allowed.contains(dest)) continue
+                if (!allowed.contains(dest)) continue
                 val ttnt = parseLong(o.opt("ttnt")) ?: continue
                 if (ttnt < 0) continue
                 val rawRemark = rawRemark(o)

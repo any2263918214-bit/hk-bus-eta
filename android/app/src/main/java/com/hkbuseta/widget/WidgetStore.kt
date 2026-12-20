@@ -220,6 +220,7 @@ data class CommuteSnapshot(
     val walkMin: Int? = null,
     val walkEst: Boolean = false,
     val rideMin: Int? = null,
+    val rideEst: Boolean = false,
     val postWalkMin: Int? = null,
     val savedAt: Long = 0L,
     val syncedAt: Long = 0L,
@@ -288,6 +289,7 @@ data class CommuteSnapshot(
             .put("days", d)
             .put("bufferMin", bufferMin)
             .put("walkEst", walkEst)
+            .put("rideEst", rideEst)
             .put("savedAt", savedAt)
             .put("syncedAt", syncedAt)
             .put("mode", mode)
@@ -355,6 +357,7 @@ data class CommuteSnapshot(
                 walkMin = commuteIntOrNull(o, "walkMin"),
                 walkEst = o.optBoolean("walkEst", false),
                 rideMin = commuteIntOrNull(o, "rideMin"),
+                rideEst = o.optBoolean("rideEst", false),
                 postWalkMin = commuteIntOrNull(o, "postWalkMin"),
                 savedAt = o.optLong("savedAt", 0L),
                 syncedAt = o.optLong("syncedAt", 0L),
@@ -559,7 +562,9 @@ object WidgetStore {
                             // 一次半次攞唔到定位／行車時間，唔好將舊有有效數值洗成 null
                             merged = merged.copy(
                                 walkMin = merged.walkMin ?: prev.walkMin,
+                                walkEst = if (merged.walkMin != null) merged.walkEst else prev.walkEst,
                                 rideMin = merged.rideMin ?: prev.rideMin,
+                                rideEst = if (merged.rideMin != null) merged.rideEst else prev.rideEst,
                                 postWalkMin = merged.postWalkMin
                                     ?: if (merged.hasDest && prev.destName == merged.destName) prev.postWalkMin else null
                             )

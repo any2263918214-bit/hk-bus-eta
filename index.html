@@ -5338,6 +5338,7 @@ function syncRideWatch(){
     const list = state.rides.filter(function(r){ return !(r.fired && r.fired.arr); }).map(function(r){
       return {
         k: rideId(r), route: r.route, destName: r.destName, destIdx: r.destIdx,
+        startsAt: r.startsAt || 0,
         idx: (typeof r.idx === 'number' ? r.idx : -1), lastFix: r.lastFix || 0, stops: r.stops
       };
     });
@@ -7769,7 +7770,7 @@ function commuteWidgetTotalRide(cfg){
   if(!cfg || !Array.isArray(cfg.legs)) return null;
   if(cfg.mode === 'bus'){
     const r = commuteRideGet(cfg);
-    return (r && r.status === 'ok' && r.min) ? {min: +r.min, est: false} : null;
+    return (r && r.status === 'ok' && r.min) ? {min: +r.min, est: r.official === false} : null;
   }
   let total = 0;
   for(let i = 0; i < cfg.legs.length; i++){
@@ -18422,15 +18423,15 @@ function widgetCommuteSnapshot(){
       }
     }
   }
-  let rideMin = null;
+  let rideMin = null, rideEst = false;
   try{
     const tot = commuteWidgetTotalRide(cfg);
-    if(tot && tot.min !== null && tot.min !== undefined && isFinite(+tot.min) && +tot.min > 0) rideMin = Math.round(+tot.min);
+    if(tot && tot.min !== null && tot.min !== undefined && isFinite(+tot.min) && +tot.min > 0){ rideMin = Math.round(+tot.min); rideEst = !!tot.est; }
   }catch(e){}
   if(rideMin === null && cfg.mode === 'bus'){
     try{
       const rd = commuteRideGet(cfg);
-      if(rd && rd.status === 'ok' && rd.min !== null && rd.min !== undefined && isFinite(+rd.min) && +rd.min > 0) rideMin = Math.round(+rd.min);
+      if(rd && rd.status === 'ok' && rd.min !== null && rd.min !== undefined && isFinite(+rd.min) && +rd.min > 0){ rideMin = Math.round(+rd.min); rideEst = rd.official === false; }
     }catch(e){}
   }
   let firstDests = [];
@@ -18474,7 +18475,7 @@ function widgetCommuteSnapshot(){
     retBoardName: rFirst ? (rFirstBus ? (rFirst.boardName || commuteStopName(rFirst.boardStop)) : commuteLegBoardName(rFirst)) : (rLegacyBus ? (rCfg.boardName || commuteStopName(rCfg.boardStop)) : ''),
     retWalkMin: rCfg ? (Number.isInteger(+rCfg.walkMin) ? +rCfg.walkMin : 0) : 0,
     days: (cfg.days || []).slice(), bufferMin: cfg.bufferMin || 0,
-    walkMin: walkMin, walkEst: walkEst, rideMin: rideMin, postWalkMin: postWalkMin,
+    walkMin: walkMin, walkEst: walkEst, rideMin: rideMin, rideEst: rideEst, postWalkMin: postWalkMin,
     /* v2.12.18 多模態行程 */
     mode: cfg.mode || '', firstKind: first.k,
     firstLine: first.k === 'mtr' ? first.line : '', firstStation: first.k === 'mtr' ? first.from : '',

@@ -64,4 +64,27 @@ class RideLogicTest {
         assertFalse(RideLogic.isExpired(now, now + 3 * 60 * 60 * 1000L - 1))
         assertTrue(RideLogic.isExpired(now, now + 3 * 60 * 60 * 1000L + 1))
     }
+
+    @Test fun rejectsFutureFixTimestamp() {
+        val now = 1_700_000_000_000L
+        val d = RideLogic.evaluate(stops, 2, 0, 22.3005, 114.1700, 8.0, now, now + 120_000L)
+        assertFalse(d.ok)
+        assertEquals("stale", d.why)
+    }
+
+    @Test fun wideReacquireJumpsUpToEightStopsOnlyAfterLongGap() {
+        val now = 1_700_000_000_000L
+        val longStops = (0..12).map { i -> RideLogic.Stop("S$i", 22.3000 + i * 0.002, 114.1700) }
+        val latAtEight = 22.3000 + 8 * 0.002 + 0.0002
+        val blocked = RideLogic.evaluate(longStops, 12, 1, latAtEight, 114.1700, 8.0, now, now, now)
+        assertFalse(blocked.ok)
+        val jumped = RideLogic.evaluate(longStops, 12, 1, latAtEight, 114.1700, 8.0, now, now, now - 60_000L)
+        assertTrue(jumped.ok)
+        assertEquals(8, jumped.idx)
+        // Even a fix near stop 12 is capped at prev + 8 in a single wide step.
+        val latAtTwelve = 22.3000 + 12 * 0.002
+        val capped = RideLogic.evaluate(longStops, 12, 1, latAtTwelve - 0.0001, 114.1700, 8.0, now, now, now - 60_000L)
+        assertTrue(capped.ok)
+        assertEquals(9, capped.idx)
+    }
 }
