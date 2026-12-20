@@ -1,5 +1,14 @@
 # 更新記錄
 
+## 2026-12-20 · 小工具邊界修復：窄格動態字級＋時鐘階段唔再誤報「未能更新」（v2.12.39）
+
+- 上車詢問標題（`boarding_headline`）：原本固定 26sp 單行 ellipsize，11 字標題「需唔需要幫你搵下一班？」需要約 280dp，窄過 4 欄嘅小工具會截字；而家按 launcher 回報嘅小工具闊度（扣卡片左右 12dp padding 同 4dp 安全距離）同系統字級，由 26→24→22→20→18sp 揀最大而唔超闊嘅字級（`WidgetLogic.fitTextSp`）
+- 出門教練小字（`commute_sub`）：目的地名連地址（例：「23:43 前到 和豐工業中心 · 打磚坪街68號」）14.5sp 單行要約 270dp，右欄有 ETA 時左欄淨約 190dp 會截尾；而家按實際可用闊度（右欄有顯示 ETA 時扣返右欄估計闊度＋8dp 間距）由 14.5→13.5→12.5→11.5→10.5→9.5sp 動態縮字
+- 頂欄誠實狀態：之前「上班中／休息中／下班第一班／讀取下班班次」等時鐘階段右欄已經冇顯示出門教練 ETA，但只要該 ETA 抓取失敗，頂欄仍然計佢做失敗 → 誤寫「未能更新」、熄滅「實時」；新增 `CommuteLogic.isClockPhase`（同 `decide()` 同一套時鐘條件），時鐘階段唔再將出門教練 ETA 計入頂欄狀態
+- 未改動：預定班次柔藍色／標題「預定班次」、收藏行「次班 N 分」、營運備註、行數同高度計算全部不變
+- 驗證：JVM 單元測試 78 個全過（新增 `textEmEstimatesCjkAndAsciiWidths`、`fitTextSpShrinksHeadlineOnlyWhenNeeded`、`fitTextSpRespectsFontScaleAndCommuteSub`、`isClockPhaseMatchesDecideForWorkingAndOffDays`、`isClockPhaseCoversRestAndReturnAfterOffWork`）；`tools/verify_widget_layout.py` 通過（142 View 全部 RemoteViews 相容）；APK 正式簽名證書 SHA-256 不變
+- 版本：versionCode 66／versionName 2.12.39，可直接覆蓋安裝 v2.12.38；未進行真機實測
+
 ## 2026-12-20 · 小工具收藏行：到站時間下方唔再顯示「預定班次」，改為顯示「次班 N 分」（v2.12.38）
 
 - 用戶截圖：九巴 31「戴麟趾夫人診所」9 分下方顯示「預定班次」（官方 `rmk_tc = 原定班次`），睇唔到下一班仲有幾耐

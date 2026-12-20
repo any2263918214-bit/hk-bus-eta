@@ -161,6 +161,64 @@ internal object WidgetLogic {
         return List(rowBaseHeightsDp.size) { perRow }
     }
 
+    /**
+     * v2.12.39：估算文字闊度（em）——用嚟喺窄小工具動態揀字級，寧願細一級都唔好被 ellipsize 截走字。
+     * 中文字／全形標點／省略號 1.0em；數字 0.60em；大寫 0.66em、細寫 0.55em；空格 0.28em。
+     * 估算會偏保守（估闊少少），確保揀到嘅字級唔會超出實際可用闊度。
+     */
+    fun textEm(text: String): Float {
+        var em = 0f
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            em += charEm(cp)
+            i += Character.charCount(cp)
+        }
+        return em
+    }
+
+    private fun charEm(cp: Int): Float = when {
+        cp == ' '.code -> 0.28f
+        cp in 0x30..0x39 -> 0.60f                                  // 0-9
+        cp == ':'.code || cp == '.'.code || cp == ','.code || cp == ';'.code ||
+            cp == '!'.code || cp == '|'.code || cp == '\''.code -> 0.30f
+        cp == '-'.code || cp == '('.code || cp == ')'.code || cp == '/'.code -> 0.38f
+        cp in 0x41..0x5A -> 0.66f                                  // A-Z
+        cp in 0x61..0x7A -> 0.55f                                  // a-z
+        cp < 0x80 -> 0.55f                                         // 其他 ASCII（% @ # & 等）
+        cp == 0x00B7 || cp == 0x2022 -> 0.40f                      // · •
+        cp == 0x2026 || cp == 0x2014 -> 1.0f                       // … —
+        cp in 0x2E80..0xA4CF -> 1.0f                               // CJK 部首／假名／注音／漢字
+        cp in 0xAC00..0xD7AF -> 1.0f                               // 諺文
+        cp in 0xF900..0xFAFF -> 1.0f                               // 相容漢字
+        cp in 0xFE30..0xFE4F -> 1.0f                               // 相容標點
+        cp in 0xFF00..0xFFEF -> 1.0f                               // 全形
+        cp in 0x20000..0x3FFFF -> 1.0f                             // 擴展漢字
+        cp in 0x2010..0x2BFF -> 0.90f                              // 引號、箭嘴、圈號、技術符號
+        else -> 0.68f                                              // 拉丁擴充、希臘、西里爾等
+    }
+
+    /**
+     * v2.12.39：由大到細揀第一個「估算闊度 ≤ maxWidthDp」嘅字級；全部超闊就回傳最細嗰個。
+     * sp × fontScale = 實際渲染 dp 闊度（同 TextView.setTextSize(SP) 一致）；letterSpacing 逐字加減。
+     */
+    fun fitTextSp(
+        text: String,
+        maxWidthDp: Float,
+        sizesSp: FloatArray,
+        fontScale: Float = 1f,
+        letterSpacing: Float = 0f
+    ): Float {
+        if (sizesSp.isEmpty()) return 0f
+        if (maxWidthDp <= 0f || text.isEmpty()) return sizesSp[0]
+        val scale = fontScale.coerceIn(0.5f, 3f)
+        val em = (textEm(text) + letterSpacing * text.length).coerceAtLeast(0.1f)
+        for (sp in sizesSp) {
+            if (em * sp * scale <= maxWidthDp) return sp
+        }
+        return sizesSp[sizesSp.size - 1]
+    }
+
     /** 按小工具實際高度與使用者上限計顯示行數；高度未知時用上限或預設（3 行，有出門教練就 2 行）。 */
     fun rowsForWidget(maxRows: Int?, heightDp: Int?, commute: Boolean = false, fontScale: Float = 1f): Int {
         val limit = if (maxRows != null && maxRows in 1..MAX_ROWS) maxRows else 0

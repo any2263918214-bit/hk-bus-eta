@@ -79,6 +79,25 @@ internal object CommuteLogic {
     }
 
     /**
+     * v2.12.39：判斷呢一刻出門教練係唔係「時鐘階段」——上班中／休息中／下班第一班／讀取下班班次。
+     * 條件同 decide() 完全一致（通勤日、deadline 跨午夜、offWork 觸發放工時段），但唔需要 ETA；
+     * 呢啲階段小工具右欄唔顯示出門教練 ETA，所以頂欄「實時／未能更新」唔應該計佢嘅抓取成敗。
+     */
+    fun isClockPhase(deadline: String, days: List<Int>, offWork: String, wd: Int, nowMin: Int): Boolean {
+        val dead0 = deadlineMin(deadline) ?: return false
+        if (days.isEmpty() || (wd in 0..6 && days.indexOf(wd) == -1)) return false
+        var deadlineAbs = dead0
+        if (nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
+        val off0 = deadlineMin(offWork)
+        if (off0 != null && off0 > dead0) {
+            var oa = off0
+            if (oa <= deadlineAbs) oa += 1440
+            if (nowMin >= oa) return true
+        }
+        return nowMin >= deadlineAbs
+    }
+
+    /**
      * 同網頁 commuteDecide 完全同一套規則：
      *  用 walk+buffer 做「仲趕唔趕得切」；valid 要 now+eta+ride+postWalk <= deadline；
      *  catchable 要 eta >= walk+buffer；margin >= 2 先算「趕得上」，其中 margin-2 分鐘可以遲啲出門。

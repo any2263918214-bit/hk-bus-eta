@@ -1,7 +1,9 @@
 package com.hkbuseta.widget
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -231,5 +233,35 @@ class CommuteLogicTest {
         assertEquals("wait", r.state)
         assertEquals(listOf(0, 10, 12), r.etas)
         assertEquals(10, r.chosenEtaMin)
+    }
+
+    @Test fun isClockPhaseMatchesDecideForWorkingAndOffDays() {
+        // 通勤日（星期五 wd=5）、09:00 deadline：09:00 起「上班中」屬時鐘階段
+        assertFalse(CommuteLogic.isClockPhase("09:00", listOf(5), "", 5, 8 * 60 + 59))
+        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "", 5, 9 * 60))
+        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "", 5, 23 * 60))
+        // 唔係通勤日：decide 係 off（照顯示 ETA），唔算時鐘階段
+        assertFalse(CommuteLogic.isClockPhase("09:00", listOf(1, 2, 3, 4), "", 5, 9 * 60 + 30))
+        assertFalse(CommuteLogic.isClockPhase("09:00", emptyList(), "", 5, 9 * 60 + 30))
+        // deadline 無效：decide 係 unset，唔算
+        assertFalse(CommuteLogic.isClockPhase("", listOf(5), "", 5, 10 * 60))
+        assertFalse(CommuteLogic.isClockPhase("25:00", listOf(5), "", 5, 10 * 60))
+    }
+
+    @Test fun isClockPhaseCoversRestAndReturnAfterOffWork() {
+        // 09:00 deadline、18:00 放工：09:00 前係出門時段（唔算），09:00 起上班中，18:00 後放工時段（都算時鐘階段）
+        assertFalse(CommuteLogic.isClockPhase("09:00", listOf(5), "18:00", 5, 8 * 60 + 59))
+        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "18:00", 5, 9 * 60))
+        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "18:00", 5, 17 * 60 + 59))
+        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "18:00", 5, 18 * 60))
+        // offWork 唔大過 deadline 會被 ignore（同 decide 一樣）：08:30 仲未到 09:00 而且 08:00 唔算放工
+        assertFalse(CommuteLogic.isClockPhase("09:00", listOf(5), "08:00", 5, 8 * 60 + 30))
+        // 跨午夜 deadline：00:30 嘅 deadline 喺 18:00 後當翌日 00:30
+        assertFalse(CommuteLogic.isClockPhase("00:30", listOf(5), "", 5, 23 * 60))
+        assertTrue(CommuteLogic.isClockPhase("00:30", listOf(5), "", 5, 40))
+        // 放工前後：deadline 08:00、offWork 22:00，22:00 起屬放工後時鐘階段
+        assertFalse(CommuteLogic.isClockPhase("08:00", listOf(5), "22:00", 5, 7 * 60 + 59))
+        assertTrue(CommuteLogic.isClockPhase("08:00", listOf(5), "22:00", 5, 22 * 60))
+        assertTrue(CommuteLogic.isClockPhase("08:00", listOf(5), "22:00", 5, 23 * 60))
     }
 }

@@ -152,6 +152,41 @@ class WidgetLogicTest {
         assertEquals(listOf(10, 10), WidgetLogic.fillRowExtraPaddingDp(330, bigRow, commute = true, fontScale = 1.3f))
     }
 
+    @Test fun textEmEstimatesCjkAndAsciiWidths() {
+        assertEquals(11f, WidgetLogic.textEm("需唔需要幫你搵下一班？"), 0.01f)
+        assertEquals(5f, WidgetLogic.textEm("上到車未？"), 0.01f)
+        assertEquals(2.7f, WidgetLogic.textEm("13:24"), 0.01f)   // 4 個數字 0.60em ＋ 冒號 0.30em
+        assertEquals(0.28f, WidgetLogic.textEm(" "), 0.01f)
+        assertEquals(0f, WidgetLogic.textEm(""), 0.01f)
+    }
+
+    @Test fun fitTextSpShrinksHeadlineOnlyWhenNeeded() {
+        val sizes = floatArrayOf(26f, 24f, 22f, 20f, 18f)
+        // 5 字短標題喺窄格都保持 26sp
+        assertEquals(26f, WidgetLogic.fitTextSp("上到車未？", 200f, sizes, 1f, -0.02f), 0.01f)
+        // 11 字長標題：300dp 用返 26sp；240dp 縮到 22sp；190dp 連 18sp 都超闊就回傳最細 18sp
+        assertEquals(26f, WidgetLogic.fitTextSp("需唔需要幫你搵下一班？", 300f, sizes, 1f, -0.02f), 0.01f)
+        assertEquals(22f, WidgetLogic.fitTextSp("需唔需要幫你搵下一班？", 240f, sizes, 1f, -0.02f), 0.01f)
+        assertEquals(18f, WidgetLogic.fitTextSp("需唔需要幫你搵下一班？", 190f, sizes, 1f, -0.02f), 0.01f)
+        // 260dp：11 字 × (1 − 0.02) × 24sp = 258.7dp 啱啱好；如果冇 letterSpacing −0.02 就要縮到 22sp
+        assertEquals(24f, WidgetLogic.fitTextSp("需唔需要幫你搵下一班？", 260f, sizes, 1f, -0.02f), 0.01f)
+        assertEquals(22f, WidgetLogic.fitTextSp("需唔需要幫你搵下一班？", 260f, sizes, 1f, 0f), 0.01f)
+    }
+
+    @Test fun fitTextSpRespectsFontScaleAndCommuteSub() {
+        val subSizes = floatArrayOf(14.5f, 13.5f, 12.5f, 11.5f, 10.5f, 9.5f)
+        val longSub = "23:43 前到 和豐工業中心 · 打磚坪街68號"
+        // 4 欄小工具右欄有 ETA 時左欄淨約 190–200dp：14.5sp 會截尾，所以縮到 10.5sp
+        assertEquals(10.5f, WidgetLogic.fitTextSp(longSub, 199f, subSizes, 1f, 0.012f), 0.01f)
+        // 闊啲（右欄隱藏／大格）就唔使縮咁多
+        assertEquals(13.5f, WidgetLogic.fitTextSp(longSub, 260f, subSizes, 1f, 0.012f), 0.01f)
+        // 系統字體放大 1.3 倍：同一個 sp 實際闊 1.3 倍，要再縮多級
+        assertEquals(10.5f, WidgetLogic.fitTextSp(longSub, 260f, subSizes, 1.3f, 0.012f), 0.01f)
+        // 未知闊度（<= 0）或空字串：保持原本最大字級
+        assertEquals(14.5f, WidgetLogic.fitTextSp(longSub, 0f, subSizes, 1f, 0.012f), 0.01f)
+        assertEquals(14.5f, WidgetLogic.fitTextSp("", 100f, subSizes, 1f, 0.012f), 0.01f)
+    }
+
     @Test fun rowRemarkHidesScheduledLabelSoNextBusCanShow() {
         // v2.12.38：官方「預定班次」唔再顯示喺到站時間下方（該位置改為顯示「次班 N 分」）
         assertEquals("", WidgetLogic.rowRemark("原定班次", scheduled = true))
