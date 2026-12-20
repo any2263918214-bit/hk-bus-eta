@@ -1062,17 +1062,9 @@ object WidgetRenderer {
             secondLive -> disp?.scheduled2 == true
             else -> false
         }
-        val secondaryRemarkRaw = if (firstLive && secondLive) disp?.remark2.orEmpty() else ""
-        fun shortRemark(raw: String, scheduled: Boolean): String {
-            val r = raw.trim()
-            if (r.isBlank()) return ""
-            if (scheduled) return "預定班次"
-            if (r.contains("受阻")) return "行車受阻"
-            if (r.contains("暫停")) return "暫停服務"
-            if (r.contains("停止") || r.contains("收班")) return "停止服務"
-            return r.take(5)
-        }
-        val primaryRemark = shortRemark(primaryRemarkRaw, primaryScheduled)
+        // v2.12.38：官方預定班次唔再喺到站時間下方顯示「預定班次」四字，該位置讓畀「次班 N 分」；
+        // 數值維持柔藍色、標題列全部預定時仍寫「預定班次」，唔會扮成實時 GPS。營運備註（受阻／暫停／停止）照保留。
+        val primaryRemark = WidgetLogic.rowRemark(primaryRemarkRaw, primaryScheduled)
         var hasEtaLabel = false
         if (primaryEta != null) {
             if (primaryEta <= 1) {
@@ -1084,8 +1076,7 @@ object WidgetRenderer {
             }
             val numberColor = if (primaryScheduled) R.color.widget_eta_blue_soft else R.color.widget_eta_blue
             views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, numberColor))
-            // 正常有實時到站時間：直接放大數字；若官方標明「原定／預定／未開出」，
-            // 在數字下方如實標示，唔會扮成實時 GPS。
+            // 正常有實時到站時間：直接放大數字；只有行車受阻／暫停／停止等實質營運備註先顯示喺下方
             if (primaryRemark.isNotBlank()) {
                 hasEtaLabel = true
                 views.setViewVisibility(ETA_LABEL_IDS[index], View.VISIBLE)
@@ -1102,7 +1093,7 @@ object WidgetRenderer {
                 disp == null -> ""
                 disp.verdict == "error" -> context.getString(R.string.widget_verdict_error)
                 disp.verdict == "unsupported" -> context.getString(R.string.widget_verdict_unsupported)
-                disp.note.isNotBlank() -> shortRemark(disp.note, false)
+                disp.note.isNotBlank() -> WidgetLogic.rowRemark(disp.note)
                 disp.verdict == "none" -> context.getString(R.string.widget_no_buses)
                 disp.verdict == "noloc" -> context.getString(R.string.widget_verdict_noloc)
                 else -> ""
@@ -1116,8 +1107,9 @@ object WidgetRenderer {
             }
         }
 
-        // 下一班資訊：只寫「次班 N 分」；如主班已有官方備註或次班有預定備註，唔堆疊兩行避免裁切／誤導
-        val showSecondary = secondaryEta != null && primaryRemark.isBlank() && secondaryRemarkRaw.isBlank()
+        // 下一班資訊：只寫「次班 N 分」。主班有營運備註（受阻／暫停／停止）時唔堆疊兩行避免裁切；
+        // 次班就算官方標明「預定班次」都照顯示剩餘分鐘（官方已回傳實際到站 timestamp，唔係估算）。
+        val showSecondary = secondaryEta != null && primaryRemark.isBlank()
         if (showSecondary && secondaryEta != null) {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
             if (compact) {

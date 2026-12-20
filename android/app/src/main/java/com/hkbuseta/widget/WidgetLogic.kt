@@ -43,6 +43,22 @@ internal object WidgetLogic {
     }
 
     /**
+     * v2.12.38：收藏行「到站時間下方」備註。
+     * 官方預定／原定／未開出班次唔再喺數值下方顯示「預定班次」四字（改為顯示「次班 N 分」；
+     * 標題列仍會按情況標示「預定班次」，數值亦維持柔藍色，唔會扮成實時 GPS）。
+     * 行車受阻／暫停／停止等實質營運備註照保留。
+     */
+    fun rowRemark(raw: String, scheduled: Boolean = false): String {
+        val r = raw.trim()
+        if (r.isBlank()) return ""
+        if (r.contains("受阻")) return "行車受阻"
+        if (r.contains("暫停")) return "暫停服務"
+        if (r.contains("停止") || r.contains("收班")) return "停止服務"
+        if (scheduled || EtaClient.isScheduledRemark(r)) return ""
+        return r.take(5)
+    }
+
+    /**
      * 冇出門教練時按實際版式高度計行數：固定標題區約 34dp＋每行最保守 66.18dp
      * （v2.12.11 到站數字 36sp＋下班 N 分 15sp）＋6dp 安全距離。
      * 110dp→1 行、180dp→2 行、239dp→3 行、305dp→4 行、371dp→5 行。

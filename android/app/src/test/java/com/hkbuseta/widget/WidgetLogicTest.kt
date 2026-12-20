@@ -151,4 +151,21 @@ class WidgetLogicTest {
         assertEquals(listOf(0, 0), WidgetLogic.fillRowExtraPaddingDp(296, bigRow, commute = true, fontScale = 1.3f))
         assertEquals(listOf(10, 10), WidgetLogic.fillRowExtraPaddingDp(330, bigRow, commute = true, fontScale = 1.3f))
     }
+
+    @Test fun rowRemarkHidesScheduledLabelSoNextBusCanShow() {
+        // v2.12.38：官方「預定班次」唔再顯示喺到站時間下方（該位置改為顯示「次班 N 分」）
+        assertEquals("", WidgetLogic.rowRemark("原定班次", scheduled = true))
+        assertEquals("", WidgetLogic.rowRemark("預定班次", scheduled = true))
+        assertEquals("", WidgetLogic.rowRemark("未開出", scheduled = true))
+        // 即使 scheduled flag 缺失，官方文字本身係預定班次都唔顯示
+        assertEquals("", WidgetLogic.rowRemark("原定班次", scheduled = false))
+        assertEquals("", WidgetLogic.rowRemark("Scheduled", scheduled = false))
+        // 行車受阻／暫停／停止等實質營運備註照保留
+        assertEquals("行車受阻", WidgetLogic.rowRemark("行車受阻", scheduled = false))
+        assertEquals("暫停服務", WidgetLogic.rowRemark("暫停服務", scheduled = false))
+        assertEquals("停止服務", WidgetLogic.rowRemark("停止服務", scheduled = false))
+        // 其他官方短備註維持原文（最多 5 字）
+        assertEquals("特別班次", WidgetLogic.rowRemark("特別班次", scheduled = false))
+        assertEquals("", WidgetLogic.rowRemark("", scheduled = false))
+    }
 }
