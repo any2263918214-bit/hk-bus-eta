@@ -151,7 +151,9 @@ object EtaClient {
         val routeSeq: Int,
         val etas: List<Long>,
         /** 官方標明係預定／未開出班次嘅 timestamp：附近替代唔會當佢係實時可趕班次。 */
-        val nonRealtime: Set<Long> = emptySet()
+        val nonRealtime: Set<Long> = emptySet(),
+        /** 官方停駛／備註（例如港鐵巴士 isSuspended=1 →「暫停服務」）。 */
+        val note: String = ""
     )
 
     /**
@@ -195,7 +197,9 @@ object EtaClient {
             }
         }
         if (target == null) return emptyList()
-        if (target.optString("isSuspended").trim() == "1") return emptyList()
+        if (target.optString("isSuspended").trim() == "1") {
+            return listOf(OfficialEtaRow(routeNo, "", "", routeNo, 0, emptyList(), emptySet(), "暫停服務"))
+        }
         val buses = target.optJSONArray("bus") ?: return emptyList()
         val arrivals = parseMtrBusArrivals(buses, nowMs)
         if (arrivals.isEmpty()) return emptyList()
@@ -467,7 +471,8 @@ object EtaClient {
         val a = (tc ?: "").trim()
         val b = (en ?: "").trim()
         val raw = if (a.isNotBlank()) a else b
-        return raw.replace(Regex("\\s+"), " ").take(10)
+        val clean = raw.replace(Regex("\\s+"), " ")
+        return if (clean.length > 10) clean.take(9) + "…" else clean
     }
 
     /** 官方文字標明「預定／原定／未開出／Scheduled」= 非實時班次；「行車受阻」等實時調整唔算。 */

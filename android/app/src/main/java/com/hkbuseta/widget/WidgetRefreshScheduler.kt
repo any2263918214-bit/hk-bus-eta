@@ -28,8 +28,9 @@ import java.util.concurrent.TimeUnit
  * 小工具刷新調度：
  * - 亮屏：每分鐘自動刷新（精確 alarm tick + 動態 ACTION_TIME_TICK 雙保險），
  *   先按絕對到站時間重畫倒數，再向官方 API 重新抓 ETA；
- * - 滅屏：取消每分鐘 ETA 刷新，只保留每 60 秒一次本地螢幕狀態探測（唔上網、唔重畫）；
- * - 再次亮屏：動態 SCREEN_ON 接收器立即觸發一次實時 ETA 請求，並重新排每分鐘 tick。
+ * - 滅屏：取消每分鐘 ETA 刷新同 alarm，唔再每 60 秒喚醒探測（省電）；
+ * - 再次亮屏：動態 SCREEN_ON 接收器立即觸發一次實時 ETA 請求，並重新排每分鐘 tick；
+ *   若進程已被系統回收，就由 15 分鐘 WorkManager 週期或下次開 App／手動刷新補上。
  *
  * Android 12+ 每分鐘準時刷新需要 SCHEDULE_EXACT_ALARM（系統「鬧鐘與提醒」權限）；
  * 未授權時會照排 inexact alarm 作後備，但系統可能分批延遲，所以 App / 設定頁會提示開啟。
@@ -120,7 +121,8 @@ object WidgetRefreshScheduler {
             scheduleTick(ctx)
             scheduleImmediate(ctx, force = false, minGapMs = 15_000L)
         } else {
-            scheduleWakeProbe(ctx)
+            cancelNetworkNow(ctx)
+            cancelTick(ctx)
         }
     }
 
@@ -144,7 +146,7 @@ object WidgetRefreshScheduler {
         scheduleImmediate(ctx, force = true)
     }
 
-    /** 滅屏：停止 ETA 請求，改排本地螢幕狀態探測。 */
+    /** 滅屏：停止 ETA 請求和 alarm；亮屏由動態 SCREEN_ON 接收器接手，唔再每分鐘喚醒。 */
     fun onScreenOff(context: Context) {
         val ctx = context.applicationContext
         if (!hasWidgets(ctx)) {
@@ -157,10 +159,10 @@ object WidgetRefreshScheduler {
         lastScreenOnHandledAt = 0L
         lastImmediateAt = 0L
         cancelNetworkNow(ctx)
-        scheduleWakeProbe(ctx)
+        cancelTick(ctx)
     }
 
-    /** Alarm tick 入口：亮屏先刷新 ETA；滅屏只做狀態探測，唔上網。 */
+    /** Alarm tick 入口：亮屏先刷新 ETA；滅屏取消 alarm，唔上網。 */
     fun onAlarmTick(context: Context) {
         val ctx = context.applicationContext
         if (!hasWidgets(ctx)) {
@@ -169,7 +171,7 @@ object WidgetRefreshScheduler {
         }
         if (!isInteractive(ctx)) {
             cancelNetworkNow(ctx)
-            scheduleWakeProbe(ctx)
+            cancelTick(ctx)
             return
         }
         performMinuteRefresh(ctx)
@@ -300,20 +302,10 @@ object WidgetRefreshScheduler {
             return
         }
         if (!isInteractive(app)) {
-            scheduleWakeProbe(app)
-            return
-        }
-        setAlarm(app, WidgetRefreshPolicy.nextMinuteTick(System.currentTimeMillis()), preferExact = true)
-    }
-
-    private fun scheduleWakeProbe(context: Context) {
-        val app = context.applicationContext
-        if (!hasWidgets(app)) {
             cancelTick(app)
             return
         }
-        // 探測唔上網，用 inexact allow-while-idle，交畀系統合併喚醒，減少黑屏耗電。
-        setAlarm(app, WidgetRefreshPolicy.wakeProbeAt(System.currentTimeMillis()), preferExact = false)
+        setAlarm(app, WidgetRefreshPolicy.nextMinuteTick(System.currentTimeMillis()), preferExact = true)
     }
 
     private fun setAlarm(context: Context, triggerAtMs: Long, preferExact: Boolean) {
@@ -355,7 +347,7 @@ object WidgetRefreshScheduler {
     }
 
     private fun tickIntent(context: Context): PendingIntent {
-        val intent = Intent(context.applicationContext, BusWidgetProvider::class.java).apply {
+        val intent = Intent(context.applicationContext, WidgetActionReceiver::class.java).apply {
             action = BusWidgetProvider.ACTION_TICK
         }
         return PendingIntent.getBroadcast(

@@ -50,6 +50,10 @@ class MainActivity : AppCompatActivity() {
     private var localFallbackUsed = false
     private var lastDeepHash = ""
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+    @Volatile private var trustedPage = false
+
+    /** 只畀同進程 WidgetBridge 檢查：目前 WebView 係咪仍然停喺白名單頁面，未經信任頁面唔可以呼叫原生 JS Bridge。 */
+    fun isTrustedPage(): Boolean = trustedPage
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -116,7 +120,9 @@ class MainActivity : AppCompatActivity() {
         })
 
         if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState)
+            // v2.12.48：restoreState 可能回 null（系統回收後冇有效 WebView 狀態），要重新載入入口頁。
+            val restored = webView.restoreState(savedInstanceState)
+            if (restored == null) loadFromIntent(intent)
         } else {
             loadFromIntent(intent)
         }
@@ -168,9 +174,16 @@ class MainActivity : AppCompatActivity() {
                 val scheme = uri.scheme?.lowercase() ?: ""
                 if (scheme == "http" || scheme == "https") {
                     if (isTrustedUrl(uri.toString())) return false
+                    trustedPage = false
                     return openExternal(uri)
                 }
+                trustedPage = false
                 return openExternal(uri)
+            }
+
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                trustedPage = url != null && isTrustedUrl(url)
             }
 
             override fun onReceivedError(
@@ -180,6 +193,7 @@ class MainActivity : AppCompatActivity() {
             ) {
                 super.onReceivedError(view, request, error)
                 if (request?.isForMainFrame != true) return
+                trustedPage = false
                 val failedUrl = request.url?.toString().orEmpty()
                 if (!localFallbackUsed && isTrustedRemoteUrl(failedUrl)) {
                     localFallbackUsed = true
@@ -196,8 +210,30 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            override fun onReceivedHttpError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                errorResponse: WebResourceResponse?
+            ) {
+                super.onReceivedHttpError(view, request, errorResponse)
+                if (request?.isForMainFrame != true) return
+                val code = errorResponse?.statusCode ?: 0
+                if (code < 400) return
+                trustedPage = false
+                val failedUrl = request.url?.toString().orEmpty()
+                // v2.12.48：GitHub Pages 回 4xx／5xx 時同連線失敗一樣即時退回 APK 內置 www，唔好白屏。
+                if (!localFallbackUsed && isTrustedRemoteUrl(failedUrl)) {
+                    localFallbackUsed = true
+                    try {
+                        Toast.makeText(applicationContext, getString(R.string.offline_fallback_toast), Toast.LENGTH_LONG).show()
+                    } catch (e: Exception) { }
+                    webView.loadUrl(LOCAL_URL + lastDeepHash)
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                trustedPage = url != null && isTrustedUrl(url)
                 if (splashEnabled && !splashHidden) {
                     val elapsed = SystemClock.uptimeMillis() - splashShownAt
                     val remain = (SPLASH_MIN_MS - elapsed).coerceAtLeast(0L)
@@ -214,6 +250,11 @@ class MainActivity : AppCompatActivity() {
                 callback: GeolocationPermissions.Callback?
             ) {
                 if (origin == null || callback == null) return
+                // v2.12.48：只有白名單受信任來源（GitHub Pages 專案路徑或 APK 本地 assets）先可以取得定位。
+                if (!isTrustedOrigin(origin)) {
+                    callback.invoke(origin, false, false)
+                    return
+                }
                 if (hasLocationPermission()) {
                     callback.invoke(origin, true, false)
                     return
@@ -438,6 +479,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun isTrustedUrl(url: String): Boolean = isTrustedRemoteUrl(url) || isTrustedLocalUrl(url)
+
+    private fun isTrustedOrigin(origin: String?): Boolean {
+        return try {
+            val uri = Uri.parse(origin ?: return false)
+            if (uri.scheme?.lowercase() != "https") return false
+            val host = uri.host?.lowercase().orEmpty()
+            host == TRUSTED_HOST || host == "appassets.androidplatform.net"
+        } catch (e: Exception) {
+            false
+        }
+    }
 
     private fun openExternal(uri: Uri): Boolean {
         return try {

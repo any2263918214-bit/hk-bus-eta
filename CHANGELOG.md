@@ -1,5 +1,14 @@
 # 更新記錄
 
+## 2026-12-20 · P2 修復：文案對齊／Service Worker／耗電與安全加固（v2.12.48）
+
+- 文案對齊：設定頁、私隱政策、原生小工具提示同 README 統一講清楚「亮屏每分鐘刷新、關屏停止 ETA 請求、再亮屏即時刷新」；Pro 頁同設定頁改為列明出門教練＋Android 出門教練小工具已內測免費，尾班車保障準備中
+- Service Worker：`/ped-tiles/` 快取判定修正為 regex，GitHub Pages 子路徑 `/hk-bus-eta/ped-tiles/...` 終於命中 Cache First
+- 耗電／網絡：移除滅屏每 60 秒探測 alarm；返程 ETA 門控最多 4 小時；只喺真有活躍上車事件卡先多抓一行隱藏收藏；收藏同步唔再因步行分鐘／位置變強制取消進行中 Worker；步行矩陣政府失敗時並行 OSRM＋Valhalla 後備，超時 4.2→6.5 秒
+- 安全／WebView：自訂 tick 搬去非匯出 receiver；小工具設定驗證 appWidgetId 歸屬；JS Bridge 寫入加白名單頁面檢查；定位只允許受信任來源；`restoreState` null 重載；主畫面 HTTP 錯誤退回本地 www；Release 開啟 R8 minify 同 lint vital
+- 細節：官方備註超 10 字加省略號；港鐵巴士停駛保留「暫停服務」note；儲存小工具設定強制即時刷新；跨午夜 deadline 判定改由 12:00 起算；小工具字體縮放統一夾 1.6x；附近同名站聚合由 350 米收緊至 120 米
+- 涵蓋版本：Android v2.12.48（versionCode 75）＋Web；JVM 單元測試 94 個全過；靜態校驗全過
+
 ## 2026-12-20 · P1 修復：下車提醒持久化／Worker 單飛／預定與估算標示（v2.12.47）
 
 - 下車提醒：同步 payload 加入 `startsAt` 同 `destIdx`，配合 Android 原生持久化 `fired`／`startedAt`／`destIdx`，重啟或改目的地唔會重複／漏提醒

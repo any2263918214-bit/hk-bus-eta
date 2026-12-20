@@ -100,6 +100,7 @@ internal object CommuteLogic {
     /** v2.12.41：Worker 背景抓通勤 ETA 位元旗（同 decide() 同一套日子／跨午夜／放工規則）。 */
     const val NEED_OUTBOUND = 1
     const val NEED_RETURN = 2
+    const val RETURN_WINDOW_MIN = 240
 
     /**
      * 呢一刻 Worker 應該抓邊啲通勤 ETA：
@@ -120,7 +121,7 @@ internal object CommuteLogic {
         val dead0 = deadlineMin(deadline) ?: return 0
         if (days.isEmpty() || (wd in 0..6 && days.indexOf(wd) == -1)) return 0
         var deadlineAbs = dead0
-        if (nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
+        if (nowMin >= 12 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
         val off0 = deadlineMin(offWork)
         var offAbs: Int? = null
         if (off0 != null && off0 > dead0) {
@@ -130,7 +131,10 @@ internal object CommuteLogic {
         }
         var need = 0
         if (nowMin < deadlineAbs) need = need or NEED_OUTBOUND
-        if (returnConfigured && offAbs != null && nowMin >= offAbs) need = need or NEED_RETURN
+        // 下班後只抓返程 ETA 最多 4 小時；過咗就當休息，避免成晚到午夜白耗電同 API 請求。
+        if (returnConfigured && offAbs != null && nowMin >= offAbs && nowMin < offAbs + RETURN_WINDOW_MIN) {
+            need = need or NEED_RETURN
+        }
         return need
     }
 
@@ -160,7 +164,7 @@ internal object CommuteLogic {
         val base = Result()
         val dead0 = deadlineMin(deadline) ?: return base
         var deadlineAbs = dead0
-        if (nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
+        if (nowMin >= 12 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
         val passed = nowMin >= deadlineAbs
         val off0 = deadlineMin(offWork)
         var offAbs: Int? = null

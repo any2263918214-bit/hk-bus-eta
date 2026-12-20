@@ -88,7 +88,9 @@ internal object WidgetLogic {
        令 4×2 110dp 仍可顯示 1 行、4×3 296dp（有出門教練）顯示 2 行）。 */
     const val FILL_SAFETY_DP = 2f
 
-    private fun safeFontScale(fontScale: Float): Float = fontScale.coerceIn(0.85f, 1.6f)
+    /** 小工具所有版式量度同 fitTextSp 共用嘅系統字體縮放上限（系統 2.0x／3.0x 都夾到 1.6x，避免行高不足截字）。 */
+    fun widgetFontScale(fontScale: Float): Float = fontScale.coerceIn(0.85f, 1.6f)
+    private fun safeFontScale(fontScale: Float): Float = widgetFontScale(fontScale)
 
     fun commuteFixedHeightDp(fontScale: Float): Float {
         val s = safeFontScale(fontScale)

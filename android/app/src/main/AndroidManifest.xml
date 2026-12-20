@@ -55,6 +55,11 @@
         </activity>
 
         <receiver
+            android:name=".WidgetActionReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".BusWidgetProvider"
             android:exported="true"
             android:label="@string/widget_label_blank">

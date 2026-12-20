@@ -1,8 +1,17 @@
-# 下一班 — Android 桌面小組件（v2.12.47）
+# 下一班 — Android 桌面小組件（v2.12.48）
 
-「下一班」原生 Android 外殼 + 深色煙熏毛玻璃桌面小組件，原生直連運輸署／九巴／城巴／嶼巴／綠色專線小巴／港鐵巴士官方 ETA（唔估算、唔造假班次）。
+「下一班」原生 Android 外殼 + 深色煙熏毛玻璃桌面小組件，原生直連運輸署／九巴／城巴／嶼巴／綠色專線小巴／港鐵巴士官方 ETA（官方到站／班次時間唔估算、唔造假班次；出門教練嘅步行同非九巴車程估算會明確標示出嚟）。
 
-## 最新版本（v2.12.47，versionCode 74）
+## 最新版本（v2.12.48，versionCode 75）
+
+- **P2-12 文案與實際行為對齊**：Web 設定、私隱政策、原生字串同 README 統一改為「亮屏每分鐘刷新；關屏停止 ETA 網絡請求，再亮屏即時刷新」，講清楚「鬧鐘與提醒」只用於亮屏每分鐘精準 tick；Pro 頁同設定頁移除「Pro 通勤小組件準備中」矛盾，列明出門教練同 Android 小工具出門教練已推出內測免費。
+- **P2-13 Service Worker 子路徑**：`sw.js` 嘅 `/ped-tiles/` Cache First 判定改為 regex，修正 GitHub Pages 子路徑 `/hk-bus-eta/ped-tiles/...` 永遠唔命中嘅問題。
+- **P2-14 耗電／網絡**：移除滅屏每 60 秒本地探測 alarm（亮屏由動態 `SCREEN_ON` 即時刷新；進程被回收就由 15 分鐘 WorkManager 補上）；Worker 下班返程 ETA 最多只抓 4 小時；只有在真有活躍上車事件卡先按事件版式多抓一行；收藏同步只比較 ETA 身分欄位，步行分鐘／位置變唔再強制 `REPLACE` 取消進行中 Worker；步行距離矩陣政府路網失敗時同 `tableBest` 一樣並行 OSRM＋Valhalla，外層超時 4.2→6.5 秒。
+- **P2-15 安全／WebView**：自訂 `ACTION_TICK` 搬去非匯出 `WidgetActionReceiver`，匯出嘅 `BusWidgetProvider` 唔再處理自訂 action；`WidgetConfigActivity` 驗證 appWidgetId 屬於本 App；JS Bridge 寫入類方法加白名單頁面檢查；定位權限提示只允許 GitHub Pages 專案或本地 assets 來源；`restoreState` 回 null 重新載入入口頁；新增主畫面 HTTP 4xx／5xx 退回本地 www；Release 開啟 R8 minify 同 release lint vital。
+- **P2-16 細節修復**：`cleanRemark` 超 10 字加省略號；港鐵巴士附近站停駛保留「暫停服務」note；儲存小工具設定一律強制即時刷新；夜班跨午夜 deadline 判定由 18:00 改為 12:00（消除 17:59–18:00 一分鐘誤判）；小工具字體縮放最高夾 1.6x 並統一版式量度同 `fitTextSp`；附近站同名聚合由 350 米收緊至 120 米，避免把遠處同名站 ETA 當成就近站。
+- **驗證**：JVM 單元測試 94 個全過；`verify_site.py`／`verify_ped_pilot.py`／`verify_p1.py`／`verify_widget_layout.py`／`verify_nearby_index.py` 全過；`assembleRelease`（R8＋lint vital）成功；未做新一輪真機回歸。
+
+## 舊版本（v2.12.47，versionCode 74）
 
 - **P1-5 下車提醒生命週期**：Web 同步加入 `startsAt`；原生 `RideWatchService` 將 `fired`／`startedAt`／`destIdx` 持久化到 SharedPreferences，服務重啟唔會重複通知；同一路線方向改目的地或重新開始會重置舊等級；無效座標站點跳過時同步校正 `destIdx`，唔會令站序位移。
 - **P1-6 定位監聽與進度**：`RideLogic.evaluate()` 拒絕未來 `fixAt`，加入與網頁一致嘅「45 秒無有效定位後全線重新定位」，wide 重定位單次最多跳 8 站；`RideWatchService.startLocationUpdates()` 只有真正成功登記 provider 才設 `listening=true`，未啟動會逐 tick 重試；`startForeground()` 失敗會安全停止而唔會崩潰。
@@ -26,7 +35,7 @@
 - **收藏行自動均分卡片剩餘高度**：`widget_home.xml` 的 `row1`–`row5` 改為 `layout_height="0dp"`＋`layout_weight="1"`，路線牌 XML 預設亦改為 56×50dp（Android 12 以下及初始預覽一致），收藏行按實際量度高度自動撐滿、垂直居中；每次更新明確重設字級／路線牌尺寸，避免 AppWidgetHostView 重用 View 時殘留舊尺寸。
 - **行高容量同步校準**：收藏行寬鬆後每行預算由 66.18dp 調至 70.7dp，安全距離 6→2dp；冇出門教練：107／178／249／319／390dp → 1／2／3／4／5 行；有出門教練：185／256／327／397／468dp → 1／2／3／4／5 行（4×3 常用 296dp 維持 2 行）；上車事件模式：281／352／423／493dp → 1／2／3／4 行，避免大字收藏行被裁切。
 - **回歸保護**：v2.12.43 的補救卡佈局、同站 ETA 共用、重複提示與通知清理等修復全部保留。
-- **驗證**：JVM 單元測試 7 個測試類／**81 個全部通過**；`python3 tools/verify_widget_layout.py` **PASS（142 個 View，rows 1–5 weighted，chips 1–5 預設 56×50dp）**；`python3 tools/verify_nearby_index.py` **PASS（stops=11278 routes=3250 mtr=41）**；`verify_site.py`／`verify_ped_pilot.py`／`verify_p1.py` 全過。未做新一輪真機回歸。
+- **驗證**：JVM 單元測試（v2.12.48 已增至 **94 個全部通過**）；`python3 tools/verify_widget_layout.py` **PASS（142 個 View，rows 1–5 weighted，chips 1–5 預設 56×50dp）**；`python3 tools/verify_nearby_index.py` **PASS（stops=11278 routes=3250 mtr=41）**；`verify_site.py`／`verify_ped_pilot.py`／`verify_p1.py` 全過。未做新一輪真機回歸。
 
 ## 功能總覽
 
@@ -42,7 +51,7 @@
 - 出門教練（Pro 能力，現階段內測免費、尚未收費）：
   - 顯示「而家走／等 N 分鐘／偏緊·即刻走／趕唔上／上班中／休息中／下班第一班／返程未能更新／今日唔係通勤日／未有到站時間／未設定出門教練」等狀態。
   - 返程 ETA 失敗如實顯示「返程未能更新」，唔會誤報「休息中／冇班次」；非通勤日只顯示標題＋截止時間／目的地，右欄隱藏舊 ETA，頂欄亦唔計出門教練 ETA。
-  - 背景 Worker 按通勤日＋時段門控：出門時段（未到 deadline，含跨午夜）先抓去程 ETA；放工後（有設定返程且已過放工時間）先抓返程 ETA；非通勤日／上班中唔抓 ETA。
+  - 背景 Worker 按通勤日＋時段門控：出門時段（未到 deadline，含跨午夜）先抓去程 ETA；放工後（有設定返程且已過放工時間）先抓返程 ETA，最多抓 4 小時；非通勤日／上班中同放工 4 小時後唔抓 ETA。
 - 到站確認＋即時補救（v2.12.19 起，v2.12.21／v2.12.40／v2.12.41／v2.12.42／v2.12.43 持續加固）：
   - 出門教練路線官方 ETA 到站時彈 60 秒詢問「上到車未？」；按「不是」或超時自動搜尋同線下一班＋目前位置 650 米內附近站最快到目的地嘅另一條路線，全部只接受官方實時 ETA。
   - 附近站索引 `nearby_index.json.gz`：11,278 個站節點、3,250 條 route pattern，包含 KMB／LWB、CTB、NLB、GMB 及 **MTR Bus（41 條 pattern）**；只含官方站名／座標／官方站 ID／按官方班次表比例估算嘅分站行車時間，冇任何實時 ETA。
@@ -52,7 +61,7 @@
 - 原生直接取 ETA：九巴 KMB／龍運 LWB、城巴 CTB、新嶼巴 NLB、綠色專線小巴 GMB、港鐵巴士 MTR Bus，以及港鐵重鐵（出門教練）；其他情況如實顯示未支援。
 - 更新機制：
   - 亮屏每分鐘自動刷新：`AlarmManager` 精確 tick（需 Android 12+「鬧鐘與提醒」權限）＋動態 `ACTION_TIME_TICK` 雙保險，5 秒內去重。
-  - 滅屏停止 ETA 請求；再亮屏即時按舊快照重畫並觸發一次官方 ETA 更新；WorkManager 15 分鐘週期更新只作後備，亦受亮屏檢查同通勤時段門控。
+  - 滅屏停止 ETA 請求同取消 alarm（唔再每分鐘喚醒探測）；再亮屏即時按舊快照重畫並觸發一次官方 ETA 更新；進程被回收時由 WorkManager 15 分鐘週期更新補上，亦受亮屏檢查同通勤時段門控。
   - 網頁同步收藏／定位後、App 回前台、手動點「↻」、開機／App 更新／系統時間或時區改變後重新排程。
   - 上車事件早退前會先清理過期事件（`expireIfDue`）；進入追蹤前會檢查有冇小工具顯示出門教練，全部關閉就唔再抓追蹤 ETA。
 - 判斷規則（同網頁一致，預留 2 分鐘以上先算穩）：`margin = 到站分鐘 − 步行分鐘`；`margin >= 2` 趕得上、`>= 0` 偏緊、`< 0` 趕唔切；冇定位就提示先開 App 定位。步行時間換算：`max(1, round(距離 / 78))` 分鐘。
@@ -74,7 +83,7 @@
 
 ```bash
 cd hk-bus-eta-android
-./gradlew testDebugUnitTest                  # JVM 單元測試（81 個）
+./gradlew testDebugUnitTest                  # JVM 單元測試（94 個）
 python3 tools/verify_widget_layout.py         # RemoteViews 佈局 View 類別校驗（142 個 View＋rows 1–5 weighted＋chips 56×50dp）
 python3 tools/verify_nearby_index.py          # 附近站索引校驗（stops=11278 routes=3250 mtr=41）
 ./gradlew assembleRelease                     # 需要 RELEASE_KEYSTORE_* 環境變數做正式簽名
@@ -93,8 +102,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## 目前限制
 
-1. **v2.12.45 未做新一輪真機回歸**：本版將寬鬆收藏行推廣至所有狀態並同步校準行高容量，已用 JVM 單元測試（81 個）、靜態佈局校驗（142 View＋rows 1–5 weighted＋chips 56×50dp）、附近索引校驗同 CI 構建／Release 發布鏈路驗證；桌面 Launcher 對所有狀態 56×50dp 路線牌、40sp 到站字、上車事件卡＋寬鬆收藏行組合（4×3 只顯示 1 行）同長站名動態字級仍建議真機確認。
-2. **精確每分鐘刷新需要「鬧鐘與提醒」權限**：Android 12+ 已宣告 `SCHEDULE_EXACT_ALARM`，Android 14+ 新安裝預設關閉；未授權時退回 inexact alarm，系統可能延遲。亮屏且進程存活期間仍由 `ACTION_TIME_TICK` 每分鐘更新。
+1. **v2.12.48 未做新一輪真機回歸**：本版已用 JVM 單元測試（94 個）、靜態佈局校驗（142 View＋rows 1–5 weighted＋chips 56×50dp）、附近索引校驗同 CI 構建／Release 發布鏈路驗證；R8 minify、滅屏唔再喚醒、字體 1.6x 上限、WidgetActionReceiver 同 WebView 白名單仍建議真機確認。桌面 Launcher 對所有狀態 56×50dp 路線牌、40sp 到站字、上車事件卡＋寬鬆收藏行組合（4×3 只顯示 1 行）同長站名動態字級亦建議真機確認。
+2. **亮屏精確每分鐘刷新需要「鬧鐘與提醒」權限**：Android 12+ 已宣告 `SCHEDULE_EXACT_ALARM`，Android 14+ 新安裝預設關閉；未授權時退回 inexact alarm，系統可能延遲。亮屏且進程存活期間仍由 `ACTION_TIME_TICK` 每分鐘更新；關屏後唔會背景抓 ETA，再亮屏即時刷新。
 3. **廠商 ROM 限制**：部分品牌限制自啟動／背景執行，需在系統電池設定允許「下一班」背景活動。
 4. **前景服務通知**：下車提醒／路線追蹤進行期間會常駐通知；沒有活躍行程時服務會自動停止。
 5. **Pro 未接入付款**：`WidgetBridge.isPro()` 固定 `true`，所有 Pro 能力現階段免費開放，冇假日鎖。

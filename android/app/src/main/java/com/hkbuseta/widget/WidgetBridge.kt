@@ -10,8 +10,12 @@ import android.webkit.JavascriptInterface
 class WidgetBridge(context: Context, private val activity: MainActivity? = null) {
     private val appContext = context.applicationContext
 
+    /** v2.12.48：WebView 唔係停喺白名單頁面（或正載入外部內容）時，一律拒絕寫入類 JS Bridge 呼叫。 */
+    private fun untrustedPage(): Boolean = activity != null && !activity.isTrustedPage()
+
     @JavascriptInterface
     fun sync(json: String?): Boolean {
+        if (untrustedPage()) return false
         if (json.isNullOrBlank()) return false
         if (json.length > 2_000_000) return false
         val before = WidgetStore.getFavorites(appContext)
@@ -19,6 +23,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
         val count = WidgetStore.saveSync(appContext, json)
         if (count < 0) return false
         val after = WidgetStore.getFavorites(appContext)
+        val favoritesChanged = before.map { it.etaIdentity() } != after.map { it.etaIdentity() }
         val commuteChanged = beforeCommute != commuteKey(WidgetStore.getCommute(appContext))
         // v2.12.43：通勤設定一改，舊出門教練事件同通知即刻收起，避免殘留上一個設定嘅提示
         if (commuteChanged) {
@@ -30,7 +35,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
         WidgetRefreshScheduler.ensurePeriodic(appContext)
         WidgetRefreshScheduler.scheduleTick(appContext)
         // 收藏內容一變（或出門教練設定改咗）就即時刷新；只係步行分鐘或位置變就最多 45 秒一次，避免過密請求官方 ETA
-        WidgetRefreshScheduler.scheduleImmediate(appContext, force = before != after || commuteChanged)
+        WidgetRefreshScheduler.scheduleImmediate(appContext, force = favoritesChanged || commuteChanged)
         return true
     }
 
@@ -54,6 +59,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
 
     @JavascriptInterface
     fun requestWidgetRefresh(): Boolean {
+        if (untrustedPage()) return false
         WidgetRenderer.renderAll(appContext, refreshing = true)
         WidgetRefreshScheduler.scheduleImmediate(appContext)
         return true
@@ -65,6 +71,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     /** 由網頁在設定／測試下車提醒時呼叫，才要求 Android 13+ 通知權限。 */
     @JavascriptInterface
     fun ensureNotificationPermission(): Boolean {
+        if (untrustedPage()) return false
         val act = activity ?: return false
         act.runOnUiThread { act.requestNotificationPermissionIfNeeded() }
         return true
@@ -76,6 +83,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
      */
     @JavascriptInterface
     fun syncRides(json: String?): Boolean {
+        if (untrustedPage()) return false
         val raw = json ?: "[]"
         if (raw.length > 300_000) return false
         return try {
@@ -99,6 +107,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
 
     @JavascriptInterface
     fun stopAllRideWatch(): Boolean {
+        if (untrustedPage()) return false
         RideWatchService.stop(appContext)
         try {
             appContext.getSharedPreferences("nextbus_ride_watch", Context.MODE_PRIVATE)
@@ -112,6 +121,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     /** 私隱頁「清除所有本機資料」：清除同步收藏、小組件快照、下車提醒與通知。 */
     @JavascriptInterface
     fun clearLocalData(): Boolean {
+        if (untrustedPage()) return false
         RideWatchService.stop(appContext)
         RideWatchService.cancelNotifications(appContext)
         BoardingManager.cancelAll(appContext)
@@ -134,6 +144,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     /** 設定頁「匯出備份 JSON」：Android WebView 唔支援 blob 下載，改由原生寫入「下載」資料夾。 */
     @JavascriptInterface
     fun saveBackup(fileName: String?, content: String?): Boolean {
+        if (untrustedPage()) return false
         if (content.isNullOrEmpty() || content.length > 500_000) return false
         val base = (fileName ?: "").replace(Regex("[^A-Za-z0-9._-]"), "_").take(80)
             .ifBlank { "nextbus-backup.json" }
@@ -172,14 +183,14 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     /** Web 詳情頁用戶確認「上咗車／落咗車／到達」，更新小工具追蹤卡狀態。 */
     @JavascriptInterface
     fun setTrackingStage(stage: String?): Boolean =
-        BoardingManager.setTrackingStage(appContext, stage ?: "")
+        if (untrustedPage()) false else BoardingManager.setTrackingStage(appContext, stage ?: "")
 
     /** Web 詳情頁將真實 GPS 定位時間回報，小工具只喺新鮮定位時顯示「地圖已定位」。 */
     @JavascriptInterface
     fun updateTrackingLocation(lat: Double, lon: Double, acc: Double, at: Long): Boolean =
-        BoardingManager.updateTrackingLocation(appContext, lat, lon, at, acc)
+        if (untrustedPage()) false else BoardingManager.updateTrackingLocation(appContext, lat, lon, at, acc)
 
     /** Web 詳情頁完成／結束追蹤。 */
     @JavascriptInterface
-    fun finishTracking(): Boolean = BoardingManager.finishTracking(appContext)
+    fun finishTracking(): Boolean = if (untrustedPage()) false else BoardingManager.finishTracking(appContext)
 }

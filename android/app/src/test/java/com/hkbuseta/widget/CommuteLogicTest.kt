@@ -272,7 +272,10 @@ class CommuteLogicTest {
         assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 17 * 60 + 59))
         // 放工後：只抓返程；冇設定返程就 0
         assertEquals(CommuteLogic.NEED_RETURN, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 18 * 60))
-        assertEquals(CommuteLogic.NEED_RETURN, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 23 * 60 + 59))
+        // v2.12.48：下班後只抓返程 4 小時（18:00→22:00），過咗就休息，唔再成晚抓 ETA
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 22 * 60))
+        assertEquals(CommuteLogic.NEED_RETURN, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 21 * 60 + 59))
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 23 * 60 + 59))
         assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", false, 5, 18 * 60))
         // 非通勤日／days 空：整日 0
         assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 6, 7 * 60))
@@ -292,6 +295,9 @@ class CommuteLogicTest {
         assertEquals(0, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "18:00", true, 6, 40))
         // 00:30 屬翌日凌晨：黃昏 18:05 其實仲係「出門時段」（趕翌日 00:30），唔係返程時段
         assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "18:00", true, 6, 18 * 60 + 5))
+        // v2.12.48：中午 12 點後凌晨 deadline 就當翌日，消除 17:59–18:00 一分鐘誤判「上班中」窗口
+        assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "18:00", true, 6, 17 * 60 + 59))
+        assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "18:00", true, 6, 12 * 60))
     }
 
     @Test fun retFailedReportsFailureInsteadOfRest() {

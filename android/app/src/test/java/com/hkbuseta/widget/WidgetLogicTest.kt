@@ -8,6 +8,13 @@ class WidgetLogicTest {
     private val now = 1_800_000_000_000L
     private val min = 60_000L
 
+    @Test fun widgetFontScaleCapsAt1_6ForLayoutAndTextFit() {
+        assertEquals(1.6f, WidgetLogic.widgetFontScale(2.0f), 0.0001f)
+        assertEquals(1.6f, WidgetLogic.widgetFontScale(3.0f), 0.0001f)
+        assertEquals(0.85f, WidgetLogic.widgetFontScale(0.5f), 0.0001f)
+        assertEquals(1.2f, WidgetLogic.widgetFontScale(1.2f), 0.0001f)
+    }
+
     @Test fun liveMinutesCountsDownWithAbsoluteEta() {
         assertEquals(9, WidgetLogic.liveMinutes(now + 9 * min + 30_000L, 20, now))
         assertEquals(0, WidgetLogic.liveMinutes(now + 10_000L, 5, now))

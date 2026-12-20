@@ -14,12 +14,6 @@ class WidgetRefreshPolicyTest {
         assertEquals(300L, next % 60_000L)
     }
 
-    @Test fun wakeProbeIsOneMinuteLater() {
-        val now = 1_800_000_000_000L
-        assertEquals(now + 60_000L, WidgetRefreshPolicy.wakeProbeAt(now))
-    }
-
-
     @Test fun minuteBucketSeparatesLateAlarmFromNextMinuteTick() {
         val base = 1_800_000_000_000L // :00.000
         val lateAlarm = base + 59_800L // 20:51:59.800

@@ -23,6 +23,11 @@ data class WidgetFavorite(
     val walkMin: Int?,
     val walkDist: Int?
 ) {
+    /** 會影響官方 ETA 請求／顯示身分嘅欄位；步行分鐘只隨位置變，唔應該觸發強制 REPLACE 取消進行中 Worker。 */
+    fun etaIdentity(): String = listOf(
+        key, routeKey, co, routeNo, bound, stopId, routeId, routeSeq.toString(), href
+    ).joinToString("|")
+
     fun toJson(): JSONObject {
         val o = JSONObject()
         o.put("key", key)
@@ -789,10 +794,15 @@ object WidgetStore {
                 val landscape = app.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                 WidgetLogic.widgetHeightDp(minH, maxH, landscape).takeIf { it > 0 }
             } else null
-            val fontScale = app.resources.configuration.fontScale
+            val fontScale = WidgetLogic.widgetFontScale(app.resources.configuration.fontScale)
             var rows = WidgetLogic.rowsForWidget(config?.maxRows, heightDp, config?.showCommute == true, fontScale)
             if (config?.showCommute == true && heightDp != null) {
-                rows = maxOf(rows, BoardingLogic.rowsForEventHeight(heightDp, config.maxRows, fontScale))
+                // 只有真有活躍上車事件卡先需要按事件版式多抓一行；平時唔好無故多抓隱藏收藏。
+                val commute = getCommute(app)
+                val nowMs = System.currentTimeMillis()
+                val eventVisible = commute != null && BoardingManager.isOutboundWindow(commute, nowMs) &&
+                    BoardingManager.visibleEvent(app, commute, nowMs) != null
+                if (eventVisible) rows = maxOf(rows, BoardingLogic.rowsForEventHeight(heightDp, config.maxRows, fontScale))
             }
             pool.take(rows.coerceIn(0, WidgetLogic.MAX_ROWS)).forEach { out[it.key] = it }
         }

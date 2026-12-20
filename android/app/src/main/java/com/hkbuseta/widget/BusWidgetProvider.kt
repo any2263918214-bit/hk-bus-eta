@@ -58,26 +58,18 @@ class BusWidgetProvider : AppWidgetProvider() {
         WidgetRenderer.renderWidget(context, appWidgetId)
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        when (intent.action) {
-            ACTION_REFRESH -> {
-                WidgetRefreshScheduler.ensurePeriodic(context)
-                WidgetRefreshScheduler.scheduleTick(context)
-                if (WidgetRefreshScheduler.isInteractive(context)) {
-                    WidgetRenderer.renderAll(context, refreshing = true)
-                    WidgetRefreshScheduler.scheduleImmediate(context, force = true)
-                }
-            }
-            ACTION_TICK -> {
-                WidgetRefreshScheduler.onAlarmTick(context)
-            }
-        }
-    }
+    // v2.12.48：自訂 ACTION_REFRESH／ACTION_TICK 已搬去非匯出嘅 WidgetActionReceiver；
+    // 匯出嘅 Provider 只交由系統 AppWidget 廣播呼叫，外部 App 唔可以再直接觸發刷新／tick。
 
     companion object {
-        const val ACTION_REFRESH = "com.hkbuseta.widget.ACTION_REFRESH"
         const val ACTION_TICK = "com.hkbuseta.widget.ACTION_TICK"
+    }
+}
+
+/** 只供本 App 嘅 AlarmManager PendingIntent 用（manifest exported=false）。 */
+class WidgetActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent?) {
+        if (intent?.action == BusWidgetProvider.ACTION_TICK) WidgetRefreshScheduler.onAlarmTick(context)
     }
 }
 

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F5F1">
+<title>私隱政策 · 下一班</title>
+<style>
+:root{--bg:#F4F5F1;--surface:#fff;--ink:#101A17;--ink2:#3F4B47;--ink3:#6B7974;--line:#E9EDE7;--primary:#0B6B59}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","PingFang TC","Noto Sans HK","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;background:rgba(244,245,241,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;gap:12px}
+header a{color:var(--primary);text-decoration:none;font-weight:700;font-size:14px}
+header strong{font-size:15px}
+main{max-width:720px;margin:0 auto;padding:18px 18px 48px}
+h1{font-size:23px;line-height:1.35;margin:8px 0 6px}
+h2{font-size:16px;margin:26px 0 8px}
+p,li{font-size:14px;color:var(--ink2)}
+ul{padding-left:20px;margin:8px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,26,23,.04);margin-top:12px}
+.meta{font-size:12px;color:var(--ink3)}
+a{color:var(--primary)}
+</style>
+</head>
+<body>
+<header><a href="./">← 返回下一班</a><strong>私隱政策</strong></header>
+<main>
+<h1>下一班 私隱政策</h1>
+<p class="meta">生效日期：2026 年 12 月 18 日 · 適用於網頁版及 Android 版</p>
+
+<div class="card">
+<p><b>一句話摘要：</b>「下一班」不需要帳戶，沒有自建後端，不會把你的收藏、搜尋紀錄或定位上傳給我們。所有個人化資料只存在你的裝置，並可隨時匯出或一鍵刪除。</p>
+</div>
+
+<h2>1. 我們收集甚麼資料</h2>
+<p>我們不收集、出售或分享可識別你身份的個人資料，亦不設廣告追蹤 SDK。</p>
+<ul>
+<li><b>本機資料：</b>你收藏的路線／車站、收藏分組、搜尋與路線歷史、路線規劃常用點、下車提醒設定、我的通勤設定（路線、上下車站、目的地名稱及座標、最遲到達時間、生效日、步行時間來源與預留緩衝）、桌面小組件設定及到站快照、介面偏好及錯誤診斷，儲存在瀏覽器 localStorage 或 Android App 的本機儲存（SharedPreferences）。</li>
+<li><b>定位資料：</b>只有在你允許定位權限後，才會在你的裝置上讀取目前位置，用於附近車站排序、步行時間與趕車判斷（包括我的通勤頁的去站及落車後最短步行路線）、下車提醒。我們沒有自建後端，不會收到你的座標；計算步行路線時，你的裝置會直接將起終點座標傳送給下列公開路徑服務。網頁版只在裝置保留最近一次位置最多 15 分鐘作趕車判斷，Android 版進行下車提醒時由前景服務在裝置上處理座標，提醒結束即停止。</li>
+<li><b>通知權限：</b>只在你測試或設定下車提醒時要求，用於在裝置顯示到站通知；不會用於推廣訊息。</li>
+<li><b>鬧鐘與提醒權限（Android）：</b>只在你於 App 提示或系統設定開啟後，用於桌面小組件亮屏時每分鐘準時 tick 刷新到站時間；關屏後停止 ETA 網絡請求，再亮屏即時刷新。不開啟時會退回系統排程更新，可隨時在系統設定關閉。</li>
+</ul>
+
+<h2>2. 對外網絡請求</h2>
+<p>為顯示實時資料與地圖，你的裝置會直接向以下公開服務發出請求（對方會看到一般網絡資料，例如 IP 位址、時間及請求內容）：</p>
+<ul>
+<li>香港運輸署、城巴、新大嶼山巴士、港鐵的官方開放數據 API（路線、車站、班次、票價）。</li>
+<li>運輸署 CSDI／地圖圖資服務（路線形狀、步行路網、地點及地址定位）。</li>
+<li>香港郵政 ALS 地址查詢、Photon／OpenStreetMap Nominatim 地點搜尋（只在你搜尋目的地時傳送搜尋字詞）。</li>
+<li>OSRM（routing.openstreetmap.de）、Valhalla（valhalla1.openstreetmap.de）及政府行人路網圖塊（只在你計算去站／落車後最短步行路線時傳送起終點座標）。</li>
+<li>OpenFreeMap 圖磚服務（地圖底圖）。</li>
+</ul>
+<p>這些請求不包含你的帳戶資料（本 App 沒有帳戶），但路線／車站查詢參數會按功能需要傳送給相應官方 API。</p>
+
+<h2>3. 資料保留與刪除</h2>
+<p>你可以在「設定與私隱」頁面：</p>
+<ul>
+<li><b>匯出備份：</b>下載 JSON 檔，內容只包括收藏、常用站點、歷史、規劃常用點、我的通勤設定及下車提醒設定。</li>
+<li><b>匯入備份：</b>以備份檔覆蓋此裝置上的相關本機資料。</li>
+<li><b>清除所有本機資料：</b>刪除 localStorage（包括我的通勤設定）、離線快取及 Android 版同步的小組件資料，並停止進行中的下車提醒前景服務。此操作無法復原。</li>
+</ul>
+<p>清除後我們沒有伺服器端副本可刪，因為我們本來就沒有收集或儲存這些資料。</p>
+
+<h2>4. 兒童及第三方</h2>
+<p>本 App 不設帳戶或社群功能，不會刻意收集兒童資料。登出、分享或開啟第三方網站時，請參閱該第三方的私隱政策。</p>
+
+<h2>5. 政策更新與聯絡</h2>
+<p>如功能或資料流程有重大改變，我們會更新本頁並修改生效日期。查詢或問題可透過 GitHub 專案 <a href="https://github.com/any2263918214-bit/hk-bus-eta/issues" target="_blank" rel="noopener">hk-bus-eta Issues</a> 聯絡。</p>
+</main>
+</body>
+</html>

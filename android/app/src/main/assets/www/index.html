@@ -3176,8 +3176,8 @@ function nearGroups(p, n){
       const q = pts[j];
       if(used[q.key] || q.key === p0.key) continue;
       const dq = distM({la: p0.la, lo: p0.lo}, {la: q.la, lo: q.lo});
-      /* 60 米内一律并（对面月台 / 邻家公司同一位置）；同名站牌放宽到 350 米，避免漏掉只在某月台停的线 */
-      if(!(dq < 60 || (q.dn === p0.dn && dq < 350))) continue;
+      /* 60 米内一律并（对面月台 / 邻家公司同一位置）；同名站牌只放宽到 120 米，避免把 300 米外同名但唔同站位的站 ETA 当成就近站。 */
+      if(!(dq < 60 || (q.dn === p0.dn && dq < 120))) continue;
       if(g.ids.length >= 10) continue;
       g.ids.push(q.key);
       g.co.push(q.co);
@@ -4783,7 +4783,7 @@ function showCommuteSheet(){
     +     '<div class="cs-feat"><span class="cs-feat-ico">' + lastIco + '</span><b>尾班車保障</b></div>'
     +     '<div class="cs-feat"><span class="cs-feat-ico">' + widgetIco + '</span><b>通勤小組件</b></div>'
     +   '</div>'
-    +   '<p class="cs-note">出門教練而家內測免費；尾班車保障同 Pro 通勤小組件下一步推出。尚未收費。</p>'
+    +   '<p class="cs-note">出門教練同 Android 小工具出門教練已推出、內測免費；尾班車保障準備中。尚未收費。</p>'
     +   '<div class="cs-actions">'
     +     '<button class="cs-primary" type="button" data-act="commuteStart"><span>開始設定</span>' + I.arrow + '</button>'
     +     '<button class="cs-later" type="button" data-act="closeSheet">知道了</button>'
@@ -6401,7 +6401,7 @@ function commuteDecide(inp){
   if(dead0 === null) return base;
   const nowMin = +inp.nowMin || 0;
   let deadlineAbs = dead0;
-  if(nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440;
+  if(nowMin >= 12 * 60 && dead0 < 6 * 60) deadlineAbs += 1440;
   base.deadlineAbs = deadlineAbs;
   base.deadlineMin = dead0;
   base.nowMin = nowMin;
@@ -6548,7 +6548,7 @@ function commuteDecideJourney(inp){
   if(dead0 === null) return base;
   const nowMin = +inp.nowMin || 0;
   let deadlineAbs = dead0;
-  if(nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440;
+  if(nowMin >= 12 * 60 && dead0 < 6 * 60) deadlineAbs += 1440;
   base.deadlineAbs = deadlineAbs; base.deadlineMin = dead0; base.nowMin = nowMin;
   base.passed = nowMin >= deadlineAbs - 0.001;
   const days = Array.isArray(cfg.days) ? cfg.days.map(Number) : [];
@@ -7141,7 +7141,7 @@ function commuteMorningMoment(cfg, nowMinIn){
   const dead0 = commuteDeadlineMin(cfg && cfg.deadline);
   if(dead0 === null) return {nowMin: nm, deadlineAbs: null, locked: false};
   let deadAbs = dead0;
-  if(nm >= 18 * 60 && dead0 < 6 * 60) deadAbs += 1440;
+  if(nm >= 12 * 60 && dead0 < 6 * 60) deadAbs += 1440;
   return {nowMin: nm, deadlineAbs: deadAbs, locked: nm >= deadAbs - 0.001};
 }
 function commuteMorningLocked(cfg, nowMin){
@@ -11218,7 +11218,7 @@ function viewSettings(){
     + '<section class="section">'
     +   '<div class="section-head"><h2>Pro 與小組件</h2><span>出門教練 · 內測免費</span></div>'
     +   '<div class="card">'
-    +     '<div class="set-item"><div><b>下一班 Pro</b><span>出門教練（包括目的地同兩段最短步行路線圖）已喺「我的通勤」內測免費；尾班車保障、Pro 通勤小組件準備中，現有免費功能繼續開放。</span></div></div>'
+    +     '<div class="set-item"><div><b>下一班 Pro</b><span>出門教練（包括目的地、兩段最短步行路線圖同 Android 小工具出門教練）已喺「我的通勤」內測免費；尾班車保障準備中，現有免費功能繼續開放。</span></div></div>'
     +     '<div class="set-btns"><button class="set-btn ghost" type="button" data-act="go" data-href="#/pro">了解 Pro</button></div>'
     +     '<details class="set-details">'
     +       '<summary>Android 桌面小組件使用說明</summary>'
@@ -11226,7 +11226,7 @@ function viewSettings(){
     +         '<div class="pro-step">用 Android 手機打開「下一班」App，喺「我的」收藏想追蹤嘅路線或站點。</div>'
     +         '<div class="pro-step">返回手機桌面，長按空白位置 →「小工具」→ 揀「下一班」，拖到桌面（建議 4×3；拉高可顯示更多行，最多 5 行）。</div>'
     +         '<div class="pro-step">小組件會自動更新到站分鐘：亮屏每分鐘、開屏即刷新；點右上角「↻」可即時刷新，點路線會打開詳情。</div>'
-    +         '<div class="pro-step">如要關屏後亦盡量每分鐘準時更新，請喺 App 提示或系統設定開啟「鬧鐘與提醒」權限；唔開會由系統分批更新，時間可能較疏。</div>'
+    +         '<div class="pro-step">小工具只會喺亮屏時每分鐘自動抓官方 ETA；關屏後會停止網絡刷新（唔會背景每分鐘上網），再亮屏即時刷新一次，背景系統排程只作後備。「鬧鐘與提醒」權限只用於亮屏每分鐘準時 tick，唔係用嚟關屏更新。</div>'
     +       '</div>'
     +     '</details>'
     +   '</div>'
@@ -11250,7 +11250,7 @@ function viewSettings(){
     +       '<li>定位只在你允許後用於：附近車站排序、步行時間／趕車判斷、下車提醒；不會作廣告追蹤。上次位置最多只用 15 分鐘作趕車判斷，可隨時刪除。「我的通勤」嘅自動步行時間只會在你打開該頁時按目前位置計算，或由你手動填寫。</li>'
     +       '<li>路線、班次、票價與地圖資料來自香港運輸署、城巴、新大嶼山巴士、港鐵及相關官方開放數據／圖資服務，請求會直接送到相關服務（對方會看到一般網絡資料如 IP）。</li>'
     +       '<li>通知權限只用於下車提醒；Android 版的前景服務只會在進行下車提醒時顯示常駐通知並讀取定位，提醒結束即停止。</li>'
-    +       '<li>Android 桌面小組件會要求「鬧鐘與提醒」權限，只用作每分鐘準時刷新到站時間；唔開會退回系統排程更新，亦可隨時在系統設定關閉。</li>'
+    +       '<li>Android 桌面小組件會要求「鬧鐘與提醒」權限，只用作亮屏時每分鐘準時 tick 刷新到站時間；關屏後會停止 ETA 網絡請求，再亮屏即時刷新。唔開權限會退回系統排程，亦可隨時在系統設定關閉。</li>'
     +     '</ul>'
     +     '<div class="set-btns"><a class="set-link" href="privacy.html">查看完整私隱政策</a></div>'
     +   '</div>'
@@ -11286,13 +11286,13 @@ function viewPro(){
   const feats = [
     ['coach', '出門教練', '設定返工／返學路線、目的地同最遲到達時間；按官方 ETA、官方行車時間／班次表估算、去站步行同落車後最短步行路線，直接話你知「而家走、等 X 分鐘、定係趕唔上」，仲有兩段最短步行路線圖。'],
     ['last', '尾班車保障', '主路線尾班車倒數；臨近、已過或冇班次時提示，並提供同一站嘅備選路線 ETA。'],
-    ['widget', 'Pro 通勤小組件', '免費基礎小組件保留；Pro 加「主路線 + 備選路線 + 出門判斷」通勤面板，唔使開 App 都知幾時出門。']
+    ['widget', '出門教練小組件', 'Android 小工具可開啟「顯示出門教練」，直接睇「而家走／等幾分鐘／偏緊／趕唔上」同到站分鐘；免費基礎收藏小組件保留。']
   ];
   const listHtml = feats.map(function(f, i){
     return '<div class="pro-item">'
       + '<div class="pro-ico">' + ico[f[0]] + '</div>'
       + '<div class="pro-item-main"><b>' + f[1] + '</b><span>' + f[2] + '</span></div>'
-      + '<span class="pro-tag' + (i === 0 ? '' : ' soon') + '">' + (i === 0 ? '內測免費' : '準備中') + '</span>'
+      + '<span class="pro-tag' + (i === 0 ? '' : ' soon') + '">' + (i < 2 ? '內測免費' : '準備中') + '</span>'
       + '</div>';
   }).join('');
   return '<header class="topbar">'
@@ -11324,7 +11324,7 @@ function viewPro(){
     +   '<div class="section-head"><h2>推出後會點用</h2><span>三步完成出門決策</span></div>'
     +   '<div class="card pro-steps">'
     +     '<div class="pro-step">喺「我的」→「我的通勤」設定單程返工／返學路線：上車站、下車站、目的地、最遲到達時間同預留緩衝。</div>'
-    +     '<div class="pro-step">出門前打開 App，直接睇「而家走／等 X 分鐘／偏緊／趕唔上」，同埋去站、落車後兩段最短步行路線圖；Pro 通勤小組件下一步推出。</div>'
+    +     '<div class="pro-step">出門前打開 App，直接睇「而家走／等 X 分鐘／偏緊／趕唔上」，同埋去站、落車後兩段最短步行路線圖；Android 小工具亦可開啟「顯示出門教練」，唔使開 App 都睇到出門判斷。</div>'
     +     '<div class="pro-step">ETA 變動會每 20 秒自動更新判斷；尾班車保障下一步接入。</div>'
     +   '</div>'
     + '</section>'
@@ -11333,8 +11333,8 @@ function viewPro(){
     +   '<div class="card">'
     +     '<div class="set-item"><div><b>而家收費未？</b><span>未。出門教練而家內測免費；Pro 尚未開放收費，亦唔會鎖住你而家用緊嘅免費功能。正式收費前會清楚列明價格、期數同取消方法。</span></div></div>'
     +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>數據邊度嚟？</b><span>ETA 直接來自運輸署／各營辦商官方開放數據；九巴／龍運行車時間取自九巴官方逐站行車時間，其他營辦商按運輸署班次表估算，未能取得行車時間時只顯示到站時間、唔會虛報班次或承諾到達。</span></div></div>'
-    +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>現有免費小組件會唔會收費？</b><span>唔會。現有基礎到站小組件繼續免費；Pro 只新增通勤面板（主／備路線＋出門判斷）。</span></div></div>'
-    +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>幾時推出？</b><span>出門教練已喺「我的通勤」內測；尾班車保障同 Pro 通勤小組件會喺驗證準確度後推出，目前未有收費日期。</span></div></div>'
+    +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>現有免費小組件會唔會收費？</b><span>唔會。現有基礎到站小組件繼續免費；出門教練小組件而家內測免費，日後如收費會事先清楚列明，唔會鎖住現有免費功能。</span></div></div>'
+    +     '<div class="set-item" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px"><div><b>幾時推出？</b><span>出門教練同 Android 小工具出門教練已喺內測免費；尾班車保障會喺驗證準確度後推出，目前未有收費日期。</span></div></div>'
     +   '</div>'
     + '</section>'
     + '<div style="padding:14px 18px 0"><button class="pro-cta" style="margin-top:0" data-act="go" data-href="#/commute">去設定我的通勤</button></div>'
@@ -13562,14 +13562,8 @@ const WALK_ROUTE=(function(){
         need.push(dests[i]); idx.push(i);
       }
       if(!need.length) return g;
-      return osrmTable(a,need).then(function(o){
-        const out=new Array(dests.length).fill(null);
-        if(g && g.length===dests.length) for(let i=0;i<dests.length;i++) if(g[i]) out[i]={dist:Math.round(+g[i].dist), dur:null, src:'gov'};
-        for(let k=0;k<idx.length;k++){
-          if(o && o[k] && isFinite(+o[k].dist)) out[idx[k]]={dist:Math.round(+o[k].dist), dur:o[k].dur, src:'osrm', fallback:true};
-        }
-        return out;
-      });
+      /* v2.12.48：政府路網失敗時同 tableBest 一樣並行 OSRM table + Valhalla matrix，唔會只得 OSRM 一個單點後備 */
+      return tableBest(a,dests);
     });
   }
   /* 政府路網優先取最短路；政府未能連接時才並行 OSRM／Valhalla 後備，4.5 秒取最短後備。
@@ -18560,7 +18554,7 @@ async function widgetSyncNow(){
         try{
           const tbl = await Promise.race([
             WALK_ROUTE.table([p.la, p.lo], coords),
-            new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('walk table timeout')); }, 4200); })
+            new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('walk table timeout')); }, 6500); })
           ]);
           if(tbl && tbl.length === items.length){
             const cache = {};

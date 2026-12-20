@@ -68,6 +68,22 @@ class WidgetConfigActivity : AppCompatActivity() {
             finish()
             return
         }
+        // v2.12.48：只接受屬於本 App BusWidgetProvider 嘅 appWidgetId，唔好俾任意 ID 寫入其他小工具設定。
+        try {
+            val mgr = AppWidgetManager.getInstance(this)
+            val info = mgr?.getAppWidgetInfo(appWidgetId)
+            val infoOwned = info != null && info.provider?.packageName == packageName &&
+                info.provider?.className == BusWidgetProvider::class.java.name
+            val ids = mgr?.getAppWidgetIds(android.content.ComponentName(this, BusWidgetProvider::class.java))
+            val idOwned = ids != null && ids.contains(appWidgetId)
+            if (!infoOwned && !idOwned) {
+                finish()
+                return
+            }
+        } catch (e: Exception) {
+            finish()
+            return
+        }
 
         setContentView(R.layout.activity_widget_config)
         try {
@@ -208,8 +224,8 @@ class WidgetConfigActivity : AppCompatActivity() {
         }
         WidgetRefreshScheduler.ensurePeriodic(this)
         WidgetRefreshScheduler.scheduleTick(this)
-        // 啱啱開／關出門教練：強制即時抓一次 ETA，唔使等 45 秒節流
-        WidgetRefreshScheduler.scheduleImmediate(this, force = originalShowCommute != commuteSwitch.isChecked)
+        // v2.12.48：儲存設定係明確用家操作，一律強制即時刷新，唔會被 onResume 啱啱觸發嘅 45 秒節流食咗。
+        WidgetRefreshScheduler.scheduleImmediate(this, force = true)
         // v2.12.43：由關變開出門教練時要求通知權限（Android 13+；已授權會自動略過）
         if (!originalShowCommute && commuteSwitch.isChecked &&
             Build.VERSION.SDK_INT >= 33 &&

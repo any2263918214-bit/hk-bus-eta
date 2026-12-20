@@ -137,7 +137,8 @@ object WidgetRenderer {
         }
         val config = WidgetStore.getConfig(context, appWidgetId)
         val showCommute = config?.showCommute == true
-        val fontScale = context.resources.configuration.fontScale
+        // v2.12.48：版式量度同 fitTextSp 用同一個夾好嘅 scale（最高 1.6x），避免系統字體 2.0x／3.0x 時行高不足截字。
+        val fontScale = WidgetLogic.widgetFontScale(context.resources.configuration.fontScale)
         val heightDp = widgetHeightDp(context, options)
         val contentWidthDp = widgetContentWidthDp(context, options)
         val nowMs = System.currentTimeMillis()

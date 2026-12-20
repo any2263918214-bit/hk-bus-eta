@@ -95,10 +95,10 @@
     <string name="widget_commute_config_note">出門教練屬 Pro 能力，目前內測免費、尚未收費。默認關閉；開咗之後，下面收藏班次照舊，小工具會自動少排一行收藏以騰出空間。</string>
     <string name="widget_config_need_fav">請先打開「下一班」App 收藏班次，再返嚟設定小工具。</string>
     <string name="widget_config_open_app">打開「下一班」</string>
-    <string name="widget_config_exact_hint">為確保小工具每分鐘準時自動更新到站時間，請開啟「鬧鐘與提醒」權限。若手機有省電／自啟動限制，亦請允許「下一班」背景活動。</string>
+    <string name="widget_config_exact_hint">為確保小工具亮屏時每分鐘準時自動更新到站時間，請開啟「鬧鐘與提醒」權限（關屏後不會背景抓 ETA，再亮屏即時刷新）。若手機有省電／自啟動限制，亦請允許「下一班」背景活動。</string>
     <string name="widget_config_exact_btn">開啟準時刷新</string>
     <string name="exact_alarm_dialog_title">開啟自動刷新</string>
-    <string name="exact_alarm_dialog_msg">小工具需要「鬧鐘與提醒」權限，先可以每分鐘準時自動更新到站時間，唔使再手動撳刷新。</string>
+    <string name="exact_alarm_dialog_msg">小工具亮屏時需要「鬧鐘與提醒」權限，先可以每分鐘準時自動更新到站時間，唔使再手動撳刷新；關屏後會停止網絡刷新。</string>
     <string name="exact_alarm_dialog_go">去開啟</string>
     <string name="exact_alarm_dialog_later">稍後</string>
 

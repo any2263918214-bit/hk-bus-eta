@@ -60,7 +60,9 @@ class EtaClientTest {
     @Test fun cleanRemarkChoosesChineseAndTruncates() {
         assertEquals("原定班次", EtaClient.cleanRemark("原定班次", "Scheduled"))
         assertEquals("Scheduled", EtaClient.cleanRemark("", " Scheduled "))
-        assertEquals(10, EtaClient.cleanRemark("123456789012345", "").length)
+        val cut = EtaClient.cleanRemark("123456789012345", "")
+        assertEquals(10, cut.length)
+        assertTrue(cut.endsWith("…"))
     }
 
 
