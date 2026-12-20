@@ -39,7 +39,7 @@ jobs:
           python3 -c "import json;m=json.load(open('ped-graph.meta.json'));assert m['format']=='PEDG' and m['unique']['edges']==465892,m"
 
       - name: Verify source
-        run: python3 scripts/verify_site.py && python3 scripts/verify_ped_pilot.py && python3 scripts/verify_p1.py
+        run: python3 scripts/verify_site.py && python3 scripts/verify_ped_pilot.py && python3 scripts/verify_p1.py && python3 android/tools/verify_nearby_index.py
 
       - name: Build _site
         run: |

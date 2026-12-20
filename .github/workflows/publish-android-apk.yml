@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.40)
+      - name: Download APK and project zip (v2.12.41)
         run: |
           set -e
           dl() {
@@ -34,17 +34,45 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/QEXatQTlRC" /tmp/nextbus-release-v2.12.40.apk
-          dl "https://aka.doubaocdn.com/s/nDnn5kiuxK" /tmp/nextbus-android-v2.12.40.zip
-          echo "09efd51b0daa9bfd3e19bea16b140dd58197f524cf830a4a0f23d416d95c7723  /tmp/nextbus-release-v2.12.40.apk" | sha256sum -c -
-          echo "7891167fc51c49eae1cede4fa8de6d707e12935e24df020ced3601298f5c938d  /tmp/nextbus-android-v2.12.40.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/gIQpPtjVfd" /tmp/nextbus-release-v2.12.41.apk
+          dl "https://aka.doubaocdn.com/s/ntVsjP5bxU" /tmp/nextbus-android-v2.12.41.zip
+          echo "42ed5ea0b7673fd6ba635721675498134f18e22fbb8be463b5b72a3ca583f316  /tmp/nextbus-release-v2.12.41.apk" | sha256sum -c -
+          echo "f3b89815102483f9305ce470b1cdda233f5214b3321ba76be301c95c8509ccb6  /tmp/nextbus-android-v2.12.41.zip" | sha256sum -c -
+
+      - name: Unpack staged Android source and static-verify
+        run: |
+          set -e
+          rm -rf /tmp/src && mkdir -p /tmp/src
+          unzip -q /tmp/nextbus-android-v2.12.41.zip -d /tmp/src
+          chmod +x /tmp/src/android/gradlew
+          test -s /tmp/src/android/app/src/main/java/com/hkbuseta/widget/WidgetUpdateWorker.kt
+          python3 /tmp/src/android/tools/verify_widget_layout.py
+          python3 /tmp/src/android/tools/verify_nearby_index.py
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" > /tmp/sdk.log 2>&1 || (tail -n 40 /tmp/sdk.log; exit 1)
+
+      - name: Run Android unit tests on staged source
+        run: |
+          set -e
+          cd /tmp/src/android
+          ./gradlew --no-daemon testDebugUnitTest
 
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.40"
+          TAG="android-v2.12.41"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.40 (Android) · 返程 ETA 失败不再误报「休息中」＋顶栏诚实状态＋窄格判断字＋空选保护" --notes "v2.12.40 修复 Android 桌面小工具 4 项：① 出门教练放工时段官方返程 ETA 抓取失败时，旧版会误报「休息中／下班後暫時冇可趕上班次」或「下班第一班已過」，现如实显示「返程未能更新／官方返程到站時間暫時未能更新，稍後會自動再試」（已钉住的第一班照常倒数）；② 顶栏「实时／未能更新」改按出门教练实际显示状态追踪 ETA 来源（早晨 ETA／返程 ETA／返程失败／不追踪），返程 ETA 失败即熄灭「实时」并显示「未能更新」；③ 判断大字（而家走／偏紧／赶唔上…）及上车卡其余单行标题／副标题改按真实可用宽度动态选字级，不再写死 220dp、窄格不截字；④ 小工具设置页全部收藏都不选时弹提示阻止保存，不再静默当成「全部收藏」。JVM 单测 78 个全过，versionCode 67 / versionName 2.12.40，正式签名不变；APK 可直接覆盖安装 v2.12.39。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.41 (Android) · Worker 通勤时段门控＋非通勤日隐藏 ETA＋CI 单测门禁＋附近索引校验补港铁巴士" --notes "v2.12.41 修复／加固 6 项：① WidgetUpdateWorker 按通勤日＋时段门控（CommuteLogic.commuteEtaNeeds），只喺出门时段抓去程 ETA、放工后才抓返程 ETA（有设定返程先），非通勤日／上班中唔再每分鐘抓；② 非通勤日教练卡只显示「今日唔係通勤日」＋截止时间／目的地，右栏唔再显示旧 ETA，顶栏亦唔计出门教练 ETA；③ Worker 早退前先跑 expireIfDue，避免过期上车事件积压；④ refreshTracking 加「有冇小工具显示出门教练」检查，关闭后唔再抓追踪 ETA；⑤ WidgetBridge.commuteKey 补齐港铁／转乘／返程字段，换线或改站即时刷新；⑥ tools/verify_nearby_index.py 补回 MTR（港铁巴士 41 条 pattern）并由失败回复 PASS，CI（web-sync／publish／android-build／pages）加单测 testDebugUnitTest 与附近索引／布局校验做发布门禁。JVM 单测 79 个全过，versionCode 68 / versionName 2.12.41，正式签名不变；APK 可直接覆盖安装 v2.12.40。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.40.apk /tmp/nextbus-android-v2.12.40.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.41.apk /tmp/nextbus-android-v2.12.41.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'

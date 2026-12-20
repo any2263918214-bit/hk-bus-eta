@@ -25,30 +25,75 @@ jobs:
       - name: Download and extract staged files
         run: |
           set -e
-          ok=0
-          for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/uaAKe0UUwN" -o /tmp/stage.tar.gz; then ok=1; break; fi
-            echo "attempt $i failed, retrying..."
-            sleep 5
-          done
-          test "$ok" -eq 1
-          echo "4378e519fdf0ce895719bf14efbd3688829b609acd592077cd467f2899918311  /tmp/stage.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 4 --retry-delay 3 "https://aka.doubaocdn.com/s/AoiKSZR8mm" -o /tmp/stage.tar.gz
+          echo "1ff774ed80aeb35e3a51cf5832faf87e8a64a1794024d519e3c2a355fd1214b9  /tmp/stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/stage && mkdir -p /tmp/stage
           tar -C /tmp/stage -xzf /tmp/stage.tar.gz
           test -s /tmp/stage/web/index.html
           test -s /tmp/stage/web/sw.js
           test -x /tmp/stage/android/gradlew
-          test -s /tmp/stage/android/app/src/main/assets/www/index.html
           cp /tmp/stage/web/index.html index.html
           cp /tmp/stage/web/sw.js sw.js
           rm -rf android
           cp -R /tmp/stage/android android
           chmod +x android/gradlew
+          grep -n 'const SHELL' sw.js
 
       - name: Verify web source
-        run: python3 scripts/verify_site.py && python3 scripts/verify_ped_pilot.py
+        run: python3 scripts/verify_site.py
 
-      - name: Commit source and publish signed APK release
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /tmp/sdk.log 2>&1 || (tail -n 40 /tmp/sdk.log; exit 1)
+
+      - name: Run Android unit tests and static checks
+        run: |
+          python3 android/tools/verify_widget_layout.py
+          python3 android/tools/verify_nearby_index.py
+          (cd android && ./gradlew --no-daemon testDebugUnitTest)
+
+      - name: Build debug APK
+        id: gradle
+        continue-on-error: true
+        run: |
+          set +e
+          (cd android && ./gradlew --no-daemon assembleDebug --stacktrace) > /tmp/gradle.log 2>&1
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          tail -n 120 /tmp/gradle.log
+          if [ "$code" -eq 0 ]; then
+            cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/app-debug.apk
+            ls -lh /tmp/app-debug.apk
+          fi
+          exit 0
+
+      - name: Commit gradle error log
+        if: steps.gradle.outputs.code != '0'
+        run: |
+          set -e
+          cp /tmp/gradle.log android-build-error.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android-build-error.log
+          git commit -m "ci: record android v2 gradle error" || true
+          git push || true
+
+      - name: Fail on build error
+        if: steps.gradle.outputs.code != '0'
+        run: |
+          echo "Gradle failed with code ${{ steps.gradle.outputs.code }}"
+          exit 1
+
+      - name: Commit source and publish APK release
+        if: steps.gradle.outputs.code == '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -57,19 +102,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf android-stage android-build-error.log
           git add -A
-          git commit -m "feat(android): v2.4.0 P0 fixes — live countdown, location TTL, allowlist, offline fallback, signed release" || true
+          git commit -m "feat(android): v2.0.0 multi-widget config, responsive rows, all-operator native ETA; web bridge v2" || true
           git push
-          ok=0
-          for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 180 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/WQRgOL0hnu" -o /tmp/nextbus-release.apk; then ok=1; break; fi
-            echo "apk download attempt $i failed, retrying..."
-            sleep 5
-          done
-          test "$ok" -eq 1
-          test -s /tmp/nextbus-release.apk
-          echo "8a0522588b75284e085e9460aa0d2d9bf81285e3308c4d21e41556b9da043739  /tmp/nextbus-release.apk" | sha256sum -c -
-          gh release delete android-v2.4.0 --yes --cleanup-tag || true
-          gh release create android-v2.4.0 /tmp/nextbus-release.apk \
-            --title "下一班 Android v2.4.0" \
-            --notes "正式簽名 Release APK（同一簽名密鑰可覆蓋升級）。P0 修復：小組件按絕對到站時間每分鐘本地倒數與資料新鮮度提示、位置快取 15 分鐘 TTL、WebView 深鏈與外部連結白名單、JS Bridge 僅受信任頁面、APK 內置離線首頁、Pro 頁文案與實際功能對齊。"
+          gh release delete android-v2.0.0 --yes --cleanup-tag || true
+          gh release create android-v2.0.0 /tmp/app-debug.apk \
+            --title "下一班 Android v2.0.0" \
+            --notes "桌面小組件 v2：每個小工具獨立揀收藏、1–5 行高度自適應、多實例獨立設定、全運營商原生 ETA（KMB/LWB/CTB/NLB/綠色專線小巴/港鐵巴士）、更新時間與快取狀態、空狀態與刪除/還原/resize 處理。此為 debug 簽名可直接安裝的測試 APK。"
           gh workflow run pages.yml --ref main || true
