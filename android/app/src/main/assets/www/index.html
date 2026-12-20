@@ -969,10 +969,9 @@ svg{width:20px;height:20px;display:block}
 .rp-dot.d{background:#F04438;box-shadow:0 0 0 4px rgba(240,68,56,.09)}
 .rp-pick{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:2px 0}
 .rp-lab{font-size:11.5px;font-weight:700;color:var(--ink3);line-height:1.25;letter-spacing:.02em}
-.rp-val{display:flex;align-items:baseline;gap:7px;max-width:100%;min-width:0;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.01em;line-height:1.35}
+.rp-val{display:flex;align-items:center;width:100%;min-width:0;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.01em;line-height:1.35}
 .rp-val.rp-ph{font-size:17px;font-weight:700;color:var(--ink3);letter-spacing:0}
-.rp-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rp-sub{font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rp-name{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-geo{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:34px;padding:0 12px 0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-size:12.5px;font-weight:700;line-height:1;white-space:nowrap;margin-left:2px;box-shadow:0 1px 2px rgba(16,26,23,.04)}
 .rp-geo svg{width:15px;height:15px;flex:none}
 .rp-geo.on{background:var(--primary-soft);border-color:transparent;color:var(--primary)}
@@ -13856,7 +13855,7 @@ function rpRow(field){
     + '<button class="rp-pick" data-act="planPick" data-f="' + field + '">'
     +   '<span class="rp-lab">' + (isO?'起點':'終點') + '</span>'
     + (has
-        ? '<span class="rp-val"><span class="rp-name">' + esc(RP.nodeName(id)) + '</span><span class="rp-sub">' + esc(rpSub(id)) + '</span></span>'
+        ? '<span class="rp-val"><span class="rp-name">' + esc(RP.nodeName(id)) + '</span></span>'
         : '<span class="rp-val rp-ph">選擇' + (isO?'起點':'終點') + '</span>')
     + '</button>'
     + (isO
