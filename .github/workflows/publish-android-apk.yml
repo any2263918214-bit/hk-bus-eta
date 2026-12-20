@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.43)
+      - name: Download APK and project zip (v2.12.44)
         run: |
           set -e
           dl() {
@@ -34,16 +34,16 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/vXxnt6zBnp" /tmp/nextbus-release-v2.12.43.apk
-          dl "https://aka.doubaocdn.com/s/aFB3HyeUsx" /tmp/nextbus-android-v2.12.43.zip
-          echo "3f015d9817576197a429b94b99d33c7339436b83b9f73448088b5b1ca0c5f72f  /tmp/nextbus-release-v2.12.43.apk" | sha256sum -c -
-          echo "e3ed615268d0f5828b57b9a13a4331cb572ea7d7e4dd31f93859f2ab38a27260  /tmp/nextbus-android-v2.12.43.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/xF1sVfv0la" /tmp/nextbus-release-v2.12.44.apk
+          dl "https://aka.doubaocdn.com/s/8pO1G6HFiR" /tmp/nextbus-android-v2.12.44.zip
+          echo "ba65afc5346612ee08e789efb265391e43da480ca8bf5ef90b5592b0faba6372  /tmp/nextbus-release-v2.12.44.apk" | sha256sum -c -
+          echo "8732c3e29f83124bd4e0f7c6eb9b3f31c88d2df3127099ebb5c0e6645059bc10  /tmp/nextbus-android-v2.12.44.zip" | sha256sum -c -
 
       - name: Unpack staged Android source and static-verify
         run: |
           set -e
           rm -rf /tmp/src && mkdir -p /tmp/src
-          unzip -q /tmp/nextbus-android-v2.12.43.zip -d /tmp/src
+          unzip -q /tmp/nextbus-android-v2.12.44.zip -d /tmp/src
           chmod +x /tmp/src/android/gradlew
           test -s /tmp/src/android/app/src/main/java/com/hkbuseta/widget/WidgetUpdateWorker.kt
           python3 /tmp/src/android/tools/verify_widget_layout.py
@@ -79,9 +79,9 @@ jobs:
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.43"
+          TAG="android-v2.12.44"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.43 (Android) · 真机实测修复：布局裁切＋同站ETA共用＋动态字级＋提示与通知清理" --notes "v2.12.43 修复真机实测问题：① P0 补救卡布局裁切：eventFixedHeightDp 改按最坏情况事件内容（约205dp）＋8dp安全距离计算，296dp 只放1行收藏、320dp 才放2行，同步修正 eventContentHeightDp／fillEventRowExtraPaddingDp 防止留白撑爆；② P1 同站 ETA 共用：WidgetUpdateWorker 对同一 (营办商/站/路线/方向) 只请求一次官方 ETA，教练与收藏共用 EtaClient.fetchDetailed(limit) 结果，EtaClient.shareKey 合并键并补单测，不再出现教练有班次但收藏「暂无班次」；③ P1 长文字动态字级：boarding_primary_line2／boarding_secondary_text／boarding_stop／boarding_dir 接入 fitTextSp，次卡不再重复目的地，站名过长时只显示上车站；④ P2 同一日同一设定的 FLOW_MISS 流程不再重复弹60秒提示，MISS_PROMPT 按 arrive_late／too_soon 区分文案；BoardingManager.cancelStale 在非通勤日／上班中／休息／改设定／关闭出门教练／换日时清理 alarm、追踪状态与 id 9419 通知；⑤ P2 保存通勤设定或开启出门教练时请求通知权限，修正休息中／下班第一班重复副标题与 App 设置返程→调整返程；⑥ P3 断网时返程显示上次确认 HH:mm 到站·未能更新＋右栏—／截至 HH:mm，不再继续倒数扮实时。JVM 单测 80 个全过，verify_widget_layout 142 View OK，verify_nearby_index PASS（stops=11278 routes=3250 mtr=41），versionCode 70 / versionName 2.12.43，正式签名不变；APK 可直接覆盖安装 v2.12.42；v2.12.43 未做新一轮真机回归。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.44 (Android) · 非通勤日收藏行放大＋权重填满卡片（超大标题不变）" --notes "v2.12.44 针对「今日唔係通勤日」视觉优化：保持「今日唔係通勤日」44sp 超大标题、副标题、顶栏及右栏隐藏行为完全不变；下方收藏行只在非通勤日切換寬鬆比例——路線牌放大至 56×50dp（Android 12+；舊版維持 50×44dp）、站名最多 25sp、方向最多 16sp、到站大字 40sp／「分」17.5sp、「次班 N 分」14.5／16.5／14.5sp，並按右欄實際文字闊度用 fitTextSp 動態揀字級，長站名唔會被截字。widget_home.xml 的 row1–row5 改為 layout_height=0dp＋layout_weight=1 自動均分卡片剩餘高度並垂直居中，消除非通勤日底部大片留白；每次更新明確重設字級／路線牌尺寸，避免 View 重用時狀態殘留。其餘狀態字級與 v2.12.43 修復不變。JVM 單元測試 81 個全過；verify_widget_layout PASS（142 View＋rows 1–5 weighted）；verify_nearby_index PASS（stops=11278 routes=3250 mtr=41）；verify_site／verify_ped_pilot／verify_p1 全過；versionCode 71 / versionName 2.12.44，正式簽名不變，可直接覆蓋安裝 v2.12.43；未做新一輪真機回歸。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.43.apk /tmp/nextbus-android-v2.12.43.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.44.apk /tmp/nextbus-android-v2.12.44.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
