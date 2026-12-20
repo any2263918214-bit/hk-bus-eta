@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.37)
+      - name: Download APK and project zip (v2.12.38)
         run: |
           set -e
           dl() {
@@ -34,17 +34,17 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/NYUkI3UwQV" /tmp/nextbus-release-v2.12.37.apk
-          dl "https://aka.doubaocdn.com/s/30vyn63KXY" /tmp/nextbus-android-v2.12.37.zip
-          echo "7f536b3095152edbf404965da3937488f62f2c3172a0a0c089ad5b7168e7e705  /tmp/nextbus-release-v2.12.37.apk" | sha256sum -c -
-          echo "49c40ba851fa6d99e43469914151b681757a19afc9f49ede9440a86fdf3c4fb9  /tmp/nextbus-android-v2.12.37.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/ltaFd6QCxm" /tmp/nextbus-release-v2.12.38.apk
+          dl "https://aka.doubaocdn.com/s/PnsN20lyMO" /tmp/nextbus-android-v2.12.38.zip
+          echo "9e0ea7b6e90b1a87f25399b612a9a0cb15da7f286ecbe89c3c7c385f2d7e5481  /tmp/nextbus-release-v2.12.38.apk" | sha256sum -c -
+          echo "9e24a90042d82a79b4305cf169c817a3391402e15d8e7fd88dde31f5ed6d04c3  /tmp/nextbus-android-v2.12.38.zip" | sha256sum -c -
 
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.37"
+          TAG="android-v2.12.38"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.37 (Android) · 官方全港 3D 行人路网最短路线修复" --notes "v2.12.37 修复落车后步行路线绕路：改用政府地政总署 CSDI 官方全港 3D 行人路网二进制图（465,892 条 enabled 记录），采用多候选吸附 + 多源/多目标 Dijkstra，按「起点接驳 + 官方路网 + 终点接驳」总成本选最短路线。葵涌屏麗徑至和豐工業中心由 379m/5分钟修正为 306m/4分钟，不再误吸到穿越工业大厦的 e76016 折线边，也不再绕经屏富徑。同步更新网页版与 Android 工程。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.38 (Android) · 小工具收藏行改为显示「次班 N 分」" --notes "v2.12.38 调整 Android 桌面小工具收藏行：到站时间下方不再显示「預定班次」四字，改为显示「次班 N 分」（官方已回传实际到站时间戳，非估算）；预定班次数字仍用柔蓝色，标题栏全部为预定班次时仍标「預定班次」而不标「實時」，行车受阻／暂停／停止等营运备注继续显示。官方 KMB 31 戴麟趾夫人診所实测返回 3 班（均备注原定班次），次班剩余分钟有真实官方数据。JVM 单测 73 个全过，versionCode 65 / versionName 2.12.38，正式签名不变；APK 可直接覆盖安装 v2.12.37。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.37.apk /tmp/nextbus-android-v2.12.37.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.38.apk /tmp/nextbus-android-v2.12.38.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
