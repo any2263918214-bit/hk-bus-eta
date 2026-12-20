@@ -34,7 +34,15 @@ def main():
     if view_count > 500:
         print(f"ERROR: too many views ({view_count} > 500)", file=sys.stderr)
         return 1
-    print("OK: all widget layout classes are RemoteViews-compatible")
+    # v2.12.44：5 條收藏行必須用 layout_height=0dp + layout_weight=1 均分卡片剩餘高度，
+    # 令收藏行自動撐滿、唔再依賴 launcher 回報高度估算底部 padding。
+    for i in range(1, 6):
+        m = re.search(rf'<LinearLayout\s+android:id="@\+id/row{i}"[^>]*>', text, re.S)
+        tag = m.group(0) if m else ""
+        if 'android:layout_height="0dp"' not in tag or 'android:layout_weight="1"' not in tag:
+            print(f"ERROR: row{i} must use layout_height=0dp + layout_weight=1", file=sys.stderr)
+            return 1
+    print("OK: all widget layout classes are RemoteViews-compatible; rows 1-5 weighted to fill height")
     return 0
 
 if __name__ == "__main__":

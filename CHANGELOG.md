@@ -1,5 +1,14 @@
 # 更新記錄
 
+## 2026-12-20 · 非通勤日收藏行放大＋權重撐滿卡片（v2.12.44）
+
+- 非通勤日視覺優化：只在出門教練顯示「今日唔係通勤日」（`commuteState == "off"`）時，將下方收藏行切換為確認效果圖的寬鬆比例——路線牌放大至 56×50dp（Android 12+ 經 `RemoteViews.setViewLayoutWidth/Height`；舊版維持 50×44dp）、站名最大 25sp、方向最大 16sp、到站大字 40sp／「分」17.5sp、「次班 N 分」14.5／16.5／14.5sp；站名同方向仍按右欄實際文字闊度以 `WidgetLogic.fitTextSp()` 動態揀字級，長站名不會被 ellipsize 截字
+- 超大標題完全不變：「今日唔係通勤日」保持原本 44sp 超大標題、副標題、頂欄及右欄隱藏行為，不縮小、不改位
+- 收藏行自動撐滿：`widget_home.xml` 的 `row1`–`row5` 改為 `layout_height="0dp"`＋`layout_weight="1"`，收藏行按實際量度高度自動均分卡片剩餘空間並垂直居中，不再依賴 launcher 回報高度估算底部 padding，消除非通勤日下方大片留白；`WidgetRenderer` 每次更新明確重設字級／路線牌尺寸，避免 View 重用時將放大字級或 compact 字級殘留到其他狀態
+- 回歸保護：其餘狀態（出門教練、收藏行、上車確認／補救卡、compact 字級）字級與 v2.12.43 修復不變；`verify_widget_layout.py` 新增 rows 1–5 必須 weighted 的靜態檢查
+- 驗證：JVM 單元測試 81 個全過（新增 `offSpaciousRowTypographyFitsAndEnlargesFavorites`）；`tools/verify_widget_layout.py` 通過（142 View 全部 RemoteViews 相容，rows 1–5 weighted）；`tools/verify_nearby_index.py` 通過（stops=11278 routes=3250 mtr=41）；`verify_site.py`／`verify_ped_pilot.py`／`verify_p1.py` 全過
+- 版本：versionCode 71／versionName 2.12.44，可直接覆蓋安裝 v2.12.43；未做新一輪真機回歸
+
 ## 2026-12-20 · 真機實測修復：補救卡唔裁切＋同站 ETA 共用＋長文字動態字級＋重複提示／殘留通知清理（v2.12.43）
 
 - 桌面小工具補救卡／追蹤卡佈局（P0）：真機 4×3 小工具喺 235 結果卡見到第二條收藏被裁半行。`BoardingLogic.eventFixedHeightDp()` 改為按最壞情況事件內容（標題列＋上車站資訊＋結果卡主卡／次卡／按鈕 = 約 205dp）＋8dp 安全距離計算；`rowsForEventHeight()` 喺 launcher 回報 296dp 時只保留 1 行收藏、320dp 先保留 2 行，`eventContentHeightDp()`／`fillEventRowExtraPaddingDp()` 同步改用實際內容高度，唔會再因額外留白撐爆卡片

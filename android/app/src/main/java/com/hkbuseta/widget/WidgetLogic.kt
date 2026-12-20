@@ -150,6 +150,45 @@ internal object WidgetLogic {
     }
 
     /**
+     * v2.12.44：「今日唔係通勤日」時收藏行用更寬鬆嘅閱讀比例，但超大標題完全不變。
+     * 路線牌、站名、方向、到站數字同次班字級會放大；實際字級再按闊度用 fitTextSp 動態揀，
+     * 確保長站名都唔會被 ellipsize 截字。
+     */
+    const val OFF_ROW_CHIP_WIDTH_DP = 56f
+    const val OFF_ROW_CHIP_HEIGHT_DP = 50f
+    const val OFF_ETA_NUM_SP = 40f
+    const val OFF_ETA_UNIT_SP = 17.5f
+    const val OFF_ETA_LABEL_SP = 13.5f
+    const val OFF_NEXT_LABEL_SP = 14.5f
+    const val OFF_NEXT_NUM_SP = 16.5f
+    const val OFF_NEXT_UNIT_SP = 14.5f
+
+    /** 收藏行中間文字可用闊度（dp）：已扣路線牌、左距 9dp、ETA 欄左距 6dp、右欄闊度同 2dp 安全距離。 */
+    fun favoriteTextWidthDp(contentWidthDp: Float, chipWidthDp: Float, etaColumnWidthDp: Float): Float {
+        return (contentWidthDp - chipWidthDp - 9f - 6f - etaColumnWidthDp - 2f).coerceAtLeast(40f)
+    }
+
+    /**
+     * 估算非通勤日寬鬆收藏行右側 ETA 欄闊度（dp），畀左側站名／方向預留實際闊度：
+     * 主班 40sp（連 17.5sp「分」）、次班 14.5／16.5／14.5sp 混合字級、備註 13.5sp。
+     */
+    fun offEtaColumnWidthDp(
+        primaryText: String,
+        primaryUnitVisible: Boolean,
+        nextText: String?,
+        labelText: String?,
+        fontScale: Float = 1f,
+        unitText: String = "分"
+    ): Float {
+        val s = fontScale.coerceIn(0.5f, 3f)
+        val primaryW = textEm(primaryText) * OFF_ETA_NUM_SP * s +
+            if (primaryUnitVisible) 2f + textEm(unitText) * OFF_ETA_UNIT_SP * s else 0f
+        val nextW = if (nextText.isNullOrBlank()) 0f else textEm(nextText) * OFF_NEXT_NUM_SP * s
+        val labelW = if (labelText.isNullOrBlank()) 0f else textEm(labelText) * OFF_ETA_LABEL_SP * s
+        return (maxOf(primaryW, nextW, labelW) + 1f).coerceAtLeast(0f)
+    }
+
+    /**
      * v2.12.39：估算文字闊度（em）——用嚟喺窄小工具動態揀字級，寧願細一級都唔好被 ellipsize 截走字。
      * 中文字／全形標點／省略號 1.0em；數字 0.60em；大寫 0.66em、細寫 0.55em；空格 0.28em。
      * 估算會偏保守（估闊少少），確保揀到嘅字級唔會超出實際可用闊度。

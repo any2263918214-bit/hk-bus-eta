@@ -206,4 +206,34 @@ class WidgetLogicTest {
         assertEquals("特別班次", WidgetLogic.rowRemark("特別班次", scheduled = false))
         assertEquals("", WidgetLogic.rowRemark("", scheduled = false))
     }
+
+    @Test fun offSpaciousRowTypographyFitsAndEnlargesFavorites() {
+        // v2.12.44：非通勤日收藏行放大（站名最多 25sp、方向 16sp、路線牌 56×50dp、ETA 40sp），
+        // 按實際右欄 ETA 闊度預留後，寬格 4 欄（334dp）兩條收藏都保持 25sp，唔會被截字。
+        val stopSizes = floatArrayOf(25f, 24f, 23f, 22f, 21f, 20f, 19f, 18f, 17f, 16f, 15f, 14f, 13f, 12f, 11f, 10f)
+        val destSizes = floatArrayOf(16f, 15.5f, 15f, 14.5f, 14f, 13.5f, 13f, 12.5f, 12f, 11.5f, 11f, 10.5f, 10f)
+        val eta1 = WidgetLogic.offEtaColumnWidthDp("12", true, "次班 27 分", null, 1f, "分")
+        assertEquals(79.54f, eta1, 0.01f)
+        val mid1 = WidgetLogic.favoriteTextWidthDp(334f, WidgetLogic.OFF_ROW_CHIP_WIDTH_DP, eta1)
+        assertEquals(181.46f, mid1, 0.01f)
+        assertEquals(25f, WidgetLogic.fitTextSp("戴麟趾夫人診所", mid1, stopSizes), 0.01f)
+        val toWidth = WidgetLogic.textEm("往") * 13f + 5f
+        assertEquals(16f, WidgetLogic.fitTextSp("石籬(循環線)", mid1 - toWidth, destSizes, 1f, 0.012f), 0.01f)
+
+        val eta2 = WidgetLogic.offEtaColumnWidthDp("即將", false, "次班 11 分", null, 1f, "分")
+        assertEquals(81f, eta2, 0.01f)
+        val mid2Wide = WidgetLogic.favoriteTextWidthDp(334f, WidgetLogic.OFF_ROW_CHIP_WIDTH_DP, eta2)
+        assertEquals(25f, WidgetLogic.fitTextSp("葵涌屏麗徑", mid2Wide, stopSizes), 0.01f)
+        // 窄格（300dp 內容闊度）：7 字站名自動縮到 20sp，12 字長站名縮到 12sp，都唔會被 ellipsize 截走
+        val mid2Narrow = WidgetLogic.favoriteTextWidthDp(300f, WidgetLogic.OFF_ROW_CHIP_WIDTH_DP, eta2)
+        assertEquals(146f, mid2Narrow, 0.01f)
+        assertEquals(20f, WidgetLogic.fitTextSp("戴麟趾夫人診所", mid2Narrow, stopSizes), 0.01f)
+        assertEquals(12f, WidgetLogic.fitTextSp("香港仔隧道轉車站往銅鑼灣", mid2Narrow, stopSizes), 0.01f)
+        // 系統字體放大 1.3 倍：右欄預留同步變闊，唔會同站名重疊
+        val etaScaled = WidgetLogic.offEtaColumnWidthDp("即將", false, "次班 11 分", null, 1.3f, "分")
+        assertEquals(105f, etaScaled, 0.01f)
+        // 營運備註（例如「行車受阻」）都比主班／次班窄；保留字級唔會反過來擠壓站名
+        val etaLabel = WidgetLogic.offEtaColumnWidthDp("—", false, null, "行車受阻", 1f, "分")
+        assertEquals(55f, etaLabel, 0.01f)
+    }
 }
