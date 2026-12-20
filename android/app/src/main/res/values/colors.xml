@@ -13,10 +13,10 @@
     <color name="widget_glass_text_tertiary">#A3EAF0F8</color>
     <color name="widget_glass_text_dest">#DBEAF0F8</color>
     <color name="widget_next_label">#D1BCD9F8</color>
-    <color name="widget_eta_blue">#5DB3FF</color>
+    <color name="widget_eta_blue">#2F8CFF</color>
     <color name="widget_mint">#63E6BE</color>
     <color name="widget_amber">#FFD166</color>
-    <color name="widget_eta_blue_soft">#A8D4FF</color>
+    <color name="widget_eta_blue_soft">#6FB2F8</color>
     <color name="widget_glass_edge">#24FFFFFF</color>
     <color name="widget_glass_divider">#1FFFFFFF</color>
     <color name="widget_glass_empty_bg">#14FFFFFF</color>

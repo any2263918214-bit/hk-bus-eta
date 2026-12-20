@@ -196,14 +196,14 @@ class WidgetLogicTest {
         assertEquals(12f, WidgetLogic.fitTextSp(noalt, 276f, noaltSizes, 1.3f), 0.01f)
     }
 
-    @Test fun rowRemarkKeepsScheduledLabelVisible() {
-        // 官方「預定班次」要繼續明確顯示喺到站時間下方，唔可以只靠柔藍色扮成實時
-        assertEquals("預定班次", WidgetLogic.rowRemark("原定班次", scheduled = true))
-        assertEquals("預定班次", WidgetLogic.rowRemark("預定班次", scheduled = true))
-        assertEquals("預定班次", WidgetLogic.rowRemark("未開出", scheduled = true))
-        // 即使 scheduled flag 缺失，官方文字本身係預定班次都要明確顯示
-        assertEquals("預定班次", WidgetLogic.rowRemark("原定班次", scheduled = false))
-        assertEquals("預定班次", WidgetLogic.rowRemark("Scheduled", scheduled = false))
+    @Test fun rowRemarkHidesScheduledLabelForNextBusLine() {
+        // v2.12.49：到站時間下方只顯示「次班 N 分」，預定班次唔再顯示喺嗰一行（標題列仍會寫「預定班次／含預定班次」）
+        assertEquals("", WidgetLogic.rowRemark("原定班次", scheduled = true))
+        assertEquals("", WidgetLogic.rowRemark("預定班次", scheduled = true))
+        assertEquals("", WidgetLogic.rowRemark("未開出", scheduled = true))
+        // 即使 scheduled flag 缺失，官方文字本身係預定班次都唔會顯示到站時間下方
+        assertEquals("", WidgetLogic.rowRemark("原定班次", scheduled = false))
+        assertEquals("", WidgetLogic.rowRemark("Scheduled", scheduled = false))
         // 行車受阻／暫停／停止等實質營運備註照保留
         assertEquals("行車受阻", WidgetLogic.rowRemark("行車受阻", scheduled = false))
         assertEquals("暫停服務", WidgetLogic.rowRemark("暫停服務", scheduled = false))

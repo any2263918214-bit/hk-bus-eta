@@ -1316,8 +1316,8 @@ object WidgetRenderer {
             secondLive -> disp?.scheduled2 == true
             else -> false
         }
-        // v2.12.38：官方預定班次唔再喺到站時間下方顯示「預定班次」四字，該位置讓畀「次班 N 分」；
-        // 數值維持柔藍色、標題列全部預定時仍寫「預定班次」，唔會扮成實時 GPS。營運備註（受阻／暫停／停止）照保留。
+        // v2.12.49：到站時間下方只顯示「次班 N 分」，預定班次唔再顯示喺嗰一行；
+        // 標題列仍按實際情況寫「預定班次／含預定班次」，維持如實標示。
         val primaryRemark = WidgetLogic.rowRemark(primaryRemarkRaw, primaryScheduled)
         var etaNumShown = if (disp == null) "…" else "—"
         var etaUnitShown = false
@@ -1333,10 +1333,11 @@ object WidgetRenderer {
                 views.setViewVisibility(ETA_UNIT_IDS[index], View.VISIBLE)
                 etaUnitShown = true
             }
-            val numberColor = if (primaryScheduled) R.color.widget_eta_blue_soft else R.color.widget_eta_blue
-            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, numberColor))
-            // 正常有實時到站時間：直接放大數字；只有行車受阻／暫停／停止等實質營運備註先顯示喺下方
-            if (primaryRemark.isNotBlank()) {
+            // v2.12.49：預定同實時都用同一隻加深咗嘅到站藍色，睇得更清楚；預定狀態由標題列標示。
+            views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_eta_blue))
+            // 到站時間下方只留「次班 N 分」；只有冇次班而又有行車受阻／暫停／停止等實質營運備註先顯示喺下方
+            val showOperationalRemark = primaryRemark.isNotBlank() && secondaryEta == null
+            if (showOperationalRemark) {
                 remarkShown = primaryRemark
                 views.setViewVisibility(ETA_LABEL_IDS[index], View.VISIBLE)
                 views.setTextViewText(ETA_LABEL_IDS[index], primaryRemark)
@@ -1366,9 +1367,9 @@ object WidgetRenderer {
             }
         }
 
-        // 下一班資訊：只寫「次班 N 分」。主班有營運備註（受阻／暫停／停止）時唔堆疊兩行避免裁切；
+        // 下一班資訊：只寫「次班 N 分」，優先過營運備註；兩者唔會同時堆疊，避免到站時間下方出現其他字。
         // 次班就算官方標明「預定班次」都照顯示剩餘分鐘（官方已回傳實際到站 timestamp，唔係估算）。
-        val showSecondary = secondaryEta != null && primaryRemark.isBlank()
+        val showSecondary = secondaryEta != null
         var nextShown: String? = null
         if (showSecondary && secondaryEta != null) {
             nextShown = context.getString(R.string.widget_next_short, secondaryEta)

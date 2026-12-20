@@ -32,15 +32,16 @@ internal object WidgetLogic {
 
     /**
      * 收藏行「到站時間下方」備註。
-     * 官方預定／原定／未開出班次一定要明确顯示「預定班次」，唔可以只係顏色變淡而扮成實時 GPS；
-     * 行車受阻／暫停／停止等實質營運備註優先保留。
+     * v2.12.49：官方預定／原定／未開出班次唔再佔用到站時間下方一行（該行只留畀「次班 N 分」）；
+     * 預定標記仍然由標題列「預定班次／含預定班次」如實顯示，唔會扮成實時 GPS。
+     * 行車受阻／暫停／停止等實質營運備註照保留（只喺冇次班可顯示時先出現）。
      */
     fun rowRemark(raw: String, scheduled: Boolean = false): String {
         val r = raw.trim()
         if (r.contains("受阻")) return "行車受阻"
         if (r.contains("暫停")) return "暫停服務"
         if (r.contains("停止") || r.contains("收班")) return "停止服務"
-        if (scheduled || EtaClient.isScheduledRemark(r)) return "預定班次"
+        if (scheduled || EtaClient.isScheduledRemark(r)) return ""
         if (r.isBlank()) return ""
         return r.take(5)
     }
