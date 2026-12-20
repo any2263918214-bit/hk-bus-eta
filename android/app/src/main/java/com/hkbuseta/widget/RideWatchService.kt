@@ -259,8 +259,8 @@ class RideWatchService : Service() {
         }
         // Clean fired markers for rides that are gone.
         val activeKeys = rides.mapNotNull { it.optString("k").takeIf { k -> k.isNotEmpty() } }.toSet()
-        fired.keys.removeAll { it.substringBefore('|') !in activeKeys }
-        startedAt.keys.removeAll { it !in activeKeys }
+        RideWatchLogic.pruneFired(fired, activeKeys)
+        RideWatchLogic.pruneStartedAt(startedAt, activeKeys)
 
         if (remaining.isEmpty()) {
             saveRides(JSONArray())

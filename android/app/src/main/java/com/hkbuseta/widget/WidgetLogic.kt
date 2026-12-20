@@ -31,19 +31,40 @@ internal object WidgetLogic {
     }
 
     /**
-     * v2.12.38：收藏行「到站時間下方」備註。
-     * 官方預定／原定／未開出班次唔再喺數值下方顯示「預定班次」四字（改為顯示「次班 N 分」；
-     * 標題列仍會按情況標示「預定班次」，數值亦維持柔藍色，唔會扮成實時 GPS）。
-     * 行車受阻／暫停／停止等實質營運備註照保留。
+     * 收藏行「到站時間下方」備註。
+     * 官方預定／原定／未開出班次一定要明确顯示「預定班次」，唔可以只係顏色變淡而扮成實時 GPS；
+     * 行車受阻／暫停／停止等實質營運備註優先保留。
      */
     fun rowRemark(raw: String, scheduled: Boolean = false): String {
         val r = raw.trim()
-        if (r.isBlank()) return ""
         if (r.contains("受阻")) return "行車受阻"
         if (r.contains("暫停")) return "暫停服務"
         if (r.contains("停止") || r.contains("收班")) return "停止服務"
-        if (scheduled || EtaClient.isScheduledRemark(r)) return ""
+        if (scheduled || EtaClient.isScheduledRemark(r)) return "預定班次"
+        if (r.isBlank()) return ""
         return r.take(5)
+    }
+
+    data class ScheduledSummary(val total: Int, val scheduled: Int) {
+        val allScheduled: Boolean get() = total > 0 && scheduled == total
+        val anyScheduled: Boolean get() = scheduled > 0
+    }
+
+    /** 目前實際仍有效、會顯示出嚟嘅班次入面，有幾多係官方預定班次。 */
+    fun rowScheduledSummary(d: WidgetDisplay, now: Long): ScheduledSummary {
+        var total = 0
+        var sched = 0
+        val firstLive = if (d.eta1At != null) liveMinutes(d.eta1At, d.eta1, now) != null else d.eta1 != null
+        if (firstLive) {
+            total++
+            if (d.scheduled1) sched++
+        }
+        val secondLive = if (d.eta2At != null) liveMinutes(d.eta2At, d.eta2, now) != null else d.eta2 != null
+        if (secondLive) {
+            total++
+            if (d.scheduled2) sched++
+        }
+        return ScheduledSummary(total, sched)
     }
 
     /**

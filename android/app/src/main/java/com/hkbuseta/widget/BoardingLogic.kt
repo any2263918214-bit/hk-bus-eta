@@ -32,6 +32,16 @@ internal object BoardingLogic {
     const val KIND_SAME = "SAME"
     const val KIND_ALT = "ALT"
 
+    /**
+     * Whether an ETA lookup should call the heavy-rail MTR next-train API.
+     *
+     * MTR Bus is also branded "MTR" (co == "MTR") but its first commute leg is
+     * kind "bus" and it must go through the bus/MTR-Bus schedule endpoint.
+     * Only the original same-line trip of an MTR heavy-rail commute uses rail.
+     */
+    fun usesRailEta(firstKind: String, tripKind: String? = null): Boolean =
+        firstKind == "mtr" && (tripKind == null || tripKind == KIND_SAME)
+
     const val FLOW_ARRIVAL = "arrival"
     const val FLOW_MISS = "miss"
 
@@ -45,7 +55,7 @@ internal object BoardingLogic {
 
     data class MissInfo(val anchorAt: Long, val reason: String)
 
-    data class SameLinePick(val etaAt: Long, val eval: TripEval, val viable: Boolean)
+    data class SameLinePick(val etaAt: Long, val eval: TripEval, val viable: Boolean, val scheduled: Boolean = false)
 
     /** 目的地／返工最遲時間（當日 0:00 起分鐘，處理 18:00 後跨午夜 deadline）。 */
     fun deadlineAbs(deadline: String, nowMin: Int): Int? {
@@ -354,7 +364,8 @@ data class BoardingTrip(
     val postWalkMin: Int = 0,
     val arrivalAt: Long = 0L,
     val slackMin: Int = 0,
-    val viable: Boolean = true
+    val viable: Boolean = true,
+    val scheduled: Boolean = false
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
@@ -366,7 +377,7 @@ data class BoardingTrip(
         o.put("gmbRouteSeq", gmbRouteSeq); o.put("destEn", destEn); o.put("href", href)
         o.put("walkMin", walkMin); o.put("etaAt", etaAt); o.put("rideMin", rideMin)
         o.put("postWalkMin", postWalkMin); o.put("arrivalAt", arrivalAt)
-        o.put("slackMin", slackMin); o.put("viable", viable)
+        o.put("slackMin", slackMin); o.put("viable", viable); o.put("scheduled", scheduled)
         if (!boardLat.isNaN()) o.put("boardLat", boardLat)
         if (!boardLon.isNaN()) o.put("boardLon", boardLon)
         if (!alightLat.isNaN()) o.put("alightLat", alightLat)
@@ -404,7 +415,8 @@ data class BoardingTrip(
                 postWalkMin = o.optInt("postWalkMin", 0),
                 arrivalAt = o.optLong("arrivalAt", 0L),
                 slackMin = o.optInt("slackMin", 0),
-                viable = o.optBoolean("viable", true)
+                viable = o.optBoolean("viable", true),
+                scheduled = o.optBoolean("scheduled", false)
             )
         }
     }
@@ -451,7 +463,8 @@ data class BoardingEvent(
     val flow: String = BoardingLogic.FLOW_ARRIVAL,
     val result: BoardingTrip? = null,
     val secondary: BoardingTrip? = null,
-    val reason: String = ""
+    val reason: String = "",
+    val scheduled: Boolean = false
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
@@ -468,7 +481,7 @@ data class BoardingEvent(
         o.put("routeId", routeId); o.put("routeSeq", routeSeq); o.put("destEn", destEn)
         o.put("destName", destName); o.put("walkMin", walkMin); o.put("bufferMin", bufferMin)
         o.put("rideMin", rideMin); o.put("postWalkMin", postWalkMin); o.put("flow", flow)
-        o.put("reason", reason)
+        o.put("reason", reason); o.put("scheduled", scheduled)
         if (!originLat.isNaN()) o.put("originLat", originLat)
         if (!originLon.isNaN()) o.put("originLon", originLon)
         if (!destLat.isNaN()) o.put("destLat", destLat)
@@ -532,7 +545,8 @@ data class BoardingEvent(
                 flow = o.optString("flow", BoardingLogic.FLOW_ARRIVAL).ifBlank { BoardingLogic.FLOW_ARRIVAL },
                 result = BoardingTrip.fromJson(o.optJSONObject("result")),
                 secondary = BoardingTrip.fromJson(o.optJSONObject("secondary")),
-                reason = o.optString("reason")
+                reason = o.optString("reason"),
+                scheduled = o.optBoolean("scheduled", false)
             )
         }
     }

@@ -1,5 +1,12 @@
 # 更新記錄
 
+## 2026-12-20 · P0 修復：預定班次／實時班次分開＋位置時間與精度貫通（v2.12.46）
+
+- 預定班次標記（P0-3）：Web 擴充 `isScheduledRemark()`（英文 `Scheduled Bus`、`not yet departed`、`未開出` 等），新增 `officialRemarkOf/isScheduledEta/displayRemarkFor`；九巴／城巴／嶼巴／小巴／港鐵巴士 ETA 以完整官方備註判定預定班次，唔再因為備註被截短或欄位名不同而漏判
+- 港鐵巴士 ETA（P0-3）：新增 `mtrBusRows()`，保留 `isScheduled`、`busRemark`、`isSuspended`，預定班次以柔藍色及官方備註顯示，唔扮實時
+- 位置新鮮度（P0-4）：`pos()`／`TrackDetail.geoOK()` 只接受 15 分鐘內、誤差 ≤200 米嘅位置；`onPos()` 用定位自身 `timestamp` 而唔係收到 callback 嘅時間；`onPosErr()` 撤銷權限時清除舊位置並同步小工具；小工具同步 payload 加入 `at`／`acc`，Android 端同步保留 fix 時間同精度
+- 涵蓋版本：Android v2.12.46（versionCode 73）＋Web；詳情見 `android/README.md`
+
 ## 2026-12-20 · 所有狀態收藏行統一寬鬆放大＋行高容量校準（v2.12.45）
 
 - 所有狀態統一寬鬆版式：唔再只限「今日唔係通勤日」——等 N 分鐘／而家走／偏緊／趕唔上／上班中／休息中／下班第一班／返程未能更新／載入／錯誤，以及上車確認／補救卡等所有狀態，下方收藏行都用同一套確認效果圖比例：路線牌 56×50dp、站名最大 25sp、方向最大 16sp、到站大字 40sp／「分」17.5sp、「次班 N 分」14.5／16.5／14.5sp；原本上車卡 compact 細字收藏行移除

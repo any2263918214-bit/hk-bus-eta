@@ -2643,7 +2643,22 @@ function minsLeft(iso){
   return m < 0 ? 0 : m;
 }
 /* 官方備註明示「原定班次／預定」＝非實時 GPS 追蹤班次，UI 必須如實標示，唔可以當成實時 */
-function isScheduledRemark(rmk){ return /原定|預定|預約|定時/.test(String(rmk || '')); }
+function isScheduledRemark(rmk){
+  return /原定|預定|預約|定時|未開出|scheduled|not yet departed/i.test(String(rmk || ''));
+}
+/* 官方備註統一取出：兼容 KMB 的 rmk_tc/rmk_en、CTB/NLB 單一 rmk、MTR Bus busRemark */
+function officialRemarkOf(e){
+  return (e && (e.rmk_tc || e.rmk_en || e.rmk || e.busRemark)) || '';
+}
+function isScheduledEta(co, e){
+  const raw = [e && e.rmk_tc, e && e.rmk_en, e && e.rmk, e && e.busRemark].filter(Boolean).join(' ');
+  return isScheduledRemark(raw) || (co === 'NLB' && +(e && e.noGPS) === 1);
+}
+function displayRemarkFor(co, e){
+  let r = officialRemarkOf(e);
+  if(isScheduledEta(co, e) && !isScheduledRemark(r)) r = '預定班次' + (r ? ' · ' + r : '');
+  return r;
+}
 /* 從一批官方 ETA 中取最早而仍有效的一班，保留官方備註（時間與備註不可分開，否則會漏標「原定班次」） */
 function bestEtaOf(list, pred){
   let best = null;
@@ -2765,7 +2780,8 @@ function normEta(co, e){
     seq: e.seq === null || e.seq === undefined ? 0 : +e.seq,
     dest: (row && row.dest) || e.dest_tc || e.dest || '',
     eta: e.eta || null,
-    rmk: e.rmk_tc || e.rmk || '',
+    rmk: displayRemarkFor(co, e),
+    scheduled: isScheduledEta(co, e),
     st: String(e.service_type || 1)
   };
 }
@@ -2923,8 +2939,9 @@ function mtrSchedule(no, force){
   p.finally(function(){ if(C.pend[pk] === p) delete C.pend[pk]; }).catch(function(){});
   return p;
 }
-/* 港铁巴士的到站只需在整线班次表里读该站那几班；108000 是官方占位值，要丢掉 */
-function mtrSecs(bs){
+/* 港铁巴士的到站只需在整线班次表里读该站那几班；108000 是官方占位值，要丢掉。
+   isScheduled="1"／busRemark 標明預定班次＝非實時 GPS，唔可以當實時。 */
+function mtrBusRows(bs){
   const arr = [];
   ((bs && bs.bus) || []).forEach(function(b){
     const a = +b.arrivalTimeInSecond, d = +b.departureTimeInSecond;
@@ -2932,10 +2949,13 @@ function mtrSecs(bs){
     if(a && a < 108000) s = a;
     if(d && d < 108000 && (s === null || d < s)) s = d;
     if(s === null) return;
-    arr.push(s);
+    const raw = (b.busRemark || '').trim();
+    const scheduled = String(b.isScheduled || '') === '1' || isScheduledRemark(raw);
+    arr.push({sec: s, scheduled: scheduled, rmk: raw || (scheduled ? '預定班次' : '')});
   });
-  return arr.sort(function(x, y){ return x - y; });
+  return arr.sort(function(x, y){ return x.sec - y.sec; });
 }
+function mtrSecs(bs){ return mtrBusRows(bs).map(function(x){ return x.sec; }); }
 function mtrStopEta(id, force){
   const key = skey('MTR', id), c = C.stop[key];
   if(!force && c && Date.now() - c.t < CACHE_TTL) return Promise.resolve(c.d);
@@ -2950,21 +2970,24 @@ function mtrStopEta(id, force){
         const s = scheds[i];
         if(!s) return;
         const bs = ((s.busStop) || []).filter(function(x){ return x.busStopId === id; })[0] || null;
-        const secs = mtrSecs(bs);
-        const rmk = bs && bs.isSuspended === '1' ? '暫停服務' : '';
+        const rows = mtrBusRows(bs);
+        const suspended = bs && bs.isSuspended === '1';
+        const baseRmk = suspended ? '暫停服務' : '';
         pairs.filter(function(p){ return p[0] === no; }).forEach(function(p){
           const row = rowOfKey('MTR.' + no, p[1]) || {dest: ''};
           const base = {co: 'MTR', routeKey: 'MTR.' + no, dirKey: 'MTR.' + no + '|' + p[1],
-                        route: no, dir: p[1], seq: 0, dest: row.dest, st: '1', rmk: rmk};
-          if(!secs.length){
+                        route: no, dir: p[1], seq: 0, dest: row.dest, st: '1', rmk: baseRmk};
+          if(!rows.length){
             base.eta = null;
             out.push(base);
             return;
           }
-          secs.slice(0, 3).forEach(function(sec){
+          rows.slice(0, 3).forEach(function(item){
+            const rmk = baseRmk || item.rmk;
             out.push({co: base.co, routeKey: base.routeKey, dirKey: base.dirKey, route: base.route,
                       dir: base.dir, seq: base.seq, dest: base.dest, st: '1', rmk: rmk,
-                      eta: new Date(Date.now() + sec * 1000).toISOString()});
+                      scheduled: item.scheduled,
+                      eta: new Date(Date.now() + item.sec * 1000).toISOString()});
           });
         });
       });
@@ -2980,15 +3003,17 @@ function mtrRouteEtas(d){
     (s.busStop || []).forEach(function(x){ map[x.busStopId] = x; });
     d.stops.forEach(function(st){
       const bs = map[st.id] || null;
-      const secs = mtrSecs(bs);
-      const rmk = bs && bs.isSuspended === '1' ? '暫停服務' : '';
-      if(!secs.length){
+      const rows = mtrBusRows(bs);
+      const suspended = bs && bs.isSuspended === '1';
+      const rmk = suspended ? '暫停服務' : '';
+      if(!rows.length){
         d.byStop[st.id] = [{seq: st.seq, id: st.id, eta: null, rmk_tc: rmk, dir: d.bound}];
         return;
       }
-      d.byStop[st.id] = secs.slice(0, 3).map(function(sec){
-        return {seq: st.seq, id: st.id, dir: d.bound, rmk_tc: rmk,
-                eta: new Date(Date.now() + sec * 1000).toISOString()};
+      d.byStop[st.id] = rows.slice(0, 3).map(function(item){
+        return {seq: st.seq, id: st.id, dir: d.bound,
+                rmk_tc: rmk || item.rmk, scheduled: item.scheduled,
+                eta: new Date(Date.now() + item.sec * 1000).toISOString()};
       });
     });
     delete d.etaErr;
@@ -3043,13 +3068,27 @@ function groupEta(list){
 }
 
 /* ---------- 位置 ---------- */
+/* 位置最多只當 15 分鐘新鮮；誤差大過 200 米唔可以用嚟判斷趕唔趕得切。 */
+const POS_MAX_AGE_MS = 15 * 60 * 1000;
+const POS_MAX_ACC_M = 200;
 function lastPos(){ return readStore('bt.lastPos', null); }
+function posFresh(at){
+  return at && isFinite(+at) && Date.now() - (+at) >= 0 && Date.now() - (+at) <= POS_MAX_AGE_MS;
+}
+function posAccOk(acc){
+  if(acc === null || acc === undefined || acc === '' || !isFinite(+acc) || +acc <= 0) return true;
+  return +acc <= POS_MAX_ACC_M;
+}
 function pos(){
   const g = state.geo;
-  if(g.status === 'ok' && g.la != null) return {la: g.la, lo: g.lo, src: 'live', acc: g.acc, at: g.at};
+  if(g.status === 'ok' && g.la != null && posFresh(g.at) && posAccOk(g.acc)) {
+    return {la: g.la, lo: g.lo, src: 'live', acc: g.acc, at: +g.at};
+  }
   const l = lastPos();
-  /* 舊位置最多只可以用 15 分鐘，過期後不再當作目前位置（尤其唔可以再用嚟判斷趕唔趕得切） */
-  if(l && l.la != null && l.at && Date.now() - l.at <= 15*60*1000) return {la: l.la, lo: l.lo, src: 'last', at: l.at};
+  /* 舊位置最多只可以用 15 分鐘，過期／誤差太大後不再當作目前位置（尤其唔可以再用嚟判斷趕唔趕得切） */
+  if(l && l.la != null && l.lo != null && posFresh(l.at) && posAccOk(l.acc)) {
+    return {la: l.la, lo: l.lo, src: 'last', acc: l.acc, at: +l.at};
+  }
   return null;
 }
 function locate(){
@@ -3061,19 +3100,26 @@ function locate(){
 }
 function startGeoWatch(){
   if(geoWatch === null && navigator.geolocation && navigator.geolocation.watchPosition){
-    geoWatch = navigator.geolocation.watchPosition(onPos, function(){}, {enableHighAccuracy: true, maximumAge: 60000});
+    geoWatch = navigator.geolocation.watchPosition(onPos, function(err){ onPosErr(err); }, {enableHighAccuracy: true, maximumAge: 60000});
   }
+}
+function fixTimeMs(p){
+  const ts = p && p.timestamp !== undefined && p.timestamp !== null ? +p.timestamp : NaN;
+  const now = Date.now();
+  return isFinite(ts) && ts > 0 ? Math.min(ts, now) : now;
 }
 function onPos(p){
   const g = state.geo;
   const la = p.coords.latitude, lo = p.coords.longitude;
+  const acc = Math.round(p.coords.accuracy || 0);
+  const at = fixTimeMs(p);
   const moved = g.status !== 'ok' || distM({la: g.la, lo: g.lo}, {la: la, lo: lo}) > 25;
-  state.geo = {status: 'ok', la: la, lo: lo, acc: Math.round(p.coords.accuracy || 0), at: Date.now()};
-  writeStore('bt.lastPos', {la: la, lo: lo, at: Date.now()});
+  state.geo = {status: 'ok', la: la, lo: lo, acc: acc, at: at};
+  writeStore('bt.lastPos', {la: la, lo: lo, acc: acc, at: at});
   if(window.__widgetSyncSoon) window.__widgetSyncSoon(false);
   try{ if(window.__cmLivePos) window.__cmLivePos(p); }catch(e){}
   if(window.GeoRoute && window.GeoRoute.onPos){
-    try{ window.GeoRoute.onPos({la: la, lo: lo, acc: Math.round(p.coords.accuracy || 0), at: Date.now(),
+    try{ window.GeoRoute.onPos({la: la, lo: lo, acc: acc, at: at,
       heading: p.coords.heading, speed: p.coords.speed}); }catch(e){}
   }
   startGeoWatch();
@@ -3088,7 +3134,10 @@ function onPos(p){
 }
 function onPosErr(e){
   const code = (e && e.code) || 1;
-  state.geo = {status: 'off', la: null, lo: null, acc: null, err: code};
+  state.geo = {status: 'off', la: null, lo: null, acc: null, err: code, at: 0};
+  /* 用戶撤銷定位權限：唔可以再用舊緩存位置當目前位置 */
+  if(code === 1){ try{ writeStore('bt.lastPos', null); }catch(err){} }
+  try{ if(window.__widgetSyncSoon) window.__widgetSyncSoon(false); }catch(err){}
   try{ if(window.__cmLiveErr) window.__cmLiveErr(); }catch(err){}
   if(window.GeoRoute && window.GeoRoute.onPosErr){
     try{ window.GeoRoute.onPosErr(code); }catch(err){}
@@ -18538,7 +18587,7 @@ async function widgetSyncNow(){
       });
     }
     const payload = {version: 3, updatedAt: Date.now(), pro: true, hasLocation: !!p,
-      location: p ? {lat: p.la, lng: p.lo} : null, favorites: items};
+      location: p ? {lat: p.la, lng: p.lo, at: p.at, acc: p.acc || 0} : null, favorites: items};
     if(sendCommute) payload.commute = commute;
     try{ bridge.sync(JSON.stringify(payload)); }catch(err){}
   } finally {
@@ -18575,10 +18624,13 @@ const TrackDetail = (function(){
       Math.abs(lo) >= 113.80 && Math.abs(lo) <= 114.45;
   }
   function validPt(la, lo){ return validHK(num(la), num(lo)); }
-  function geoOK(){ return state.geo && state.geo.status === 'ok' && validHK(+state.geo.la, +state.geo.lo); }
+  function geoOK(){
+    if(!state.geo || state.geo.status !== 'ok' || !validHK(+state.geo.la, +state.geo.lo)) return false;
+    return posFresh(state.geo.at);
+  }
   function liveGeo(){
     if(!geoOK()) return null;
-    return {la: +state.geo.la, lo: +state.geo.lo, acc: Math.round(+state.geo.acc || 0), at: +state.geo.at || Date.now()};
+    return {la: +state.geo.la, lo: +state.geo.lo, acc: Math.round(+state.geo.acc || 0), at: +state.geo.at};
   }
   function loadRaw(){
     const b = bridge();
@@ -18705,6 +18757,7 @@ const TrackDetail = (function(){
     if(!state.geo) return '需要定位先顯示你的位置同步行路線';
     if(state.geo.status === 'asking' || state.geo.status === 'idle') return '取得定位中…';
     if(state.geo.status === 'unsupported') return '此裝置不支援定位';
+    if(state.geo.status === 'ok' && !geoOK()) return '定位已過期，請重新定位';
     return '定位未開啟或權限被拒，未能顯示你的位置同步行路線';
   }
   function geoRetryBtn(){
@@ -19574,7 +19627,7 @@ const TrackDetail = (function(){
     const lo = num(p && p.coords ? p.coords.longitude : null);
     if(!validPt(la, lo)) return;
     const hd = p && p.coords && p.coords.heading !== null && p.coords.heading !== undefined && isFinite(+p.coords.heading) ? +p.coords.heading : null;
-    TA.geo = {la: la, lo: lo, acc: Math.round(+(p.coords.accuracy || 0)), at: Date.now(), heading: hd};
+    TA.geo = {la: la, lo: lo, acc: Math.round(+(p.coords.accuracy || 0)), at: fixTimeMs(p), heading: hd};
     const b = bridge();
     if(b && typeof b.updateTrackingLocation === 'function'){
       try{ b.updateTrackingLocation(TA.geo.la, TA.geo.lo, TA.geo.acc, TA.geo.at); }catch(e){}

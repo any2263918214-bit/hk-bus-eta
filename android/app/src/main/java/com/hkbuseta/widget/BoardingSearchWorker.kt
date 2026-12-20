@@ -60,10 +60,12 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
 
         // 1) 同線（或正在追蹤嗰條替代線）下一班；fresh official ETA，用戶已喺站唔再計步行
         var sameTrip: BoardingTrip? = null
-        val etas = BoardingManager.fetchEventEtas(ev)
+        val etaResult = BoardingManager.fetchEventResult(ev)
+        val etas = etaResult?.arrivals?.map { it.at }
         if (etas != null && activeRide > 0) {
             val t = BoardingLogic.nextAfter(etas, ev.tripAt)
             if (t != null) {
+                val scheduled = etaResult.arrivals.firstOrNull { it.at == t }?.scheduled == true
                 val evl = BoardingLogic.evaluateTrip(
                     etaAt = t, nowMs = now, walkMin = 0, bufferMin = 0,
                     rideMin = activeRide, postWalkMin = activePost, deadlineAt = ev.deadlineAt
@@ -82,7 +84,8 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
                         alightSeq = active?.alightSeq ?: ev.alightSeq,
                         gmbRouteId = activeRouteId, gmbRouteSeq = activeRouteSeq, destEn = activeDestEn,
                         href = active?.href ?: "", walkMin = 0, etaAt = t, rideMin = activeRide,
-                        postWalkMin = activePost, arrivalAt = evl.arrivalAt, slackMin = evl.slackMin
+                        postWalkMin = activePost, arrivalAt = evl.arrivalAt, slackMin = evl.slackMin,
+                        scheduled = scheduled
                     )
                 }
             }
@@ -93,7 +96,8 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
         }
 
         // 2) 附近站替代（只接受官方實時 ETA；排除實際追蹤嗰班）
-        val excludeRoute = if (activeCo.trim().uppercase() == "MTR") "" else activeRouteNo
+        // 只有港鐵重鐵唔喺巴士附近索引入面；MTR Bus 係普通巴士路線，要照排除原路線。
+        val excludeRoute = if (BoardingLogic.usesRailEta(ev.firstKind, active?.kind)) "" else activeRouteNo
         val outcome = fetchNearbyOutcome(ctx, ev, now, activeLat, activeLon, activeCo, excludeRoute)
         val trip = outcome.trip
         if (trip != null) {
@@ -165,10 +169,11 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
 
     private fun fetchSameLinePick(ev: BoardingEvent, now: Long): SameLineResult {
         return try {
-            val etas = BoardingManager.fetchEventEtas(ev)
-            if (etas == null) {
+            val result = BoardingManager.fetchEventResult(ev)
+            if (result == null) {
                 SameLineResult(null, true)
             } else {
+                val etas = result.arrivals.map { it.at }
                 val pick = BoardingLogic.pickSameLineNext(
                     etasAt = etas,
                     nowMs = now,
@@ -179,7 +184,9 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
                     postWalkMin = ev.postWalkMin,
                     deadlineAt = ev.deadlineAt
                 )
-                SameLineResult(pick, false)
+                val scheduled = pick != null &&
+                    result.arrivals.firstOrNull { it.at == pick.etaAt }?.scheduled == true
+                SameLineResult(pick?.copy(scheduled = scheduled), false)
             }
         } catch (e: Exception) {
             Log.w(TAG, "same-line official ETA failed", e)
@@ -214,7 +221,8 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
             postWalkMin = ev.postWalkMin,
             arrivalAt = pick.eval.arrivalAt,
             slackMin = pick.eval.slackMin,
-            viable = pick.viable
+            viable = pick.viable,
+            scheduled = pick.scheduled
         )
     }
 
@@ -225,7 +233,7 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
         fallbackLat: Double = ev.originLat,
         fallbackLon: Double = ev.originLon,
         excludeCo: String = ev.co,
-        excludeRouteNoArg: String = if (ev.co == "MTR") "" else ev.routeNo
+        excludeRouteNoArg: String = if (BoardingLogic.usesRailEta(ev.firstKind, ev.result?.kind)) "" else ev.routeNo
     ): NearbySearch.Outcome {
         if (ev.destLat.isNaN() || ev.destLon.isNaN()) {
             return NearbySearch.Outcome(reason = "no_dest")

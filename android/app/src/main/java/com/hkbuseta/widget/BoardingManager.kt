@@ -130,6 +130,7 @@ internal object BoardingManager {
             dayKey = day,
             phase = BoardingLogic.PHASE_PROMPT,
             tripAt = tripAt,
+            scheduled = eta.isScheduled(tripAt),
             promptedAt = nowMs,
             expiresAt = nowMs + BoardingLogic.PROMPT_WINDOW_MS,
             deadlineAbs = deadlineAbs,
@@ -211,6 +212,7 @@ internal object BoardingManager {
             phase = BoardingLogic.PHASE_MISS_PROMPT,
             flow = BoardingLogic.FLOW_MISS,
             tripAt = miss.anchorAt,
+            scheduled = eta.isScheduled(miss.anchorAt),
             promptedAt = nowMs,
             expiresAt = nowMs + BoardingLogic.PROMPT_WINDOW_MS,
             deadlineAbs = deadlineAbs,
@@ -397,15 +399,33 @@ internal object BoardingManager {
         return true
     }
 
-    /** 詳情頁回報真實 GPS（只保存時間與座標，用作小工具「地圖已定位」新鮮度判斷）。 */
-    fun updateTrackingLocation(context: Context, lat: Double, lon: Double, nowMs: Long = System.currentTimeMillis()): Boolean {
+    /**
+     * 詳情頁回報 GPS 定位（用定位自身 fix 時間，唔係收到 callback 嘅現在時間）。
+     * 超過 15 分鐘或嚟自未來嘅 fix 直接拒絕；accuracy 一齊保存，俾小工具判斷「地圖已定位」可唔可信。
+     */
+    fun updateTrackingLocation(
+        context: Context,
+        lat: Double,
+        lon: Double,
+        fixAtMs: Long = System.currentTimeMillis(),
+        accMeters: Double = 0.0
+    ): Boolean {
         if (lat.isNaN() || lon.isNaN() || lat !in 22.12..22.58 || lon !in 113.80..114.45) return false
+        val now = System.currentTimeMillis()
+        if (fixAtMs <= 0L || fixAtMs > now + 5 * 60_000L || now - fixAtMs > 15 * 60_000L) return false
+        val acc = if (accMeters.isFinite() && accMeters >= 0.0) accMeters else 0.0
         val ts = WidgetStore.getTracking(context) ?: return false
-        val freshPill = ts.locatedAt <= 0L || nowMs - ts.locatedAt >= 45_000L
+        val oldFresh = ts.locatedAt > 0L && now - ts.locatedAt in 0..180_000L &&
+            (ts.locatedAcc <= 0.0 || ts.locatedAcc <= 200.0)
+        val newFresh = now - fixAtMs in 0..180_000L && (acc <= 0.0 || acc <= 200.0)
+        val statusChanged = oldFresh != newFresh
+        val movedEnough = ts.locatedAt <= 0L || kotlin.math.abs(fixAtMs - ts.locatedAt) >= 45_000L ||
+            kotlin.math.abs(acc - ts.locatedAcc) >= 50.0
         WidgetStore.saveTracking(context, ts.copy(
-            locatedAt = nowMs, locatedLat = lat, locatedLon = lon, updatedAt = ts.updatedAt
+            locatedAt = fixAtMs, locatedLat = lat, locatedLon = lon,
+            locatedAcc = acc, updatedAt = ts.updatedAt
         ))
-        if (freshPill) WidgetRenderer.renderAll(context)
+        if (statusChanged || movedEnough) WidgetRenderer.renderAll(context)
         return true
     }
 
@@ -442,20 +462,22 @@ internal object BoardingManager {
            唔係用戶坐緊嗰班；所以凍結上車前最後一次官方 ETA，亦唔再彈「上到車未？」。 */
         val tsNow = WidgetStore.getTracking(context)?.takeIf { it.id == ev.id }
         if (tsNow != null && tsNow.stage != TrackingSession.STAGE_PRE_BOARD) return false
-        val etas = fetchTrackedEtas(ev, trip) ?: return false
-        val upcoming = etas.filter { it >= nowMs - 20_000L }.sorted()
+        val result = fetchTrackedResult(ev, trip) ?: return false
+        val upcoming = result.arrivals.filter { it.at >= nowMs - 20_000L }.sortedBy { it.at }
         if (upcoming.isEmpty()) return false
         // 只追蹤用戶揀咗嗰班：官方清單可能仲留住啱啱到站／已過嘅上一班（同線下一班搜尋後尤其常見），
         // 一定要跳過早過追蹤班次超過 2 分鐘嘅 ETA，否則會將「上一班」當成追蹤班次再彈「上到車未？」。
-        val t = upcoming.firstOrNull { it >= trip.etaAt - 120_000L } ?: return false
+        val pick = upcoming.firstOrNull { it.at >= trip.etaAt - 120_000L } ?: return false
+        val t = pick.at
         val arrivalAt = t + trip.rideMin * 60_000L + trip.postWalkMin * 60_000L
         val slack = Math.floorDiv(ev.deadlineAt - arrivalAt, 60_000L).toInt()
-        val updatedTrip = trip.copy(etaAt = t, arrivalAt = arrivalAt, slackMin = slack)
+        val updatedTrip = trip.copy(etaAt = t, arrivalAt = arrivalAt, slackMin = slack, scheduled = pick.scheduled)
         if (nowMs >= t - 10_000L && nowMs <= t + 75_000L) {
             val prompt = ev.copy(
                 phase = BoardingLogic.PHASE_PROMPT,
                 flow = BoardingLogic.FLOW_ARRIVAL,
                 tripAt = t,
+                scheduled = pick.scheduled,
                 promptedAt = nowMs,
                 expiresAt = nowMs + BoardingLogic.PROMPT_WINDOW_MS,
                 result = updatedTrip,
@@ -467,7 +489,7 @@ internal object BoardingManager {
             WidgetRenderer.renderAll(context)
             return true
         }
-        WidgetStore.saveBoardingEvent(context, ev.copy(tripAt = t, result = updatedTrip))
+        WidgetStore.saveBoardingEvent(context, ev.copy(tripAt = t, result = updatedTrip, scheduled = pick.scheduled))
         return true
     }
 
@@ -506,11 +528,11 @@ internal object BoardingManager {
         }
     }
 
-    /** 供 BoardingSearchWorker／refreshTracking 抓指定路線官方實時 ETA；失敗回 null（唔用舊／假資料）。 */
-    fun fetchTrackedEtas(ev: BoardingEvent, trip: BoardingTrip): List<Long>? {
+    /** 抓指定路線官方 ETA（保留備註／預定班次標記）；失敗回 null（唔用舊／假資料）。 */
+    fun fetchTrackedResult(ev: BoardingEvent, trip: BoardingTrip): EtaClient.EtaResult? {
         return try {
-            if (trip.co == "MTR" || ev.firstKind == "mtr" && trip.kind == BoardingLogic.KIND_SAME) {
-                EtaClient.fetchMtrList(ev.firstLine, ev.firstStation, ev.firstDests, 6)
+            if (BoardingLogic.usesRailEta(ev.firstKind, trip.kind)) {
+                EtaClient.fetchMtrResult(ev.firstLine, ev.firstStation, ev.firstDests, 6)
             } else {
                 val fav = WidgetFavorite(
                     key = "boardingTrack",
@@ -529,7 +551,7 @@ internal object BoardingManager {
                     walkMin = null,
                     walkDist = null
                 )
-                EtaClient.fetchList(fav, 6)
+                EtaClient.fetchDetailed(fav, 6)
             }
         } catch (e: Exception) {
             Log.w(TAG, "tracked ETA fetch failed", e)
@@ -537,15 +559,19 @@ internal object BoardingManager {
         }
     }
 
-    fun fetchEventEtas(ev: BoardingEvent): List<Long>? {
+    fun fetchTrackedEtas(ev: BoardingEvent, trip: BoardingTrip): List<Long>? =
+        fetchTrackedResult(ev, trip)?.arrivals?.map { it.at }
+
+    fun fetchEventResult(ev: BoardingEvent): EtaClient.EtaResult? {
         // 如果事件由「追蹤附近站替代」返到詢問／再按「不是」，ev.result 才係用戶實際追蹤嗰班嘅路線；
         // 必須照 ev.result 抓官方 ETA，唔可以退返原本出門教練路線（否則會搵錯線）。
         val trip = ev.result
         val co = trip?.co?.trim()?.uppercase()?.takeIf { it.isNotBlank() } ?: ev.co.trim().uppercase()
         val routeNo = trip?.routeNo?.takeIf { it.isNotBlank() } ?: ev.routeNo
         return try {
-            if (co == "MTR") {
-                EtaClient.fetchMtrList(ev.firstLine, ev.firstStation, ev.firstDests, 6)
+            // MTR Bus also has co == "MTR"; only a heavy-rail event may use fetchMtrList.
+            if (BoardingLogic.usesRailEta(ev.firstKind, trip?.kind)) {
+                EtaClient.fetchMtrResult(ev.firstLine, ev.firstStation, ev.firstDests, 6)
             } else {
                 val fav = WidgetFavorite(
                     key = "boardingOriginal",
@@ -564,13 +590,16 @@ internal object BoardingManager {
                     walkMin = null,
                     walkDist = null
                 )
-                EtaClient.fetchList(fav, 6)
+                EtaClient.fetchDetailed(fav, 6)
             }
         } catch (e: Exception) {
             Log.w(TAG, "original route ETA fetch failed", e)
             null
         }
     }
+
+    fun fetchEventEtas(ev: BoardingEvent): List<Long>? =
+        fetchEventResult(ev)?.arrivals?.map { it.at }
 
     private fun coKey(co: String): String = when (co.trim().uppercase()) {
         "LWB" -> "KMB" // 龍運 routeKey 喺網頁 DB 屬 KMB 系列；EtaClient 用 co 分流，routeKey 只作 cache key

@@ -21,6 +21,36 @@ class EtaClientTest {
         assertFalse(EtaClient.destNameExact("Tong Fuk (to Shui Hau)", "Tong Fuk"))
     }
 
+    @Test fun scheduledMetaCoversEnglishCtbRemarkAndNlbNoGps() {
+        assertTrue(EtaClient.scheduledMeta("Not Yet Departed"))
+        assertTrue(EtaClient.scheduledMeta("Scheduled Bus"))
+        assertTrue(EtaClient.scheduledMeta("", noGps = true))
+        assertFalse(EtaClient.scheduledMeta("行車受阻", noGps = false))
+    }
+
+    @Test fun mtrBusScheduledAndRemarkAreParsed() {
+        val a = EtaClient.mtrBusArrival(60, "1", null, 1000L)
+        assertTrue(a.scheduled)
+        assertEquals(61_000L, a.at)
+        val b = EtaClient.mtrBusArrival(120, "0", "行車受阻", 1000L)
+        assertFalse(b.scheduled)
+        assertEquals("行車受阻", b.remark)
+    }
+
+    @Test fun commuteEtaKeepsScheduledFlagFromResult() {
+        val now = 2_000_000_000_000L
+        val res = EtaClient.EtaResult(listOf(
+            EtaClient.EtaArrival(now + 60_000L, "預定班次", scheduled = true),
+            EtaClient.EtaArrival(now + 120_000L, "", scheduled = false)
+        ))
+        val ce = CommuteEta.fromResult(res, now, 6)
+        assertTrue(ce.isScheduled(now + 60_000L))
+        assertFalse(ce.isScheduled(now + 120_000L))
+        assertTrue(ce.anyLiveScheduled(now))
+        assertFalse(ce.allLiveScheduled(now))
+        assertEquals(now + 60_000L, ce.firstLiveAt(now))
+    }
+
     @Test fun cleanRemarkChoosesChineseAndTruncates() {
         assertEquals("原定班次", EtaClient.cleanRemark("原定班次", "Scheduled"))
         assertEquals("Scheduled", EtaClient.cleanRemark("", " Scheduled "))

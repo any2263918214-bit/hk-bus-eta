@@ -38,7 +38,8 @@ internal object BoardingNotifier {
         val title = if (isAlt) "下一班 · 附近站替代" else "下一班 · 同線下一班"
         val routeLabel = "${trip.co.takeIf { it.isNotBlank() && it != "MTR" }?.let { "$it " } ?: ""}${trip.routeNo}"
         val etaMin = Math.floorDiv(trip.etaAt - System.currentTimeMillis(), 60_000L).toInt().coerceAtLeast(0)
-        val etaText = if (etaMin <= 1) "即將到站" else "${etaMin} 分鐘後到站"
+        val etaText = (if (trip.scheduled) "預定班次 · " else "") +
+            (if (etaMin <= 1) "即將到站" else "${etaMin} 分鐘後到站")
         val slackText = if (trip.slackMin >= 1) "仲有 ${trip.slackMin} 分走盞" else "啱啱趕得切"
         val body = if (isAlt) {
             "$routeLabel 往${trip.routeDest} · ${trip.boardStopName} · 步行約 ${trip.walkMin} 分 · $etaText（${formatClock(trip.etaAt)}）· 預計 ${formatClock(trip.arrivalAt)} 到 · $slackText"

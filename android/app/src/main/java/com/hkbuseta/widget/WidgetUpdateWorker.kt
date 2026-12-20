@@ -113,13 +113,7 @@ class WidgetUpdateWorker(
                     null
                 }
                 if (sharedRes != null) {
-                    WidgetStore.saveCommuteEta(
-                        ctx,
-                        CommuteEta(
-                            etasAt = sharedRes.arrivals.map { it.at }.sorted().take(6),
-                            updatedAt = now, failed = false
-                        )
-                    )
+                    WidgetStore.saveCommuteEta(ctx, CommuteEta.fromResult(sharedRes, now, 6))
                 } else {
                     WidgetStore.saveCommuteEta(
                         ctx,
@@ -210,13 +204,13 @@ class WidgetUpdateWorker(
             val supported = snap.firstLine.isNotBlank() && snap.firstStation.isNotBlank()
             val res = if (supported) {
                 try {
-                    EtaClient.fetchMtrList(snap.firstLine, snap.firstStation, snap.firstDests, 6)
+                    EtaClient.fetchMtrResult(snap.firstLine, snap.firstStation, snap.firstDests, 6)
                 } catch (e: Exception) {
                     Log.w("NextBusWidget", "commute MTR ETA failed", e)
                     null
                 }
             } else null
-            if (res != null) return CommuteEta(etasAt = res, updatedAt = now, failed = false)
+            if (res != null) return CommuteEta.fromResult(res, now, 6)
             if (!supported) return CommuteEta(emptyList(), now, failed = true)
             return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: 0L, failed = true)
         }
@@ -224,7 +218,7 @@ class WidgetUpdateWorker(
         val supported = EtaClient.supports(snap.co) && snap.boardStopId.isNotBlank()
         val res = if (supported) {
             try {
-                EtaClient.fetchList(fav, 6)
+                EtaClient.fetchDetailed(fav, 6)
             } catch (e: Exception) {
                 Log.w("NextBusWidget", "commute ETA failed", e)
                 null
@@ -234,7 +228,7 @@ class WidgetUpdateWorker(
         }
         if (res != null) {
             // 官方成功回覆（包括空 list＝而家冇班次）都當一次有效更新
-            return CommuteEta(etasAt = res, updatedAt = now, failed = false)
+            return CommuteEta.fromResult(res, now, 6)
         }
         if (!supported) return CommuteEta(emptyList(), now, failed = true)
         // 網絡失敗：清空 ETA 並標明更新失敗，保留最後成功時間畀標題顯示「資料截至 HH:mm」
@@ -247,13 +241,13 @@ class WidgetUpdateWorker(
             val supported = snap.retMtrLine.isNotBlank() && snap.retMtrStation.isNotBlank()
             val res = if (supported) {
                 try {
-                    EtaClient.fetchMtrList(snap.retMtrLine, snap.retMtrStation, snap.retMtrDests, 6)
+                    EtaClient.fetchMtrResult(snap.retMtrLine, snap.retMtrStation, snap.retMtrDests, 6)
                 } catch (e: Exception) {
                     Log.w("NextBusWidget", "commute return MTR ETA failed", e)
                     null
                 }
             } else null
-            if (res != null) return CommuteEta(etasAt = res, updatedAt = now, failed = false)
+            if (res != null) return CommuteEta.fromResult(res, now, 6)
             if (!supported) return CommuteEta(emptyList(), now, failed = true)
             return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: 0L, failed = true)
         }
@@ -277,7 +271,7 @@ class WidgetUpdateWorker(
         val supported = EtaClient.supports(snap.retCo) && snap.retBoardStopId.isNotBlank()
         val res = if (supported) {
             try {
-                EtaClient.fetchList(fav, 6)
+                EtaClient.fetchDetailed(fav, 6)
             } catch (e: Exception) {
                 Log.w("NextBusWidget", "commute return ETA failed", e)
                 null
@@ -285,7 +279,7 @@ class WidgetUpdateWorker(
         } else {
             null
         }
-        if (res != null) return CommuteEta(etasAt = res, updatedAt = now, failed = false)
+        if (res != null) return CommuteEta.fromResult(res, now, 6)
         if (!supported) return CommuteEta(emptyList(), now, failed = true)
         return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: 0L, failed = true)
     }

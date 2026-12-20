@@ -25,7 +25,8 @@ data class TrackingSession(
     val stageAt: Long = 0L,
     val locatedAt: Long = 0L,
     val locatedLat: Double = Double.NaN,
-    val locatedLon: Double = Double.NaN
+    val locatedLon: Double = Double.NaN,
+    val locatedAcc: Double = 0.0
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
@@ -34,7 +35,9 @@ data class TrackingSession(
         o.put("deadlineAt", deadlineAt); o.put("startedAt", startedAt)
         o.put("updatedAt", updatedAt); o.put("stageAt", stageAt); o.put("locatedAt", locatedAt)
         if (!destLat.isNaN() && !destLon.isNaN()) { o.put("destLat", destLat); o.put("destLon", destLon) }
-        if (!locatedLat.isNaN() && !locatedLon.isNaN()) { o.put("locatedLat", locatedLat); o.put("locatedLon", locatedLon) }
+        if (!locatedLat.isNaN() && !locatedLon.isNaN()) {
+            o.put("locatedLat", locatedLat); o.put("locatedLon", locatedLon); o.put("locatedAcc", locatedAcc)
+        }
         return o
     }
 
@@ -68,7 +71,8 @@ data class TrackingSession(
                 stageAt = o.optLong("stageAt", 0L),
                 locatedAt = o.optLong("locatedAt", 0L),
                 locatedLat = o.optDouble("locatedLat", Double.NaN),
-                locatedLon = o.optDouble("locatedLon", Double.NaN)
+                locatedLon = o.optDouble("locatedLon", Double.NaN),
+                locatedAcc = o.optDouble("locatedAcc", 0.0)
             )
         }
     }

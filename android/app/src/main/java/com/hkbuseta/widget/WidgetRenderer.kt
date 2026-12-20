@@ -236,12 +236,46 @@ object WidgetRenderer {
         val allReady = anySource && favReady && commuteReady
         val ageMs = if (updatedAt > 0L) (nowMs - updatedAt).coerceAtLeast(0L) else Long.MAX_VALUE
         val fresh = updatedAt > 0L && ageMs < 3 * 60_000L && allReady && !hasError
-        // 如果顯示嘅班次全部係官方「原定／預定／未開出」非實時班次，標題唔可以寫「實時」。
-        val snapsWithEta = displayedSnaps.filter { it.eta1At != null && it.verdict != "error" }
-        val allArrivalsScheduled = shown.isNotEmpty() && shownSnapsAligned.all { it != null } &&
-            snapsWithEta.isNotEmpty() && displayedSnaps.all { d ->
-                d.eta1At != null && d.scheduled1 && (d.eta2At == null || d.scheduled2)
+        // 如果顯示嘅班次全部係官方「原定／預定／未開出」非實時班次，標題唔可以寫「實時」；
+        // 混合實時＋預定班次就要寫「含預定班次」，唔可以靠一行柔藍色遮住。
+        val favSchedSummaries = displayedSnaps
+            .filter { it.verdict != "error" && it.verdict != "unsupported" }
+            .map { WidgetLogic.rowScheduledSummary(it, nowMs) }
+        var schedTotal = favSchedSummaries.sumOf { it.total }
+        var schedCount = favSchedSummaries.sumOf { it.scheduled }
+        val clockPhaseForBadge = commuteState == "working" || commuteState == "rest" ||
+            commuteState == "retloading" || commuteState == "return" || commuteState == "retfailed"
+        val boardingOverridesCommute = showCommute && boardingEvent != null && !clockPhaseForBadge
+        if (!boardingOverridesCommute && showCommute) {
+            when (commuteEtaSource) {
+                CommuteLogic.ETA_MORNING -> commuteEtaNow?.takeIf { !it.failed }?.let { ce ->
+                    val live = ce.liveEtas(nowMs)
+                    schedTotal += live.size
+                    schedCount += live.count { ce.isScheduled(it) }
+                }
+                CommuteLogic.ETA_RETURN -> commuteRetEtaNow?.takeIf { !it.failed }?.let { ce ->
+                    val first = ce.firstLiveAt(nowMs)
+                    if (first != null) {
+                        schedTotal += 1
+                        if (ce.isScheduled(first)) schedCount += 1
+                    }
+                }
             }
+        }
+        if (boardingOverridesCommute && boardingEvent != null) {
+            val phasesWithEta = setOf(
+                BoardingLogic.PHASE_PROMPT, BoardingLogic.PHASE_MISS_PROMPT,
+                BoardingLogic.PHASE_SAME_NEXT, BoardingLogic.PHASE_ALT_FOUND,
+                BoardingLogic.PHASE_MISS_RESULT, BoardingLogic.PHASE_TRACKING,
+                BoardingLogic.PHASE_BOARDED_CONFIRMED, BoardingLogic.PHASE_BOARDED_PRESUMED
+            )
+            if (boardingEvent.phase in phasesWithEta) {
+                schedTotal += 1
+                if (boardingEvent.result?.scheduled == true || boardingEvent.scheduled) schedCount += 1
+            }
+        }
+        val allArrivalsScheduled = schedTotal > 0 && schedCount == schedTotal
+        val anyArrivalsScheduled = schedCount > 0
 
         val statusTime = if (updatedAt > 0L) SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(updatedAt)) else ""
         val statusText = when {
@@ -279,6 +313,12 @@ object WidgetRenderer {
                 views.setViewVisibility(R.id.widget_live_dot, View.GONE)
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
                 views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_scheduled_only))
+                views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
+            }
+            anyArrivalsScheduled -> {
+                views.setViewVisibility(R.id.widget_live_dot, View.GONE)
+                views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
+                views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_scheduled_mixed))
                 views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             }
             else -> {
@@ -438,8 +478,14 @@ object WidgetRenderer {
         val (wd, nowMin) = CommuteLogic.hkNow(nowMs)
         val etasMin = if (eta == null || eta.failed) emptyList() else CommuteLogic.etaMinutes(eta.etasAt, nowMs)
         val firstEta: Int? = etasMin.firstOrNull()
+        val firstEtaScheduled = eta?.takeIf { !it.failed }?.let { ce ->
+            ce.firstLiveAt(nowMs)?.let { ce.isScheduled(it) } == true
+        } == true
 
         val retEtasMin = if (retEta == null || retEta.failed) emptyList() else CommuteLogic.etaMinutes(retEta.etasAt, nowMs)
+        val retFirstScheduled = retEta?.takeIf { !it.failed }?.let { ce ->
+            ce.firstLiveAt(nowMs)?.let { ce.isScheduled(it) } == true
+        } == true
         val retCfgOk = snap.returnConfigured()
         val retSig = listOf(
             snap.deadline, snap.offWork, snap.retMode, snap.retFirstKind,
@@ -511,8 +557,12 @@ object WidgetRenderer {
                             views.setTextViewText(R.id.commute_eta_num, numText)
                             views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
                         }
-                        views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_eta_blue))
-                        val atText = context.getString(R.string.widget_commute_eta_at, arr)
+                        views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(
+                            context, if (retFirstScheduled) R.color.widget_eta_blue_soft else R.color.widget_eta_blue
+                        ))
+                        val atText = if (retFirstScheduled)
+                            context.getString(R.string.widget_commute_eta_scheduled_at, arr)
+                        else context.getString(R.string.widget_commute_eta_at, arr)
                         views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
                         views.setTextViewText(R.id.commute_eta_at, atText)
                         showEtaCol(numText, wait > 1, atText)
@@ -571,8 +621,12 @@ object WidgetRenderer {
                     views.setTextViewText(R.id.commute_eta_num, numText)
                     views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
                 }
-                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_eta_blue))
-                val atText = context.getString(R.string.widget_commute_eta_at, CommuteLogic.clock(nowMin + firstEta))
+                views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(
+                    context, if (firstEtaScheduled) R.color.widget_eta_blue_soft else R.color.widget_eta_blue
+                ))
+                val atText = if (firstEtaScheduled)
+                    context.getString(R.string.widget_commute_eta_scheduled_at, CommuteLogic.clock(nowMin + firstEta))
+                else context.getString(R.string.widget_commute_eta_at, CommuteLogic.clock(nowMin + firstEta))
                 views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
                 views.setTextViewText(R.id.commute_eta_at, atText)
                 showEtaCol(numText, firstEta > 1, atText)
@@ -783,10 +837,14 @@ object WidgetRenderer {
                 R.id.boarding_primary_card, "setBackgroundResource",
                 if (isTracking) R.drawable.boarding_primary_card_track_bg else R.drawable.boarding_primary_card_bg
             )
+            val etaSource = when {
+                trip.scheduled -> "官方預定班次"
+                isTracking -> "官方實時 ETA"
+                else -> "官方 ETA"
+            }
             views.setTextViewText(
                 R.id.boarding_primary_line1,
-                (if (isTracking) "官方實時 ETA " else "官方 ETA ") +
-                    "${BoardingNotifier.formatClock(trip.etaAt)} 到上車站"
+                "$etaSource ${BoardingNotifier.formatClock(trip.etaAt)} 到上車站"
             )
             val dest = ev.destName.ifBlank { "目的地" }
             val line2Width = (contentWidthDp - 21f - BOARDING_PRIMARY_RIGHT_RESERVE_DP).coerceAtLeast(110f)
@@ -827,7 +885,8 @@ object WidgetRenderer {
             views.setViewVisibility(R.id.boarding_secondary_row, View.VISIBLE)
             val label = if (sec.kind == BoardingLogic.KIND_ALT) "附近替代" else "同線下一班"
             val secEta = Math.floorDiv(sec.etaAt - nowMs, 60_000L).toInt().coerceAtLeast(0)
-            val secEtaText = if (secEta <= 1) "即將到站" else "${secEta}分到站"
+            val secEtaText = (if (sec.scheduled) "預定 · " else "") +
+                (if (secEta <= 1) "即將到站" else "${secEta}分到站")
             val mainArrival = ev.result?.arrivalAt ?: sec.arrivalAt
             val tag = if (!sec.viable) {
                 "趕唔切"
@@ -872,7 +931,8 @@ object WidgetRenderer {
                 else -> "上車前・最近步行路線帶你去上車站"
             }
             views.setTextViewText(R.id.boarding_live_text, liveText)
-            val fresh = session != null && session.locatedAt > 0L && nowMs - session.locatedAt in 0..180_000L
+            val accOk = session != null && (session.locatedAcc <= 0.0 || session.locatedAcc <= 200.0)
+            val fresh = session != null && session.locatedAt > 0L && nowMs - session.locatedAt in 0..180_000L && accOk
             views.setTextViewText(R.id.boarding_live_pill, if (fresh) "地圖已定位" else "開啟地圖")
         }
 
@@ -925,7 +985,7 @@ object WidgetRenderer {
                 setBoardingBadge(context, views, "已到站", blue, R.drawable.boarding_badge_bg)
                 bindCountdown()
                 setBoardingHeadline(views, "上到車未？", contentWidthDp, fontScale)
-                setBoardingSub(views, "班次已到站 · ${BoardingNotifier.formatClock(ev.tripAt)}", contentWidthDp, fontScale)
+                setBoardingSub(views, if (ev.scheduled) "預定班次 · ${BoardingNotifier.formatClock(ev.tripAt)}" else "班次已到站 · ${BoardingNotifier.formatClock(ev.tripAt)}", contentWidthDp, fontScale)
                 setFittedText(views, R.id.boarding_footnote, "60 秒內無回覆會自動關閉，並當作趕上", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
                 views.setTextViewText(R.id.boarding_btn_yes, "是")
                 views.setTextViewText(R.id.boarding_btn_no, "不是")
@@ -939,11 +999,12 @@ object WidgetRenderer {
                 bindCountdown()
                 setBoardingHeadline(views, "需唔需要幫你搵下一班？", contentWidthDp, fontScale)
                 val dest = ev.destName.ifBlank { "目的地" }
+                val schedPrefix = if (ev.scheduled) "預定班次 · " else ""
                 val missSub = if (ev.reason == "arrive_late") {
                     // v2.12.43：造成遲到嘅原因係班次到目的地會遲過 deadline，唔係班次追唔到
-                    "${BoardingNotifier.formatClock(ev.tripAt)} 班到目的地會遲過 ${BoardingNotifier.formatClock(ev.deadlineAt)}"
+                    schedPrefix + "${BoardingNotifier.formatClock(ev.tripAt)} 班到目的地會遲過 ${BoardingNotifier.formatClock(ev.deadlineAt)}"
                 } else {
-                    "${BoardingNotifier.formatClock(ev.tripAt)} 班次追唔到 · ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到$dest"
+                    schedPrefix + "${BoardingNotifier.formatClock(ev.tripAt)} 班次追唔到 · ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到$dest"
                 }
                 setBoardingSub(views, missSub, contentWidthDp, fontScale)
                 setFittedText(views, R.id.boarding_footnote, "同時搵同線下一班＋附近最快到公司；60 秒無回覆自動開始", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)

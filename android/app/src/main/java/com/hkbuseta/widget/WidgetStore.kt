@@ -392,22 +392,53 @@ data class CommuteSnapshot(
     }
 }
 
-/** 出門教練嘅官方 ETA 快照：最多 6 班嘅絕對到站時間（epoch 毫秒），同 WidgetDisplay 一樣本地即時倒數。 */
+/**
+ * 出門教練嘅官方 ETA 快照：最多 6 班嘅絕對到站時間（epoch 毫秒），同 WidgetDisplay 一樣本地即時倒數。
+ * scheduledAt 保留官方標明「預定／原定／未開出／Scheduled」嘅班次，避免小工具將佢當成實時 GPS。
+ */
 data class CommuteEta(
     val etasAt: List<Long> = emptyList(),
     val updatedAt: Long = 0L,
-    val failed: Boolean = false
+    val failed: Boolean = false,
+    val scheduledAt: Set<Long> = emptySet()
 ) {
+    fun isScheduled(at: Long): Boolean = scheduledAt.contains(at)
+
+    fun liveEtas(nowMs: Long): List<Long> =
+        etasAt.filter { Math.floorDiv(it - nowMs, 60_000L) >= -1L }.sorted()
+
+    fun firstLiveAt(nowMs: Long): Long? = liveEtas(nowMs).firstOrNull()
+
+    fun allLiveScheduled(nowMs: Long): Boolean {
+        val live = liveEtas(nowMs)
+        return live.isNotEmpty() && live.all { it in scheduledAt }
+    }
+
+    fun anyLiveScheduled(nowMs: Long): Boolean = liveEtas(nowMs).any { it in scheduledAt }
+
     fun toJson(): JSONObject {
         val arr = JSONArray()
         etasAt.forEach { arr.put(it) }
+        val sched = JSONArray()
+        scheduledAt.sorted().forEach { sched.put(it) }
         return JSONObject()
             .put("etasAt", arr)
             .put("updatedAt", updatedAt)
             .put("failed", failed)
+            .put("scheduledAt", sched)
     }
 
     companion object {
+        fun fromResult(result: EtaClient.EtaResult, updatedAt: Long, limit: Int = 6): CommuteEta {
+            val sorted = result.arrivals.sortedBy { it.at }.take(limit.coerceIn(1, 12))
+            return CommuteEta(
+                etasAt = sorted.map { it.at },
+                updatedAt = updatedAt,
+                failed = false,
+                scheduledAt = sorted.filter { it.scheduled }.map { it.at }.toSet()
+            )
+        }
+
         fun fromJson(o: JSONObject): CommuteEta {
             val out = ArrayList<Long>()
             val arr = o.optJSONArray("etasAt") ?: JSONArray()
@@ -415,7 +446,15 @@ data class CommuteEta(
                 val v = arr.optLong(i, -1L)
                 if (v > 0L) out.add(v)
             }
-            return CommuteEta(out, o.optLong("updatedAt", 0L), o.optBoolean("failed", false))
+            val sched = HashSet<Long>()
+            val sa = o.optJSONArray("scheduledAt")
+            if (sa != null) {
+                for (i in 0 until sa.length()) {
+                    val v = sa.optLong(i, -1L)
+                    if (v > 0L) sched.add(v)
+                }
+            }
+            return CommuteEta(out, o.optLong("updatedAt", 0L), o.optBoolean("failed", false), sched)
         }
     }
 }
@@ -529,16 +568,25 @@ object WidgetStore {
                     }
                 }
             }
-            // 網頁同步過來嘅目前位置（payload.location = {lat,lng}；畀「附近站替代」估算步行，唔會當作 ETA 資料）
+            // 網頁同步過來嘅位置（payload.location = {lat,lng,at,acc}）：
+            // 只信任位置自己嘅 fix 時間（15 分鐘內），唔可以用同步／頁面 updatedAt 冒充現在定位。
             val loc = root.optJSONObject("location")
+            val locNow = System.currentTimeMillis()
             if (loc != null) {
                 val la = loc.optDouble("lat", Double.NaN)
                 val lo = loc.optDouble("lng", Double.NaN)
-                if (!la.isNaN() && !lo.isNaN() && la in 22.0..22.6 && lo in 113.7..114.5) {
-                    val at = root.optLong("updatedAt", System.currentTimeMillis())
+                val at = loc.optLong("at", 0L)
+                val acc = loc.optDouble("acc", 0.0).let { if (it.isFinite() && it >= 0.0) it else 0.0 }
+                val fresh = at > 0L && at <= locNow + 5 * 60_000L && locNow - at <= 15 * 60_000L
+                if (fresh && !la.isNaN() && !lo.isNaN() && la in 22.0..22.6 && lo in 113.7..114.5) {
                     edit.putString(KEY_LAST_LOCATION, JSONObject()
-                        .put("la", la).put("lo", lo).put("at", at).put("src", "web").toString())
+                        .put("la", la).put("lo", lo).put("at", at).put("acc", acc).put("src", "web").toString())
                 }
+            } else {
+                // 網頁而家冇有效位置（例如定位權限被撤銷／已超過 15 分鐘）：清走舊嘅 web 位置，
+                // 但保留原生 LocationHelper 自己攞到嘅 last-known。
+                val cur = getLocation(context)
+                if (cur != null && cur.src == "web") edit.remove(KEY_LAST_LOCATION)
             }
             edit.apply()
             out.length()
@@ -581,13 +629,20 @@ object WidgetStore {
     }
 
     // ---------- 最近位置（只用作估算步行去附近站） ----------
-    data class StoredLocation(val lat: Double, val lon: Double, val at: Long, val src: String)
+    data class StoredLocation(
+        val lat: Double,
+        val lon: Double,
+        val at: Long,
+        val src: String,
+        val acc: Double = 0.0
+    )
 
-    fun saveLocation(context: Context, lat: Double, lon: Double, at: Long, src: String) {
+    fun saveLocation(context: Context, lat: Double, lon: Double, at: Long, src: String, acc: Double = 0.0) {
         if (lat.isNaN() || lon.isNaN() || lat !in 22.0..22.6 || lon !in 113.7..114.5) return
+        val cleanAcc = if (acc.isFinite() && acc >= 0.0) acc else 0.0
         try {
             prefs(context).edit().putString(KEY_LAST_LOCATION,
-                JSONObject().put("la", lat).put("lo", lon).put("at", at).put("src", src).toString()).apply()
+                JSONObject().put("la", lat).put("lo", lon).put("at", at).put("acc", cleanAcc).put("src", src).toString()).apply()
         } catch (e: Exception) {
             // ignore
         }
@@ -600,7 +655,7 @@ object WidgetStore {
             val la = o.optDouble("la", Double.NaN)
             val lo = o.optDouble("lo", Double.NaN)
             if (la.isNaN() || lo.isNaN()) null
-            else StoredLocation(la, lo, o.optLong("at", 0L), o.optString("src", ""))
+            else StoredLocation(la, lo, o.optLong("at", 0L), o.optString("src", ""), o.optDouble("acc", 0.0))
         } catch (e: Exception) {
             null
         }

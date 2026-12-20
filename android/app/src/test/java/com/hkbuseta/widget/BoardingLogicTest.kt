@@ -281,4 +281,15 @@ class BoardingLogicTest {
         val nineFifteen = BoardingLogic.deadlineAtMs(9 * 60 + 15, now)
         assertEquals(eta, BoardingLogic.pickPromptTrip(listOf(eta), now, 8, 2, 9 * 60 + 15, mins, nineFifteen))
     }
+
+    @Test fun mtrBusUsesBusEtaWhileHeavyRailUsesRailEta() {
+        // 重鐵：firstKind = mtr，原本／同線行程走 fetchMtrList
+        assertTrue(BoardingLogic.usesRailEta("mtr"))
+        assertTrue(BoardingLogic.usesRailEta("mtr", BoardingLogic.KIND_SAME))
+        // 九巴／城巴／MTR Bus（firstKind = bus）一律走巴士 ETA
+        assertFalse(BoardingLogic.usesRailEta("bus"))
+        assertFalse(BoardingLogic.usesRailEta("bus", BoardingLogic.KIND_SAME))
+        // 附近站替代一律係巴士索引路線，即使原行程係重鐵都唔可以當重鐵抓 ETA
+        assertFalse(BoardingLogic.usesRailEta("mtr", BoardingLogic.KIND_ALT))
+    }
 }

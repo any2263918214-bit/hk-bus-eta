@@ -10,7 +10,8 @@ import androidx.core.content.ContextCompat
 /** v2.12.19：只為「附近站替代」取得最近位置；唔會將位置當作 ETA 資料。 */
 internal object LocationHelper {
     private const val TAG = "NextBusWidget"
-    private const val MAX_AGE_MS = 30 * 60_000L
+    private const val MAX_AGE_MS = 15 * 60_000L
+    private const val MAX_ACC_M = 200.0
 
     /**
      * 優先次序：
@@ -18,15 +19,21 @@ internal object LocationHelper {
      *  2. 原本上車站座標（用戶啱啱錯過班次，通常仍然喺站頭附近）。
      * 全部失效就回 null，交由 UI 明確講「未取得位置」，唔會亂估。
      */
+    private fun usable(loc: WidgetStore.StoredLocation?, nowMs: Long): Boolean {
+        if (loc == null || loc.at <= 0L) return false
+        if (nowMs - loc.at !in 0..MAX_AGE_MS) return false
+        return loc.acc <= 0.0 || loc.acc <= MAX_ACC_M
+    }
+
     fun bestOrigin(context: Context, fallbackLat: Double, fallbackLon: Double, nowMs: Long): Pair<Double, Double>? {
         var best: WidgetStore.StoredLocation? = null
         val stored = WidgetStore.getLocation(context)
-        if (stored != null && nowMs - stored.at in 0..MAX_AGE_MS) best = stored
+        if (usable(stored, nowMs)) best = stored
         val native = nativeLastKnown(context)
         if (native != null) {
-            if (native.at > 0 && nowMs - native.at in 0..MAX_AGE_MS) {
+            if (usable(native, nowMs)) {
                 if (best == null || native.at > best.at) best = native
-                WidgetStore.saveLocation(context, native.lat, native.lon, native.at, "native")
+                WidgetStore.saveLocation(context, native.lat, native.lon, native.at, "native", native.acc)
             }
         }
         if (best != null) return best.lat to best.lon
@@ -46,7 +53,8 @@ internal object LocationHelper {
             for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)) {
                 val loc = try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } ?: continue
                 if (out == null || loc.time > out.at) {
-                    out = WidgetStore.StoredLocation(loc.latitude, loc.longitude, loc.time, p)
+                    val acc = if (loc.hasAccuracy()) loc.accuracy.toDouble() else 0.0
+                    out = WidgetStore.StoredLocation(loc.latitude, loc.longitude, loc.time, p, acc)
                 }
             }
             out

@@ -177,7 +177,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     /** Web 詳情頁將真實 GPS 定位時間回報，小工具只喺新鮮定位時顯示「地圖已定位」。 */
     @JavascriptInterface
     fun updateTrackingLocation(lat: Double, lon: Double, acc: Double, at: Long): Boolean =
-        BoardingManager.updateTrackingLocation(appContext, lat, lon, System.currentTimeMillis())
+        BoardingManager.updateTrackingLocation(appContext, lat, lon, at, acc)
 
     /** Web 詳情頁完成／結束追蹤。 */
     @JavascriptInterface

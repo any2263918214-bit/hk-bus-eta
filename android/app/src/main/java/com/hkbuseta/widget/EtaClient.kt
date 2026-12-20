@@ -97,6 +97,12 @@ object EtaClient {
         return arrivals.map { it.at }.sorted().take(limit.coerceIn(1, 12))
     }
 
+    /** 同 fetchMtrList，但保留官方備註／預定班次標記，供出門教練同小工具如實標示。 */
+    fun fetchMtrResult(line: String, sta: String, dests: List<String>, limit: Int = 6): EtaResult? {
+        val arrivals = fetchMtrDetailed(line, sta, dests, limit) ?: return null
+        return EtaResult(arrivals.sortedBy { it.at }.take(limit.coerceIn(1, 12)))
+    }
+
     /** 港鐵重鐵：保留官方 valid 狀態；接口 status != 1 一律當失敗，唔會假裝「暫無班次」。 */
     fun fetchMtrDetailed(line: String, sta: String, dests: List<String>, limit: Int = 6): List<EtaArrival>? {
         val ln = line.trim().uppercase()
@@ -122,8 +128,9 @@ object EtaClient {
                 if (allowed.isNotEmpty() && !allowed.contains(dest)) continue
                 val ttnt = parseLong(o.opt("ttnt")) ?: continue
                 if (ttnt < 0) continue
-                val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
-                out.add(EtaArrival(now + ttnt * 60_000L, remark, isScheduledRemark(remark)))
+                val rawRemark = rawRemark(o)
+                val remark = displayRemark(o)
+                out.add(EtaArrival(now + ttnt * 60_000L, remark, isScheduledRemark(rawRemark)))
             }
         }
         return out.sortedBy { it.at }.take(limit.coerceIn(1, 12))
@@ -184,7 +191,31 @@ object EtaClient {
         if (target == null) return emptyList()
         if (target.optString("isSuspended").trim() == "1") return emptyList()
         val buses = target.optJSONArray("bus") ?: return emptyList()
-        val secs = ArrayList<Long>()
+        val arrivals = parseMtrBusArrivals(buses, nowMs)
+        if (arrivals.isEmpty()) return emptyList()
+        val etas = arrivals.map { it.at }.distinct().sorted()
+        val nonRealtime = arrivals.filter { it.scheduled }.map { it.at }.toSet()
+        return listOf(OfficialEtaRow(routeNo, "", "", routeNo, 0, etas, nonRealtime))
+    }
+
+    /** 純邏輯：官方備註（英文／中文）或 NLB noGPS 旗標任一成立即非實時預定班次。 */
+    internal fun scheduledMeta(rawRemarks: String?, noGps: Boolean = false): Boolean =
+        noGps || isScheduledRemark(rawRemarks)
+
+    /** 純邏輯：港鐵巴士單一班次嘅預定班次判定（方便 JVM 單測，唔使依賴 org.json）。 */
+    internal fun mtrBusArrival(sec: Long, isScheduledRaw: Any?, busRemark: String?, nowMs: Long): EtaArrival {
+        val raw = (busRemark ?: "").trim()
+        val scheduled = flag(isScheduledRaw) || isScheduledRemark(raw)
+        return EtaArrival(nowMs + sec * 1000L, cleanRemark(raw, ""), scheduled)
+    }
+
+    /**
+     * 港鐵巴士 getSchedule 的 bus[] → EtaArrival[]。
+     * 官方 isScheduled="1"（以及含預定字眼的 busRemark）代表非實時班次；唔可以當 GPS 實時車。
+     */
+    internal fun parseMtrBusArrivals(buses: JSONArray?, nowMs: Long): List<EtaArrival> {
+        if (buses == null) return emptyList()
+        val out = ArrayList<EtaArrival>()
         for (i in 0 until buses.length()) {
             val b = buses.optJSONObject(i) ?: continue
             val a = parseLong(b.opt("arrivalTimeInSecond"))
@@ -192,10 +223,10 @@ object EtaClient {
             var sec: Long? = null
             if (a != null && a in 1..107_999L) sec = a
             if (d != null && d in 1..107_999L && (sec == null || d < sec)) sec = d
-            if (sec != null) secs.add(nowMs + sec * 1000L)
+            if (sec == null) continue
+            out.add(mtrBusArrival(sec, b.opt("isScheduled"), str(b, "busRemark"), nowMs))
         }
-        if (secs.isEmpty()) return emptyList()
-        return listOf(OfficialEtaRow(routeNo, "", "", routeNo, 0, secs.distinct().sorted()))
+        return out.sortedBy { it.at }
     }
 
     /** 公開畀 JVM 單元測試用官方回應格式驗證解析（唔需要連網）。 */
@@ -233,8 +264,8 @@ object EtaClient {
                     val x = etas.optJSONObject(j) ?: continue
                     val t = parseTime(x.optString("timestamp").trim()) ?: continue
                     times.add(t)
-                    val remark = cleanRemark(x.optString("remarks_tc"), x.optString("remarks_en"))
-                    if (isScheduledRemark(remark)) nonReal.add(t)
+                    val raw = rawRemark(x)
+                    if (isScheduledRemark(raw)) nonReal.add(t)
                 }
                 if (times.isEmpty()) continue
                 add(OfficialEtaRow(rid, seq.toString(), "", rid, seq, times, nonReal))
@@ -249,8 +280,9 @@ object EtaClient {
             val t = parseEtaField(o) ?: continue
             val dir = if (c == "NLB") "" else normalizeDir(o.optString("dir"))
             val dest = o.optString("dest").trim()
-            val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
-            val nonReal = if (isScheduledRemark(remark)) setOf(t) else emptySet()
+            // CTB/NLB batch API 用單一 rmk 欄位（冇 rmk_tc/rmk_en）；NLB noGPS=1 代表由時間表推算。
+            val scheduled = scheduledMeta(rawRemark(o), c == "NLB" && flag(o.opt("noGPS")))
+            val nonReal = if (scheduled) setOf(t) else emptySet()
             add(OfficialEtaRow(route, dir, dest, "", 0, listOf(t), nonReal))
         }
         return out.values.toList()
@@ -267,8 +299,8 @@ object EtaClient {
             if (dir.isNotBlank() && fav.bound.isNotBlank() && dir != fav.bound) continue
             val t = parseEtaField(o) ?: continue
             if (t < now - 60_000L) continue
-            val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
-            out.add(EtaArrival(t, remark, isScheduledRemark(remark)))
+            val raw = rawRemark(o)
+            out.add(EtaArrival(t, displayRemark(o), isScheduledRemark(raw)))
         }
         return EtaResult(out)
     }
@@ -284,8 +316,8 @@ object EtaClient {
             if (dir.isNotBlank() && fav.bound.isNotBlank() && dir != fav.bound) continue
             val t = parseEtaField(o) ?: continue
             if (t < now - 60_000L) continue
-            val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
-            out.add(EtaArrival(t, remark, isScheduledRemark(remark)))
+            val raw = rawRemark(o)
+            out.add(EtaArrival(t, displayRemark(o), isScheduledRemark(raw)))
         }
         return EtaResult(out)
     }
@@ -301,8 +333,9 @@ object EtaClient {
             if (fav.destEn.isNotBlank() && !destNameExact(fav.destEn, o.optString("dest"))) continue
             val t = parseEtaField(o) ?: continue
             if (t < now - 60_000L) continue
-            val remark = cleanRemark(o.optString("rmk_tc"), o.optString("rmk_en"))
-            out.add(EtaArrival(t, remark, isScheduledRemark(remark)))
+            val raw = rawRemark(o)
+            val scheduled = scheduledMeta(raw, flag(o.opt("noGPS")))
+            out.add(EtaArrival(t, displayRemark(o), scheduled))
         }
         return EtaResult(out)
     }
@@ -324,8 +357,8 @@ object EtaClient {
                 val x = etas.optJSONObject(j) ?: continue
                 val t = parseTime(x.optString("timestamp").trim()) ?: continue
                 if (t < now - 60_000L) continue
-                val remark = cleanRemark(x.optString("remarks_tc"), x.optString("remarks_en"))
-                out.add(EtaArrival(t, remark, isScheduledRemark(remark)))
+                val raw = rawRemark(x)
+                out.add(EtaArrival(t, displayRemark(x), isScheduledRemark(raw)))
             }
         }
         return EtaResult(out)
@@ -354,18 +387,8 @@ object EtaClient {
         if (target == null) return EtaResult(emptyList(), routeNote)
         if (target.optString("isSuspended").trim() == "1") return EtaResult(emptyList(), "暫停服務")
         val buses = target.optJSONArray("bus") ?: return EtaResult(emptyList(), routeNote)
-        val out = ArrayList<EtaArrival>()
-        for (i in 0 until buses.length()) {
-            val b = buses.optJSONObject(i) ?: continue
-            val a = parseLong(b.opt("arrivalTimeInSecond"))
-            val d = parseLong(b.opt("departureTimeInSecond"))
-            var sec: Long? = null
-            if (a != null && a in 1..107_999L) sec = a
-            if (d != null && d in 1..107_999L && (sec == null || d < sec)) sec = d
-            // 官方 arrivalTimeInSecond 係「由收到資料起計嘅秒數」；換算成絕對時間
-            if (sec != null) out.add(EtaArrival(now + sec * 1000L))
-        }
-        return EtaResult(out, routeNote)
+        // 官方 arrivalTimeInSecond 係「由收到資料起計嘅秒數」；換算成絕對時間並保留 isScheduled / busRemark。
+        return EtaResult(parseMtrBusArrivals(buses, now), routeNote)
     }
 
     private fun parseEtaField(o: JSONObject): Long? {
@@ -405,6 +428,33 @@ object EtaClient {
         val x = normName(a)
         val y = normName(b)
         return x.isNotBlank() && x == y
+    }
+
+    private fun str(o: JSONObject, name: String): String {
+        val v = o.opt(name) ?: return ""
+        return if (v == JSONObject.NULL) "" else v.toString().trim()
+    }
+
+    /** 所有官方可能裝備註嘅欄位合併，用嚟判斷係咪預定／未開出（唔用截短後字串）。 */
+    private fun rawRemark(o: JSONObject): String = listOf(
+        "rmk_tc", "rmk_en", "rmk", "remarks_tc", "remarks_en", "busRemark", "remark"
+    ).map { str(o, it) }.filter { it.isNotBlank() }.joinToString(" ")
+
+    /** 展示用備註：優先中文欄位，兼容 CTB/NLB 單一 rmk 同 MTR Bus busRemark。 */
+    private fun displayRemark(o: JSONObject): String {
+        val tc = str(o, "rmk_tc").ifBlank { str(o, "remarks_tc") }
+        val en = str(o, "rmk_en").ifBlank { str(o, "remarks_en") }
+        if (tc.isNotBlank() || en.isNotBlank()) return cleanRemark(tc, en)
+        val single = str(o, "rmk").ifBlank { str(o, "busRemark").ifBlank { str(o, "remark") } }
+        return cleanRemark(single, "")
+    }
+
+    private fun flag(v: Any?): Boolean = when (v) {
+        null -> false
+        is Boolean -> v
+        is Number -> v.toInt() != 0
+        is String -> v.trim().lowercase() in setOf("1", "true", "yes")
+        else -> false
     }
 
     internal fun cleanRemark(tc: String?, en: String?): String {
