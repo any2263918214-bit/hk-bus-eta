@@ -406,6 +406,101 @@ svg{width:20px;height:20px;display:block}
 .tp-clock{font-size:10px;color:var(--ink3);font-variant-numeric:tabular-nums}
 .tp-note{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--ink3);margin-top:9px}
 .tp-note svg{width:10px;height:10px}
+/* 逐站車程時間表：站牌面板入口 + 全高抽屜 */
+.tt-entry{width:100%;display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 11px;border:1px solid #D4E7DF;
+  border-radius:14px;background:#F8FBFA;text-align:left;box-shadow:0 1px 2px rgba(16,26,23,.035);transition:transform .15s ease,opacity .15s ease}
+[data-theme="dark"] .tt-entry{background:rgba(52,213,172,.06);border-color:rgba(52,213,172,.2)}
+.tt-entry:active{transform:scale(.985);opacity:.85}
+.tt-e-ico{width:36px;height:36px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.tt-e-ico svg{width:18px;height:18px}
+.tt-e-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tt-e-title{font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-e-sub{font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-e-go{flex:none;display:flex;align-items:center;gap:1px;font-size:12px;font-weight:800;color:var(--primary);white-space:nowrap}
+.tt-e-go svg{width:13px;height:13px}
+.tt-entry + .ride-pick{margin-top:8px}
+.tt-mask{align-items:flex-end;padding:10px 10px 0}
+@media (max-width:520px){.tt-mask{padding:8px 0 0}}
+.tt-sheet{width:100%;max-width:430px;height:min(90dvh,860px);max-height:calc(100dvh - 8px);background:var(--surface);
+  border-radius:26px 26px 0 0;padding:0;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:0 30px 70px -30px rgba(0,0,0,.62),0 0 0 1px rgba(16,26,23,.04);animation:sheetRise .26s cubic-bezier(.22,.8,.25,1)}
+.tt-handle{width:38px;height:4px;border-radius:999px;background:var(--line);margin:9px auto 4px;flex:none}
+.tt-head{display:flex;align-items:flex-start;gap:12px;padding:7px 20px 11px;flex:none}
+.tt-head-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.tt-back{width:32px;height:32px;border-radius:50%;background:var(--bg);color:var(--ink2);display:grid;place-items:center;flex:none;margin-top:1px}
+.tt-back svg{width:15px;height:15px}
+.tt-title{font-size:22px;font-weight:800;letter-spacing:-.03em;color:var(--ink);line-height:1.2}
+.tt-sub{font-size:11.5px;font-weight:600;color:var(--ink3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-close{width:34px;height:34px;border-radius:50%;background:var(--bg);color:var(--ink2);display:grid;place-items:center;flex:none}
+.tt-close svg{width:14px;height:14px}
+.tt-scroll{overflow-y:auto;overscroll-behavior:contain;padding:0 18px calc(16px + env(safe-area-inset-bottom));flex:1;min-height:0}
+.tt-origin{width:100%;display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:16px;border:1px solid var(--line);
+  background:var(--surface);box-shadow:var(--shadow-sm);text-align:left}
+.tt-origin:active{opacity:.7}
+.tt-o-ico{width:36px;height:36px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.tt-o-ico svg{width:19px;height:19px}
+.tt-o-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tt-o-lab{font-size:10.5px;font-weight:700;color:var(--ink3)}
+.tt-o-name{font-size:15px;font-weight:800;color:var(--ink);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-change{flex:none;display:inline-flex;align-items:center;gap:1px;font-size:11px;font-weight:800;color:var(--primary);
+  background:var(--primary-soft);padding:7px 10px;border-radius:999px;white-space:nowrap}
+.tt-change svg{width:11px;height:11px}
+.tt-label{font-size:12px;font-weight:800;color:var(--ink);margin:14px 2px 8px}
+.tt-deps{display:flex;gap:7px;overflow-x:auto;padding:1px 2px 4px;margin:0 -2px}
+.tt-dep{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);font-size:12.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt-dep:active{opacity:.7}
+.tt-dep.on{background:var(--primary);border-color:transparent;color:#fff;box-shadow:0 8px 18px -12px rgba(11,107,89,.85)}
+.tt-dep small{font-size:9.5px;font-weight:700;opacity:.72}
+.tt-sum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 14px;border-radius:16px;background:var(--primary-soft)}
+.tt-sum-main{font-size:17px;font-weight:800;color:var(--primary);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+.tt-sum-main small{font-size:11px;font-weight:700;margin-left:2px}
+.tt-sum-side{text-align:right;font-size:12px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums;line-height:1.25}
+.tt-sum-side small{display:block;font-size:9.5px;font-weight:600;color:var(--ink3);margin-top:2px}
+.tt-list{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:5px 14px 4px;box-shadow:var(--shadow-sm)}
+.tt-jrow{display:grid;grid-template-columns:38px 16px minmax(0,1fr) auto;column-gap:8px;align-items:start;padding:10px 0}
+.tt-jrow + .tt-jrow{border-top:1px solid var(--line)}
+.tt-time{font-size:12.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.4;padding-top:1px}
+.tt-mark{position:relative;display:flex;justify-content:center;align-self:stretch}
+.tt-mark::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 1.8px var(--ink3);margin-top:6px;z-index:1;flex:none}
+.tt-jrow:not(:last-child) .tt-mark::after{content:"";position:absolute;top:17px;bottom:-12px;left:50%;transform:translateX(-50%);width:1.5px;background:var(--line)}
+.tt-jrow.first .tt-mark::before{width:14px;height:14px;background:var(--primary);box-shadow:0 0 0 4px var(--primary-soft);margin-top:2px}
+.tt-jrow.next .tt-mark::before{background:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);width:9px;height:9px;margin-top:5px}
+.tt-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+.tt-name{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
+.tt-jrow.first .tt-name{font-weight:800}
+.tt-note-line{font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.35}
+.tt-meta{font-size:11px;font-weight:600;color:var(--ink3);line-height:1.4;text-align:right;padding-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tt-pill{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:999px;background:var(--primary-soft);color:var(--primary);
+  font-size:11px;font-weight:800;white-space:nowrap}
+.tt-tag{display:inline-flex;align-items:center;height:19px;padding:0 6px;border-radius:6px;background:var(--primary-soft);color:var(--primary);
+  font-size:10px;font-weight:800;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tt-load{display:inline-block;width:12px;height:12px;border:1.8px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:ttspin .8s linear infinite;vertical-align:-2px}
+@keyframes ttspin{to{transform:rotate(360deg)}}
+.tt-end{display:flex;align-items:center;gap:9px;margin:2px -2px 0;padding:12px 2px 9px;border-top:1px solid var(--line)}
+.tt-end-flag{width:30px;height:30px;border-radius:10px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none}
+.tt-end-flag svg{width:16px;height:16px}
+.tt-end-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tt-end-top{display:flex;align-items:baseline;gap:6px;min-width:0}
+.tt-end-top b{font-size:13px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;flex:none}
+.tt-end-top span{font-size:13px;font-weight:800;color:var(--ink);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-end-main small{font-size:10px;font-weight:600;color:var(--ink3)}
+.tt-end-total{flex:none;font-size:13px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt-foot{font-size:10.5px;line-height:1.6;color:var(--ink3);text-align:center;margin:12px 4px 2px}
+.tt-foot .tt-retry{color:var(--primary);font-weight:800;margin-left:4px}
+.tt-empty{padding:26px 10px;text-align:center;color:var(--ink3);font-size:12.5px;line-height:1.75}
+.tt-pick-list{display:flex;flex-direction:column;margin-top:2px}
+.tt-pick-row{width:100%;display:flex;align-items:center;gap:10px;padding:11px 8px;border-bottom:1px solid var(--line);text-align:left}
+.tt-pick-row:active{opacity:.65}
+.tt-pick-row.on{background:var(--primary-soft);border-radius:12px;border-bottom-color:transparent}
+.tt-pick-num{flex:none;width:31px;font-size:10.5px;font-weight:700;color:var(--ink3);font-variant-numeric:tabular-nums}
+.tt-pick-name{flex:1;min-width:0;font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.35}
+.tt-pick-tag{flex:none;font-size:10px;font-weight:800;color:var(--primary);background:var(--primary-soft);padding:3px 7px;border-radius:999px}
+.tt-pick-row.on .tt-pick-tag{background:var(--primary);color:#fff}
+.tt-pick-row.disabled{opacity:.4}
+.tt-pick-check{flex:none;width:19px;height:19px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;color:#fff}
+.tt-pick-check svg{width:11px;height:11px}
+.tt-pick-row.on .tt-pick-check{border-color:var(--primary);background:var(--primary)}
 .tl-item.current::before{content:"";position:absolute;inset:3px -12px;border-radius:13px;background:var(--primary-soft);z-index:-1}
 .tl-item.passed{opacity:.5}
 .tl-past-note{display:block;padding:0 0 12px 37px;font-size:10.5px;color:var(--ink3);letter-spacing:.02em}
@@ -4798,12 +4893,16 @@ function mountSheet(wrap){
 }
 function closeSheetNow(){
   const mask = document.querySelector('.sheet-mask');
-  if(mask) mask.remove();
+  if(mask){
+    if(mask.classList.contains('tt-mask')) ttCloseSheetState();
+    mask.remove();
+  }
 }
 function dismissSheet(){
   const mask = document.querySelector('.sheet-mask');
   if(!mask) return;
   const tok = mask.__btSheet;
+  if(mask.classList.contains('tt-mask')) ttCloseSheetState();
   if(tok && history.state && history.state.btSheet === tok){
     try{ history.back(); return; }catch(e){}
   }
@@ -5339,6 +5438,7 @@ function stopPanel(d, s, list, index, coInfo){
     + (fareTxt ? ' · ' + fareTxt : '');
   const riding = !!rideFor(d.rKey, d.bound);
   const isDest = riding && rideFor(d.rKey, d.bound).destKey === s.key;
+  const ttEntry = index < d.stops.length - 1 ? ttEntryHTML(d, index) : '';
   return '<div class="tp-card">'
     + '<div class="tp-top">'
     +   '<span class="tp-fare">' + destLine + '</span>'
@@ -5346,7 +5446,7 @@ function stopPanel(d, s, list, index, coInfo){
     +     (fav ? I.starFill : I.star) + '</button>'
     + '</div>'
     + '<div class="tp-slots">' + slots + '</div>'
-    + '<div class="tp-note">' + I.wifi + '<span>官方預報，每 20 秒更新 · ' + clockSec() + '</span></div>'
+    + ttEntry
     + (index > 0 ? '<button class="ride-pick' + (isDest ? ' off' : '') + '" data-act="ridePick" data-key="' + esc(s.key) + '" data-idx="' + index + '">'
       +   (isDest ? '取消這站的下車提醒' : (riding ? '改為在這一站下車' : '在這一站下車 · 設提醒')) + '</button>'
       : '<div class="tp-first">這是起點站，請在之後的站設下車提醒</div>')
@@ -6870,6 +6970,574 @@ function commuteRideLookup(rKey, bound, boardStop, alightStop, stops, dayCls){
   }
   return best ? {min: best.min, matched: best.matched, pattern: best.ri} : null;
 }
+/* ===================== 逐站車程時間表 =====================
+   - 班次：RNET.T（運輸署 GTFS 逐站 offset + 官方班次窗／定班時刻）
+   - 九巴／龍運逐站車程：search.kmb.hk getjtbyfromtostop（上車站 → 每個下游站）
+   - 其他營辦商：按 RNET 班次表 offset 估算，介面明示估算，不冒充官方
+   本機快取 7 日，同一組請求會合併；失敗不造數。 */
+const TT_JT_LS = 'bt.ttJt.v1';
+const TT_JT_TTL = 7 * 24 * 3600 * 1000;
+const TT = {
+  open: false, d: null, pat: null, boardIdx: -1, depList: [], depIdx: 0,
+  pick: false, secs: [], err: {}, loading: false, fail: 0, est: false,
+  sid: 0, loadSeq: 0, wrap: null, pcache: {}, cache: null, pending: {}, jfail: {},
+  paintTimer: 0, clockAt: null
+};
+function ttNow(){ return TT.clockAt === null || TT.clockAt === undefined ? Date.now() : +TT.clockAt; }
+function ttIconTimeline(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    + '<circle cx="6" cy="6" r="1.7"/><circle cx="6" cy="12" r="1.7"/><circle cx="6" cy="18" r="1.7"/>'
+    + '<path d="M11 6h7M11 12h7M11 18h4"/></svg>';
+}
+function ttIconPin(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M12 21s6-5.2 6-10.5a6 6 0 1 0-12 0C6 15.8 12 21 12 21Z"/><circle cx="12" cy="10.4" r="2"/></svg>';
+}
+function ttIconFlag(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M6 21V4M6 4h12l-2.4 3.8L18 11.6H6"/></svg>';
+}
+function ttIconClose(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.8 6.8l10.4 10.4M17.2 6.8 6.8 17.2"/></svg>';
+}
+function ttIconCheck(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+}
+function ttFindPattern(d){
+  if(!d || !d.rKey || !Array.isArray(d.stops) || d.stops.length < 2) return null;
+  if(typeof RNET === 'undefined' || !RNET || !Array.isArray(RNET.R) || !Array.isArray(RNET.T) || !Array.isArray(RNET.S)) return null;
+  const stops = d.stops;
+  const dayCls = commuteDayClass(ttNow());
+  const ck = [d.rKey, d.bound, stops.length, stops[0].key || stops[0].id, stops[stops.length - 1].key || stops[stops.length - 1].id, dayCls].join('|');
+  if(Object.prototype.hasOwnProperty.call(TT.pcache, ck)) return TT.pcache[ck];
+  const co = rco(d.rKey), no = String(d.route || rno(d.rKey) || ''), rid = rdir(d.rKey);
+  const ops = co === 'KMB' ? ['KMB', 'LWB'] : [co];
+  const wantDir = d.bound === 'I' ? '2' : '1';
+  const matchCost = function(rs, s){
+    if(!rs || !s) return null;
+    const nm = nameLike(s.name, rs[0]);
+    const rla = +rs[1], rlo = +rs[2], sla = +s.la, slo = +s.lo;
+    if(!isFinite(rla) || !isFinite(rlo) || !isFinite(sla) || !isFinite(slo)) return nm ? 120 : null;
+    const dd = distM({la: sla, lo: slo}, {la: rla, lo: rlo});
+    if(!isFinite(dd) || dd > 150) return null;
+    if(dd > 90 && !nm) return null;
+    return dd + (nm ? 0 : 70);
+  };
+  let best = null;
+  for(let ri = 0; ri < RNET.R.length; ri++){
+    const r = RNET.R[ri];
+    if(!r || ops.indexOf(r[0]) < 0 || String(r[1]) !== no || String(r[2]) !== wantDir) continue;
+    if(co === 'GMB' && rid && r[6] && String(r[6]) !== rid) continue;
+    const raw = r[4] || [];
+    if(raw.length < 2) continue;
+    let cur = 0, matched = 0, costSum = 0;
+    const map = new Array(stops.length).fill(-1);
+    for(let i = 0; i < stops.length; i++){
+      let found = -1, fcost = 0;
+      const end = Math.min(raw.length, cur + 16);
+      for(let k = cur; k < end; k++){
+        const c = matchCost(RNET.S[raw[k]], stops[i]);
+        if(c !== null){ found = k; fcost = c; break; }
+      }
+      if(found >= 0){ map[i] = found; cur = found + 1; matched++; costSum += fcost; }
+    }
+    if(matched < Math.max(2, Math.ceil(stops.length * 0.6))) continue;
+    /* 同一路線／方向可能有多個走線版本（例如平日與假日繞路不同）；優先有今日班次的版本 */
+    const ttR = RNET.T[ri];
+    const todayOk = !!(ttR && ttR[dayCls] && Array.isArray(ttR[dayCls][0]) && ttR[dayCls][0].length);
+    const score = matched + (todayOk ? 2 : 0);
+    if(!best || score > best.score || (score === best.score && matched > best.matched)
+      || (score === best.score && matched === best.matched && costSum < best.cost - 0.001)){
+      best = {ri: ri, row: r, tt: ttR, map: map, matched: matched, cost: costSum, score: score, todayOk: todayOk};
+    }
+  }
+  TT.pcache[ck] = best;
+  return best;
+}
+function ttSchedAnyOffset(pat){
+  if(!pat || !pat.tt || !Array.isArray(pat.tt)) return null;
+  const today = commuteDayClass(ttNow());
+  const sc0 = pat.tt[today];
+  if(sc0 && Array.isArray(sc0[0]) && sc0[0].length) return {sc: sc0, cls: today};
+  for(let c = 0; c < pat.tt.length; c++){
+    const sc = pat.tt[c];
+    if(sc && Array.isArray(sc[0]) && sc[0].length) return {sc: sc, cls: c};
+  }
+  return null;
+}
+function ttTodayAbs(ts){
+  const p = hkParts(ts === undefined ? ttNow() : ts);
+  return p.h * 60 + p.m + p.s / 60;
+}
+function ttClockMin(absMin, withDay){
+  let m = Math.round(absMin);
+  const day = Math.floor(m / 1440);
+  m = ((m % 1440) + 1440) % 1440;
+  const txt = pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  if(withDay && day > 0) return (day === 1 ? '明日 ' : day + ' 日後 ') + txt;
+  return txt;
+}
+function ttUpcomingAt(pat, boardIdx, limit){
+  if(!pat || !pat.tt || !pat.map) return [];
+  const pos = pat.map[boardIdx];
+  if(pos < 0) return [];
+  const now = ttNow(), nowAbs = ttTodayAbs(now), horizon = nowAbs + 16 * 60;
+  const out = [], seen = {};
+  const add = function(v){
+    if(!isFinite(v) || v < nowAbs - 0.25 || v > horizon) return;
+    const k = Math.round(v * 10);
+    if(seen[k]) return;
+    seen[k] = 1; out.push(v);
+  };
+  const ctx = [
+    {cls: commuteDayClass(now), shift: 0},
+    {cls: commuteDayClass(now - 86400000), shift: -1440},
+    {cls: commuteDayClass(now + 86400000), shift: 1440}
+  ];
+  ctx.forEach(function(c){
+    const sc = pat.tt[c.cls];
+    if(!sc) return;
+    const offs = sc[0];
+    if(!Array.isArray(offs) || !isFinite(+offs[pos])) return;
+    const off = +offs[pos];
+    const ex = sc[2] || [];
+    for(let i = 0; i < ex.length; i++) add(+ex[i] + off + c.shift);
+    const wf = sc[1] || [];
+    for(let j = 0; j + 2 < wf.length; j += 3){
+      const s = +wf[j], e = +wf[j + 1], h = +wf[j + 2];
+      if(!(h > 0) || !(e > s)) continue;
+      let dep = s + Math.max(0, Math.ceil((nowAbs - off - c.shift - s) / h - 1e-9)) * h;
+      if(dep < s) dep = s;
+      for(let n = 0; dep < e - 1e-6 && n < 1200; n++, dep += h) add(dep + off + c.shift);
+    }
+  });
+  out.sort(function(a, b){ return a - b; });
+  return out.slice(0, limit || 10);
+}
+function ttJtCache(){
+  if(!TT.cache || typeof TT.cache !== 'object'){
+    try{
+      const o = JSON.parse(localStorage.getItem(TT_JT_LS) || '{}');
+      TT.cache = (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    }catch(e){ TT.cache = {}; }
+  }
+  return TT.cache;
+}
+function ttJtGet(key){
+  const r = ttJtCache()[key];
+  if(!r || !isFinite(+r.sec) || +r.sec <= 0) return null;
+  const t = +r.t || 0;
+  return {sec: +r.sec, t: t, fresh: Date.now() - t < TT_JT_TTL};
+}
+function ttJtPut(key, sec){
+  const all = ttJtCache();
+  all[key] = {sec: Math.round(+sec), t: Date.now()};
+  const ks = Object.keys(all);
+  if(ks.length > 260){
+    ks.sort(function(a, b){ return (+all[a].t || 0) - (+all[b].t || 0); });
+    ks.slice(0, ks.length - 260).forEach(function(k){ delete all[k]; });
+  }
+  try{ localStorage.setItem(TT_JT_LS, JSON.stringify(all)); }catch(e){}
+}
+function ttSvcOf(d){
+  if(d.st) return String(d.st);
+  try{
+    const sts = serviceTypes(rno(d.rKey), d.bound);
+    return String((sts && sts[0]) || '1');
+  }catch(e){ return '1'; }
+}
+function ttPairKey(d, boardIdx, targetIdx){
+  return ['KMB', d.route || rno(d.rKey), d.bound === 'I' ? '2' : '1', ttSvcOf(d),
+    d.stops[boardIdx].seq, d.stops[targetIdx].seq].join('|');
+}
+function ttJtRequest(d, boardIdx, targetIdx, cb){
+  const s1 = +d.stops[boardIdx].seq, s2 = +d.stops[targetIdx].seq;
+  if(!isFinite(s1) || !isFinite(s2) || s1 <= 0 || s2 <= s1){ cb(0, false); return; }
+  const key = ttPairKey(d, boardIdx, targetIdx);
+  if(TT.pending[key]){ TT.pending[key].push(cb); return; }
+  TT.pending[key] = [cb];
+  const finish = function(sec, ok){
+    const list = TT.pending[key] || [];
+    delete TT.pending[key];
+    if(ok && sec > 0){ ttJtPut(key, sec); delete TT.jfail[key]; }
+    else { TT.jfail[key] = Date.now(); }
+    list.forEach(function(fn){ try{ fn(ok ? sec : 0, !!ok); }catch(e){} });
+  };
+  const url = 'https://search.kmb.hk/KMBWebSite/Function/FunctionRequest.ashx?action=getjtbyfromtostop'
+    + '&route=' + encodeURIComponent(d.route || rno(d.rKey))
+    + '&bound=' + (d.bound === 'I' ? '2' : '1')
+    + '&serviceType=' + encodeURIComponent(ttSvcOf(d))
+    + '&seq1=' + encodeURIComponent(s1) + '&seq2=' + encodeURIComponent(s2);
+  let ctrl = null;
+  try{ ctrl = new AbortController(); }catch(e){}
+  const tm = setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} }, 9000);
+  fetch(url, {method: 'GET', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(j){
+      clearTimeout(tm);
+      if(!j || j.result !== true || !j.data) throw new Error('no data');
+      const sec = +j.data.Journey_time;
+      if(!isFinite(sec) || sec <= 0) throw new Error('bad time');
+      finish(sec, true);
+    })
+    .catch(function(){ clearTimeout(tm); finish(0, false); });
+}
+function ttIsKmbOfficial(d){
+  if(!d || !d.rKey) return false;
+  const co = rco(d.rKey);
+  return (co === 'KMB' || co === 'LWB') && !!(d.route || rno(d.rKey)) && d.stops && d.stops.some(function(s){ return +s.seq > 0; });
+}
+function ttSummaryShort(sum){
+  if(!sum) return '';
+  const pre = sum.exact ? '' : '約 ';
+  const sp = sum.exact ? ' ' : '';
+  const parts = [];
+  if(isFinite(sum.nextMin)) parts.push('下一站' + sp + pre + sum.nextMin + ' 分鐘');
+  if(isFinite(sum.totalMin)) parts.push('全程' + sp + pre + sum.totalMin + ' 分鐘');
+  return parts.join(' · ');
+}
+function ttEntrySummary(d, idx, allowFetch){
+  if(!d || !d.stops || idx < 0 || idx >= d.stops.length - 1) return null;
+  const pat = ttFindPattern(d);
+  if(!pat || !pat.map || pat.map[idx] < 0) return null;
+  const lastIdx = d.stops.length - 1;
+  if(ttIsKmbOfficial(d)){
+    const sum = {ok: true, exact: true};
+    let missing = false;
+    let recNext = ttJtGet(ttPairKey(d, idx, idx + 1));
+    let recLast = lastIdx === idx + 1 ? recNext : ttJtGet(ttPairKey(d, idx, lastIdx));
+    if(recNext) sum.nextMin = Math.max(1, Math.round(recNext.sec / 60));
+    else missing = true;
+    if(recLast) sum.totalMin = Math.max(1, Math.round(recLast.sec / 60));
+    else missing = true;
+    if(allowFetch){
+      if(!recNext || !recNext.fresh) ttPreviewFetch(d, idx, idx + 1, recNext);
+      if(lastIdx !== idx + 1 && (!recLast || !recLast.fresh)) ttPreviewFetch(d, idx, lastIdx, recLast);
+    }
+    return missing && !isFinite(sum.nextMin) && !isFinite(sum.totalMin) ? null : sum;
+  }
+  const any = ttSchedAnyOffset(pat);
+  const offs = any && any.sc && any.sc[0];
+  if(!offs) return null;
+  const p0 = pat.map[idx];
+  const pn = pat.map[idx + 1], pl = pat.map[lastIdx];
+  if(!isFinite(+offs[p0])) return null;
+  const sum = {ok: true, exact: false};
+  if(pn >= 0 && isFinite(+offs[pn])) sum.nextMin = Math.max(1, Math.round(+offs[pn] - +offs[p0]));
+  if(pl >= 0 && isFinite(+offs[pl])) sum.totalMin = Math.max(1, Math.round(+offs[pl] - +offs[p0]));
+  return (isFinite(sum.nextMin) || isFinite(sum.totalMin)) ? sum : null;
+}
+function ttPreviewFetch(d, idx, targetIdx, rec){
+  const key = ttPairKey(d, idx, targetIdx);
+  const failed = TT.jfail[key] && (Date.now() - TT.jfail[key] < 60000);
+  if(TT.pending[key] || failed) return;
+  if(rec && rec.fresh) return;
+  ttJtRequest(d, idx, targetIdx, function(sec, ok){
+    if(!ok) return;
+    ttUpdateEntryDOM(d, idx);
+  });
+}
+function ttUpdateEntryDOM(d, idx){
+  if(!d || !d.stops || !d.stops[idx]) return;
+  const key = d.stops[idx].key;
+  const sum = ttEntrySummary(d, idx, false);
+  const sub = sum ? ttSummaryShort(sum) : '由這一站至總站 · 逐站一覽';
+  const buttons = document.querySelectorAll('.tt-entry');
+  for(let i = 0; i < buttons.length; i++){
+    if(buttons[i].dataset.key !== key) continue;
+    const subEl = buttons[i].querySelector('.tt-e-sub');
+    if(subEl) subEl.textContent = sub;
+  }
+}
+function ttEntryHTML(d, idx){
+  if(!d || !d.stops || idx < 0 || idx >= d.stops.length - 1) return '';
+  const pat = ttFindPattern(d);
+  if(!pat || !pat.map || pat.map[idx] < 0) return '';
+  if(!pat.tt || !pat.tt.some(function(sc){ return !!sc; })) return '';
+  const sum = ttEntrySummary(d, idx, true);
+  const sub = sum ? ttSummaryShort(sum) : '由這一站至總站 · 逐站一覽';
+  return '<button class="tt-entry" type="button" data-act="ttOpen" data-idx="' + idx + '" data-key="' + esc(d.stops[idx].key) + '">'
+    + '<span class="tt-e-ico" aria-hidden="true">' + ttIconTimeline() + '</span>'
+    + '<span class="tt-e-txt"><span class="tt-e-title">逐站車程時間表</span>'
+    + '<span class="tt-e-sub">' + esc(sub) + '</span></span>'
+    + '<span class="tt-e-go">查看' + I.chev + '</span></button>';
+}
+/* ---- 抽屜本體 ---- */
+function ttSheetSubtitle(){
+  const d = TT.d;
+  if(!d) return '';
+  const co = opOfCo(rco(d.rKey), rno(d.rKey));
+  const ci = CO_INFO[co] || CO_INFO.KMB;
+  const last = d.stops[d.stops.length - 1];
+  return ci.name + ' ' + (d.route || rno(d.rKey)) + ' · 往 ' + (last ? last.name : '');
+}
+function ttHeaderHTML(){
+  if(TT.pick){
+    return '<div class="tt-handle" aria-hidden="true"></div>'
+      + '<div class="tt-head"><div class="tt-head-main">'
+      + '<button class="tt-back" type="button" data-act="ttPickBack" aria-label="返回時間表">' + I.back + '</button>'
+      + '<div style="min-width:0"><h2 class="tt-title" id="ttTitle">選擇上車站</h2>'
+      + '<div class="tt-sub">' + esc(ttSheetSubtitle()) + '</div></div></div>'
+      + '<button class="tt-close" type="button" data-act="closeSheet" aria-label="關閉">' + ttIconClose() + '</button></div>';
+  }
+  return '<div class="tt-handle" aria-hidden="true"></div>'
+    + '<div class="tt-head"><div class="tt-head-main" style="display:block">'
+    + '<h2 class="tt-title" id="ttTitle">逐站車程時間表</h2>'
+    + '<div class="tt-sub">' + esc(ttSheetSubtitle()) + '</div></div>'
+    + '<button class="tt-close" type="button" data-act="closeSheet" aria-label="關閉">' + ttIconClose() + '</button></div>';
+}
+function ttPickerHTML(){
+  const d = TT.d;
+  if(!d) return '';
+  let rows = '';
+  const pat = TT.pat;
+  for(let i = 0; i < d.stops.length; i++){
+    const s = d.stops[i], last = i === d.stops.length - 1, on = i === TT.boardIdx;
+    const nomap = !last && (!pat || !pat.map || pat.map[i] < 0);
+    rows += '<button class="tt-pick-row' + (on ? ' on' : '') + ((last || nomap) ? ' disabled' : '') + '" type="button"'
+      + ((last || nomap) ? ' disabled' : ' data-act="ttStop" data-i="' + i + '"') + '>'
+      + '<span class="tt-pick-num">' + (i + 1) + '</span>'
+      + '<span class="tt-pick-name">' + esc(s.name) + '</span>'
+      + (last ? '<span class="tt-pick-tag">總站</span>' : (nomap ? '<span class="tt-pick-tag">未列班次表</span>' : ''))
+      + (on ? '<span class="tt-pick-tag">上車站</span>' : '')
+      + '<span class="tt-pick-check">' + (on ? ttIconCheck() : '') + '</span></button>';
+  }
+  return '<div class="tt-scroll"><div class="tt-pick-list">' + rows + '</div></div>';
+}
+function ttSheetShellHTML(){
+  return ttHeaderHTML() + '<div class="tt-scroll">'
+    + '<button class="tt-origin" type="button" data-act="ttPickOpen">'
+    +   '<span class="tt-o-ico" aria-hidden="true">' + ttIconPin() + '</span>'
+    +   '<span class="tt-o-txt"><span class="tt-o-lab">上車站</span><span class="tt-o-name">' + esc(TT.d.stops[TT.boardIdx].name) + '</span></span>'
+    +   '<span class="tt-change">第 ' + (TT.boardIdx + 1) + ' 站 · 更換' + I.chev + '</span></button>'
+    + '<div class="tt-label">選擇班次</div>'
+    + '<div class="tt-deps" id="ttDeps"></div>'
+    + '<div id="ttSum"></div><div id="ttList"></div><div id="ttFoot"></div>'
+    + '</div>';
+}
+function ttPaintSheet(){
+  if(!TT.open || !TT.wrap) return;
+  const sheet = TT.wrap.querySelector('.tt-sheet');
+  if(!sheet) return;
+  sheet.innerHTML = TT.pick ? (ttHeaderHTML() + ttPickerHTML()) : ttSheetShellHTML();
+  if(!TT.pick) ttPaintData();
+}
+function ttDepsHTML(){
+  if(!TT.depList.length) return '<span class="tt-empty" style="padding:4px 4px 8px">未來 16 小時沒有班次</span>';
+  let html = '';
+  for(let i = 0; i < TT.depList.length; i++){
+    const dep = TT.depList[i];
+    const day = Math.floor(Math.round(dep) / 1440);
+    html += '<button class="tt-dep' + (i === TT.depIdx ? ' on' : '') + '" type="button" data-act="ttDep" data-i="' + i + '">'
+      + (day > 0 ? '<small>明日</small>' : '') + ttClockMin(dep, false)
+      + (i === 0 ? '<small>下一班</small>' : '') + '</button>';
+  }
+  return html;
+}
+function ttListHTML(){
+  const d = TT.d, b = TT.boardIdx, dep = TT.depList[TT.depIdx];
+  if(dep === undefined || dep === null) return '<div class="tt-list"><div class="tt-empty">未來 16 小時沒有班次<br>可以更換上車站或稍後再試</div></div>';
+  const last = d.stops.length - 1;
+  let rows = '';
+  const boardTime = ttClockMin(dep, false);
+  rows += '<div class="tt-jrow first">'
+    + '<span class="tt-time">' + boardTime + '</span>'
+    + '<span class="tt-mark"></span>'
+    + '<span class="tt-body"><span class="tt-name">' + esc(d.stops[b].name) + '<span class="tt-tag">上車站</span></span>'
+    + '<span class="tt-note-line">由此站出發</span></span>'
+    + '<span class="tt-meta"></span></div>';
+  for(let i = b + 1; i < last; i++){
+    const sec = TT.secs[i];
+    const firstNext = i === b + 1;
+    let time = '—', meta = '';
+    if(sec !== null && sec !== undefined && isFinite(sec)){
+      time = ttClockMin(dep + sec / 60, false);
+      const prev = TT.secs[i - 1];
+      const hasPrev = prev !== null && prev !== undefined && isFinite(prev);
+      const cumMin = Math.max(1, Math.round(sec / 60));
+      const segMin = hasPrev ? Math.max(1, Math.round((sec - prev) / 60)) : cumMin;
+      const pre = TT.est ? '約 ' : ' ';
+      meta = firstNext
+        ? '<span class="tt-pill">' + (TT.est ? '下一站約 ' : '下一站 · ') + segMin + ' 分鐘</span>'
+        : '累計' + pre + cumMin + ' 分鐘 · 本段' + pre + segMin + ' 分鐘';
+    } else if(TT.loading){
+      meta = '<span class="tt-load" aria-label="讀取中"></span>';
+    } else if(TT.err[i]){
+      meta = '—';
+    }
+    rows += '<div class="tt-jrow' + (firstNext ? ' next' : '') + '">'
+      + '<span class="tt-time">' + time + '</span>'
+      + '<span class="tt-mark"></span>'
+      + '<span class="tt-body"><span class="tt-name">' + esc(d.stops[i].name) + '</span></span>'
+      + '<span class="tt-meta">' + meta + '</span></div>';
+  }
+  const lastSec = TT.secs[last];
+  const hasLast = lastSec !== null && lastSec !== undefined && isFinite(lastSec);
+  const arrTime = hasLast ? ttClockMin(dep + lastSec / 60, true) : '—';
+  const pre = TT.est ? '約 ' : '';
+  const totalTxt = hasLast ? pre + Math.max(1, Math.round(lastSec / 60)) + ' 分鐘' : (TT.loading ? '<span class="tt-load"></span>' : '—');
+  const endSub = hasLast ? ('總站 · ' + (TT.est ? '按班次表估算' : '逐站車程')) : (TT.loading ? '正在讀取逐站車程…' : '逐站車程暫時未能讀取');
+  return '<div class="tt-list">' + rows
+    + '<div class="tt-end"><span class="tt-end-flag" aria-hidden="true">' + ttIconFlag() + '</span>'
+    + '<span class="tt-end-main"><span class="tt-end-top"><b>' + arrTime + '</b><span>' + esc(d.stops[last].name) + '</span></span>'
+    + '<small>' + endSub + '</small></span>'
+    + '<span class="tt-end-total">' + totalTxt + '</span></div></div>';
+}
+function ttFootHTML(){
+  if(!TT.depList.length) return '<div class="tt-foot">班次：運輸署時間表</div>';
+  const source = TT.est ? '按班次表估算' : '九巴／龍運逐站行車時間';
+  let warn = '';
+  if(TT.fail > 0 && !TT.loading){
+    warn = '部分車站暫時未能讀取逐站車程<button class="tt-retry" type="button" data-act="ttRetry">重試</button> · ';
+  }
+  return '<div class="tt-foot">' + warn + '班次：運輸署時間表 · 車程：' + source + '（未含路面延誤）</div>';
+}
+function ttPaintData(){
+  if(!TT.open || !TT.wrap) return;
+  const deps = TT.wrap.querySelector('#ttDeps');
+  if(!deps) return;
+  const d = TT.d, b = TT.boardIdx, last = d.stops.length - 1;
+  const dep = TT.depList[TT.depIdx];
+  deps.innerHTML = ttDepsHTML();
+  const sumEl = TT.wrap.querySelector('#ttSum');
+  const listEl = TT.wrap.querySelector('#ttList');
+  const footEl = TT.wrap.querySelector('#ttFoot');
+  if(sumEl){
+    let main = '全程 —', side = '請選擇班次', sub = TT.est ? '按班次表估算' : '九巴／龍運逐站行車時間';
+    if(dep !== undefined && dep !== null){
+      const ls = TT.secs[last];
+      if(ls !== null && ls !== undefined && isFinite(ls)){
+        const mins = Math.max(1, Math.round(ls / 60));
+        main = TT.est ? ('全程約 ' + mins + ' 分鐘') : ('全程 ' + mins + ' 分鐘');
+        side = ttClockMin(dep + ls / 60, true) + ' 到達總站';
+      } else if(TT.loading){
+        main = '全程 …';
+        side = '讀取逐站車程中';
+      } else {
+        main = '全程 —';
+        side = '暫未能讀取逐站車程';
+      }
+    } else if(TT.loading){
+      main = '全程 …'; side = '讀取逐站車程中';
+    }
+    const sumHtml = '<div class="tt-sum"><div class="tt-sum-main">' + main + '</div>'
+      + '<div class="tt-sum-side">' + side + '<small>' + sub + '</small></div></div>';
+    sumEl.innerHTML = sumHtml;
+  }
+  if(listEl) listEl.innerHTML = ttListHTML();
+  if(footEl) footEl.innerHTML = ttFootHTML();
+}
+function ttPaintSoon(){
+  if(TT.paintTimer) return;
+  TT.paintTimer = setTimeout(function(){
+    TT.paintTimer = 0;
+    if(document.querySelector('.tt-sheet')) ttPaintData();
+  }, 80);
+}
+function ttLoadJourney(){
+  const d = TT.d;
+  if(!d) return;
+  const b = TT.boardIdx, last = d.stops.length - 1;
+  const sid = ++TT.loadSeq;
+  TT.secs = new Array(d.stops.length).fill(null);
+  TT.err = {};
+  TT.secs[b] = 0;
+  TT.fail = 0;
+  TT.est = !ttIsKmbOfficial(d);
+  if(TT.est){
+    const pat = TT.pat;
+    const any = ttSchedAnyOffset(pat);
+    const offs = any && any.sc && any.sc[0];
+    const p0 = pat.map[b];
+    if(offs && p0 >= 0 && isFinite(+offs[p0])){
+      for(let i = b + 1; i <= last; i++){
+        const mi = pat.map[i];
+        if(mi >= 0 && isFinite(+offs[mi])) TT.secs[i] = Math.max(0, (+offs[mi] - +offs[p0]) * 60);
+      }
+    }
+    TT.loading = false;
+    ttPaintData();
+    return;
+  }
+  const todo = [];
+  for(let i = b + 1; i <= last; i++){
+    const key = ttPairKey(d, b, i);
+    const rec = ttJtGet(key);
+    if(rec) TT.secs[i] = rec.sec;
+    const failedRecently = TT.jfail[key] && (Date.now() - TT.jfail[key] < 60000);
+    if((!rec || !rec.fresh) && !TT.pending[key] && !failedRecently) todo.push(i);
+    else if(!rec && TT.pending[key]) { /* 等 preview 請求回來 */ }
+  }
+  /* 如果有 preview 正在進行，等它的 callback 完成後再 queue 餘下 */
+  if(TT.pending && Object.keys(TT.pending).length){
+    /* 不阻塞：將尚未有 cache 的站放入 todo，重用同 key 的 pending callback */
+    for(let i = b + 1; i <= last; i++){
+      const key = ttPairKey(d, b, i);
+      if(!ttJtGet(key) && TT.pending[key] && todo.indexOf(i) < 0) todo.push(i);
+    }
+  }
+  TT.loading = todo.length > 0;
+  ttPaintData();
+  if(!todo.length) return;
+  let next = 0, active = 0, done = 0;
+  const pump = function(){
+    if(sid !== TT.loadSeq) return;
+    while(active < 5 && next < todo.length){
+      const i = todo[next++];
+      active++;
+      ttJtRequest(d, b, i, function(sec, ok){
+        active--;
+        done++;
+        if(sid === TT.loadSeq){
+          if(ok && sec > 0){ TT.secs[i] = sec; delete TT.err[i]; }
+          else if(!TT.secs[i]){ TT.err[i] = 1; TT.fail++; }
+          if(done >= todo.length){ TT.loading = false; ttPaintData(); }
+          else ttPaintSoon();
+        }
+        if(done < todo.length) pump();
+      });
+    }
+  };
+  pump();
+}
+function ttCloseSheetState(){
+  TT.open = false; TT.wrap = null; TT.loadSeq++;
+  if(TT.paintTimer){ clearTimeout(TT.paintTimer); TT.paintTimer = 0; }
+}
+function ttOpenSheet(d, idx){
+  if(!d || document.querySelector('.sheet-mask')) return;
+  if(idx < 0 || idx >= d.stops.length - 1) return;
+  const pat = ttFindPattern(d);
+  if(!pat || !pat.map || pat.map[idx] < 0) return;
+  TT.d = d; TT.pat = pat; TT.boardIdx = idx; TT.pick = false;
+  TT.depList = ttUpcomingAt(pat, idx, 10);
+  TT.depIdx = 0;
+  TT.open = true;
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet-mask tt-mask';
+  wrap.innerHTML = '<div class="sheet tt-sheet" role="dialog" aria-modal="true" aria-labelledby="ttTitle">' + ttSheetShellHTML() + '</div>';
+  TT.wrap = wrap;
+  document.body.appendChild(wrap);
+  mountSheet(wrap);
+  wrap.addEventListener('click', function(e){ if(e.target === wrap) dismissSheet(); });
+  ttLoadJourney();
+  ttPaintData();
+}
+function ttChooseStop(i){
+  if(!TT.d || i < 0 || i >= TT.d.stops.length - 1) return;
+  TT.boardIdx = i;
+  TT.pick = false;
+  TT.depList = ttUpcomingAt(TT.pat, i, 10);
+  TT.depIdx = 0;
+  ttPaintSheet();
+  ttLoadJourney();
+}
+function ttChooseDep(i){
+  if(i < 0 || i >= TT.depList.length) return;
+  TT.depIdx = i;
+  ttPaintData();
+}
+
 function commuteRow(rKey, bound){
   const rows = DB.byRoute && DB.byRoute[rKey];
   if(!rows || !rows.length) return null;
@@ -16185,6 +16853,34 @@ document.addEventListener('click', function(e){
     returnToPage('#/nearby');
   }
 
+  else if(act === 'ttOpen'){
+    const h = parseHash(), d = state.rData;
+    if(h.view !== 'route' || !d || !d.stops || !d.stops.length) return;
+    ttOpenSheet(d, +el.dataset.idx);
+  }
+  else if(act === 'ttPickOpen'){
+    if(!TT.open) return;
+    TT.pick = true;
+    ttPaintSheet();
+  }
+  else if(act === 'ttPickBack'){
+    if(!TT.open) return;
+    TT.pick = false;
+    ttPaintSheet();
+  }
+  else if(act === 'ttStop'){
+    if(!TT.open) return;
+    ttChooseStop(+el.dataset.i);
+  }
+  else if(act === 'ttDep'){
+    if(!TT.open) return;
+    ttChooseDep(+el.dataset.i);
+  }
+  else if(act === 'ttRetry'){
+    if(!TT.open) return;
+    TT.jfail = {};
+    ttLoadJourney();
+  }
   else if(act === 'ridePick'){
     const h = parseHash(), d = state.rData;
     if(h.view !== 'route' || !d) return;
@@ -17149,7 +17845,10 @@ window.addEventListener('popstate', function(){
   const mask = document.querySelector('.sheet-mask');
   if(mask && mask.__btSheet){
     const st = history.state;
-    if(!st || st.btSheet !== mask.__btSheet) mask.remove();
+    if(!st || st.btSheet !== mask.__btSheet){
+      if(mask.classList.contains('tt-mask')) ttCloseSheetState();
+      mask.remove();
+    }
   }
   if(parseHash().view === 'commute') commuteEnsureView(parseHash().params);
 });
