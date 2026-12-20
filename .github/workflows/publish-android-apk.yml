@@ -27,8 +27,8 @@ jobs:
           set -e
           dl() {
             url="$1"; out="$2"
-            for i in 1 2 3 4; do
-              if curl -4 -fsSL --http1.1 --connect-timeout 8 --max-time 45 "$url" -o "$out"; then return 0; fi
+            for i in 1 2 3 4 5; do
+              if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 300 "$url" -o "$out"; then return 0; fi
               echo "attempt $i failed for $out, retrying..."
               sleep 3
             done
