@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.38)
+      - name: Download APK and project zip (v2.12.39)
         run: |
           set -e
           dl() {
@@ -34,17 +34,17 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/ltaFd6QCxm" /tmp/nextbus-release-v2.12.38.apk
-          dl "https://aka.doubaocdn.com/s/PnsN20lyMO" /tmp/nextbus-android-v2.12.38.zip
-          echo "9e0ea7b6e90b1a87f25399b612a9a0cb15da7f286ecbe89c3c7c385f2d7e5481  /tmp/nextbus-release-v2.12.38.apk" | sha256sum -c -
-          echo "9e24a90042d82a79b4305cf169c817a3391402e15d8e7fd88dde31f5ed6d04c3  /tmp/nextbus-android-v2.12.38.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/3ZuqcJfi0R" /tmp/nextbus-release-v2.12.39.apk
+          dl "https://aka.doubaocdn.com/s/74J6Ve5O8Y" /tmp/nextbus-android-v2.12.39.zip
+          echo "a613d5c1e8cc65d340dffa7cd8dc4a839af0b4e57bf54383e1a5c5c22ebee9fc  /tmp/nextbus-release-v2.12.39.apk" | sha256sum -c -
+          echo "ab7968753dbdb2432562f6f8cf3a06b53a1a0533be0489c861799fe8432dc035  /tmp/nextbus-android-v2.12.39.zip" | sha256sum -c -
 
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.38"
+          TAG="android-v2.12.39"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.38 (Android) · 小工具收藏行改为显示「次班 N 分」" --notes "v2.12.38 调整 Android 桌面小工具收藏行：到站时间下方不再显示「預定班次」四字，改为显示「次班 N 分」（官方已回传实际到站时间戳，非估算）；预定班次数字仍用柔蓝色，标题栏全部为预定班次时仍标「預定班次」而不标「實時」，行车受阻／暂停／停止等营运备注继续显示。官方 KMB 31 戴麟趾夫人診所实测返回 3 班（均备注原定班次），次班剩余分钟有真实官方数据。JVM 单测 73 个全过，versionCode 65 / versionName 2.12.38，正式签名不变；APK 可直接覆盖安装 v2.12.37。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.39 (Android) · 小工具窄格动态字级＋时钟阶段不再误报「未能更新」" --notes "v2.12.39 修复 Android 桌面小工具 3 个边界问题：① 上车询问标题（boarding_headline）改按小工具实际宽度与系统字号动态选 26→24→22→20→18sp，11 字「需唔需要幫你搵下一班？」在窄格不再被截字；② 出门教练小字（commute_sub）按可用宽度（右栏有 ETA 时扣回右栏宽度）动态选 14.5→13.5→12.5→11.5→10.5→9.5sp，带地址的长目的地名不再截尾；③ 「上班中／休息中／下班第一班／读取下班班次」等时钟阶段右栏已不显示出门教练 ETA，出门教练 ETA 抓取失败不再让顶栏误写「未能更新」或熄灭「实时」。收藏行「次班 N 分」、预定班次柔蓝、营运备注、行数与高度计算不变。JVM 单测 78 个全过，versionCode 66 / versionName 2.12.39，正式签名不变；APK 可直接覆盖安装 v2.12.38。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.38.apk /tmp/nextbus-android-v2.12.38.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.39.apk /tmp/nextbus-android-v2.12.39.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
