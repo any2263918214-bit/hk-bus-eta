@@ -47,9 +47,9 @@ internal object WidgetLogic {
     }
 
     /**
-     * 冇出門教練時按實際版式高度計行數：固定標題區約 34dp＋每行最保守 66.18dp
-     * （v2.12.11 到站數字 36sp＋下班 N 分 15sp）＋6dp 安全距離。
-     * 110dp→1 行、180dp→2 行、239dp→3 行、305dp→4 行、371dp→5 行。
+     * 冇出門教練時按實際版式高度計行數：固定標題區約 34dp＋每行寬鬆比例 70.7dp
+     * （v2.12.45 所有狀態：到站數字 40sp＋次班 16.5sp／路線牌 50dp）＋2dp 安全距離。
+     * 107dp→1 行、178dp→2 行、249dp→3 行、319dp→4 行、390dp→5 行。
      */
     fun rowsForHeight(heightDp: Int, fontScale: Float = 1f): Int {
         if (heightDp <= 0) return 0
@@ -59,12 +59,13 @@ internal object WidgetLogic {
         return (usable / row).toInt().coerceIn(0, MAX_ROWS)
     }
 
-    /* v2.12.11：小工具實際版式高度（dp，fontScale=1 對照實機截圖量度）。
+    /* 小工具實際版式高度（dp，fontScale=1 對照實機截圖量度）。
        出門教練固定區＝卡片上下 12＋標題列 max(22, 17.6×字級)＋出門教練行（超粗判斷字 46sp/細字 15sp）≈ 112dp；
-       收藏行＝上下 3dp 留白＋max(路線牌 44dp, 中間目的地/站名, 右側 ETA 欄)。
-       右側 ETA 大字 36sp，有「下班 N 分」15sp 第二行時約 66.18dp；冇第二行時約 50dp。
-       Launcher 實際高度有機會同 options 差幾 dp，所以計算容量／填滿時都預留 FILL_SAFETY_DP。 */
-    const val FILL_SAFETY_DP = 6f
+       收藏行採 v2.12.45 所有狀態共用嘅寬鬆比例：上下 4dp 留白＋max(路線牌 50dp, 中間站名 25sp/方向 16sp, 右側 ETA 欄)。
+       右側 ETA 大字 40sp，有「次班 N 分」14.5／16.5／14.5sp 第二行時約 70.7dp；冇第二行時約 54.4dp。
+       Launcher 實際高度有機會同 options 差幾 dp，所以計算容量／填滿時預留 FILL_SAFETY_DP（v2.12.45 校準為 2dp，
+       令 4×2 110dp 仍可顯示 1 行、4×3 296dp（有出門教練）顯示 2 行）。 */
+    const val FILL_SAFETY_DP = 2f
 
     private fun safeFontScale(fontScale: Float): Float = fontScale.coerceIn(0.85f, 1.6f)
 
@@ -78,21 +79,21 @@ internal object WidgetLogic {
         return 12f + maxOf(22f, 17.6f * s)
     }
 
-    /** 收藏行實際高度（dp）：預設用最保守嘅「有第二班 ETA」情況計容量，避免裁切。 */
+    /** 收藏行實際高度（dp，v2.12.45 寬鬆比例）：預設用最保守嘅「有第二班 ETA」情況計容量，避免裁切。 */
     fun favoriteRowHeightDp(
         fontScale: Float,
         hasSecondaryEta: Boolean = true,
         hasEtaLabel: Boolean = false
     ): Float {
         val s = safeFontScale(fontScale)
-        val centerText = 42.5f * s + 1f
-        val etaNum = 42.48f * s
+        val centerText = 50.4f * s          // 站名 25sp＋2dp＋方向 16sp
+        val etaNum = 47.2f * s              // 到站大字 40sp（includeFontPadding=false）
         val etaExtra = when {
-            hasSecondaryEta -> 17.7f * s
-            hasEtaLabel -> 14.75f * s
+            hasSecondaryEta -> 19.5f * s    // 次班 16.5sp
+            hasEtaLabel -> 16.2f * s        // 營運備註 13.5sp
             else -> 0f
         }
-        return 6f + maxOf(44f, centerText, etaNum + etaExtra)
+        return 4f + maxOf(50f, centerText, etaNum + etaExtra)
     }
 
     fun footerHeightDp(fontScale: Float): Float {
@@ -115,9 +116,9 @@ internal object WidgetLogic {
 
     /**
      * 開咗「顯示出門教練」時按實際量度高度計收藏行數：
-     * 固定區約 112dp，每行收藏按最保守情況（有「下班 N 分」第二行）約 66.18dp，再預留 6dp 安全距離。
-     * v2.12.11：到站字放大到 36sp、上班中放大到 46sp 後重新校準；
-     * 185dp → 1 行、251dp → 2 行、317dp → 3 行、383dp → 4 行、449dp → 5 行；110dp／180dp → 0 行。
+     * 固定區約 112dp，每行收藏按 v2.12.45 寬鬆比例（有「次班 N 分」第二行）約 70.7dp，再預留 2dp 安全距離。
+     * 185dp → 1 行、256dp → 2 行、327dp → 3 行、397dp → 4 行、468dp → 5 行；110dp／180dp → 0 行。
+     * 4×3 常用 296dp 維持 2 行，唔會裁切放大後嘅收藏行。
      */
     fun rowsForHeightWithCommute(heightDp: Int, fontScale: Float = 1f): Int {
         if (heightDp <= 0) return 0
@@ -150,18 +151,19 @@ internal object WidgetLogic {
     }
 
     /**
-     * v2.12.44：「今日唔係通勤日」時收藏行用更寬鬆嘅閱讀比例，但超大標題完全不變。
-     * 路線牌、站名、方向、到站數字同次班字級會放大；實際字級再按闊度用 fitTextSp 動態揀，
-     * 確保長站名都唔會被 ellipsize 截字。
+     * v2.12.45：所有小組件狀態（非通勤日、趕得上／等 N 分鐘／偏緊／趕唔上、上班中、
+     * 下班第一班、上車確認／補救卡、載入／錯誤等）收藏行統一用同一套更寬鬆嘅閱讀比例；
+     * 出門教練超大標題完全不變。路線牌、站名、方向、到站數字同次班字級會放大；
+     * 實際字級再按闊度用 fitTextSp 動態揀，確保長站名都唔會被 ellipsize 截字。
      */
-    const val OFF_ROW_CHIP_WIDTH_DP = 56f
-    const val OFF_ROW_CHIP_HEIGHT_DP = 50f
-    const val OFF_ETA_NUM_SP = 40f
-    const val OFF_ETA_UNIT_SP = 17.5f
-    const val OFF_ETA_LABEL_SP = 13.5f
-    const val OFF_NEXT_LABEL_SP = 14.5f
-    const val OFF_NEXT_NUM_SP = 16.5f
-    const val OFF_NEXT_UNIT_SP = 14.5f
+    const val SPACIOUS_CHIP_WIDTH_DP = 56f
+    const val SPACIOUS_CHIP_HEIGHT_DP = 50f
+    const val SPACIOUS_ETA_NUM_SP = 40f
+    const val SPACIOUS_ETA_UNIT_SP = 17.5f
+    const val SPACIOUS_ETA_LABEL_SP = 13.5f
+    const val SPACIOUS_NEXT_LABEL_SP = 14.5f
+    const val SPACIOUS_NEXT_NUM_SP = 16.5f
+    const val SPACIOUS_NEXT_UNIT_SP = 14.5f
 
     /** 收藏行中間文字可用闊度（dp）：已扣路線牌、左距 9dp、ETA 欄左距 6dp、右欄闊度同 2dp 安全距離。 */
     fun favoriteTextWidthDp(contentWidthDp: Float, chipWidthDp: Float, etaColumnWidthDp: Float): Float {
@@ -169,10 +171,10 @@ internal object WidgetLogic {
     }
 
     /**
-     * 估算非通勤日寬鬆收藏行右側 ETA 欄闊度（dp），畀左側站名／方向預留實際闊度：
+     * 估算所有狀態共用嘅寬鬆收藏行右側 ETA 欄闊度（dp），畀左側站名／方向預留實際闊度：
      * 主班 40sp（連 17.5sp「分」）、次班 14.5／16.5／14.5sp 混合字級、備註 13.5sp。
      */
-    fun offEtaColumnWidthDp(
+    fun spaciousEtaColumnWidthDp(
         primaryText: String,
         primaryUnitVisible: Boolean,
         nextText: String?,
@@ -181,10 +183,10 @@ internal object WidgetLogic {
         unitText: String = "分"
     ): Float {
         val s = fontScale.coerceIn(0.5f, 3f)
-        val primaryW = textEm(primaryText) * OFF_ETA_NUM_SP * s +
-            if (primaryUnitVisible) 2f + textEm(unitText) * OFF_ETA_UNIT_SP * s else 0f
-        val nextW = if (nextText.isNullOrBlank()) 0f else textEm(nextText) * OFF_NEXT_NUM_SP * s
-        val labelW = if (labelText.isNullOrBlank()) 0f else textEm(labelText) * OFF_ETA_LABEL_SP * s
+        val primaryW = textEm(primaryText) * SPACIOUS_ETA_NUM_SP * s +
+            if (primaryUnitVisible) 2f + textEm(unitText) * SPACIOUS_ETA_UNIT_SP * s else 0f
+        val nextW = if (nextText.isNullOrBlank()) 0f else textEm(nextText) * SPACIOUS_NEXT_NUM_SP * s
+        val labelW = if (labelText.isNullOrBlank()) 0f else textEm(labelText) * SPACIOUS_ETA_LABEL_SP * s
         return (maxOf(primaryW, nextW, labelW) + 1f).coerceAtLeast(0f)
     }
 

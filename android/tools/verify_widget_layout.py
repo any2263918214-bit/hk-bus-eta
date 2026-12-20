@@ -34,15 +34,21 @@ def main():
     if view_count > 500:
         print(f"ERROR: too many views ({view_count} > 500)", file=sys.stderr)
         return 1
-    # v2.12.44：5 條收藏行必須用 layout_height=0dp + layout_weight=1 均分卡片剩餘高度，
-    # 令收藏行自動撐滿、唔再依賴 launcher 回報高度估算底部 padding。
+    # v2.12.45：5 條收藏行必須用 layout_height=0dp + layout_weight=1 均分卡片剩餘高度，
+    # 令所有狀態嘅收藏行自動撐滿、唔再依賴 launcher 回報高度估算底部 padding。
+    # 路線牌 XML 預設亦要係 56x50dp，確保 Android 12 以下同初始 preview 都係同一寬鬆比例。
     for i in range(1, 6):
         m = re.search(rf'<LinearLayout\s+android:id="@\+id/row{i}"[^>]*>', text, re.S)
         tag = m.group(0) if m else ""
         if 'android:layout_height="0dp"' not in tag or 'android:layout_weight="1"' not in tag:
             print(f"ERROR: row{i} must use layout_height=0dp + layout_weight=1", file=sys.stderr)
             return 1
-    print("OK: all widget layout classes are RemoteViews-compatible; rows 1-5 weighted to fill height")
+        c = re.search(rf'<TextView\s+android:id="@\+id/chip{i}"[^>]*>', text, re.S)
+        ctag = c.group(0) if c else ""
+        if 'android:layout_width="56dp"' not in ctag or 'android:layout_height="50dp"' not in ctag:
+            print(f"ERROR: chip{i} must default to 56x50dp", file=sys.stderr)
+            return 1
+    print("OK: all widget layout classes are RemoteViews-compatible; rows 1-5 weighted; chips 1-5 default 56x50dp")
     return 0
 
 if __name__ == "__main__":

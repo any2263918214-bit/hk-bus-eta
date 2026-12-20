@@ -1,14 +1,15 @@
-# 下一班 — Android 桌面小組件（v2.12.44）
+# 下一班 — Android 桌面小組件（v2.12.45）
 
 「下一班」原生 Android 外殼 + 深色煙熏毛玻璃桌面小組件，原生直連運輸署／九巴／城巴／嶼巴／綠色專線小巴／港鐵巴士官方 ETA（唔估算、唔造假班次）。
 
-## 最新版本（v2.12.44，versionCode 71）
+## 最新版本（v2.12.45，versionCode 72）
 
-- **非通勤日收藏行放大＋撐滿卡片**：只在「今日唔係通勤日」（`commuteState == "off"`）時將收藏行切換寬鬆比例——路線牌放大到 56×50dp（API 31+，舊版維持 50×44dp）、站名字級最多 25sp、方向最多 16sp、到站大字 40sp／「分」17.5sp、「次班 N 分」14.5／16.5／14.5sp；同時按實際右欄文字闊度用 `WidgetLogic.fitTextSp()` 動態揀站名／方向字級，長站名唔會被 ellipsize 截字。
-- **超大標題完全不變**：「今日唔係通勤日」維持原本 44sp 超大標題、副標題、頂欄同右欄隱藏行為，唔會縮小或改位。
-- **收藏行自動均分卡片剩餘高度**：`widget_home.xml` 的 `row1`–`row5` 改為 `layout_height="0dp"`＋`layout_weight="1"`，收藏行按實際量度高度自動撐滿、垂直居中，唔再依賴 launcher 回報高度估算底部 padding，消除「今日唔係通勤日」下方留白；每次更新亦會明確重設字級／路線牌尺寸，避免 AppWidgetHostView 重用 View 時將放大字級或 compact 字級殘留到其他狀態。
-- **回歸保護**：其餘狀態（出門教練、收藏行、上車確認／補救卡、compact 字級）字級與功能不變；v2.12.43 的補救卡佈局、同站 ETA 共用、重複提示與通知清理等修復全部保留。
-- **驗證**：JVM 單元測試 8 個測試類／**81 個全部通過**；`python3 tools/verify_widget_layout.py` **PASS（142 個 View，rows 1–5 weighted）**；`python3 tools/verify_nearby_index.py` **PASS（stops=11278 routes=3250 mtr=41）**；`verify_site.py`／`verify_ped_pilot.py`／`verify_p1.py` 全過。未做新一輪真機回歸。
+- **所有狀態收藏行統一寬鬆比例**：唔再只限「今日唔係通勤日」——等 N 分鐘／而家走／偏緊／趕唔上／上班中／休息中／下班第一班／返程未能更新／載入／錯誤／上車確認與補救卡等所有狀態，下方收藏行都用同一套放大版式：路線牌 56×50dp、站名最多 25sp、方向最多 16sp、到站大字 40sp／「分」17.5sp、「次班 N 分」14.5／16.5／14.5sp；並按實際右欄文字闊度用 `WidgetLogic.fitTextSp()` 動態揀站名／方向字級，長站名唔會被 ellipsize 截字。原本上車卡專用嘅 compact 細字收藏行已移除。
+- **出門教練超大標題完全不變**：44sp 超大判斷字、副標題、頂欄同右欄行為保持原樣，唔會縮小或改位；「今日唔係通勤日」維持右欄隱藏。
+- **收藏行自動均分卡片剩餘高度**：`widget_home.xml` 的 `row1`–`row5` 改為 `layout_height="0dp"`＋`layout_weight="1"`，路線牌 XML 預設亦改為 56×50dp（Android 12 以下及初始預覽一致），收藏行按實際量度高度自動撐滿、垂直居中；每次更新明確重設字級／路線牌尺寸，避免 AppWidgetHostView 重用 View 時殘留舊尺寸。
+- **行高容量同步校準**：收藏行寬鬆後每行預算由 66.18dp 調至 70.7dp，安全距離 6→2dp；冇出門教練：107／178／249／319／390dp → 1／2／3／4／5 行；有出門教練：185／256／327／397／468dp → 1／2／3／4／5 行（4×3 常用 296dp 維持 2 行）；上車事件模式：281／352／423／493dp → 1／2／3／4 行，避免大字收藏行被裁切。
+- **回歸保護**：v2.12.43 的補救卡佈局、同站 ETA 共用、重複提示與通知清理等修復全部保留。
+- **驗證**：JVM 單元測試 7 個測試類／**81 個全部通過**；`python3 tools/verify_widget_layout.py` **PASS（142 個 View，rows 1–5 weighted，chips 1–5 預設 56×50dp）**；`python3 tools/verify_nearby_index.py` **PASS（stops=11278 routes=3250 mtr=41）**；`verify_site.py`／`verify_ped_pilot.py`／`verify_p1.py` 全過。未做新一輪真機回歸。
 
 ## 功能總覽
 
@@ -20,7 +21,7 @@
   - 頂欄單行顯示即時紅點、標題、更新時間與圓形刷新掣；「更新於」與紅點只按呢個小工具實際顯示嘅收藏計算；有 error／unsupported 或出門教練失敗時唔顯示假「實時」。
   - 每個桌面小工具可獨立揀選要顯示嘅收藏班次及最多顯示行數（1–5 行或跟高度自動；實際行數再按高度限制）；支援多個實例，預設 4×3，可橫向／縱向調整到最小 4×2。
   - 自動行數模式按 `AppWidgetManager` 回報高度換算；空選收藏會阻止儲存並提示至少揀一個（想全部顯示就全部剔返）。
-  - 動態字級覆蓋上車卡標題、副標題、搜尋標題、完成標題、底部提示、「搵唔到」副標題，以及主卡目的地、次卡、上車站名（v2.12.43）；非通勤日收藏行站名／方向亦按右欄 ETA 實際闊度動態揀字級（v2.12.44）。
+  - 動態字級覆蓋上車卡標題、副標題、搜尋標題、完成標題、底部提示、「搵唔到」副標題，以及主卡目的地、次卡、上車站名（v2.12.43）；所有狀態收藏行站名／方向按右欄 ETA 實際闊度動態揀字級（v2.12.45）。
 - 出門教練（Pro 能力，現階段內測免費、尚未收費）：
   - 顯示「而家走／等 N 分鐘／偏緊·即刻走／趕唔上／上班中／休息中／下班第一班／返程未能更新／今日唔係通勤日／未有到站時間／未設定出門教練」等狀態。
   - 返程 ETA 失敗如實顯示「返程未能更新」，唔會誤報「休息中／冇班次」；非通勤日只顯示標題＋截止時間／目的地，右欄隱藏舊 ETA，頂欄亦唔計出門教練 ETA。
@@ -57,7 +58,7 @@
 ```bash
 cd hk-bus-eta-android
 ./gradlew testDebugUnitTest                  # JVM 單元測試（81 個）
-python3 tools/verify_widget_layout.py         # RemoteViews 佈局 View 類別校驗（142 個 View＋rows 1–5 weighted）
+python3 tools/verify_widget_layout.py         # RemoteViews 佈局 View 類別校驗（142 個 View＋rows 1–5 weighted＋chips 56×50dp）
 python3 tools/verify_nearby_index.py          # 附近站索引校驗（stops=11278 routes=3250 mtr=41）
 ./gradlew assembleRelease                     # 需要 RELEASE_KEYSTORE_* 環境變數做正式簽名
 adb install -r app/build/outputs/apk/release/app-release.apk
@@ -75,7 +76,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## 目前限制
 
-1. **v2.12.44 未做新一輪真機回歸**：本版收藏行改為 `layout_weight` 撐滿並放大非通勤日字級，已用 JVM 單元測試（81 個）、靜態佈局校驗（142 View＋rows 1–5 weighted）、附近索引校驗同 CI 構建／Release 發布鏈路驗證；桌面 Launcher 對 56×50dp 路線牌、40sp 到站字、動態字級同組件實際高度分配仍建議真機確認。
+1. **v2.12.45 未做新一輪真機回歸**：本版將寬鬆收藏行推廣至所有狀態並同步校準行高容量，已用 JVM 單元測試（81 個）、靜態佈局校驗（142 View＋rows 1–5 weighted＋chips 56×50dp）、附近索引校驗同 CI 構建／Release 發布鏈路驗證；桌面 Launcher 對所有狀態 56×50dp 路線牌、40sp 到站字、上車事件卡＋寬鬆收藏行組合（4×3 只顯示 1 行）同長站名動態字級仍建議真機確認。
 2. **精確每分鐘刷新需要「鬧鐘與提醒」權限**：Android 12+ 已宣告 `SCHEDULE_EXACT_ALARM`，Android 14+ 新安裝預設關閉；未授權時退回 inexact alarm，系統可能延遲。亮屏且進程存活期間仍由 `ACTION_TIME_TICK` 每分鐘更新。
 3. **廠商 ROM 限制**：部分品牌限制自啟動／背景執行，需在系統電池設定允許「下一班」背景活動。
 4. **前景服務通知**：下車提醒／路線追蹤進行期間會常駐通知；沒有活躍行程時服務會自動停止。

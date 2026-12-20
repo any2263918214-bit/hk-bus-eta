@@ -92,19 +92,20 @@ class BoardingLogicTest {
     @Test fun eventModeNeverClipsSecondFavouriteRowAt4x3() {
         // 真機 4×3（launcher 回報 ~296dp、實際渲染 ~245dp）：事件卡後只放 1 行收藏，禁止第二行被裁半
         assertEquals(1, BoardingLogic.rowsForEventHeight(296, 2, 1f))
-        // 320dp 先夠位放 2 行完整收藏（事件卡 205 + 安全距離 8 + 2×50 = 313）
-        assertEquals(2, BoardingLogic.rowsForEventHeight(320, 5, 1f))
+        // v2.12.45：事件模式收藏行改用寬鬆 70.7dp 後，352dp 先夠位放 2 行完整收藏
+        assertEquals(1, BoardingLogic.rowsForEventHeight(320, 5, 1f))
+        assertEquals(2, BoardingLogic.rowsForEventHeight(352, 5, 1f))
         // 4×2 高度有限：唔會強行塞到裁切
         assertEquals(0, BoardingLogic.rowsForEventHeight(250, 2, 1f))
         assertEquals(0, BoardingLogic.rowsForEventHeight(200, 2, 1f))
         // 用戶設定 maxRows=1 要尊重
         assertEquals(1, BoardingLogic.rowsForEventHeight(340, 1, 1f))
-        // 大字體時收藏行變高，296dp 仍只放 1 行（實際高度預算已跟字體上升）
-        assertEquals(1, BoardingLogic.rowsForEventHeight(296, 2, 1.5f))
+        // 大字體時收藏行變高（eventRowHeightDp(1.5)=104.05dp），296dp 冇足夠空間，寧願唔顯示收藏行
+        assertEquals(0, BoardingLogic.rowsForEventHeight(296, 2, 1.5f))
         // 任何高度都唔可以超出預算後貼邊：剩餘空間必須 >= 安全距離
-        for (h in listOf(250, 280, 296, 310, 320, 360)) {
+        for (h in listOf(250, 280, 296, 310, 320, 352, 360)) {
             val rows = BoardingLogic.rowsForEventHeight(h, 5, 1f)
-            val used = BoardingLogic.eventFixedHeightDp(1f) + rows * BoardingLogic.compactRowHeightDp(1f) + BoardingLogic.EVENT_ROW_SAFETY_DP
+            val used = BoardingLogic.eventFixedHeightDp(1f) + rows * BoardingLogic.eventRowHeightDp(1f) + BoardingLogic.EVENT_ROW_SAFETY_DP
             assertTrue("height=$h rows=$rows used=$used", used <= h + 0.01f)
         }
     }

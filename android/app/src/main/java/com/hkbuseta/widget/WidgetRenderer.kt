@@ -52,11 +52,11 @@ object WidgetRenderer {
     private const val BOARDING_CTX_BADGE_RESERVE_DP = 72f
     private const val BOARDING_PRIMARY_RIGHT_RESERVE_DP = 58f
     private val COMMUTE_SUB_SP = floatArrayOf(14.5f, 13.5f, 12.5f, 11.5f, 10.5f, 9.5f)
-    // v2.12.44：非通勤日寬鬆收藏行（超大標題不變），長文字按可用闊度逐級縮字
-    private val OFF_CHIP_SP = floatArrayOf(23.5f, 22.5f, 21.5f, 20.5f, 19.5f, 18.5f, 17.5f, 16.5f, 15.5f, 14.5f, 13.5f)
-    private val OFF_STOP_SP = floatArrayOf(25f, 24f, 23f, 22f, 21f, 20f, 19f, 18f, 17f, 16f, 15f, 14f, 13f, 12f, 11f, 10f)
-    private val OFF_DEST_SP = floatArrayOf(16f, 15.5f, 15f, 14.5f, 14f, 13.5f, 13f, 12.5f, 12f, 11.5f, 11f, 10.5f, 10f)
-    private const val OFF_TO_SP = 13f
+    // v2.12.45：所有狀態共用寬鬆收藏行（超大標題不變），長文字按可用闊度逐級縮字
+    private val SPACIOUS_CHIP_SP = floatArrayOf(23.5f, 22.5f, 21.5f, 20.5f, 19.5f, 18.5f, 17.5f, 16.5f, 15.5f, 14.5f, 13.5f)
+    private val SPACIOUS_STOP_SP = floatArrayOf(25f, 24f, 23f, 22f, 21f, 20f, 19f, 18f, 17f, 16f, 15f, 14f, 13f, 12f, 11f, 10f)
+    private val SPACIOUS_DEST_SP = floatArrayOf(16f, 15.5f, 15f, 14.5f, 14f, 13.5f, 13f, 12.5f, 12f, 11.5f, 11f, 10.5f, 10f)
+    private const val SPACIOUS_TO_SP = 13f
     private const val DEFAULT_WIDGET_WIDTH_DP = 300f
     private const val WIDGET_CARD_H_PADDING_DP = 24f
     private const val TEXT_FIT_SAFETY_DP = 4f
@@ -194,8 +194,6 @@ object WidgetRenderer {
             views.setViewVisibility(R.id.commute_div, View.GONE)
         }
         val commuteEtaSource = if (commuteConfigured) CommuteLogic.etaSourceForState(commuteState) else CommuteLogic.ETA_NONE
-        // v2.12.44：「今日唔係通勤日」先放大收藏行；超大標題、副標題同其他狀態完全不變。
-        val offSpacious = showCommute && commuteState == "off" && !eventVisible
 
         val times = ArrayList<Long>()
         displayedSnaps.forEach { times.add(it.updatedAt) }
@@ -307,15 +305,13 @@ object WidgetRenderer {
             }
         } else {
             views.setViewVisibility(R.id.widget_empty, View.GONE)
-            // v2.12.44：收藏行改用 layout_weight 均分卡片剩餘高度（widget_home.xml），
+            // v2.12.45：所有狀態嘅收藏行都用 layout_weight 均分卡片剩餘高度（widget_home.xml），
             // 唔再靠 launcher 回報高度估 padding——就算實際高度同 options 有差異，
             // 有幾多行收藏都會自動撐滿、垂直居中，消除底部大片空白。
             for (i in 0 until MAX_ROWS) {
                 if (i < shown.size) {
                     bindRow(
                         context, views, i, shown[i], snapshots[shown[i].key],
-                        compact = eventVisible,
-                        spacious = offSpacious,
                         contentWidthDp = contentWidthDp,
                         fontScale = fontScale
                     )
@@ -1129,14 +1125,14 @@ object WidgetRenderer {
         views.setTextViewTextSize(R.id.commute_dec, TypedValue.COMPLEX_UNIT_SP, fitDecSp(context, text, maxWidthDp))
     }
 
-    /** v2.12.15：「次班 N 分」拆三段——label 13.5sp Medium 82% 柔藍、number 15sp Bold 等寬 #A8D4FF、unit 13.5sp Medium。
-     * v2.12.44：非通勤日寬鬆模式可傳入更大字級（14.5／16.5／14.5sp）。 */
+    /** 「次班 N 分」拆三段——label 14.5sp Medium 82% 柔藍、number 16.5sp Bold 等寬 #A8D4FF、unit 14.5sp Medium。
+     * v2.12.45：所有狀態共用同一套寬鬆字級。 */
     private fun styledNextText(
         context: Context,
         eta: Int,
-        labelSp: Float = 13.5f,
-        numSp: Float = 15f,
-        unitSp: Float = 13.5f
+        labelSp: Float = WidgetLogic.SPACIOUS_NEXT_LABEL_SP,
+        numSp: Float = WidgetLogic.SPACIOUS_NEXT_NUM_SP,
+        unitSp: Float = WidgetLogic.SPACIOUS_NEXT_UNIT_SP
     ): CharSequence {
         val raw = context.getString(R.string.widget_next_short, eta)
         val num = eta.toString()
@@ -1166,7 +1162,7 @@ object WidgetRenderer {
         return out
     }
 
-    /** v2.12.44：API 31+ 可經 RemoteViews 改路線牌實際大小；舊版維持 XML 預設 50×44dp。 */
+    /** v2.12.45：API 31+ 可經 RemoteViews 改路線牌實際大小；舊版維持 XML 預設 56×50dp。 */
     private fun setChipBox(views: RemoteViews, chipId: Int, widthDp: Float, heightDp: Float) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             views.setViewLayoutWidth(chipId, widthDp, TypedValue.COMPLEX_UNIT_DIP)
@@ -1180,8 +1176,6 @@ object WidgetRenderer {
         index: Int,
         fav: WidgetFavorite,
         disp: WidgetDisplay?,
-        compact: Boolean = false,
-        spacious: Boolean = false,
         contentWidthDp: Float = DEFAULT_WIDGET_WIDTH_DP - WIDGET_CARD_H_PADDING_DP - TEXT_FIT_SAFETY_DP,
         fontScale: Float = 1f
     ) {
@@ -1203,47 +1197,21 @@ object WidgetRenderer {
         views.setTextViewText(STOP_IDS[index], stop)
         views.setTextViewText(TO_IDS[index], context.getString(R.string.widget_to))
 
-        // v2.12.44：每次更新都明確重設字級／路線牌尺寸，避免 AppWidgetHostView 重用 View 時
-        // 將「非通勤日」放大字級或上車卡 compact 字級殘留到其他狀態。
-        if (compact) {
-            // v2.12.19：上車確認／補救結果時收藏行用 compact 字級，4×3 可保留原本兩行收藏
-            setChipBox(views, chipId, 50f, 44f)
-            views.setTextViewTextSize(chipId, TypedValue.COMPLEX_UNIT_SP, 17.5f)
-            views.setTextViewTextSize(STOP_IDS[index], TypedValue.COMPLEX_UNIT_SP, 17.5f)
-            views.setTextViewTextSize(TO_IDS[index], TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            views.setTextViewTextSize(DEST_IDS[index], TypedValue.COMPLEX_UNIT_SP, 11.5f)
-            views.setTextViewTextSize(ETA_NUM_IDS[index], TypedValue.COMPLEX_UNIT_SP, 27f)
-            views.setTextViewTextSize(ETA_UNIT_IDS[index], TypedValue.COMPLEX_UNIT_SP, 11.5f)
-            views.setTextViewTextSize(ETA_LABEL_IDS[index], TypedValue.COMPLEX_UNIT_SP, 11f)
-            views.setTextViewTextSize(ETA_NEXT_IDS[index], TypedValue.COMPLEX_UNIT_SP, 11.5f)
-        } else if (spacious) {
-            // v2.12.44：「今日唔係通勤日」寬鬆比例：路線牌 56×50dp、字級放大；站名／方向待右欄 ETA 確定後按闊度動態揀字級
-            setChipBox(views, chipId, WidgetLogic.OFF_ROW_CHIP_WIDTH_DP, WidgetLogic.OFF_ROW_CHIP_HEIGHT_DP)
-            val chipMaxW = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                WidgetLogic.OFF_ROW_CHIP_WIDTH_DP
-            } else {
-                50f
-            }) - 8f
-            views.setTextViewTextSize(
-                chipId, TypedValue.COMPLEX_UNIT_SP,
-                WidgetLogic.fitTextSp(routeText, chipMaxW, OFF_CHIP_SP, fontScale, -0.02f)
-            )
-            views.setTextViewTextSize(TO_IDS[index], TypedValue.COMPLEX_UNIT_SP, OFF_TO_SP)
-            views.setTextViewTextSize(ETA_NUM_IDS[index], TypedValue.COMPLEX_UNIT_SP, WidgetLogic.OFF_ETA_NUM_SP)
-            views.setTextViewTextSize(ETA_UNIT_IDS[index], TypedValue.COMPLEX_UNIT_SP, WidgetLogic.OFF_ETA_UNIT_SP)
-            views.setTextViewTextSize(ETA_LABEL_IDS[index], TypedValue.COMPLEX_UNIT_SP, WidgetLogic.OFF_ETA_LABEL_SP)
-            views.setTextViewTextSize(ETA_NEXT_IDS[index], TypedValue.COMPLEX_UNIT_SP, WidgetLogic.OFF_NEXT_LABEL_SP)
-        } else {
-            setChipBox(views, chipId, 50f, 44f)
-            views.setTextViewTextSize(chipId, TypedValue.COMPLEX_UNIT_SP, 20.5f)
-            views.setTextViewTextSize(STOP_IDS[index], TypedValue.COMPLEX_UNIT_SP, 22f)
-            views.setTextViewTextSize(TO_IDS[index], TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            views.setTextViewTextSize(DEST_IDS[index], TypedValue.COMPLEX_UNIT_SP, 14.5f)
-            views.setTextViewTextSize(ETA_NUM_IDS[index], TypedValue.COMPLEX_UNIT_SP, 36f)
-            views.setTextViewTextSize(ETA_UNIT_IDS[index], TypedValue.COMPLEX_UNIT_SP, 16f)
-            views.setTextViewTextSize(ETA_LABEL_IDS[index], TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            views.setTextViewTextSize(ETA_NEXT_IDS[index], TypedValue.COMPLEX_UNIT_SP, 13.5f)
-        }
+        // v2.12.45：所有狀態（非通勤日／等 N 分鐘／趕得上／偏緊／趕唔上／上班中／下班第一班／
+        // 上車確認／補救卡／載入／錯誤等）收藏行都用同一套寬鬆比例：
+        // 路線牌 56×50dp、字級放大；站名／方向待右欄 ETA 確定後再按實際闊度動態揀字級。
+        // 每次更新都明確重設字級／路線牌尺寸，避免 AppWidgetHostView 重用 View 時殘留舊尺寸。
+        setChipBox(views, chipId, WidgetLogic.SPACIOUS_CHIP_WIDTH_DP, WidgetLogic.SPACIOUS_CHIP_HEIGHT_DP)
+        val chipMaxW = WidgetLogic.SPACIOUS_CHIP_WIDTH_DP - 8f
+        views.setTextViewTextSize(
+            chipId, TypedValue.COMPLEX_UNIT_SP,
+            WidgetLogic.fitTextSp(routeText, chipMaxW, SPACIOUS_CHIP_SP, fontScale, -0.02f)
+        )
+        views.setTextViewTextSize(TO_IDS[index], TypedValue.COMPLEX_UNIT_SP, SPACIOUS_TO_SP)
+        views.setTextViewTextSize(ETA_NUM_IDS[index], TypedValue.COMPLEX_UNIT_SP, WidgetLogic.SPACIOUS_ETA_NUM_SP)
+        views.setTextViewTextSize(ETA_UNIT_IDS[index], TypedValue.COMPLEX_UNIT_SP, WidgetLogic.SPACIOUS_ETA_UNIT_SP)
+        views.setTextViewTextSize(ETA_LABEL_IDS[index], TypedValue.COMPLEX_UNIT_SP, WidgetLogic.SPACIOUS_ETA_LABEL_SP)
+        views.setTextViewTextSize(ETA_NEXT_IDS[index], TypedValue.COMPLEX_UNIT_SP, WidgetLogic.SPACIOUS_NEXT_LABEL_SP)
 
         // 右側到站：以絕對到站時間即時計剩餘分鐘（每分鐘 tick 會重新呼叫 bindRow）。
         // 第一班過站後把仍然有效的第二班提升為主 ETA，避免顯示「—」但錯過下一班。
@@ -1325,55 +1293,44 @@ object WidgetRenderer {
         if (showSecondary && secondaryEta != null) {
             nextShown = context.getString(R.string.widget_next_short, secondaryEta)
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
-            when {
-                compact -> {
-                    views.setTextViewText(ETA_NEXT_IDS[index], nextShown)
-                }
-                spacious -> {
-                    views.setTextViewText(
-                        ETA_NEXT_IDS[index],
-                        styledNextText(
-                            context, secondaryEta,
-                            WidgetLogic.OFF_NEXT_LABEL_SP,
-                            WidgetLogic.OFF_NEXT_NUM_SP,
-                            WidgetLogic.OFF_NEXT_UNIT_SP
-                        )
-                    )
-                }
-                else -> {
-                    views.setTextViewText(ETA_NEXT_IDS[index], styledNextText(context, secondaryEta))
-                }
-            }
+            views.setTextViewText(
+                ETA_NEXT_IDS[index],
+                styledNextText(
+                    context, secondaryEta,
+                    WidgetLogic.SPACIOUS_NEXT_LABEL_SP,
+                    WidgetLogic.SPACIOUS_NEXT_NUM_SP,
+                    WidgetLogic.SPACIOUS_NEXT_UNIT_SP
+                )
+            )
             views.setTextColor(ETA_NEXT_IDS[index], ContextCompat.getColor(context, R.color.widget_eta_blue_soft))
         } else {
             views.setViewVisibility(ETA_NEXT_IDS[index], View.GONE)
         }
 
-        if (spacious) {
-            // 按實際右欄文字闊度預留，再動態揀站名／方向字級；長站名都唔會 ellipsize 截字。
-            val etaColWidth = WidgetLogic.offEtaColumnWidthDp(
-                primaryText = etaNumShown,
-                primaryUnitVisible = etaUnitShown,
-                nextText = nextShown,
-                labelText = remarkShown,
-                fontScale = fontScale,
-                unitText = context.getString(R.string.widget_eta_unit)
-            )
-            val middleWidth = WidgetLogic.favoriteTextWidthDp(
-                contentWidthDp, WidgetLogic.OFF_ROW_CHIP_WIDTH_DP, etaColWidth
-            )
-            views.setTextViewTextSize(
-                STOP_IDS[index], TypedValue.COMPLEX_UNIT_SP,
-                WidgetLogic.fitTextSp(stop, middleWidth, OFF_STOP_SP, fontScale)
-            )
-            val toText = context.getString(R.string.widget_to)
-            val toWidth = WidgetLogic.textEm(toText) * OFF_TO_SP * fontScale + 5f
-            val destWidth = (middleWidth - toWidth).coerceAtLeast(40f)
-            views.setTextViewTextSize(
-                DEST_IDS[index], TypedValue.COMPLEX_UNIT_SP,
-                WidgetLogic.fitTextSp(dest, destWidth, OFF_DEST_SP, fontScale, 0.012f)
-            )
-        }
+        // 按實際右欄文字闊度預留，再動態揀站名／方向字級；長站名都唔會 ellipsize 截字。
+        // 呢段適用於所有狀態，包括「即將／N 分」、特殊狀態「—／未能更新」同「次班 N 分」。
+        val etaColWidth = WidgetLogic.spaciousEtaColumnWidthDp(
+            primaryText = etaNumShown,
+            primaryUnitVisible = etaUnitShown,
+            nextText = nextShown,
+            labelText = remarkShown,
+            fontScale = fontScale,
+            unitText = context.getString(R.string.widget_eta_unit)
+        )
+        val middleWidth = WidgetLogic.favoriteTextWidthDp(
+            contentWidthDp, WidgetLogic.SPACIOUS_CHIP_WIDTH_DP, etaColWidth
+        )
+        views.setTextViewTextSize(
+            STOP_IDS[index], TypedValue.COMPLEX_UNIT_SP,
+            WidgetLogic.fitTextSp(stop, middleWidth, SPACIOUS_STOP_SP, fontScale)
+        )
+        val toText = context.getString(R.string.widget_to)
+        val toWidth = WidgetLogic.textEm(toText) * SPACIOUS_TO_SP * fontScale + 5f
+        val destWidth = (middleWidth - toWidth).coerceAtLeast(40f)
+        views.setTextViewTextSize(
+            DEST_IDS[index], TypedValue.COMPLEX_UNIT_SP,
+            WidgetLogic.fitTextSp(dest, destWidth, SPACIOUS_DEST_SP, fontScale, 0.012f)
+        )
 
         views.setOnClickPendingIntent(rowId, openRouteIntent(context, fav))
     }

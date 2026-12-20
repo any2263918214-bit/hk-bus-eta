@@ -284,17 +284,17 @@ internal object BoardingLogic {
         return 12f + title + context + 133f
     }
 
-    fun compactRowHeightDp(fontScale: Float = 1f): Float {
-        val s = fontScale.coerceIn(0.85f, 1.6f)
-        return 6f + maxOf(44f, 40f * s)
+    /** v2.12.45：事件模式收藏行同其他狀態一樣用寬鬆比例（路線牌 50dp、ETA 40sp＋次班 16.5sp）。 */
+    fun eventRowHeightDp(fontScale: Float = 1f): Float {
+        return WidgetLogic.favoriteRowHeightDp(fontScale)
     }
 
-    /** 事件模式（上車確認／補救結果）下顯示幾多行收藏；4×3（296dp）只保留 1 行，320dp 先保留 2 行。 */
+    /** 事件模式（上車確認／補救結果）下顯示幾多行收藏；按寬鬆行高 70.7dp 計，4×3（296dp）只保留 1 行，352dp 先保留 2 行。 */
     fun rowsForEventHeight(heightDp: Int, maxRows: Int?, fontScale: Float = 1f): Int {
         if (heightDp <= 0) return 0
         val limit = if (maxRows != null && maxRows in 1..WidgetLogic.MAX_ROWS) maxRows else WidgetLogic.MAX_ROWS
         val usable = heightDp - eventFixedHeightDp(fontScale) - EVENT_ROW_SAFETY_DP
-        val row = compactRowHeightDp(fontScale)
+        val row = eventRowHeightDp(fontScale)
         if (usable < row) return 0
         return (usable / row).toInt().coerceIn(0, limit)
     }
@@ -306,7 +306,7 @@ internal object BoardingLogic {
         fixedDp: Float = eventFixedHeightDp(fontScale)
     ): Int {
         if (heightDp <= 0 || rowCount <= 0) return 0
-        val row = compactRowHeightDp(fontScale)
+        val row = eventRowHeightDp(fontScale)
         val spare = heightDp - fixedDp - row * rowCount - EVENT_ROW_SAFETY_DP
         if (spare <= 0f) return 0
         return (spare / rowCount).toInt().coerceAtLeast(0).coerceAtMost(40)
