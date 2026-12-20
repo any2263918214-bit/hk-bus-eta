@@ -1,5 +1,17 @@
 # 更新記錄
 
+## 2026-12-20 · Worker 通勤時段門控＋非通勤日唔再顯示 ETA＋CI 單測門禁＋附近索引校驗補港鐵巴士（v2.12.41）
+
+- 背景刷新時段門控（P2-1）：`WidgetUpdateWorker` 以前只要開咗出門教練，全日每分鐘都抓去程＋返程 ETA（非通勤日、上班中、放工後照抓）；而家按通勤日＋`CommuteLogic.commuteEtaNeeds()` 門控——出門時段（未到 deadline，包含跨午夜 deadline）先抓去程，放工後（offWork 有效且大過 deadline，nowMin >= offAbs）先抓返程（有設定返程先），非通勤日／上班中兩種都唔抓，其餘狀態 Worker 唔提交通勤 ETA 任務
+- 非通勤日顯示一致：既然非通勤日唔再抓 ETA，教練卡而家只顯示「今日唔係通勤日」＋截止時間同目的地，右欄唔再留舊 ETA／「—」；頂欄亦唔再將出門教練 ETA 計入「實時／未能更新」
+- 上車生命週期（P3-2、P3-4）：Worker 早退分支之前先跑 `BoardingManager.expireIfDue()`，唔會再積壓過期上車事件；`refreshTracking()` 加咗「有冇小工具顯示出門教練」檢查，全部關閉顯示就唔再每分鐘抓追蹤 ETA
+- 同步設定摘要（P3-3）：`WidgetBridge.commuteKey` 補齊港鐵／轉乘／返程設定欄位（firstKind/firstLine/firstStation/firstDests/routeId/routeSeq/retMode/retFirstKind/retMtrLine/retMtrStation/retMtrDests 等），換線或改站即時刷新唔再被 45 秒節流拖住
+- 附近替代索引校驗（P2-3）：`tools/verify_nearby_index.py` 加返 `MTR`（港鐵巴士 41 條 pattern，官方站表），為 MTR 行補相應斷言（dest 可空、冇 GMB id、pickup/drop 唔適用），並確認來源有 MTR Bus 官方站表；腳本由失敗回復 PASS
+- CI 門禁（P3-1）：`web-sync.yml` 解壓後加跑 `verify_nearby_index.py` 同 `./gradlew testDebugUnitTest`（JDK 17＋Android platform 35）；`publish-android-apk.yml` 發布 Release 前先解壓工程 zip 跑 layout／附近索引校驗同單測，失敗就唔發布；`android-build.yml`、`pages.yml` 同步補校驗
+- 未改動：收藏行「次班 N 分」、預定班次柔藍色、營運備註、行數同高度計算、v2.12.40 嘅返程失敗態同動態字級全部不變
+- 驗證：JVM 單元測試 79 個全過（新增 `commuteEtaNeedsGatesByCommuteDayAndWindow`）；`tools/verify_widget_layout.py` 通過（142 View 全部 RemoteViews 相容）；`tools/verify_nearby_index.py` 通過（stops=11278 routes=3250 mtr=41）；APK 正式簽名證書 SHA-256 不變
+- 版本：versionCode 68／versionName 2.12.41，可直接覆蓋安裝 v2.12.40；未進行真機實測
+
 ## 2026-12-20 · 返程 ETA 失敗唔再誤報「休息中／冇班次」＋頂欄誠實狀態＋窄格判斷字＋設定頁空選保護（v2.12.40）
 
 - 出門教練放工時段（有設定返程）：官方返程 ETA 抓取失敗時，舊版當成「成功但冇班次」，會誤報「休息中／下班後暫時冇可趕上班次」或「下班第一班已過」；而家如實顯示「返程未能更新」＋「官方返程到站時間暫時未能更新，稍後會自動再試」（`CommuteLogic.decide` 新增 `retFailed` 同新狀態 `retfailed`；之前已成功釘住嘅第一班照常倒數，唔會被今次失敗蓋過）

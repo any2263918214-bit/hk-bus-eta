@@ -469,6 +469,13 @@ object WidgetRenderer {
             renderBoarding(context, views, boardingEvent, nowMs, contentWidthDp, fontScale)
             return d.state
         }
+        // v2.12.41：非通勤日 Worker 唔再抓通勤 ETA，教練卡只顯示「今日唔係通勤日」，右欄唔好留低舊 ETA／「—」
+        if (d.state == "off") {
+            hideEtaCol()
+            dec(context.getString(R.string.widget_commute_off), neutral)
+            setSub(context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
+            return d.state
+        }
         if (clockPhase) {
             when (d.state) {
                 "return" -> {

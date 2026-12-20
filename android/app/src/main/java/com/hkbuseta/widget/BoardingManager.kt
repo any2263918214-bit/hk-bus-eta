@@ -431,6 +431,8 @@ internal object BoardingManager {
      * 官方失敗／冇班次就保留上次官方結果，唔會自製時間。
      */
     fun refreshTracking(context: Context, nowMs: Long): Boolean {
+        // v2.12.41（P3-4）：所有小工具都關咗「顯示出門教練」就唔好再每分鐘抓追蹤 ETA
+        if (!WidgetStore.anyWidgetShowsCommute(context)) return false
         val ev = WidgetStore.getBoardingEvent(context) ?: return false
         if (ev.phase != BoardingLogic.PHASE_TRACKING) return false
         val snap = WidgetStore.getCommute(context)

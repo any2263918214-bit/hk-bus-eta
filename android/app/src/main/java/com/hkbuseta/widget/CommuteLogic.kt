@@ -91,10 +91,47 @@ internal object CommuteLogic {
     const val ETA_RET_FAILED = "retfailed"
 
     fun etaSourceForState(state: String): String = when (state) {
-        "working", "rest", "retloading" -> ETA_NONE
+        "off", "working", "rest", "retloading" -> ETA_NONE
         "return" -> ETA_RETURN
         "retfailed" -> ETA_RET_FAILED
         else -> ETA_MORNING
+    }
+
+    /** v2.12.41：Worker 背景抓通勤 ETA 位元旗（同 decide() 同一套日子／跨午夜／放工規則）。 */
+    const val NEED_OUTBOUND = 1
+    const val NEED_RETURN = 2
+
+    /**
+     * 呢一刻 Worker 應該抓邊啲通勤 ETA：
+     *  - 非通勤日（days 空或今日唔喺 days）→ 0（教練卡只顯示「今日唔係通勤日」，唔使抓 ETA）
+     *  - 出門時段（未到 deadlineAbs）→ NEED_OUTBOUND（去程）
+     *  - 放工後（offWork 有效、offWork > deadline 且 nowMin >= offAbs）→ NEED_RETURN（有設定返程先）
+     *  - 上班中（deadlineAbs <= nowMin < offAbs）→ 0
+     * 時間計算（包括 deadline 跨午夜、offWork 遲過 deadline 先觸發）同 decide() 完全一致。
+     */
+    fun commuteEtaNeeds(
+        deadline: String,
+        days: List<Int>,
+        offWork: String,
+        returnConfigured: Boolean,
+        wd: Int,
+        nowMin: Int
+    ): Int {
+        val dead0 = deadlineMin(deadline) ?: return 0
+        if (days.isEmpty() || (wd in 0..6 && days.indexOf(wd) == -1)) return 0
+        var deadlineAbs = dead0
+        if (nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
+        val off0 = deadlineMin(offWork)
+        var offAbs: Int? = null
+        if (off0 != null && off0 > dead0) {
+            var oa = off0
+            if (oa <= deadlineAbs) oa += 1440
+            offAbs = oa
+        }
+        var need = 0
+        if (nowMin < deadlineAbs) need = need or NEED_OUTBOUND
+        if (returnConfigured && offAbs != null && nowMin >= offAbs) need = need or NEED_RETURN
+        return need
     }
 
     /**

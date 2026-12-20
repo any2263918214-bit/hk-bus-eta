@@ -17,26 +17,41 @@ class WidgetUpdateWorker(
         if (!WidgetRefreshScheduler.isInteractive(ctx)) {
             return Result.success()
         }
+        val now = System.currentTimeMillis()
+        // v2.12.41（P3-2）：早退分支之前先處理過期上車事件，避免積壓。
+        try {
+            BoardingManager.expireIfDue(ctx, now)
+        } catch (e: Exception) {
+            Log.w("NextBusWidget", "boarding expire failed", e)
+        }
         val favorites = WidgetStore.getDisplayedFavorites(ctx)
         // v2.12：任何一個小工具開咗「顯示出門教練」而且有通勤設定，就順手抓通勤路線 ETA（最多 6 班）。
         val commute = WidgetStore.getCommute(ctx)
         val needCommute = commute != null && WidgetStore.anyWidgetShowsCommute(ctx)
-        val needRet = needCommute && commute != null && commute.returnConfigured()
+        // v2.12.41（P2-1）：按通勤日／時段門控——非通勤日、上班中、放工前後唔再無條件抓去程／返程 ETA。
+        val (wdNow, nowMinNow) = CommuteLogic.hkNow(now)
+        val needs = if (needCommute && commute != null) {
+            CommuteLogic.commuteEtaNeeds(
+                deadline = commute.deadline, days = commute.days, offWork = commute.offWork,
+                returnConfigured = commute.returnConfigured(), wd = wdNow, nowMin = nowMinNow
+            )
+        } else 0
+        val needOutbound = needCommute && (needs and CommuteLogic.NEED_OUTBOUND) != 0
+        val needRet = needCommute && (needs and CommuteLogic.NEED_RETURN) != 0
         if (favorites.isEmpty() && !needCommute) {
             WidgetRenderer.renderAll(ctx)
             return Result.success()
         }
 
-        val now = System.currentTimeMillis()
         val previous = WidgetStore.getSnapshots(ctx)
         val prevCommuteEta = WidgetStore.getCommuteEta(ctx)
         val prevRetEta = WidgetStore.getCommuteRetEta(ctx)
         // 只開同今次收藏數相稱嘅執行緒；最多 5 行時用 5 條並行，比固定 4 條更快完成亮屏即時刷新。
-        val pool = favorites.size + (if (needCommute) 1 else 0) + (if (needRet) 1 else 0)
+        val pool = favorites.size + (if (needOutbound) 1 else 0) + (if (needRet) 1 else 0)
         val executor = Executors.newFixedThreadPool(pool.coerceIn(1, 5))
         val out = ArrayList<WidgetDisplay>()
         try {
-            val commuteFuture = if (needCommute && commute != null) {
+            val commuteFuture = if (needOutbound && commute != null) {
                 executor.submit<CommuteEta> { fetchCommuteEta(commute, prevCommuteEta, now) }
             } else {
                 null
@@ -95,13 +110,14 @@ class WidgetUpdateWorker(
         try {
             val now2 = System.currentTimeMillis()
             BoardingManager.expireIfDue(ctx, now2)
-            if (commute != null) {
+            if (needCommute && commute != null) {
                 val etaNow = WidgetStore.getCommuteEta(ctx)
                 val arrivalTriggered = BoardingManager.maybeTrigger(ctx, commute, etaNow, now2)
                 if (!arrivalTriggered) {
                     BoardingManager.maybeTriggerMiss(ctx, commute, etaNow, now2)
                 }
             }
+            // v2.12.41（P3-4）：refreshTracking 內部會檢查有冇小工具顯示出門教練，關咗就唔再抓追蹤 ETA
             BoardingManager.refreshTracking(ctx, now2)
         } catch (e: Exception) {
             Log.w("NextBusWidget", "boarding state update failed", e)

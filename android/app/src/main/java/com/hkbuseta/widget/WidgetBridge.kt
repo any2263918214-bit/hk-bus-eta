@@ -31,10 +31,16 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     /** 出門教練設定摘要：用嚟判斷今次同步係咪改咗路線／站／截止時間等，需要即時抓新 ETA。 */
     private fun commuteKey(s: com.hkbuseta.widget.CommuteSnapshot?): String {
         if (s == null) return ""
+        // v2.12.41（P3-3）：補齊 MTR／轉乘／返程設定欄位，換線或改站即時刷新唔會被 45 秒節流拖住
         return listOf(
-            s.routeKey, s.bound, s.boardStop, s.boardStopId, s.routeNo, s.deadline,
-            s.offWork, s.retRouteKey, s.retBound, s.retBoardStop, s.retBoardStopId,
-            s.retWalkMin.toString(),
+            s.routeKey, s.co, s.routeNo, s.bound, s.routeId, s.routeSeq.toString(),
+            s.routeDest, s.destEn, s.boardStop, s.boardStopId, s.boardName,
+            s.deadline, s.offWork, s.mode, s.firstKind, s.firstLine, s.firstStation,
+            s.firstDests.joinToString(","),
+            s.retRouteKey, s.retCo, s.retRouteNo, s.retBound, s.retRouteId, s.retRouteSeq.toString(),
+            s.retRouteDest, s.retDestEn, s.retBoardStop, s.retBoardStopId, s.retBoardName,
+            s.retWalkMin.toString(), s.retMode, s.retFirstKind, s.retMtrLine,
+            s.retMtrStation, s.retMtrDests.joinToString(","),
             s.days.joinToString(","), s.bufferMin.toString(), s.savedAt.toString(),
             s.hasDest.toString(), s.destName
         ).joinToString("|")

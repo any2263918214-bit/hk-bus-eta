@@ -242,7 +242,7 @@ class CommuteLogicTest {
         assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("wait"))
         assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("tight"))
         assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("miss"))
-        assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("off"))
+        assertEquals(CommuteLogic.ETA_NONE, CommuteLogic.etaSourceForState("off"))
         assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("noeta"))
         assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("unset"))
         assertEquals(CommuteLogic.ETA_NONE, CommuteLogic.etaSourceForState("working"))
@@ -250,6 +250,40 @@ class CommuteLogicTest {
         assertEquals(CommuteLogic.ETA_NONE, CommuteLogic.etaSourceForState("retloading"))
         assertEquals(CommuteLogic.ETA_RETURN, CommuteLogic.etaSourceForState("return"))
         assertEquals(CommuteLogic.ETA_RET_FAILED, CommuteLogic.etaSourceForState("retfailed"))
+    }
+
+    @Test fun commuteEtaNeedsGatesByCommuteDayAndWindow() {
+        // v2.12.41（P2-1）：Worker 按通勤日／時段門控抓 ETA，同 decide() 同一套規則
+        val days = listOf(5)
+        // 出門時段（未到 deadline）：只抓去程
+        assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 7 * 60))
+        assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 8 * 60 + 59))
+        // 上班中（deadline <= now < offWork）：兩樣都唔抓
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 9 * 60))
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 12 * 60))
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 17 * 60 + 59))
+        // 放工後：只抓返程；冇設定返程就 0
+        assertEquals(CommuteLogic.NEED_RETURN, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 18 * 60))
+        assertEquals(CommuteLogic.NEED_RETURN, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 5, 23 * 60 + 59))
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", false, 5, 18 * 60))
+        // 非通勤日／days 空：整日 0
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "18:00", true, 6, 7 * 60))
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", emptyList(), "18:00", true, 5, 7 * 60))
+        // deadline 無效：0
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("", days, "18:00", true, 5, 7 * 60))
+        // offWork 唔大過 deadline 會被 ignore（同 decide 一樣）
+        assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("09:00", days, "08:00", true, 5, 8 * 60 + 30))
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("09:00", days, "08:00", true, 5, 9 * 60 + 30))
+        // 跨午夜 deadline：00:30 喺 23:00 當翌日 00:30（出門時段）；00:40 已過 deadline
+        val twoDays = listOf(5, 6)
+        assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "", true, 5, 23 * 60))
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "", true, 6, 40))
+        // 跨午夜 deadline + 放工：放工 18:00 喺翌日先觸發
+        assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "18:00", true, 5, 23 * 60))
+        assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "18:00", true, 6, 10))
+        assertEquals(0, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "18:00", true, 6, 40))
+        // 00:30 屬翌日凌晨：黃昏 18:05 其實仲係「出門時段」（趕翌日 00:30），唔係返程時段
+        assertEquals(CommuteLogic.NEED_OUTBOUND, CommuteLogic.commuteEtaNeeds("00:30", twoDays, "18:00", true, 6, 18 * 60 + 5))
     }
 
     @Test fun retFailedReportsFailureInsteadOfRest() {
