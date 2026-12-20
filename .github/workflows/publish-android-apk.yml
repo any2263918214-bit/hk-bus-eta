@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-release
+  group: android-release-v21237
   cancel-in-progress: false
 
 jobs:
@@ -25,20 +25,17 @@ jobs:
       - name: Download APK and project zip (v2.12.37)
         run: |
           set -e
-          ok=0
-          for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 240 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/kM1oJdcnrA" -o /tmp/nextbus-release-v2.12.37.apk; then ok=1; break; fi
-            echo "apk attempt $i failed, retrying..."
-            sleep 5
-          done
-          test "$ok" -eq 1
-          ok=0
-          for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 240 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/Y9VIVCw9TU" -o /tmp/nextbus-android-v2.12.37.zip; then ok=1; break; fi
-            echo "zip attempt $i failed, retrying..."
-            sleep 5
-          done
-          test "$ok" -eq 1
+          dl() {
+            url="$1"; out="$2"
+            for i in 1 2 3 4; do
+              if curl -4 -fsSL --http1.1 --connect-timeout 8 --max-time 45 "$url" -o "$out"; then return 0; fi
+              echo "attempt $i failed for $out, retrying..."
+              sleep 3
+            done
+            return 1
+          }
+          dl "https://aka.doubaocdn.com/s/NYUkI3UwQV" /tmp/nextbus-release-v2.12.37.apk
+          dl "https://aka.doubaocdn.com/s/30vyn63KXY" /tmp/nextbus-android-v2.12.37.zip
           echo "7f536b3095152edbf404965da3937488f62f2c3172a0a0c089ad5b7168e7e705  /tmp/nextbus-release-v2.12.37.apk" | sha256sum -c -
           echo "49c40ba851fa6d99e43469914151b681757a19afc9f49ede9440a86fdf3c4fb9  /tmp/nextbus-android-v2.12.37.zip" | sha256sum -c -
 
