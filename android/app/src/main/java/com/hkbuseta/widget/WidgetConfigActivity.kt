@@ -1,8 +1,11 @@
 package com.hkbuseta.widget
 
+import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.View
@@ -11,6 +14,7 @@ import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.Spinner
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
@@ -33,6 +37,24 @@ class WidgetConfigActivity : AppCompatActivity() {
     private lateinit var exactBtn: View
     private lateinit var commuteSwitch: SwitchCompat
     private var originalShowCommute = false
+    private var finishAfterPermission = false
+
+    // v2.12.43：開啟「顯示出門教練」時要求一次通知權限，畀趕不上補救提示可以推通知
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            android.widget.Toast.makeText(
+                this,
+                "未開通知：出門教練補救提示只會喺小工具顯示",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+        if (finishAfterPermission) {
+            finishAfterPermission = false
+            finishWithResult()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setResult(RESULT_CANCELED)
@@ -174,6 +196,10 @@ class WidgetConfigActivity : AppCompatActivity() {
         // 全選等同「全部收藏」，將來新增收藏都會自動顯示
         val stored = if (chosen.isEmpty() || chosen.size == favorites.size) emptyList() else chosen
         WidgetStore.saveConfig(this, appWidgetId, WidgetConfig(stored, rows, commuteSwitch.isChecked))
+        // v2.12.43：如果呢個改動令所有小工具都唔再顯示出門教練，立即收起舊事件同通知
+        try {
+            BoardingManager.cancelStale(this, WidgetStore.getCommute(this), System.currentTimeMillis())
+        } catch (e: Exception) { }
 
         try {
             WidgetRenderer.renderWidget(this, appWidgetId)
@@ -184,7 +210,23 @@ class WidgetConfigActivity : AppCompatActivity() {
         WidgetRefreshScheduler.scheduleTick(this)
         // 啱啱開／關出門教練：強制即時抓一次 ETA，唔使等 45 秒節流
         WidgetRefreshScheduler.scheduleImmediate(this, force = originalShowCommute != commuteSwitch.isChecked)
+        // v2.12.43：由關變開出門教練時要求通知權限（Android 13+；已授權會自動略過）
+        if (!originalShowCommute && commuteSwitch.isChecked &&
+            Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            try {
+                finishAfterPermission = true
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                return
+            } catch (e: Exception) {
+                finishAfterPermission = false
+            }
+        }
+        finishWithResult()
+    }
 
+    private fun finishWithResult() {
         val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         setResult(RESULT_OK, result)
         finish()

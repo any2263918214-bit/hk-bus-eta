@@ -89,17 +89,24 @@ class BoardingLogicTest {
         assertNull(BoardingLogic.deadlineAbs("bad", 7 * 60))
     }
 
-    @Test fun eventModeKeepsTwoFavouriteRowsAt4x3() {
-        // 4×3 小工具典型 296dp：上車確認／補救卡 + 原本兩行收藏都要保留
-        assertEquals(2, BoardingLogic.rowsForEventHeight(296, 2, 1f))
+    @Test fun eventModeNeverClipsSecondFavouriteRowAt4x3() {
+        // 真機 4×3（launcher 回報 ~296dp、實際渲染 ~245dp）：事件卡後只放 1 行收藏，禁止第二行被裁半
+        assertEquals(1, BoardingLogic.rowsForEventHeight(296, 2, 1f))
+        // 320dp 先夠位放 2 行完整收藏（事件卡 205 + 安全距離 8 + 2×50 = 313）
         assertEquals(2, BoardingLogic.rowsForEventHeight(320, 5, 1f))
-        // 4×2 高度有限：只夠一行或零行，唔會強行塞到裁切
-        assertEquals(1, BoardingLogic.rowsForEventHeight(250, 2, 1f))
+        // 4×2 高度有限：唔會強行塞到裁切
+        assertEquals(0, BoardingLogic.rowsForEventHeight(250, 2, 1f))
         assertEquals(0, BoardingLogic.rowsForEventHeight(200, 2, 1f))
         // 用戶設定 maxRows=1 要尊重
         assertEquals(1, BoardingLogic.rowsForEventHeight(340, 1, 1f))
-        // 大字体時內容同收藏行都變高，唔夠位就寧願唔顯示收藏，唔好裁切
-        assertEquals(0, BoardingLogic.rowsForEventHeight(296, 2, 1.5f))
+        // 大字體時收藏行變高，296dp 仍只放 1 行（實際高度預算已跟字體上升）
+        assertEquals(1, BoardingLogic.rowsForEventHeight(296, 2, 1.5f))
+        // 任何高度都唔可以超出預算後貼邊：剩餘空間必須 >= 安全距離
+        for (h in listOf(250, 280, 296, 310, 320, 360)) {
+            val rows = BoardingLogic.rowsForEventHeight(h, 5, 1f)
+            val used = BoardingLogic.eventFixedHeightDp(1f) + rows * BoardingLogic.compactRowHeightDp(1f) + BoardingLogic.EVENT_ROW_SAFETY_DP
+            assertTrue("height=$h rows=$rows used=$used", used <= h + 0.01f)
+        }
     }
 
     @Test fun detectMissMirrorsCoachOnlyWhenNoCatchableOnTimeBus() {
@@ -203,9 +210,18 @@ class BoardingLogicTest {
             tripAt = anchor1, flow = BoardingLogic.FLOW_MISS
         )
         assertFalse(BoardingLogic.shouldPromptMiss(dismissed, day, sig, anchor1))
-        assertTrue(BoardingLogic.shouldPromptMiss(dismissed, day, sig, anchor2))
+        // v2.12.43：同一日同一設定 miss 流程一經開始／取消／追蹤完，唔會再重複彈（即使 anchor 更新）
+        assertFalse(BoardingLogic.shouldPromptMiss(dismissed, day, sig, anchor2))
+        // 換日或改設定先重新容許
         assertTrue(BoardingLogic.shouldPromptMiss(dismissed, "2026-12-20", sig, anchor1))
         assertTrue(BoardingLogic.shouldPromptMiss(dismissed, day, "s2", anchor1))
+        // 到達流程（FLOW_ARRIVAL）dismiss 之後，下一班 anchor 更新仍然可以再問
+        val arrivalDismissed = BoardingEvent(
+            sig = sig, dayKey = day, phase = BoardingLogic.PHASE_DISMISSED,
+            tripAt = anchor1, flow = BoardingLogic.FLOW_ARRIVAL
+        )
+        assertFalse(BoardingLogic.shouldPromptMiss(arrivalDismissed, day, sig, anchor1))
+        assertTrue(BoardingLogic.shouldPromptMiss(arrivalDismissed, day, sig, anchor2))
     }
 
     @Test fun trackingSessionKeepsOfficialTripAndAlightStop() {
@@ -231,8 +247,8 @@ class BoardingLogicTest {
         assertEquals(TrackingSession.STAGE_PRE_BOARD, TrackingSession.normalizeStage("bogus"))
     }
 
-    @Test fun missPhasesKeepTwoFavouriteRowsAt4x3() {
-        assertEquals(2, BoardingLogic.rowsForEventHeight(296, 2, 1f))
+    @Test fun missPhasesReserveEnoughHeightAt4x3() {
+        assertEquals(1, BoardingLogic.rowsForEventHeight(296, 2, 1f))
         for (p in listOf(
             BoardingLogic.PHASE_MISS_PROMPT, BoardingLogic.PHASE_MISS_SEARCHING, BoardingLogic.PHASE_MISS_RESULT
         )) {

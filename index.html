@@ -9521,7 +9521,8 @@ function commuteRetPreview(cfg, d, nowMin, retData, firstRetAbs){
 }
 function commuteCoverRetRow(preview, context){
   const editHref = '#/commute?edit=1&part=pm';
-  const editBtn = '<button class="cmv-ret-edit" type="button" data-act="go" data-href="' + editHref + '">設定返程 ›</button>';
+  const hasRoute = !!(preview && preview.routeTxt);
+  const editBtn = '<button class="cmv-ret-edit" type="button" data-act="go" data-href="' + editHref + '">調整返程 ›</button>';
   if(preview && preview.state === 'ok'){
     const isReturn = context === 'return';
     const rightLabel = isReturn ? '放工行去站' : '最遲出門';
@@ -9535,7 +9536,8 @@ function commuteCoverRetRow(preview, context){
   }
   const state = preview ? preview.state : 'nocfg';
   let txt = '尚未設定返程';
-  let btnTxt = '設定返程 ›';
+  // v2.12.43：已設定返程路線就唔再叫「安排／設定返程」，改為「返程／調整返程」
+  let btnTxt = hasRoute ? '調整返程 ›' : '設定返程 ›';
   if(state === 'nooff'){ txt = '尚未設定下班時間'; btnTxt = '設定下班 ›'; }
   else if(state === 'loading'){ txt = '讀取班次中…'; }
   else if(state === 'err'){ txt = '下班班次更新失敗'; }
@@ -9545,7 +9547,7 @@ function commuteCoverRetRow(preview, context){
   const routeLine = preview && preview.routeTxt ? '<div class="cmv-ret-route">' + esc(preview.routeTxt) + '</div>' : '';
   return '<div class="cmv-return-row"><div class="cmv-return-left"><span class="cmv-eyebrow">下班第一班</span>'
     + '<div class="cmv-ret-time text">' + esc(txt) + '</div>' + routeLine + '</div>'
-    + '<div class="cmv-return-right"><span class="cmv-eyebrow">安排</span>'
+    + '<div class="cmv-return-right"><span class="cmv-eyebrow">' + (hasRoute ? '返程' : '安排') + '</span>'
     + '<button class="cmv-ret-edit big" type="button" data-act="go" data-href="' + editHref + '">' + btnTxt + '</button></div></div>';
 }
 function cmjClock(absMin){
@@ -10985,6 +10987,8 @@ function commuteSaveDraft(){
   state.cmAcc = null;
   state.commuteMapPage = part === 'pm' ? 'pm' : 'am';
   if(window.__widgetSyncSoon) window.__widgetSyncSoon(true);
+  // v2.12.43：儲存 Pro 通勤設定時要求一次通知權限（出門教練補救提示用；已授權／非 Android 會自動略過）
+  try{ if(typeof askNativeNotification === 'function') askNativeNotification(); }catch(e){}
   go('#/commute');
   toast(part === 'pm' ? '已儲存下班設定' : '已儲存上班設定');
 }

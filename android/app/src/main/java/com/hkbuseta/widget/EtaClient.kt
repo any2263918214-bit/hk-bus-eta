@@ -48,12 +48,17 @@ object EtaClient {
      * 網絡／接口錯誤回傳 null；官方話冇班次回傳空 list。
      */
     fun fetchList(fav: WidgetFavorite, limit: Int = 6): List<Long>? {
-        val res = fetchDetailed(fav) ?: return null
-        return res.arrivals.map { it.at }.sorted().take(limit.coerceIn(1, 12))
+        val lim = limit.coerceIn(1, 12)
+        val res = fetchDetailed(fav, lim) ?: return null
+        return res.arrivals.map { it.at }.sorted().take(lim)
     }
 
-    /** 小工具用：保留官方備註與預定班次標記，最多回傳 2 班。 */
-    fun fetchDetailed(fav: WidgetFavorite): EtaResult? {
+    /**
+     * 小工具用：保留官方備註與預定班次標記。
+     * v2.12.43：新增 [limit]（預設 2）；出門教練同收藏同站時可以一次抓 6 班共用，
+     * 唔使對同一個官方站點並行打兩次而出現「一邊有班次、一邊暫無班次」嘅不一致。
+     */
+    fun fetchDetailed(fav: WidgetFavorite, limit: Int = 2): EtaResult? {
         val co = fav.co.trim().uppercase()
         if (!supports(co)) return null
         val stopId = fav.stopId.trim()
@@ -67,8 +72,19 @@ object EtaClient {
             "MTR" -> fetchMtrBus(fav, now)
             else -> null
         } ?: return null
-        val sorted = raw.arrivals.sortedBy { it.at }.take(2)
+        val sorted = raw.arrivals.sortedBy { it.at }.take(limit.coerceIn(1, 12))
         return EtaResult(sorted, raw.note)
+    }
+
+    /** 同站同線同方向嘅請求合併鍵；唔支援／資料不足回 null（唔會錯誤共用）。 */
+    internal fun shareKey(fav: WidgetFavorite): String? {
+        val co = fav.co.trim().uppercase()
+        if (!supports(co)) return null
+        val stopId = fav.stopId.trim()
+        val routeNo = fav.routeNo.trim().uppercase()
+        if (stopId.isBlank() || routeNo.isBlank()) return null
+        val bound = fav.bound.trim().uppercase().ifBlank { "O" }
+        return "$co|$stopId|$routeNo|$bound"
     }
 
     /**

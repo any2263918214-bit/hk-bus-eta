@@ -26,4 +26,25 @@ class EtaClientTest {
         assertEquals("Scheduled", EtaClient.cleanRemark("", " Scheduled "))
         assertEquals(10, EtaClient.cleanRemark("123456789012345", "").length)
     }
+
+
+    @Test fun shareKeyMergesCoachAndFavoriteOnlyForSameStopRouteDirection() {
+        fun fav(co: String, stopId: String, routeNo: String, bound: String) = WidgetFavorite(
+            key = "k", routeKey = "r", co = co, routeNo = routeNo, bound = bound,
+            stopKey = "", stopId = stopId, stopName = "", dest = "", destEn = "",
+            routeId = "", routeSeq = 0, href = "", walkMin = null, walkDist = null
+        )
+        // 出門教練同收藏同一站、同一線、同一方向 → 同一合併鍵，只打一次官方 ETA
+        assertEquals(
+            EtaClient.shareKey(fav("KMB", "S1", "31", "O")),
+            EtaClient.shareKey(fav("kmb", " S1 ", "31", "o"))
+        )
+        // 方向唔同／路線唔同／站唔同／唔支援營辦商 → 唔可以合併
+        assertFalse(EtaClient.shareKey(fav("KMB", "S1", "31", "O")) == EtaClient.shareKey(fav("KMB", "S1", "31", "I")))
+        assertFalse(EtaClient.shareKey(fav("KMB", "S1", "31", "O")) == EtaClient.shareKey(fav("KMB", "S1", "31A", "O")))
+        assertFalse(EtaClient.shareKey(fav("KMB", "S1", "31", "O")) == EtaClient.shareKey(fav("KMB", "S2", "31", "O")))
+        assertEquals(null, EtaClient.shareKey(fav("FOO", "S1", "31", "O")))
+        assertEquals(null, EtaClient.shareKey(fav("KMB", " ", "31", "O")))
+        assertEquals(null, EtaClient.shareKey(fav("KMB", "S1", " ", "O")))
+    }
 }

@@ -1,5 +1,18 @@
 # 更新記錄
 
+## 2026-12-20 · 真機實測修復：補救卡唔裁切＋同站 ETA 共用＋長文字動態字級＋重複提示／殘留通知清理（v2.12.43）
+
+- 桌面小工具補救卡／追蹤卡佈局（P0）：真機 4×3 小工具喺 235 結果卡見到第二條收藏被裁半行。`BoardingLogic.eventFixedHeightDp()` 改為按最壞情況事件內容（標題列＋上車站資訊＋結果卡主卡／次卡／按鈕 = 約 205dp）＋8dp 安全距離計算；`rowsForEventHeight()` 喺 launcher 回報 296dp 時只保留 1 行收藏、320dp 先保留 2 行，`eventContentHeightDp()`／`fillEventRowExtraPaddingDp()` 同步改用實際內容高度，唔會再因額外留白撐爆卡片
+- 出門教練／收藏同站 ETA 一致（P1）：`WidgetUpdateWorker` 對同一 `(營辦商, 站, 路線, 方向)` 只發一次官方 ETA 請求，出門教練同收藏共用同一份結果（`EtaClient.fetchDetailed(fav, limit)` 可一次抓 6 班、`EtaClient.shareKey()` 產生合併鍵）；唔會再出現教練有「6 分／15:54」但同一站收藏「— 暫無班次」嘅矛盾
+- 長文字唔再截字（P1）：`boarding_primary_line2`（預計 HH:mm 到目的地）、`boarding_secondary_text`（次卡）同 `boarding_stop`／`boarding_dir` 全部接入 `WidgetLogic.fitTextSp()` 動態字級；次卡文字唔再重複目的地，改為「同線下一班／附近替代 路線 · N 分到站 · HH:mm 到」；上車站名太長時只顯示上車站，落車站由主卡「預計 HH:mm 到目的地」表達
+- 趕不上提示唔重複打擾＋文案準確（P2）：同一日／同一設定嘅 `FLOW_MISS` 流程一經開始（包括取消、搜尋結果、結束追蹤）當日唔再重複彈 60 秒提示；到達流程（`FLOW_ARRIVAL`）維持舊行為。`MISS_PROMPT` 副標題按 `ev.reason` 區分：`arrive_late` 顯示「HH:mm 班到目的地會遲過 deadline」，`too_soon` 才顯示「班次追唔到」
+- 通知欄殘留清理（P2）：`BoardingManager.cancelStale()` 喺非通勤日／上班中／休息／改通勤設定／關閉出門教練／換日時收起舊事件 alarm、追蹤狀態同通知（通知 id 9419）；`WidgetUpdateWorker`、`WidgetBridge.sync`、`WidgetConfigActivity` 都會觸發
+- 通知權限引導（P2）：儲存 Pro 通勤設定（網頁 `commuteSaveDraft` → `askNativeNotification()`）同小工具由關變開「顯示出門教練」時要求一次 Android 13+ 通知權限；拒絕時明確提示出門教練補救提示只會喺小工具顯示
+- 文案重複修正（P2）：小工具「休息中」唔再配「已過下班趕車時間 · 休息中」；「下班第一班」副標題改為「HH:mm 到站 · 仲有 N 分鐘」；App 已設定返程時按鈕改為「調整返程 ›」、眉題改為「返程」
+- 斷網時返程倒數唔再扮實時（P3）：返程 ETA 更新失敗但仍有上次確認首班時，小工具改顯示「上次確認 HH:mm 到站 · 未能更新」＋右欄「—／截至 HH:mm」，唔再繼續倒數
+- 驗證：JVM 單元測試 80 個全過（新增 `shareKeyMergesCoachAndFavoriteOnlyForSameStopRouteDirection`，更新事件高度／重複提示斷言）；`tools/verify_widget_layout.py` 通過（142 View 全部 RemoteViews 相容）；`tools/verify_nearby_index.py` 通過（stops=11278 routes=3250 mtr=41）；`verify_site.py`／`verify_ped_pilot.py`／`verify_p1.py` 全過
+- 版本：versionCode 70／versionName 2.12.43，可直接覆蓋安裝 v2.12.42；未做新一輪真機回歸
+
 ## 2026-12-20 · 附近搜尋實時時鐘＋死碼清理＋README 對齊＋上車卡提示動態字級（v2.12.42）
 
 - 附近搜尋實時時鐘（P3-5）：`NearbySearch.findBest()` 以前由頭到尾都用啟動時嘅 `nowMs`——如果網絡慢或者跨午夜，最後評估官方 ETA 時可能用咗過期時間，把已經到站嘅班次當成仲趕得切；而家截止時間檢查、逐個站抓 ETA 傳入嘅時間、以及評估每個官方 ETA 都用 `clock()` 當刻實時時間（預設 `System.currentTimeMillis()`，單測可注入固定時鐘），`BoardingSearchWorker` 呼叫時唔再傳舊 `nowMs`

@@ -485,6 +485,27 @@ internal object BoardingManager {
         BoardingNotifier.cancel(context)
     }
 
+    /**
+     * v2.12.43：設定改動／換日／非出門時段／關閉出門教練時，收起舊事件 alarm、追蹤狀態同通知欄殘留提示。
+     * 只喺真正唔應該再有事件嗰陣先清；出門時段內同一設定嘅進行中事件唔受影響。
+     */
+    fun cancelStale(context: Context, snap: CommuteSnapshot?, nowMs: Long) {
+        val ev = WidgetStore.getBoardingEvent(context)
+        val activeWindow = WidgetStore.anyWidgetShowsCommute(context) && isOutboundWindow(snap, nowMs)
+        if (ev == null) {
+            if (!activeWindow) BoardingNotifier.cancel(context)
+            return
+        }
+        val sigStale = snap == null || ev.sig != sigOf(snap)
+        val dayStale = ev.dayKey != CommuteLogic.hkDateKey(nowMs)
+        if (!activeWindow || sigStale || dayStale) {
+            cancelAlarm(context)
+            BoardingNotifier.cancel(context)
+            WidgetStore.saveBoardingEvent(context, null)
+            WidgetStore.saveTracking(context, null)
+        }
+    }
+
     /** 供 BoardingSearchWorker／refreshTracking 抓指定路線官方實時 ETA；失敗回 null（唔用舊／假資料）。 */
     fun fetchTrackedEtas(ev: BoardingEvent, trip: BoardingTrip): List<Long>? {
         return try {

@@ -28,6 +28,12 @@ class WidgetUpdateWorker(
         // v2.12：任何一個小工具開咗「顯示出門教練」而且有通勤設定，就順手抓通勤路線 ETA（最多 6 班）。
         val commute = WidgetStore.getCommute(ctx)
         val needCommute = commute != null && WidgetStore.anyWidgetShowsCommute(ctx)
+        // v2.12.43：非通勤日／上班中／休息／改設定／關閉出門教練時，收起殘留 alarm 同通知欄舊提示
+        try {
+            BoardingManager.cancelStale(ctx, commute, now)
+        } catch (e: Exception) {
+            Log.w("NextBusWidget", "boarding stale cleanup failed", e)
+        }
         // v2.12.41（P2-1）：按通勤日／時段門控——非通勤日、上班中、放工前後唔再無條件抓去程／返程 ETA。
         val (wdNow, nowMinNow) = CommuteLogic.hkNow(now)
         val needs = if (needCommute && commute != null) {
@@ -51,8 +57,25 @@ class WidgetUpdateWorker(
         val executor = Executors.newFixedThreadPool(pool.coerceIn(1, 5))
         val out = ArrayList<WidgetDisplay>()
         try {
-            val commuteFuture = if (needOutbound && commute != null) {
+            // v2.12.43：出門教練同收藏如果係同一個 (營辦商, 站, 路線, 方向)，只打一次官方 ETA，
+            // 兩邊共用同一份結果，避免並行兩次請求其中一次回空而一邊顯示班次、一邊「暫無班次」。
+            val commuteFav = if (needOutbound && commute != null) commuteFavorite(commute) else null
+            val sharedFav = commuteFav?.takeIf { EtaClient.supports(it.co) && it.stopId.isNotBlank() && EtaClient.shareKey(it) != null }
+            val sharedKey = sharedFav?.let { EtaClient.shareKey(it) }
+            val commuteFuture = if (needOutbound && commute != null && sharedFav == null) {
                 executor.submit<CommuteEta> { fetchCommuteEta(commute, prevCommuteEta, now) }
+            } else {
+                null
+            }
+            val sharedFuture = if (sharedFav != null) {
+                executor.submit<EtaClient.EtaResult?> {
+                    try {
+                        EtaClient.fetchDetailed(sharedFav, 6)
+                    } catch (e: Exception) {
+                        Log.w("NextBusWidget", "shared commute/favorite ETA failed", e)
+                        null
+                    }
+                }
             } else {
                 null
             }
@@ -61,9 +84,13 @@ class WidgetUpdateWorker(
             } else {
                 null
             }
-            val futures = favorites.map { fav ->
-                fav to executor.submit<WidgetDisplay> {
-                    fetchDisplay(fav, previous[fav.key], now)
+            val futures = favorites.mapNotNull { fav ->
+                if (sharedKey != null && EtaClient.shareKey(fav) == sharedKey) {
+                    null
+                } else {
+                    fav to executor.submit<WidgetDisplay> {
+                        fetchDisplay(fav, previous[fav.key], now)
+                    }
                 }
             }
             for ((fav, future) in futures) {
@@ -76,6 +103,37 @@ class WidgetUpdateWorker(
                         key = fav.key, eta1 = null, eta2 = null,
                         verdict = "error", updatedAt = previous[fav.key]?.updatedAt ?: 0L
                     ))
+                }
+            }
+            if (sharedFuture != null && sharedFav != null && sharedKey != null) {
+                val sharedRes = try {
+                    sharedFuture.get()
+                } catch (e: Exception) {
+                    Log.w("NextBusWidget", "shared ETA future failed", e)
+                    null
+                }
+                if (sharedRes != null) {
+                    WidgetStore.saveCommuteEta(
+                        ctx,
+                        CommuteEta(
+                            etasAt = sharedRes.arrivals.map { it.at }.sorted().take(6),
+                            updatedAt = now, failed = false
+                        )
+                    )
+                } else {
+                    WidgetStore.saveCommuteEta(
+                        ctx,
+                        CommuteEta(
+                            etasAt = emptyList(),
+                            updatedAt = prevCommuteEta?.updatedAt ?: 0L,
+                            failed = true
+                        )
+                    )
+                }
+                for (fav in favorites) {
+                    if (EtaClient.shareKey(fav) == sharedKey) {
+                        out.add(displayFromResult(fav, sharedRes, previous[fav.key], now))
+                    }
                 }
             }
             if (commuteFuture != null) {
@@ -91,7 +149,7 @@ class WidgetUpdateWorker(
                     val eta = retFuture.get()
                     if (eta != null) WidgetStore.saveCommuteRetEta(ctx, eta)
                 } catch (e: Exception) {
-                    Log.w("NextBusWidget", "commute return eta future failed", e)
+                    Log.w("NextBusWidget", "ret future failed", e)
                 }
             }
         } finally {
@@ -128,6 +186,24 @@ class WidgetUpdateWorker(
         return Result.success()
     }
 
+    private fun commuteFavorite(snap: CommuteSnapshot): WidgetFavorite = WidgetFavorite(
+        key = "commute",
+        routeKey = snap.routeKey,
+        co = snap.co,
+        routeNo = snap.routeNo,
+        bound = snap.bound,
+        stopKey = snap.boardStop,
+        stopId = snap.boardStopId,
+        stopName = snap.boardName,
+        dest = snap.routeDest,
+        destEn = snap.destEn,
+        routeId = snap.routeId,
+        routeSeq = snap.routeSeq,
+        href = "",
+        walkMin = null,
+        walkDist = null
+    )
+
     /** 用通勤設定砌一個臨時 WidgetFavorite，交給 EtaClient 抓官方實時 ETA（最多 6 班）。 */
     private fun fetchCommuteEta(snap: CommuteSnapshot, prev: CommuteEta?, now: Long): CommuteEta {
         if (snap.firstKind == "mtr") {
@@ -144,23 +220,7 @@ class WidgetUpdateWorker(
             if (!supported) return CommuteEta(emptyList(), now, failed = true)
             return CommuteEta(etasAt = emptyList(), updatedAt = prev?.updatedAt ?: 0L, failed = true)
         }
-        val fav = WidgetFavorite(
-            key = "commute",
-            routeKey = snap.routeKey,
-            co = snap.co,
-            routeNo = snap.routeNo,
-            bound = snap.bound,
-            stopKey = snap.boardStop,
-            stopId = snap.boardStopId,
-            stopName = snap.boardName,
-            dest = snap.routeDest,
-            destEn = snap.destEn,
-            routeId = snap.routeId,
-            routeSeq = snap.routeSeq,
-            href = "",
-            walkMin = null,
-            walkDist = null
-        )
+        val fav = commuteFavorite(snap)
         val supported = EtaClient.supports(snap.co) && snap.boardStopId.isNotBlank()
         val res = if (supported) {
             try {
@@ -248,6 +308,16 @@ class WidgetUpdateWorker(
             Log.w("NextBusWidget", "native ETA failed for ${fav.key}", e)
             null
         }
+        return displayFromResult(fav, result, prev, now)
+    }
+
+    /** 將一份官方 EtaClient.EtaResult 轉成收藏行快照；result=null 明確標 error，唔用舊 ETA 扮實時。 */
+    private fun displayFromResult(
+        fav: WidgetFavorite,
+        result: EtaClient.EtaResult?,
+        prev: WidgetDisplay?,
+        now: Long
+    ): WidgetDisplay {
         if (result == null) {
             // 官方接口失敗／離線：保留原本最後成功時間，明確標 error，唔用舊 ETA、唔用網頁舊快照扮實時
             return WidgetDisplay(

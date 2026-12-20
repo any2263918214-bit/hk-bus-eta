@@ -20,6 +20,12 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
         if (count < 0) return false
         val after = WidgetStore.getFavorites(appContext)
         val commuteChanged = beforeCommute != commuteKey(WidgetStore.getCommute(appContext))
+        // v2.12.43：通勤設定一改，舊出門教練事件同通知即刻收起，避免殘留上一個設定嘅提示
+        if (commuteChanged) {
+            try {
+                BoardingManager.cancelStale(appContext, WidgetStore.getCommute(appContext), System.currentTimeMillis())
+            } catch (e: Exception) { }
+        }
         WidgetRenderer.renderAll(appContext)
         WidgetRefreshScheduler.ensurePeriodic(appContext)
         WidgetRefreshScheduler.scheduleTick(appContext)

@@ -55,7 +55,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) {
-            Toast.makeText(applicationContext, "未開通知：下車提醒只能喺 App 內顯示", Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, "未開通知：下車提醒同出門教練補救提示只會喺 App／小工具顯示", Toast.LENGTH_LONG).show()
         }
     }
 

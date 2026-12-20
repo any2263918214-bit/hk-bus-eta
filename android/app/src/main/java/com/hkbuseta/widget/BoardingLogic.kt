@@ -240,12 +240,14 @@ internal object BoardingLogic {
 
     /**
      * 係咪應該開「趕不上」60 秒詢問：
-     *  - 任何進行中／已完成事件都唔打斷；
-     *  - 已 dismiss 咗嘅舊 miss anchor 唔會重複問，下一班都追唔到（anchor 更新）先再問；
+     *  - 同一日、同一設定下，miss 流程一經開始（包括用戶取消、搜尋/追蹤完結）就唔會再重複彈；
+     *    真機實測見過 15:57 結束追蹤後 15:58 再彈一次，造成同一程車重複打擾；
+     *  - 到達流程（FLOW_ARRIVAL）保留舊行為：dismiss 舊班之後，下一班追唔到（anchor 更新）可以再問；
      *  - 不同日／不同設定立即重新判斷。
      */
     fun shouldPromptMiss(event: BoardingEvent?, dayKey: String, sig: String, anchorAt: Long): Boolean {
         if (event == null || event.sig != sig || event.dayKey != dayKey) return true
+        if (event.flow == FLOW_MISS) return false
         return when (event.phase) {
             PHASE_PROMPT, PHASE_SEARCHING, PHASE_SAME_NEXT, PHASE_ALT_FOUND, PHASE_NO_ALT, PHASE_TRACKING,
             PHASE_BOARDED_CONFIRMED, PHASE_BOARDED_PRESUMED,
@@ -265,10 +267,21 @@ internal object BoardingLogic {
         else -> false
     }
 
-    /** 小工具事件模式固定高度預算（dp，fontScale=1）：標題列＋卡片留白＋上車／補救內容區。 */
+    /** 收藏行之間同底部預留安全距離；4×3 小工具實測 launcher 回報高度大過真正渲染高度，唔可以食到貼邊。 */
+    const val EVENT_ROW_SAFETY_DP = 8f
+
+    /**
+     * 小工具事件模式最壞情況固定高度預算（dp）：
+     * 卡片上下留白 12＋標題列（22 或字體高度）＋上車站資訊 35/字體高度
+     * ＋結果卡（主卡 56＋次卡 5+27＋按鈕 6+34＋上邊距 5 = 133）。
+     * 真機 4×3（launcher 回報約 296dp、實際渲染約 245dp）曾因為只預算 182dp 而錯放 2 行收藏，
+     * 第二行被裁半；改用最壞情況 205dp 左右＋8dp 安全距離後，296dp 只放 1 行，320dp 先放 2 行。
+     */
     fun eventFixedHeightDp(fontScale: Float = 1f): Float {
         val s = fontScale.coerceIn(0.85f, 1.6f)
-        return 18f + maxOf(20f, 17.6f * s) + 144f * s
+        val title = maxOf(22f, 17.6f * s)
+        val context = maxOf(35f, 29.5f * s + 1f)
+        return 12f + title + context + 133f
     }
 
     fun compactRowHeightDp(fontScale: Float = 1f): Float {
@@ -276,11 +289,11 @@ internal object BoardingLogic {
         return 6f + maxOf(44f, 40f * s)
     }
 
-    /** 事件模式（上車確認／補救結果）下顯示幾多行收藏；4×3（296dp）可保留 2 行。 */
+    /** 事件模式（上車確認／補救結果）下顯示幾多行收藏；4×3（296dp）只保留 1 行，320dp 先保留 2 行。 */
     fun rowsForEventHeight(heightDp: Int, maxRows: Int?, fontScale: Float = 1f): Int {
         if (heightDp <= 0) return 0
         val limit = if (maxRows != null && maxRows in 1..WidgetLogic.MAX_ROWS) maxRows else WidgetLogic.MAX_ROWS
-        val usable = heightDp - eventFixedHeightDp(fontScale) - 4f
+        val usable = heightDp - eventFixedHeightDp(fontScale) - EVENT_ROW_SAFETY_DP
         val row = compactRowHeightDp(fontScale)
         if (usable < row) return 0
         return (usable / row).toInt().coerceIn(0, limit)
@@ -294,24 +307,21 @@ internal object BoardingLogic {
     ): Int {
         if (heightDp <= 0 || rowCount <= 0) return 0
         val row = compactRowHeightDp(fontScale)
-        val spare = heightDp - fixedDp - row * rowCount - 4f
+        val spare = heightDp - fixedDp - row * rowCount - EVENT_ROW_SAFETY_DP
         if (spare <= 0f) return 0
         return (spare / rowCount).toInt().coerceAtLeast(0).coerceAtMost(40)
     }
 
-    /** 各事件狀態實際內容高度（dp，fontScale=1），用嚟將多出高度平均分到收藏行、避免底部空白。 */
+    /** 各事件狀態實際內容高度（dp，fontScale=1），用嚟將多出高度平均分到收藏行、避免底部空白或裁切。 */
     fun eventContentHeightDp(phase: String, fontScale: Float = 1f): Float {
         val s = fontScale.coerceIn(0.85f, 1.6f)
         val base = when (phase) {
             PHASE_PROMPT, PHASE_MISS_PROMPT -> 186f
-            PHASE_MISS_SEARCHING -> 170f
-            PHASE_MISS_RESULT -> 187f
-            PHASE_SEARCHING -> 170f
-            PHASE_SAME_NEXT -> 174f
-            PHASE_ALT_FOUND, PHASE_TRACKING -> 187f
-            PHASE_NO_ALT -> 170f
-            PHASE_BOARDED_CONFIRMED, PHASE_BOARDED_PRESUMED -> 110f
-            else -> 186f
+            PHASE_MISS_SEARCHING, PHASE_SEARCHING -> 174f
+            PHASE_MISS_RESULT, PHASE_SAME_NEXT, PHASE_ALT_FOUND, PHASE_TRACKING -> 204f
+            PHASE_NO_ALT -> 184f
+            PHASE_BOARDED_CONFIRMED, PHASE_BOARDED_PRESUMED -> 142f
+            else -> 204f
         }
         return 1f + (base - 1f) * s
     }
