@@ -35,6 +35,7 @@
     <string name="widget_config_auto">跟小工具高度自動</string>
     <string name="widget_config_rows_n">最多 %1$d 行</string>
     <string name="widget_config_save">完成</string>
+    <string name="widget_config_need_pick">請至少揀一個收藏（想全部顯示就全部剔返）</string>
 
     <!-- v2.12：同一個小工具頂部可選嗰行「出門教練」（Pro 能力，目前內測免費） -->
     <string name="widget_commute_go">而家走</string>
@@ -53,6 +54,7 @@
     <string name="widget_commute_rest">休息中</string>
     <string name="widget_commute_return">下班第一班</string>
     <string name="widget_commute_retloading">讀取下班班次…</string>
+    <string name="widget_commute_retfailed">返程未能更新</string>
     <string name="widget_commute_sub_working">已到返工時間 %1$s</string>
     <string name="widget_commute_sub_working_off">已到返工時間 %1$s · 下班 %2$s</string>
     <string name="widget_commute_sub_rest_passed">下班第一班已過 · 今日通勤結束</string>
@@ -60,6 +62,7 @@
     <string name="widget_commute_sub_rest_none">下班後暫時冇可趕上班次</string>
     <string name="widget_commute_sub_rest_nocfg">未設定下班／放學返程</string>
     <string name="widget_commute_sub_retloading">正在查詢下班返程到站時間…</string>
+    <string name="widget_commute_sub_retfailed">官方返程到站時間暫時未能更新，稍後會自動再試</string>
     <string name="widget_commute_sub_return">下班第一班 %1$s 到站 · 仲有 %2$d 分鐘</string>
     <string name="widget_commute_sub_return_soon">下班第一班 %1$s 到站 · 即將到站</string>
     <string name="widget_commute_sub_deadline">%1$s 前到 %2$s</string>

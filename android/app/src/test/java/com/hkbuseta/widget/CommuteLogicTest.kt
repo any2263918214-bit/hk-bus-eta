@@ -25,9 +25,10 @@ class CommuteLogicTest {
         offWork: String = "",
         retEtasIn: List<Int>? = null,
         retWalkMin: Int? = null,
-        firstReturnAbs: Int? = null
+        firstReturnAbs: Int? = null,
+        retFailed: Boolean = false
     ) = CommuteLogic.decide(deadline, days, bufferMin, wd, nowMin, etasIn, walkMin, rideMin,
-        postWalkMin, hasDest, hasReturn, offWork, retEtasIn, retWalkMin, firstReturnAbs)
+        postWalkMin, hasDest, hasReturn, offWork, retEtasIn, retWalkMin, firstReturnAbs, retFailed)
 
     @Test fun deadlineParsing() {
         assertEquals(540, CommuteLogic.deadlineMin("09:00"))
@@ -235,33 +236,64 @@ class CommuteLogicTest {
         assertEquals(10, r.chosenEtaMin)
     }
 
-    @Test fun isClockPhaseMatchesDecideForWorkingAndOffDays() {
-        // 通勤日（星期五 wd=5）、09:00 deadline：09:00 起「上班中」屬時鐘階段
-        assertFalse(CommuteLogic.isClockPhase("09:00", listOf(5), "", 5, 8 * 60 + 59))
-        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "", 5, 9 * 60))
-        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "", 5, 23 * 60))
-        // 唔係通勤日：decide 係 off（照顯示 ETA），唔算時鐘階段
-        assertFalse(CommuteLogic.isClockPhase("09:00", listOf(1, 2, 3, 4), "", 5, 9 * 60 + 30))
-        assertFalse(CommuteLogic.isClockPhase("09:00", emptyList(), "", 5, 9 * 60 + 30))
-        // deadline 無效：decide 係 unset，唔算
-        assertFalse(CommuteLogic.isClockPhase("", listOf(5), "", 5, 10 * 60))
-        assertFalse(CommuteLogic.isClockPhase("25:00", listOf(5), "", 5, 10 * 60))
+    @Test fun etaSourceForStateMapsClockReturnAndFailure() {
+        // v2.12.40：頂欄「實時／未能更新」追蹤邊個 ETA 來源，要同實際顯示一致
+        assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("go"))
+        assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("wait"))
+        assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("tight"))
+        assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("miss"))
+        assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("off"))
+        assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("noeta"))
+        assertEquals(CommuteLogic.ETA_MORNING, CommuteLogic.etaSourceForState("unset"))
+        assertEquals(CommuteLogic.ETA_NONE, CommuteLogic.etaSourceForState("working"))
+        assertEquals(CommuteLogic.ETA_NONE, CommuteLogic.etaSourceForState("rest"))
+        assertEquals(CommuteLogic.ETA_NONE, CommuteLogic.etaSourceForState("retloading"))
+        assertEquals(CommuteLogic.ETA_RETURN, CommuteLogic.etaSourceForState("return"))
+        assertEquals(CommuteLogic.ETA_RET_FAILED, CommuteLogic.etaSourceForState("retfailed"))
     }
 
-    @Test fun isClockPhaseCoversRestAndReturnAfterOffWork() {
-        // 09:00 deadline、18:00 放工：09:00 前係出門時段（唔算），09:00 起上班中，18:00 後放工時段（都算時鐘階段）
-        assertFalse(CommuteLogic.isClockPhase("09:00", listOf(5), "18:00", 5, 8 * 60 + 59))
-        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "18:00", 5, 9 * 60))
-        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "18:00", 5, 17 * 60 + 59))
-        assertTrue(CommuteLogic.isClockPhase("09:00", listOf(5), "18:00", 5, 18 * 60))
-        // offWork 唔大過 deadline 會被 ignore（同 decide 一樣）：08:30 仲未到 09:00 而且 08:00 唔算放工
-        assertFalse(CommuteLogic.isClockPhase("09:00", listOf(5), "08:00", 5, 8 * 60 + 30))
-        // 跨午夜 deadline：00:30 嘅 deadline 喺 18:00 後當翌日 00:30
-        assertFalse(CommuteLogic.isClockPhase("00:30", listOf(5), "", 5, 23 * 60))
-        assertTrue(CommuteLogic.isClockPhase("00:30", listOf(5), "", 5, 40))
-        // 放工前後：deadline 08:00、offWork 22:00，22:00 起屬放工後時鐘階段
-        assertFalse(CommuteLogic.isClockPhase("08:00", listOf(5), "22:00", 5, 7 * 60 + 59))
-        assertTrue(CommuteLogic.isClockPhase("08:00", listOf(5), "22:00", 5, 22 * 60))
-        assertTrue(CommuteLogic.isClockPhase("08:00", listOf(5), "22:00", 5, 23 * 60))
+    @Test fun retFailedReportsFailureInsteadOfRest() {
+        // 放工後返程 ETA 抓取失敗，未確認到第一班之前唔可以扮「休息中／冇班次」
+        val base = decide(
+            deadline = "09:00", days = listOf(5), wd = 5, nowMin = 18 * 60 + 1,
+            hasReturn = true, offWork = "18:00", retEtasIn = emptyList(),
+            retWalkMin = 0, retFailed = true
+        )
+        assertEquals("retfailed", base.state)
+        assertEquals("ret_failed", base.reason)
+        // 對照：同一情況但官方成功而真係冇班次，先係休息中
+        val none = decide(
+            deadline = "09:00", days = listOf(5), wd = 5, nowMin = 18 * 60 + 1,
+            hasReturn = true, offWork = "18:00", retEtasIn = emptyList(), retWalkMin = 0
+        )
+        assertEquals("rest", none.state)
+        assertEquals("ret_none", none.reason)
+        // 過咗 readyAt+60 分鐘：以前會變 ret_late（都係休息中），失敗時照報 retfailed
+        val lateFailed = decide(
+            deadline = "09:00", days = listOf(5), wd = 5, nowMin = 18 * 60 + 61,
+            hasReturn = true, offWork = "18:00", retEtasIn = emptyList(),
+            retWalkMin = 0, retFailed = true
+        )
+        assertEquals("retfailed", lateFailed.state)
+        // 已經釘住咗第一班（之前成功抓到）就照用，唔會被今次失敗蓋過
+        val pinned = decide(
+            deadline = "09:00", days = listOf(5), wd = 5, nowMin = 18 * 60 + 1,
+            hasReturn = true, offWork = "18:00", retEtasIn = emptyList(),
+            retWalkMin = 0, firstReturnAbs = 18 * 60 + 10, retFailed = true
+        )
+        assertEquals("return", pinned.state)
+        assertEquals(9, pinned.retWaitMin)
+        // 未設定返程 / 上班中唔受 retFailed 影響
+        val nocfg = decide(
+            deadline = "09:00", days = listOf(5), wd = 5, nowMin = 18 * 60 + 1,
+            hasReturn = false, offWork = "18:00", retFailed = true
+        )
+        assertEquals("rest", nocfg.state)
+        assertEquals("ret_nocfg", nocfg.reason)
+        val working = decide(
+            deadline = "09:00", days = listOf(5), wd = 5, nowMin = 9 * 60 + 30,
+            hasReturn = true, offWork = "18:00", retEtasIn = emptyList(), retFailed = true
+        )
+        assertEquals("working", working.state)
     }
 }

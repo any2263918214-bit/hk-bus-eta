@@ -79,22 +79,22 @@ internal object CommuteLogic {
     }
 
     /**
-     * v2.12.39：判斷呢一刻出門教練係唔係「時鐘階段」——上班中／休息中／下班第一班／讀取下班班次。
-     * 條件同 decide() 完全一致（通勤日、deadline 跨午夜、offWork 觸發放工時段），但唔需要 ETA；
-     * 呢啲階段小工具右欄唔顯示出門教練 ETA，所以頂欄「實時／未能更新」唔應該計佢嘅抓取成敗。
+     * v2.12.40：小工具頂欄「實時／未能更新」要追蹤邊個 ETA 來源（同 bindCommute 實際顯示一致）。
+     *  - morning：出門時段右欄顯示朝早 ETA（或 boarding 卡用同一份官方 ETA）
+     *  - return：放工後「下班第一班」右欄倒數（用返程 ETA）
+     *  - retfailed：放工後返程 ETA 抓取失敗（唔可以扮「今日冇車」）
+     *  - none：上班中／休息中／讀取下班班次等，右欄冇顯示任何 ETA，唔應該影響頂欄誠實狀態
      */
-    fun isClockPhase(deadline: String, days: List<Int>, offWork: String, wd: Int, nowMin: Int): Boolean {
-        val dead0 = deadlineMin(deadline) ?: return false
-        if (days.isEmpty() || (wd in 0..6 && days.indexOf(wd) == -1)) return false
-        var deadlineAbs = dead0
-        if (nowMin >= 18 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
-        val off0 = deadlineMin(offWork)
-        if (off0 != null && off0 > dead0) {
-            var oa = off0
-            if (oa <= deadlineAbs) oa += 1440
-            if (nowMin >= oa) return true
-        }
-        return nowMin >= deadlineAbs
+    const val ETA_NONE = "none"
+    const val ETA_MORNING = "morning"
+    const val ETA_RETURN = "return"
+    const val ETA_RET_FAILED = "retfailed"
+
+    fun etaSourceForState(state: String): String = when (state) {
+        "working", "rest", "retloading" -> ETA_NONE
+        "return" -> ETA_RETURN
+        "retfailed" -> ETA_RET_FAILED
+        else -> ETA_MORNING
     }
 
     /**
@@ -117,7 +117,8 @@ internal object CommuteLogic {
         offWork: String = "",
         retEtasIn: List<Int>? = null,
         retWalkMin: Int? = null,
-        firstReturnAbs: Int? = null
+        firstReturnAbs: Int? = null,
+        retFailed: Boolean = false
     ): Result {
         val base = Result()
         val dead0 = deadlineMin(deadline) ?: return base
@@ -148,6 +149,8 @@ internal object CommuteLogic {
             if (retEtasIn != null) rt = rt.copy(retEtas = uniqRet.take(6))
             var firstAbs: Int? = if (firstReturnAbs != null && firstReturnAbs >= readyAt) firstReturnAbs else null
             if (firstAbs == null) {
+                /* v2.12.40：返程 ETA 抓取失敗 ≠ 今日冇可趕班次；未確認到第一班之前如實報失敗，唔好扮「休息中」 */
+                if (retFailed) return rt.copy(state = "retfailed", reason = "ret_failed")
                 if (retEtasIn == null) return rt.copy(state = "retloading", reason = "retloading")
                 if (nowMin > readyAt + 60) return rt.copy(state = "rest", reason = "ret_late")
                 for (m in uniqRet) {

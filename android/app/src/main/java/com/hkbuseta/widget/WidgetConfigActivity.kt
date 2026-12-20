@@ -166,6 +166,11 @@ class WidgetConfigActivity : AppCompatActivity() {
     private fun saveAndFinish() {
         val rows = rowsSpinner.selectedItemPosition.coerceIn(0, 5)
         val chosen = favorites.filter { selectedKeys.contains(it.key) }.map { it.key }
+        // v2.12.40：全部唔揀唔再靜靜當成「全部收藏」（儲存空集合嘅原意係全部）；要顯示全部就全部剔返
+        if (favorites.isNotEmpty() && chosen.isEmpty()) {
+            android.widget.Toast.makeText(this, R.string.widget_config_need_pick, android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
         // 全選等同「全部收藏」，將來新增收藏都會自動顯示
         val stored = if (chosen.isEmpty() || chosen.size == favorites.size) emptyList() else chosen
         WidgetStore.saveConfig(this, appWidgetId, WidgetConfig(stored, rows, commuteSwitch.isChecked))

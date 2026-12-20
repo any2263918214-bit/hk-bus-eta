@@ -1,5 +1,16 @@
 # 更新記錄
 
+## 2026-12-20 · 返程 ETA 失敗唔再誤報「休息中／冇班次」＋頂欄誠實狀態＋窄格判斷字＋設定頁空選保護（v2.12.40）
+
+- 出門教練放工時段（有設定返程）：官方返程 ETA 抓取失敗時，舊版當成「成功但冇班次」，會誤報「休息中／下班後暫時冇可趕上班次」或「下班第一班已過」；而家如實顯示「返程未能更新」＋「官方返程到站時間暫時未能更新，稍後會自動再試」（`CommuteLogic.decide` 新增 `retFailed` 同新狀態 `retfailed`；之前已成功釘住嘅第一班照常倒數，唔會被今次失敗蓋過）
+- 頂欄「實時／未能更新」：改為先畫出門教練、再按佢實際顯示嘅狀態決定追蹤邊個 ETA 來源（朝早 ETA／返程 ETA／返程失敗／唔使追蹤），取代 v2.12.39 靠時鐘估算嘅做法；「下班第一班」而家會計返程 ETA 嘅新鮮度同失敗，返程失敗即熄「實時」並顯示「未能更新」
+- 判斷大字（`commute_dec`：而家走／偏緊／趕唔上／上班中…）字級改按小工具真實可用闊度動態揀（扣右欄 ETA 預留同 4dp 安全距離），唔再寫死 220dp
+- 上車卡其餘單行標題同副標題（`boarding_search_headline`、`boarding_noalt_headline`、`boarding_done_headline`、`boarding_sub`）同樣按實際闊度動態選字級，窄格唔再被 ellipsize 截字
+- 小工具設定頁：全部收藏都唔剔時，以前會靜靜儲存空集合＝「全部收藏」；而家彈提示「請至少揀一個收藏（想全部顯示就全部剔返）」並阻止儲存（全選仍然等同「全部收藏」，將來新增收藏會自動顯示）
+- 未改動：收藏行「次班 N 分」、預定班次柔藍色、營運備註、行數同高度計算全部不變
+- 驗證：JVM 單元測試 78 個全過（新增 `etaSourceForStateMapsClockReturnAndFailure`、`retFailedReportsFailureInsteadOfRest`；移除已被取代嘅 `isClockPhase` 兩個測試）；`tools/verify_widget_layout.py` 通過（142 View 全部 RemoteViews 相容）；APK 正式簽名證書 SHA-256 不變
+- 版本：versionCode 67／versionName 2.12.40，可直接覆蓋安裝 v2.12.39；未進行真機實測
+
 ## 2026-12-20 · 小工具邊界修復：窄格動態字級＋時鐘階段唔再誤報「未能更新」（v2.12.39）
 
 - 上車詢問標題（`boarding_headline`）：原本固定 26sp 單行 ellipsize，11 字標題「需唔需要幫你搵下一班？」需要約 280dp，窄過 4 欄嘅小工具會截字；而家按 launcher 回報嘅小工具闊度（扣卡片左右 12dp padding 同 4dp 安全距離）同系統字級，由 26→24→22→20→18sp 揀最大而唔超闊嘅字級（`WidgetLogic.fitTextSp`）

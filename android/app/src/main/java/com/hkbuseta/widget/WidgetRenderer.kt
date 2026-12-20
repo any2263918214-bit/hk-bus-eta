@@ -36,6 +36,10 @@ object WidgetRenderer {
     private const val MAX_ROWS = WidgetLogic.MAX_ROWS
     // v2.12.39：動態字級——窄小工具寧願細一級都唔好被 ellipsize 截字
     private val BOARDING_HEADLINE_SP = floatArrayOf(26f, 24f, 22f, 20f, 18f)
+    private val BOARDING_SEARCH_HEADLINE_SP = floatArrayOf(22f, 20f, 18f, 16f)
+    private val BOARDING_DONE_HEADLINE_SP = floatArrayOf(30f, 28f, 26f, 24f, 22f)
+    private val BOARDING_SUB_SP = floatArrayOf(12f, 11f, 10.5f, 10f, 9.5f)
+    private const val BOARDING_COUNTDOWN_RESERVE_DP = 46f
     private val COMMUTE_SUB_SP = floatArrayOf(14.5f, 13.5f, 12.5f, 11.5f, 10.5f, 9.5f)
     private const val DEFAULT_WIDGET_WIDTH_DP = 300f
     private const val WIDGET_CARD_H_PADDING_DP = 24f
@@ -143,31 +147,73 @@ object WidgetRenderer {
         // 4×2（約 110dp）只夠放 1 行，唔加 footer 以免底線文字被裁切。
         val footerVisible = !eventVisible && maxRows > 1 && shown.isNotEmpty() && pool.size > shown.size
 
-        // 更新時間／紅點：計晒呢個小工具真正顯示嘅來源（收藏 + 已設定嘅出門教練），
+        // 更新時間／紅點：計晒呢個小工具真正顯示嘅來源（收藏 + 出門教練而家顯示緊嘅 ETA），
         // 任何一個失敗都唔可以當成「實時」；取最舊一個時間，避免用新鮮嗰行遮住過期嗰行。
         val displayedSnaps = shown.mapNotNull { snapshots[it.key] }
         val shownSnapsAligned = shown.map { snapshots[it.key] }
         val commuteEtaNow = if (showCommute) WidgetStore.getCommuteEta(context) else null
+        val commuteRetEtaNow = if (showCommute) WidgetStore.getCommuteRetEta(context) else null
         val commuteConfigured = showCommute && visibleCommute != null
-        // v2.12.39：上班中／休息中／下班第一班等「時鐘階段」右欄唔顯示出門教練 ETA，
-        // 呢個時候出門教練 ETA 抓取失敗唔應該令頂欄誤寫「未能更新」或者熄滅「實時」。
-        val (wdNow, nowMinNow) = CommuteLogic.hkNow(nowMs)
-        val commuteClockPhase = visibleCommute != null && CommuteLogic.isClockPhase(
-            visibleCommute.deadline, visibleCommute.days, visibleCommute.offWork, wdNow, nowMinNow
-        )
-        val commuteEtaShown = commuteConfigured && !commuteClockPhase
+
+        // v2.12：頂部可選「出門教練」嗰行（預設關；開咗先會顯示，舊小工具一行都唔變）
+        // v2.12.40：先畫出門教練，再按佢實際顯示嘅狀態決定頂欄要追蹤邊個 ETA 來源
+        //（朝早 ETA／下班第一班退程 ETA／返程失敗／唔使追蹤），唔會再靠估。
+        var commuteState = ""
+        if (showCommute) {
+            commuteState = bindCommute(
+                context, views,
+                visibleCommute,
+                commuteEtaNow,
+                commuteRetEtaNow,
+                nowMs,
+                boardingEvent,
+                contentWidthDp,
+                fontScale
+            )
+        } else {
+            views.setViewVisibility(R.id.commute_block, View.GONE)
+            views.setViewVisibility(R.id.commute_div, View.GONE)
+        }
+        val commuteEtaSource = if (commuteConfigured) CommuteLogic.etaSourceForState(commuteState) else CommuteLogic.ETA_NONE
+
         val times = ArrayList<Long>()
         displayedSnaps.forEach { times.add(it.updatedAt) }
-        if (commuteEtaShown) times.add(commuteEtaNow?.updatedAt ?: 0L)
+        var commuteReady = true
+        var commuteError = false
+        when (commuteEtaSource) {
+            CommuteLogic.ETA_MORNING -> {
+                times.add(commuteEtaNow?.updatedAt ?: 0L)
+                if (commuteEtaNow?.failed == true) {
+                    commuteError = true
+                    commuteReady = false
+                } else if (commuteEtaNow == null) {
+                    commuteReady = false
+                }
+            }
+            CommuteLogic.ETA_RETURN -> {
+                // 下班第一班倒數：有退程 ETA 快照就計佢嘅新鮮度；舊快照失敗都要熄「實時」
+                if (commuteRetEtaNow != null) {
+                    times.add(commuteRetEtaNow.updatedAt)
+                    if (commuteRetEtaNow.failed) {
+                        commuteError = true
+                        commuteReady = false
+                    }
+                }
+            }
+            CommuteLogic.ETA_RET_FAILED -> {
+                times.add(commuteRetEtaNow?.updatedAt ?: 0L)
+                commuteError = true
+                commuteReady = false
+            }
+            else -> {}
+        }
         val updatedAt = if (times.isEmpty()) 0L else times.minOrNull() ?: 0L
-        val hasError = displayedSnaps.any { it.verdict == "error" || it.verdict == "unsupported" } ||
-            (commuteEtaShown && commuteEtaNow?.failed == true)
+        val hasError = displayedSnaps.any { it.verdict == "error" || it.verdict == "unsupported" } || commuteError
         val anySource = shown.isNotEmpty() || commuteConfigured
         val favReady = shown.isEmpty() || shown.all {
             val v = snapshots[it.key]?.verdict
             v != null && v != "error" && v != "unsupported"
         }
-        val commuteReady = !commuteEtaShown || (commuteEtaNow != null && !commuteEtaNow.failed)
         val allReady = anySource && favReady && commuteReady
         val ageMs = if (updatedAt > 0L) (nowMs - updatedAt).coerceAtLeast(0L) else Long.MAX_VALUE
         val fresh = updatedAt > 0L && ageMs < 3 * 60_000L && allReady && !hasError
@@ -222,22 +268,6 @@ object WidgetRenderer {
                 views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_realtime))
                 views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             }
-        }
-
-        // v2.12：頂部可選「出門教練」嗰行（預設關；開咗先會顯示，舊小工具一行都唔變）
-        if (showCommute) {
-            bindCommute(
-                context, views,
-                visibleCommute,
-                WidgetStore.getCommuteEta(context),
-                nowMs,
-                boardingEvent,
-                contentWidthDp,
-                fontScale
-            )
-        } else {
-            views.setViewVisibility(R.id.commute_block, View.GONE)
-            views.setViewVisibility(R.id.commute_div, View.GONE)
         }
 
         val emptyMsg = when {
@@ -335,11 +365,12 @@ object WidgetRenderer {
         views: RemoteViews,
         snap: CommuteSnapshot?,
         eta: CommuteEta?,
+        retEta: CommuteEta?,
         nowMs: Long,
         boardingEvent: BoardingEvent? = null,
         contentWidthDp: Float = DEFAULT_WIDGET_WIDTH_DP - WIDGET_CARD_H_PADDING_DP - TEXT_FIT_SAFETY_DP,
         fontScale: Float = 1f
-    ) {
+    ): String {
         views.setViewVisibility(R.id.commute_block, View.VISIBLE)
         views.setViewVisibility(R.id.commute_div, View.VISIBLE)
         views.setViewVisibility(R.id.boarding_block, View.GONE)
@@ -370,26 +401,32 @@ object WidgetRenderer {
             etaAtText = at
         }
 
+        fun etaColReserveDp(): Float = etaNumText?.let { num ->
+            val numW = WidgetLogic.textEm(num) * 36f * fontScale +
+                if (etaUnitShown) 2f + WidgetLogic.textEm(context.getString(R.string.widget_eta_unit)) * 16f * fontScale else 0f
+            val atW = etaAtText?.let { WidgetLogic.textEm(it) * 13.5f * fontScale } ?: 0f
+            maxOf(numW, atW) + 8f + TEXT_FIT_SAFETY_DP
+        } ?: 0f
+
+        // 左欄實際可用闊度：小工具內容闊度減右欄 ETA 預留（同 layout 8dp 間距一致）
+        fun availWidthDp(): Float = (contentWidthDp - etaColReserveDp()).coerceAtLeast(72f)
+
         fun setSub(text: CharSequence) {
             views.setTextViewText(R.id.commute_sub, text)
-            val reserveDp = etaNumText?.let { num ->
-                val numW = WidgetLogic.textEm(num) * 36f * fontScale +
-                    if (etaUnitShown) 2f + WidgetLogic.textEm(context.getString(R.string.widget_eta_unit)) * 16f * fontScale else 0f
-                val atW = etaAtText?.let { WidgetLogic.textEm(it) * 13.5f * fontScale } ?: 0f
-                maxOf(numW, atW) + 8f + TEXT_FIT_SAFETY_DP
-            } ?: 0f
-            val availDp = (contentWidthDp - reserveDp).coerceAtLeast(72f)
             views.setTextViewTextSize(
                 R.id.commute_sub, TypedValue.COMPLEX_UNIT_SP,
-                WidgetLogic.fitTextSp(text.toString(), availDp, COMMUTE_SUB_SP, fontScale, 0.012f)
+                WidgetLogic.fitTextSp(text.toString(), availWidthDp(), COMMUTE_SUB_SP, fontScale, 0.012f)
             )
         }
 
+        // v2.12.40：大判斷字級改為按真實可用闊度動態揀（唔再寫死 220dp）
+        fun dec(text: String, color: Int) { setDec(views, context, text, color, availWidthDp()) }
+
         if (snap == null) {
             hideEtaCol()
-            setDec(views, context, context.getString(R.string.widget_commute_unset), neutral)
+            dec(context.getString(R.string.widget_commute_unset), neutral)
             setSub(context.getString(R.string.widget_commute_sub_unset))
-            return
+            return "unset"
         }
 
         // v2.12.4：頂部「出門教練」膠囊同「31 往 石籬（循環線）」成行刪走，直接放大顯示判斷
@@ -397,7 +434,6 @@ object WidgetRenderer {
         val etasMin = if (eta == null || eta.failed) emptyList() else CommuteLogic.etaMinutes(eta.etasAt, nowMs)
         val firstEta: Int? = etasMin.firstOrNull()
 
-        val retEta = WidgetStore.getCommuteRetEta(context)
         val retEtasMin = if (retEta == null || retEta.failed) emptyList() else CommuteLogic.etaMinutes(retEta.etasAt, nowMs)
         val retCfgOk = snap.returnConfigured()
         val retSig = listOf(
@@ -417,7 +453,8 @@ object WidgetRenderer {
             hasDest = snap.hasDest,
             hasReturn = retCfgOk, offWork = snap.offWork,
             retEtasIn = if (retCfgOk) (if (retEta == null) null else retEtasMin) else null,
-            retWalkMin = snap.retWalkMin, firstReturnAbs = storedFirst
+            retWalkMin = snap.retWalkMin, firstReturnAbs = storedFirst,
+            retFailed = retEta?.failed == true
         )
         if (d.state == "return" && d.retFirstAbs != null && d.retFirstAbs != storedFirst) {
             WidgetStore.saveReturnFirst(context, retSig, dayKey, d.retFirstAbs)
@@ -425,11 +462,12 @@ object WidgetRenderer {
         val deadlineClock = CommuteLogic.clock(d.deadlineAbs ?: 0)
 
         // v2.12.6：上班中／下班第一班／休息中／讀取下班班次 — 依時鐘判斷，唔受早上 ETA 未返嚟或失敗影響
-        val clockPhase = d.state == "working" || d.state == "rest" || d.state == "retloading" || d.state == "return"
+        val clockPhase = d.state == "working" || d.state == "rest" || d.state == "retloading" ||
+            d.state == "return" || d.state == "retfailed"
         // v2.12.19：到站詢問／補救結果只喺出門時段取替原本出門教練；上班中／放工／休息時段照顯示時鐘狀態
         if (!clockPhase && boardingEvent != null) {
             renderBoarding(context, views, boardingEvent, nowMs, contentWidthDp, fontScale)
-            return
+            return d.state
         }
         if (clockPhase) {
             when (d.state) {
@@ -452,7 +490,7 @@ object WidgetRenderer {
                     views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
                     views.setTextViewText(R.id.commute_eta_at, atText)
                     showEtaCol(numText, wait > 1, atText)
-                    setDec(views, context, context.getString(R.string.widget_commute_return), primary)
+                    dec(context.getString(R.string.widget_commute_return), primary)
                     setSub(if (wait <= 1)
                         context.getString(R.string.widget_commute_sub_return_soon, arr)
                     else
@@ -460,7 +498,7 @@ object WidgetRenderer {
                 }
                 "working" -> {
                     hideEtaCol()
-                    setDec(views, context, context.getString(R.string.widget_commute_working), neutral)
+                    dec(context.getString(R.string.widget_commute_working), neutral)
                     val offMin = d.offWorkMin
                     setSub(if (offMin != null)
                         context.getString(R.string.widget_commute_sub_working_off, deadlineClock, CommuteLogic.clock(offMin))
@@ -469,12 +507,18 @@ object WidgetRenderer {
                 }
                 "retloading" -> {
                     hideEtaCol()
-                    setDec(views, context, context.getString(R.string.widget_commute_retloading), neutral)
+                    dec(context.getString(R.string.widget_commute_retloading), neutral)
                     setSub(context.getString(R.string.widget_commute_sub_retloading))
+                }
+                "retfailed" -> {
+                    // v2.12.40：返程 ETA 抓取失敗唔再誤報「休息中／冇班次」，如實講未能更新
+                    hideEtaCol()
+                    dec(context.getString(R.string.widget_commute_retfailed), neutral)
+                    setSub(context.getString(R.string.widget_commute_sub_retfailed))
                 }
                 else -> {
                     hideEtaCol()
-                    setDec(views, context, context.getString(R.string.widget_commute_rest), neutral)
+                    dec(context.getString(R.string.widget_commute_rest), neutral)
                     val sub = when (d.reason) {
                         "ret_passed" -> context.getString(R.string.widget_commute_sub_rest_passed)
                         "ret_late" -> context.getString(R.string.widget_commute_sub_rest_late)
@@ -484,7 +528,7 @@ object WidgetRenderer {
                     setSub(sub)
                 }
             }
-            return
+            return d.state
         }
 
         // 右列：下一班（同收藏行一致：<= 1 分鐘顯示「即將」；已過站嗰班會自動由下一班補上）
@@ -536,33 +580,33 @@ object WidgetRenderer {
 
         // 左列：大判斷 + 小字
         if (eta == null) {
-            setDec(views, context, context.getString(R.string.widget_commute_loading), neutral)
+            dec(context.getString(R.string.widget_commute_loading), neutral)
             setSub(context.getString(R.string.widget_commute_sub_loading))
-            return
+            return d.state
         }
         if (eta.failed && etasMin.isEmpty()) {
-            setDec(views, context, context.getString(R.string.widget_commute_noeta), neutral)
+            dec(context.getString(R.string.widget_commute_noeta), neutral)
             setSub(context.getString(R.string.widget_commute_sub_failed))
-            return
+            return d.state
         }
 
         when (d.state) {
             "go" -> {
-                setDec(views, context, context.getString(R.string.widget_commute_go), primary)
+                dec(context.getString(R.string.widget_commute_go), primary)
                 setSub(context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
             }
             "wait" -> {
                 val wait = d.waitMin ?: 0
-                setDec(views, context, context.getString(R.string.widget_commute_wait, wait), primary)
+                dec(context.getString(R.string.widget_commute_wait, wait), primary)
                 setSub(context.getString(R.string.widget_commute_sub_wait,
                     CommuteLogic.clock(nowMin + wait), deadlineClock))
             }
             "tight" -> {
-                setDec(views, context, context.getString(R.string.widget_commute_tight), tightColor)
+                dec(context.getString(R.string.widget_commute_tight), tightColor)
                 setSub(context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
             }
             "miss" -> {
-                setDec(views, context, context.getString(R.string.widget_commute_miss), missColor)
+                dec(context.getString(R.string.widget_commute_miss), missColor)
                 val sub = when (d.reason) {
                     "past_deadline" -> context.getString(R.string.widget_commute_sub_past, snap.deadline)
                     "too_soon" -> context.getString(R.string.widget_commute_sub_toosoon,
@@ -577,30 +621,31 @@ object WidgetRenderer {
                 setSub(sub)
             }
             "off" -> {
-                setDec(views, context, context.getString(R.string.widget_commute_off), neutral)
+                dec(context.getString(R.string.widget_commute_off), neutral)
                 setSub(context.getString(R.string.widget_commute_sub_deadline, deadlineClock, target))
             }
             "noeta" -> {
-                setDec(views, context, context.getString(R.string.widget_commute_noeta), neutral)
+                dec(context.getString(R.string.widget_commute_noeta), neutral)
                 setSub(context.getString(R.string.widget_commute_sub_noeta))
             }
             "nowalk" -> {
-                setDec(views, context, context.getString(R.string.widget_commute_nowalk), neutral)
+                dec(context.getString(R.string.widget_commute_nowalk), neutral)
                 setSub(context.getString(R.string.widget_commute_sub_nowalk))
             }
             "notime" -> {
-                setDec(views, context, context.getString(R.string.widget_commute_notime), neutral)
+                dec(context.getString(R.string.widget_commute_notime), neutral)
                 setSub(context.getString(R.string.widget_commute_sub_notime))
             }
             "nodestwalk" -> {
-                setDec(views, context, context.getString(R.string.widget_commute_nodestwalk), neutral)
+                dec(context.getString(R.string.widget_commute_nodestwalk), neutral)
                 setSub(context.getString(R.string.widget_commute_sub_nodestwalk))
             }
             else -> {
-                setDec(views, context, context.getString(R.string.widget_commute_badconfig), neutral)
+                dec(context.getString(R.string.widget_commute_badconfig), neutral)
                 setSub(context.getString(R.string.widget_commute_sub_badconfig))
             }
         }
+        return d.state
     }
 
     // ================= v2.12.19 上到車未？／補救結果 =================
@@ -634,11 +679,11 @@ object WidgetRenderer {
             val arrival = ev.tripAt + doneRide * 60_000L + donePost * 60_000L
             val dest = ev.destName.ifBlank { "目的地" }
             if (ev.phase == BoardingLogic.PHASE_BOARDED_CONFIRMED) {
-                views.setTextViewText(R.id.boarding_done_headline, "已上車")
+                setFittedText(views, R.id.boarding_done_headline, "已上車", contentWidthDp, BOARDING_DONE_HEADLINE_SP, fontScale, -0.02f)
                 views.setTextViewText(R.id.boarding_done_sub,
                     "已確認上車 · 預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
             } else {
-                views.setTextViewText(R.id.boarding_done_headline, "已當作趕上")
+                setFittedText(views, R.id.boarding_done_headline, "已當作趕上", contentWidthDp, BOARDING_DONE_HEADLINE_SP, fontScale, -0.02f)
                 views.setTextViewText(R.id.boarding_done_sub,
                     "60 秒無回覆，當作趕上\n預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
             }
@@ -846,7 +891,7 @@ object WidgetRenderer {
                 setBoardingBadge(context, views, "已到站", blue, R.drawable.boarding_badge_bg)
                 bindCountdown()
                 setBoardingHeadline(views, "上到車未？", contentWidthDp, fontScale)
-                views.setTextViewText(R.id.boarding_sub, "班次已到站 · ${BoardingNotifier.formatClock(ev.tripAt)}")
+                setBoardingSub(views, "班次已到站 · ${BoardingNotifier.formatClock(ev.tripAt)}", contentWidthDp, fontScale)
                 views.setTextViewText(R.id.boarding_footnote, "60 秒內無回覆會自動關閉，並當作趕上")
                 views.setTextViewText(R.id.boarding_btn_yes, "是")
                 views.setTextViewText(R.id.boarding_btn_no, "不是")
@@ -860,9 +905,10 @@ object WidgetRenderer {
                 bindCountdown()
                 setBoardingHeadline(views, "需唔需要幫你搵下一班？", contentWidthDp, fontScale)
                 val dest = ev.destName.ifBlank { "目的地" }
-                views.setTextViewText(
-                    R.id.boarding_sub,
-                    "${BoardingNotifier.formatClock(ev.tripAt)} 班次追唔到 · ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到$dest"
+                setBoardingSub(
+                    views,
+                    "${BoardingNotifier.formatClock(ev.tripAt)} 班次追唔到 · ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到$dest",
+                    contentWidthDp, fontScale
                 )
                 views.setTextViewText(R.id.boarding_footnote, "同時搵同線下一班＋附近最快到公司；60 秒無回覆自動開始")
                 views.setTextViewText(R.id.boarding_btn_yes, "需要，幫我搵")
@@ -874,7 +920,7 @@ object WidgetRenderer {
             BoardingLogic.PHASE_SEARCHING -> {
                 setBoardingBadge(context, views, "未趕上", amber, R.drawable.boarding_pill_amber_bg)
                 views.setViewVisibility(R.id.boarding_search_body, View.VISIBLE)
-                views.setTextViewText(R.id.boarding_search_headline, "幫你搵緊下一班…")
+                setFittedText(views, R.id.boarding_search_headline, "幫你搵緊下一班…", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
                 views.setTextViewText(R.id.boarding_search_sub, "同時比對同一路線同附近車站")
                 views.setTextViewText(R.id.boarding_search_status, "① 同一路線下一班　② 附近車站最快班次")
                 views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
@@ -882,7 +928,7 @@ object WidgetRenderer {
             BoardingLogic.PHASE_MISS_SEARCHING -> {
                 setBoardingBadge(context, views, "趕不上", amber, R.drawable.boarding_pill_amber_bg)
                 views.setViewVisibility(R.id.boarding_search_body, View.VISIBLE)
-                views.setTextViewText(R.id.boarding_search_headline, "幫你同時搵緊…")
+                setFittedText(views, R.id.boarding_search_headline, "幫你同時搵緊…", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
                 views.setTextViewText(R.id.boarding_search_sub, "同線下一班＋附近最快到公司，兩邊一齊查")
                 views.setTextViewText(R.id.boarding_search_status, "① 同線下一班　② 附近最快到公司")
                 views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
@@ -934,7 +980,7 @@ object WidgetRenderer {
                 if (trip == null) {
                     setBoardingBadge(context, views, "趕不上", amber, R.drawable.boarding_pill_amber_bg)
                     views.setViewVisibility(R.id.boarding_noalt_body, View.VISIBLE)
-                    views.setTextViewText(R.id.boarding_noalt_headline, "暫時搵唔到")
+                    setFittedText(views, R.id.boarding_noalt_headline, "暫時搵唔到", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
                     views.setTextViewText(R.id.boarding_noalt_sub, "同線下一班同附近站都冇趕得切嘅班次")
                     views.setOnClickPendingIntent(R.id.boarding_btn_noalt_dismiss, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9335))
                     return
@@ -951,7 +997,7 @@ object WidgetRenderer {
                 val missFlow = ev.flow == BoardingLogic.FLOW_MISS
                 setBoardingBadge(context, views, if (missFlow) "趕不上" else "未趕上", amber, R.drawable.boarding_pill_amber_bg)
                 views.setViewVisibility(R.id.boarding_noalt_body, View.VISIBLE)
-                views.setTextViewText(R.id.boarding_noalt_headline, "暫時搵唔到")
+                setFittedText(views, R.id.boarding_noalt_headline, "暫時搵唔到", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
                 val sub = when (ev.reason) {
                     "no_location" -> "未取得目前位置，未能搜尋附近站"
                     "no_dest" -> "未同步目的地位置，請打開 App 更新"
@@ -1022,9 +1068,10 @@ object WidgetRenderer {
     }
 
     /** 判斷字（上班中／而家走／偏緊／趕唔上…）用超粗字，按實際字寬自動揀最大字級，最多 44sp，唔會截字。 */
-    private fun fitDecSp(context: Context, text: String): Float {
+    private fun fitDecSp(context: Context, text: String, maxWidthDp: Float): Float {
         val dm = context.resources.displayMetrics
-        val maxPx = 220f * dm.density
+        // v2.12.40：用返小工具真實可用闊度（已扣右欄 ETA 預留），唔再寫死 220dp
+        val maxPx = maxWidthDp.coerceAtLeast(72f) * dm.density
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
         }
@@ -1036,10 +1083,10 @@ object WidgetRenderer {
         return 20f
     }
 
-    private fun setDec(views: RemoteViews, context: Context, text: String, color: Int) {
+    private fun setDec(views: RemoteViews, context: Context, text: String, color: Int, maxWidthDp: Float) {
         views.setTextViewText(R.id.commute_dec, text)
         views.setTextColor(R.id.commute_dec, color)
-        views.setTextViewTextSize(R.id.commute_dec, TypedValue.COMPLEX_UNIT_SP, fitDecSp(context, text))
+        views.setTextViewTextSize(R.id.commute_dec, TypedValue.COMPLEX_UNIT_SP, fitDecSp(context, text, maxWidthDp))
     }
 
     /** v2.12.15：「次班 N 分」拆三段——label 13.5sp Medium 82% 柔藍、number 15sp Bold 等寬 #A8D4FF、unit 13.5sp Medium。 */
@@ -1212,11 +1259,25 @@ object WidgetRenderer {
 
     /** v2.12.39：上車詢問標題按實際內容闊度揀字級（26→24→22→20→18sp），窄格都唔會被 ellipsize 截字。 */
     private fun setBoardingHeadline(views: RemoteViews, text: String, contentWidthDp: Float, fontScale: Float) {
-        views.setTextViewText(R.id.boarding_headline, text)
+        setFittedText(views, R.id.boarding_headline, text, contentWidthDp, BOARDING_HEADLINE_SP, fontScale, -0.02f)
+    }
+
+    /** v2.12.40：其他上車卡單行標題／副標題同樣按實際可用闊度動態揀字級，唔會被 ellipsize 截字。 */
+    private fun setFittedText(
+        views: RemoteViews, viewId: Int, text: String,
+        widthDp: Float, sizesSp: FloatArray, fontScale: Float, letterSpacing: Float = 0f
+    ) {
+        views.setTextViewText(viewId, text)
         views.setTextViewTextSize(
-            R.id.boarding_headline, TypedValue.COMPLEX_UNIT_SP,
-            WidgetLogic.fitTextSp(text, contentWidthDp, BOARDING_HEADLINE_SP, fontScale, -0.02f)
+            viewId, TypedValue.COMPLEX_UNIT_SP,
+            WidgetLogic.fitTextSp(text, widthDp, sizesSp, fontScale, letterSpacing)
         )
+    }
+
+    /** 上車卡副標題同右邊倒數（「60 秒」）同排，預留返倒數闊度再揀字級。 */
+    private fun setBoardingSub(views: RemoteViews, text: String, contentWidthDp: Float, fontScale: Float) {
+        val avail = (contentWidthDp - BOARDING_COUNTDOWN_RESERVE_DP).coerceAtLeast(72f)
+        setFittedText(views, R.id.boarding_sub, text, avail, BOARDING_SUB_SP, fontScale)
     }
 
     /** 直屏用 maxHeight、橫屏用 minHeight；launcher 只其中一個有值時 fallback 另一個。 */
