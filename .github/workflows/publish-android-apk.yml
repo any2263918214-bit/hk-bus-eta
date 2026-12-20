@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-release-v21237
-  cancel-in-progress: false
+  group: android-release
+  cancel-in-progress: true
 
 jobs:
   publish:
