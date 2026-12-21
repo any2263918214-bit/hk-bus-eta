@@ -1164,6 +1164,53 @@ svg{width:20px;height:20px;display:block}
 .ride-primary:active{opacity:.78}
 .ride-secondary{width:100%;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-family:inherit;font-size:13.5px;font-weight:750;margin-top:8px}
 .ride-sheet-tip{margin:10px 2px 0;font-size:11px;line-height:1.65;color:var(--ink3);text-align:center}
+/* v2.12.62 下車提醒定位與小地圖 */
+.ride-map-card{position:relative;height:168px;margin:0 0 2px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.ride-mini-map{position:absolute;inset:0;background:var(--bg)}
+.ride-mini-map .maplibregl-canvas{outline:none!important}
+.ride-map-ph{position:absolute;inset:0;background-color:var(--bg);background-image:linear-gradient(90deg,transparent 0 23%,var(--line) 23% 24%,transparent 24% 58%,var(--line) 58% 59%,transparent 59%),linear-gradient(0deg,transparent 0 34%,var(--line) 34% 35%,transparent 35% 67%,var(--line) 67% 68%,transparent 68%);opacity:.55}
+.ride-map-card.is-live .ride-map-ph{display:none}
+.ride-map-card.is-ph .ride-map-ph{background-color:var(--surface)}
+.ride-map-blank{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;color:var(--ink3);background:var(--bg)}
+.ride-map-ov{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(244,245,241,.58);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+[data-theme="dark"] .ride-map-ov{background:rgba(15,20,19,.6)}
+.ride-map-ov-card{display:flex;align-items:center;gap:9px;max-width:100%;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:0 10px 24px -14px rgba(0,0,0,.35);color:var(--ink2);font-size:11px;line-height:1.45}
+.ride-map-ov-card b{display:block;font-size:12px;font-weight:850;color:var(--ink);margin-bottom:1px}
+.ride-map-ov-card span{display:block}
+.ride-map-ov.bad .ride-map-ov-card{flex-direction:column;align-items:stretch;text-align:center;gap:4px;max-width:248px;padding:12px 13px}
+.ride-map-ov-ic{width:28px;height:28px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);font-size:15px;font-weight:800}
+.ride-map-btns{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:4px}
+.ride-map-btn{height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-family:inherit;font-size:11px;font-weight:800}
+.ride-map-btn.pri{border-color:transparent;background:var(--primary);color:var(--on-primary)}
+.ride-map-btn:active{opacity:.72}
+.ride-spin{flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--primary);animation:rideSpin .85s linear infinite;display:inline-block}
+@keyframes rideSpin{to{transform:rotate(360deg)}}
+.ride-map-chip{position:absolute;left:8px;top:8px;z-index:2;display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.93);color:#20312C;font-size:10px;font-weight:750;box-shadow:0 2px 8px rgba(0,0,0,.14);white-space:nowrap}
+.ride-map-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:#12B76A;flex:none}
+[data-theme="dark"] .ride-map-chip{background:rgba(20,28,26,.9);color:#E7EFEC}
+.ride-map-recenter{position:absolute;right:8px;top:8px;z-index:2;width:29px;height:29px;border-radius:50%;border:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.94);color:#20312C;font-family:inherit;font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.16)}
+[data-theme="dark"] .ride-map-recenter{background:rgba(20,28,26,.9);color:#E7EFEC;border-color:rgba(255,255,255,.12)}
+.ride-map-pill{position:absolute;left:8px;bottom:8px;z-index:2;display:inline-flex;align-items:center;max-width:66%;height:23px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.94);color:#173028;font-size:10px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ride-map-pill span{overflow:hidden;text-overflow:ellipsis}
+[data-theme="dark"] .ride-map-pill{background:rgba(20,28,26,.9);color:#E7EFEC}
+.ride-map-attr{position:absolute;right:8px;bottom:8px;z-index:2;padding:2px 5px;border-radius:5px;background:rgba(255,255,255,.82);color:#4E5F59;font-size:8px;font-weight:650;white-space:nowrap}
+[data-theme="dark"] .ride-map-attr{background:rgba(20,28,26,.82);color:#AFC1BA}
+.ride-mk-me{width:18px;height:18px;border-radius:50%;background:#2F7FF7;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,127,247,.2),0 2px 8px rgba(0,0,0,.3);box-sizing:border-box}
+.ride-mk-stop{display:flex;flex-direction:column;align-items:center;gap:3px}
+.ride-mk-bub{white-space:nowrap;padding:3px 7px;border-radius:7px;background:#fff;color:#182722;font:700 10px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.ride-mk-pin{width:26px;height:26px;border-radius:50%;background:#E5484D;border:2.5px solid #fff;color:#fff;font:800 11px/21px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.28);box-sizing:border-box}
+.ride-board-status{display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 12px;border-radius:14px;border:1.5px dashed var(--line);background:var(--bg);color:var(--ink2)}
+.ride-board-status b{display:block;font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.35}
+.ride-board-status i{display:block;font-style:normal;font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.4;margin-top:1px}
+.ride-board-wrap{position:relative}
+.ride-board-wrap::after{content:"▾";position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--ink3);font-size:12px;pointer-events:none}
+.ride-board-sel{padding-right:34px}
+.ride-board-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 2px 0;font-size:10.5px;font-weight:650;line-height:1.5;color:var(--ink3)}
+.ride-inline-btn{border:0;background:transparent;color:var(--primary);font-family:inherit;font-size:10.5px;font-weight:800;padding:0}
+.ride-lab-row>span:first-child{min-width:0}
+.ride-lab-row .ride-lab-meta{font-size:11px;font-weight:750;color:var(--ink3);white-space:nowrap}
+.ride-primary[disabled]{opacity:.55;pointer-events:none}
+@media (max-width:360px){.ride-map-card{height:156px}.ride-sheet{max-height:90vh}}
 .ride-draft{display:flex;align-items:center;gap:10px;width:calc(100% - 40px);margin:0 20px 10px;padding:11px 13px;border-radius:15px;border:1px dashed var(--primary);background:var(--primary-soft);text-align:left;font-family:inherit;color:var(--ink)}
 .ride-draft b{display:block;font-size:12.5px;font-weight:850;color:var(--primary)}
 .ride-draft span{display:block;margin-top:2px;font-size:11.5px;font-weight:650;color:var(--ink2);line-height:1.45}
@@ -3469,12 +3516,12 @@ function locate(){
   if(!navigator.geolocation){ state.geo.status = 'unsupported'; render({keepScroll: true}); return; }
   state.geo.status = 'asking';
   render({keepScroll: true});
-  navigator.geolocation.getCurrentPosition(onPos, onPosErr, {enableHighAccuracy: true, timeout: 12000, maximumAge: 60000});
+  navigator.geolocation.getCurrentPosition(onPos, onPosErr, {enableHighAccuracy: true, timeout: 12000, maximumAge: 15000});
   /* watchPosition 等第一次定位成功后再开，iOS 上同时发两个请求容易被第二次自动拒绝 */
 }
 function startGeoWatch(){
   if(geoWatch === null && navigator.geolocation && navigator.geolocation.watchPosition){
-    geoWatch = navigator.geolocation.watchPosition(onPos, function(err){ onPosErr(err); }, {enableHighAccuracy: true, maximumAge: 60000});
+    geoWatch = navigator.geolocation.watchPosition(onPos, function(err){ onPosErr(err); }, {enableHighAccuracy: true, maximumAge: 15000});
   }
 }
 function fixTimeMs(p){
@@ -3499,6 +3546,7 @@ function onPos(p){
       heading: p.coords.heading, speed: p.coords.speed}); }catch(e){}
   }
   startGeoWatch();
+  try{ rideOnGeoUpdate(moved); }catch(e){}
   if(parseHash().view === 'track' && window.TrackDetail && window.TrackDetail.onPos){
     try{ window.TrackDetail.onPos(p); }catch(e){}
     return;
@@ -3518,6 +3566,7 @@ function onPosErr(e){
   if(window.GeoRoute && window.GeoRoute.onPosErr){
     try{ window.GeoRoute.onPosErr(code); }catch(err){}
   }
+  try{ rideOnGeoUpdate(true); }catch(err){}
   if(parseHash().view === 'track' && window.TrackDetail && window.TrackDetail.onPosErr){
     try{ window.TrackDetail.onPosErr(code); }catch(err){}
     return;
@@ -5131,6 +5180,7 @@ function mountSheet(wrap){
 function closeSheetNow(){
   const mask = document.querySelector('.sheet-mask');
   if(mask){
+    if(mask.classList.contains('ride-mask')) rideMiniDestroy();
     if(mask.classList.contains('tt-mask')) ttCloseSheetState();
     mask.remove();
   }
@@ -5139,6 +5189,7 @@ function dismissSheet(){
   const mask = document.querySelector('.sheet-mask');
   if(!mask) return;
   const tok = mask.__btSheet;
+  if(mask.classList.contains('ride-mask')) rideMiniDestroy();
   if(mask.classList.contains('tt-mask')) ttCloseSheetState();
   if(tok && history.state && history.state.btSheet === tok){
     try{ history.back(); return; }catch(e){}
@@ -5703,6 +5754,8 @@ function stopPanel(d, s, list, index, coInfo){
 }
 
 /* ===================== 下車提醒（上車站定位 + 候選班次等待 + 站序 GPS） =====================
+   v2.12.62 補充：開啟設定面板即主動實時定位；預設上車站按地政總署 3D 行人路網的官方步行距離排序，
+   面板內嵌小地圖顯示用戶位置、最近車站及官方步行路線；手動改站不會被定位更新覆蓋。
    v2.12.61 流程：
    1) 先在路線頁選下車站 → 按定位選最近、正確方向可上車的車站；
    2) 預設最快到站的官方班次為候選，亦可按「更改候選」改選其他官方班次（不偽造車輛 ID，只有港鐵巴士有官方 busId）；
@@ -5863,6 +5916,9 @@ function rideByKey(k){
 function rideDraftFor(rKey, bound){
   const dr = state.rideDraft;
   if(!dr || dr.rKey !== rKey || dr.bound !== bound) return null;
+  if(dr.boardAuto === undefined) dr.boardAuto = true;
+  if(dr.boardLocated === undefined) dr.boardLocated = false;
+  if(dr.boardBusy === undefined) dr.boardBusy = false;
   return dr;
 }
 function rideClearDraft(){
@@ -5957,46 +6013,229 @@ function rideAdvance(ride, p, res){
   ride.lastFix = at || Date.now();
   return {ok: true, idx: next, res: res};
 }
-/* 只在定位新鮮且準確時，用於選上車站錨點。 */
+/* v2.12.62：下車提醒定位與官方步行路網選最近上車站。
+   定位最多 60 秒、誤差 ≤120 米才用來選站（乘車到站判定仍用較嚴格的 RIDE_ACC_MAX=60 米）；
+   開面板時主動用 maximumAge:0 請求一次實時位置，避免拿到舊緩存而誤報「未能定位」。 */
+const RIDE_POS_MAX_AGE_MS = 60 * 1000;
+const RIDE_BOARD_ACC_MAX = 120;
+const RIDE_BOARD_CAND_MAX = 12;
+let rideGeoReqSeq = 0;
+let rideMini = null;
 function rideFreshPos(){
   const g = state.geo;
-  if(g && g.status === 'ok' && g.la != null && g.lo != null && g.at && Date.now() - g.at <= 30000 && (g.acc == null || g.acc <= RIDE_ACC_MAX)){
-    return {la: g.la, lo: g.lo, acc: g.acc, at: g.at, speed: (g.speed != null && isFinite(+g.speed)) ? +g.speed : 0};
+  if(g && g.status === 'ok' && g.la != null && g.lo != null && g.at
+    && Date.now() - g.at <= RIDE_POS_MAX_AGE_MS
+    && (g.acc == null || +g.acc <= RIDE_BOARD_ACC_MAX)){
+    return {la: +g.la, lo: +g.lo, acc: (g.acc == null ? null : +g.acc), at: +g.at,
+      speed: (g.speed != null && isFinite(+g.speed)) ? +g.speed : 0};
   }
   return null;
 }
-/* 選最近的正確方向可上車站：在 0..destIdx-1 內，若站在站牌 140 米內直接選該站；
-   否則以投影位置取前方下一站，避免選了已駛過的站。沒有新鮮定位時預設下車站前一站。 */
-function rideNearestBoard(d, destIdx, p){
+function rideDraftPosKey(p){
+  if(!p) return '';
+  return (+p.la).toFixed(4) + ',' + (+p.lo).toFixed(4);
+}
+function rideDraftPhase(dr){
+  const p = rideFreshPos();
+  if(p){
+    if(!dr) return 'locating';
+    if(dr.boardBusy) return 'routing';
+    if(dr.boardLocated && (dr.boardWalkM != null || dr.boardAuto === false || dr.boardWalkSrc === 'straight')) return 'ready';
+    return 'routing';
+  }
+  const st = state.geo && state.geo.status;
+  if(st === 'asking' || st === 'idle' || !st) return 'locating';
+  return 'blocked';
+}
+function rideBlockedInfo(){
+  const g = state.geo || {};
+  const permDenied = state.perm && state.perm.location === false;
+  if(permDenied || (g.status === 'off' && +g.err === 1)){
+    return {title: '需要定位權限', sub: '開啟後會自動選擇離你最近的車站，並顯示步行路線。', settings: true};
+  }
+  if(g.status === 'unsupported'){
+    return {title: '此裝置不支援定位', sub: '請手動選擇上車站，或改用支援定位的瀏覽器。', settings: false};
+  }
+  if(g.status === 'off' && +g.err === 2){
+    return {title: '暫時無法取得位置', sub: '請確認已開啟系統定位服務，然後重試；也可手動選擇上車站。', settings: true};
+  }
+  if(g.status === 'off' && +g.err === 3){
+    return {title: '定位逾時', sub: '請到較空曠位置再試，或手動選擇上車站。', settings: false};
+  }
+  if(g.status === 'ok' && !rideFreshPos()){
+    const badAcc = g.acc != null && +g.acc > RIDE_BOARD_ACC_MAX;
+    return {title: badAcc ? '定位精度不足' : '定位已過期', sub: '未能取得足夠準確的即時位置，請重新定位或手動選擇上車站。', settings: false};
+  }
+  return {title: '未能取得目前位置', sub: '請重新定位，或手動選擇上車站。', settings: false};
+}
+/* 只在下車站之前、正確方向的可上車站中選；先按直線距離取最近 12 個，
+   再用官方行人路網 tableBest 逐站比較實際步行距離（政府路網優先，未連接才後備）。 */
+function rideBoardCandidates(d, destIdx, p){
   const n = Math.min(destIdx, d.stops.length);
-  const defaultIdx = Math.max(0, Math.min(n - 1, destIdx - 1));
-  if(n <= 0) return {idx: 0, dist: null, located: false};
-  const finite = function(s){ return s && isFinite(+s.la) && isFinite(+s.lo); };
-  if(!p || !isFinite(p.la) || !isFinite(p.lo)) return {idx: defaultIdx, dist: null, located: false};
-  let near = null;
+  const arr = [];
   for(let i = 0; i < n; i++){
-    const s = d.stops[i];
-    if(!finite(s)) continue;
-    const dd = distM(p, s);
-    if(!near || dd < near.d) near = {i: i, d: dd};
+    const st = d.stops[i];
+    if(!st || !isFinite(+st.la) || !isFinite(+st.lo)) continue;
+    arr.push({idx: i, s: st, straight: distM(p, {la: +st.la, lo: +st.lo})});
   }
-  if(!near) return {idx: defaultIdx, dist: null, located: false};
-  let pick = near.i;
-  if(near.d > 140){
-    const pts = [];
-    for(let i = 0; i < destIdx + 1 && i < d.stops.length; i++){
-      const s = d.stops[i];
-      pts.push([String(s.key), String(s.name), +s.la, +s.lo]);
+  arr.sort(function(a, b){ return a.straight - b.straight || a.idx - b.idx; });
+  return arr.slice(0, RIDE_BOARD_CAND_MAX);
+}
+function rideWalkRank(d, destIdx, p){
+  const cands = rideBoardCandidates(d, destIdx, p);
+  if(!cands.length) return Promise.resolve(null);
+  if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.tableBest !== 'function'){
+    const c = cands[0];
+    return Promise.resolve({idx: c.idx, straight: Math.round(c.straight), walkM: null, walkMin: null, src: 'straight', fallback: true});
+  }
+  const dests = cands.map(function(c){ return [+c.s.la, +c.s.lo]; });
+  return WALK_ROUTE.tableBest([p.la, p.lo], dests).then(function(res){
+    let bestGov = null, bestAny = null;
+    if(res && res.length === cands.length){
+      for(let i = 0; i < res.length; i++){
+        const it = res[i];
+        if(!it || it.dist == null || !isFinite(+it.dist)) continue;
+        const wm = Math.max(1, Math.round(+it.dist));
+        const item = {idx: cands[i].idx, straight: Math.round(cands[i].straight), walkM: wm,
+          walkMin: Math.max(1, Math.round(wm / 75)), src: it.src || 'osrm', fallback: it.src !== 'gov'};
+        if(item.src === 'gov'){
+          if(!bestGov || wm < bestGov.walkM || (wm === bestGov.walkM && item.straight < bestGov.straight)) bestGov = item;
+        } else if(!bestAny || wm < bestAny.walkM || (wm === bestAny.walkM && item.straight < bestAny.straight)){
+          bestAny = item;
+        }
+      }
     }
-    const res = rideLocate({stops: pts, idx: -1, boardIdx: 0}, p, true);
+    if(bestGov) return bestGov;
+    if(bestAny) return bestAny;
+    const c = cands[0];
+    return {idx: c.idx, straight: Math.round(c.straight), walkM: null, walkMin: null, src: 'straight', fallback: true};
+  }).catch(function(){
+    const c = cands[0];
+    return {idx: c.idx, straight: Math.round(c.straight), walkM: null, walkMin: null, src: 'straight', fallback: true};
+  });
+}
+function rideBoardLabels(dr){
+  const p = rideFreshPos();
+  const phase = rideDraftPhase(dr);
+  if(phase === 'locating') return {hint: '正在定位', walk: '', meta: '正在取得你的即時位置…'};
+  if(phase === 'routing'){
+    return {hint: '正在選擇最近車站', walk: '', meta: '正在用官方行人路網比較正確方向車站的步行距離…'};
+  }
+  if(phase === 'blocked'){
+    const dist = (p && dr.boardDist != null) ? Math.round(+dr.boardDist) : null;
+    return {hint: '未能定位，預設下車站前一站；可手動更改', walk: '',
+      meta: dist != null ? ('距此站直線約 ' + dist + ' 米') : '可手動選擇上車站'};
+  }
+  const walkM = dr.boardWalkM != null ? Math.round(+dr.boardWalkM) : null;
+  const walkMin = dr.boardWalkMin != null ? Math.max(1, Math.round(+dr.boardWalkMin)) : (walkM ? Math.max(1, Math.round(walkM / 75)) : null);
+  const src = dr.boardWalkSrc || '';
+  const walkTxt = walkMin ? ('步行 ' + walkMin + ' 分鐘') : '';
+  let meta = '';
+  if(walkM != null) meta = '離你約 ' + walkM + ' 米 · ' + (dr.boardAuto === false ? '已手動更改，定位更新不會覆蓋你的選擇' : '已按即時定位設為上車點');
+  else if(dr.boardDist != null) meta = '直線約 ' + Math.round(+dr.boardDist) + ' 米 · ' + (dr.boardAuto === false ? '已手動更改，定位更新不會覆蓋你的選擇' : '官方路網未連接');
+  if(dr.boardAuto === false){
+    return {hint: '手動選擇', walk: walkTxt, meta: meta || '定位更新不會覆蓋你的選擇'};
+  }
+  if(src && src !== 'gov'){
+    const tag = src === 'straight' ? '官方路網未連接' : '後備路線（非官方路網）';
+    meta = meta ? (meta + ' · ' + tag) : tag;
+  }
+  return {hint: '最近車站' + (src === 'gov' ? ' · 官方路網計算' : ' · 自動選擇'), walk: walkTxt, meta: meta || '已按即時定位設為上車點'};
+}
+function rideLocateNow(force){
+  if(!navigator.geolocation){
+    state.geo = {status: 'unsupported', la: null, lo: null, acc: null, err: 0, at: 0, speed: null, heading: null};
+    rideOnGeoUpdate(true);
+    return;
+  }
+  const fresh = rideFreshPos();
+  if(!force && fresh && Date.now() - fresh.at < 8000){
+    rideOnGeoUpdate(false);
+    return;
+  }
+  rideGeoReqSeq++;
+  state.geo = Object.assign({}, state.geo, {status: 'asking', err: 0});
+  const dr = state.rideDraft;
+  if(dr){ dr.boardCalcKey = ''; }
+  rideOnGeoUpdate(false);
+  const seq = rideGeoReqSeq;
+  try{
+    navigator.geolocation.getCurrentPosition(function(p){
+      if(seq !== rideGeoReqSeq) return;
+      onPos(p);
+    }, function(e){
+      if(seq !== rideGeoReqSeq) return;
+      if(e && +e.code === 3 && rideFreshPos()){ rideOnGeoUpdate(false); return; }
+      onPosErr(e);
+    }, {enableHighAccuracy: true, timeout: 12000, maximumAge: 0});
+  }catch(e){
+    onPosErr({code: 2});
+  }
+}
+function rideOnGeoUpdate(force){
+  try{
+    if(parseHash().view !== 'route') return;
+    const d = state.rData, dr = state.rideDraft;
+    if(!d || !dr || dr.rKey !== d.rKey || dr.bound !== d.bound) return;
+    if(!document.querySelector('.sheet-mask.ride-mask')) return;
+    rideScheduleDraftBoard(d, dr, !!force);
+  }catch(e){}
+}
+function rideScheduleDraftBoard(d, dr, force){
+  if(!dr || !d) return;
+  const p = rideFreshPos();
+  if(!p){
+    dr.boardSeq = (dr.boardSeq || 0) + 1;
+    dr.boardBusy = false; dr.boardLocated = false; dr.boardCalcKey = '';
+    if(dr.boardAuto !== false){ dr.boardWalkM = null; dr.boardWalkMin = null; dr.boardWalkSrc = ''; dr.boardDist = null; }
+    try{ writeStore('bt.rideDraft', dr); }catch(e){}
+    rideRefreshDraftSheet(d, dr);
+    return;
+  }
+  const posKey = rideDraftPosKey(p);
+  if(!force && dr.boardCalcKey === posKey && !dr.boardBusy
+    && (dr.boardAuto === false || dr.boardWalkM != null || dr.boardWalkSrc === 'straight')){
+    return;
+  }
+  const seq = (dr.boardSeq || 0) + 1;
+  dr.boardSeq = seq;
+  dr.boardCalcKey = posKey;
+  dr.boardLocated = true;
+  if(dr.boardAuto === false){
+    const stp = d.stops[dr.boardIdx];
+    dr.boardDist = stp ? Math.round(distM(p, {la: +stp.la, lo: +stp.lo})) : null;
+    dr.boardBusy = false;
+    try{ writeStore('bt.rideDraft', dr); }catch(e){}
+    rideRefreshDraftSheet(d, dr);
+    return;
+  }
+  const hadReady = !!(dr.boardWalkM != null || dr.boardWalkSrc === 'straight');
+  dr.boardBusy = !hadReady;
+  if(!hadReady){
+    dr.boardWalkM = null; dr.boardWalkMin = null; dr.boardWalkSrc = ''; dr.boardWalkFallback = false;
+  }
+  try{ writeStore('bt.rideDraft', dr); }catch(e){}
+  if(!hadReady) rideRefreshDraftSheet(d, dr);
+  rideWalkRank(d, dr.destIdx, p).then(function(res){
+    if(seq !== dr.boardSeq) return;
+    dr.boardBusy = false;
     if(res){
-      const nextAhead = Math.min(destIdx - 1, Math.max(0, res.idx + 1));
-      if(nextAhead >= 0 && nextAhead < n) pick = nextAhead;
+      const changed = dr.boardIdx !== res.idx;
+      dr.boardIdx = res.idx;
+      dr.boardLocated = true;
+      dr.boardDist = res.walkM != null ? res.walkM : res.straight;
+      dr.boardWalkM = res.walkM;
+      dr.boardWalkMin = res.walkMin;
+      dr.boardWalkSrc = res.src;
+      dr.boardWalkFallback = !!res.fallback && res.src !== 'gov';
+      if(changed){ dr.cand = null; state.rideCandPick = false; }
+    } else {
+      dr.boardLocated = false;
+      dr.boardDist = null;
     }
-  }
-  const ps = d.stops[pick];
-  const pd = finite(ps) ? Math.round(distM(p, ps)) : null;
-  return {idx: pick, dist: pd, located: true};
+    try{ writeStore('bt.rideDraft', dr); }catch(e){}
+    rideRefreshDraftSheet(d, dr);
+  });
 }
 /* 該上車站的官方候選班次列表；供預設最快班次與「更改候選」使用，不當作車輛位置。 */
 function rideCandidatesAt(d, boardIdx){
@@ -6053,51 +6292,93 @@ function rideDraftCreate(d, idx){
   if(!isFinite(+dest.la) || !isFinite(+dest.lo)){ toast('此站沒有座標，暫不能設定下車提醒'); return null; }
   if(idx <= 0){ toast('請選起點站之後的車站'); return null; }
   if(d.stops.length < 3){ toast('這條線站數太少，暫不支持下車提醒'); return null; }
-  const p0 = rideFreshPos();
-  const b = rideNearestBoard(d, idx, p0);
+  const defaultIdx = Math.max(0, Math.min(idx - 1, d.stops.length - 1));
   return {
     rKey: d.rKey, bound: d.bound, co: d.co, route: d.route,
     destIdx: idx, destKey: dest.key, destName: dest.name,
-    boardIdx: b.idx, boardAuto: true, boardDist: b.dist, boardLocated: b.located,
+    boardIdx: defaultIdx, boardAuto: true, boardDist: null, boardLocated: false,
+    boardBusy: false, boardWalkM: null, boardWalkMin: null, boardWalkSrc: '',
+    boardSeq: 0, boardCalcKey: '',
     cand: null, createdAt: Date.now()
   };
 }
-function rideEnsureDraftBoard(d, dr){
-  if(!dr || !dr.boardAuto) return;
-  const p0 = rideFreshPos();
-  if(!p0) return;
-  const b = rideNearestBoard(d, dr.destIdx, p0);
-  if(b.idx !== dr.boardIdx || b.dist !== dr.boardDist || b.located !== dr.boardLocated){
-    dr.boardIdx = b.idx;
-    dr.boardDist = b.dist;
-    dr.boardLocated = b.located;
-    dr.cand = null;
-    try{ writeStore('bt.rideDraft', dr); }catch(e){}
+function rideDraftMapHTML(d, dr, phase, p0){
+  const ready = phase === 'ready';
+  let overlay = '';
+  if(phase === 'locating'){
+    overlay = '<div class="ride-map-ov"><div class="ride-map-ov-card"><span class="ride-spin" aria-hidden="true"></span>'
+      + '<div><b>正在獲取你的位置…</b><span>請允許定位權限，通常 1–3 秒完成</span></div></div></div>';
+  } else if(phase === 'routing'){
+    overlay = '<div class="ride-map-ov"><div class="ride-map-ov-card"><span class="ride-spin" aria-hidden="true"></span>'
+      + '<div><b>正在選擇最近車站…</b><span>用官方行人路網比較正確方向車站的步行距離</span></div></div></div>';
+  } else if(phase === 'blocked'){
+    const info = rideBlockedInfo();
+    overlay = '<div class="ride-map-ov bad"><div class="ride-map-ov-card">'
+      + '<span class="ride-map-ov-ic" aria-hidden="true">◎</span>'
+      + '<b>' + esc(info.title) + '</b><span>' + esc(info.sub) + '</span>'
+      + '<div class="ride-map-btns">'
+      + (info.settings ? '<button class="ride-map-btn pri" type="button" data-act="openAppSettings">去開啟定位</button>' : '')
+      + '<button class="ride-map-btn" type="button" data-act="rideRelocate">重新定位</button>'
+      + '</div></div></div>';
   }
+  let extra = '';
+  if(ready && p0){
+    const accTxt = (p0.acc != null && +p0.acc > 0) ? ('實時定位 · 精度 ' + Math.round(+p0.acc) + ' 米') : '實時定位已開啟';
+    let walkTxt = '正在計算步行路線…';
+    if(dr.boardWalkM != null){
+      walkTxt = '步行 ' + (dr.boardWalkMin != null ? Math.max(1, Math.round(+dr.boardWalkMin)) : Math.max(1, Math.round(+dr.boardWalkM / 75)))
+        + ' 分鐘 · ' + Math.round(+dr.boardWalkM) + ' 米';
+    } else if(dr.boardDist != null){
+      walkTxt = '直線約 ' + Math.round(+dr.boardDist) + ' 米 · 計算步行路線…';
+    }
+    const src = dr.boardWalkSrc || '';
+    const srcTxt = src === 'gov' ? '地政總署 3D 行人路網'
+      : ((src === 'osrm' || src === 'valhalla') ? '後備路線（非官方路網）'
+      : (src === 'straight' ? '官方路網未連接' : '地政總署 3D 行人路網'));
+    extra = '<div class="ride-map-chip">' + esc(accTxt) + '</div>'
+      + '<button class="ride-map-recenter" type="button" data-act="rideMapRecenter" aria-label="回到我的位置">◎</button>'
+      + '<div class="ride-map-pill"><span id="rideMiniWalkTxt">' + esc(walkTxt) + '</span></div>'
+      + '<div class="ride-map-attr" id="rideMiniSrcTxt">' + esc(srcTxt) + '</div>';
+  }
+  return '<div class="ride-map-card ' + (ready ? 'is-live' : 'is-ph') + '">'
+    + '<div class="ride-map-ph" aria-hidden="true"></div>'
+    + (ready ? '<div class="ride-mini-map" id="rideMiniMap"></div>' : '')
+    + overlay + extra
+    + '</div>';
 }
 function rideDraftSheetHTML(d, dr){
-  const stop = d.stops[dr.boardIdx], dest = d.stops[dr.destIdx];
+  let stop = d.stops[dr.boardIdx], dest = d.stops[dr.destIdx];
   if(!stop || !dest){
     return '<div class="sheet ride-sheet" role="dialog" aria-modal="true">'
       + '<div class="ride-sheet-h"><div><span class="eyebrow">下車提醒</span><h2>找不到行程車站</h2></div>'
       + '<button class="ride-sheet-x" type="button" data-act="closeSheet" aria-label="關閉">×</button></div>'
       + '<button class="ride-primary" type="button" data-act="rideCancelDraft">重新設定</button></div>';
   }
+  if(!(dr.boardIdx >= 0) || dr.boardIdx >= dr.destIdx || !stop){
+    dr.boardIdx = Math.max(0, dr.destIdx - 1);
+    stop = d.stops[dr.boardIdx];
+  }
   const p0 = rideFreshPos();
-  const candList = rideCandidatesAt(d, dr.boardIdx);
-  let cand = (dr.cand && isFinite(+dr.cand.etaAt)) ? dr.cand : null;
-  if(!cand) cand = rideCandidateAt(d, dr.boardIdx);
+  const phase = rideDraftPhase(dr);
+  const showBoardData = (phase === 'ready' || phase === 'blocked');
+  const labels = rideBoardLabels(dr);
+  let candList = [], cand = null;
+  if(showBoardData){
+    candList = rideCandidatesAt(d, dr.boardIdx);
+    cand = (dr.cand && isFinite(+dr.cand.etaAt)) ? dr.cand : null;
+    if(!cand) cand = rideCandidateAt(d, dr.boardIdx);
+  }
   let opts = '';
   for(let i = 0; i < dr.destIdx; i++){
     const st = d.stops[i];
     if(!st) continue;
-    let extra = '';
-    if(p0 && isFinite(+st.la) && isFinite(+st.lo)) extra = ' · 約 ' + Math.round(distM(p0, st)) + ' 米';
-    opts += '<option value="' + i + '"' + (i === dr.boardIdx ? ' selected' : '') + '>' + esc(st.name + extra) + '</option>';
+    opts += '<option value="' + i + '"' + (i === dr.boardIdx ? ' selected' : '') + '>' + esc(st.name) + '</option>';
   }
   let candHTML = '';
   const pickerOpen = !!state.rideCandPick && candList.length > 0;
-  if(pickerOpen){
+  if(!showBoardData){
+    candHTML = '<div class="ride-cand-empty">定位完成後，自動顯示最近上車站的官方班次。</div>';
+  } else if(pickerOpen){
     candHTML = candList.map(function(c, i){
       const on = cand && rideCandKey(c) === rideCandKey(cand);
       return '<button class="ride-cand' + (on ? ' on' : '') + '" type="button" data-act="rideCandChoose" data-i="' + i + '">'
@@ -6111,15 +6392,31 @@ function rideDraftSheetHTML(d, dr){
   let permNote = '';
   if(state.perm && state.perm.notifications === false){
     permNote = '<div class="ride-note"><b>通知權限未開啟</b>鎖屏或背景時可能收不到提醒。<button class="rme-mini" type="button" data-act="openAppSettings">去系統設定開啟</button></div>';
-  } else if(state.perm && state.perm.location === false){
+  } else if(state.perm && state.perm.location === false && phase !== 'blocked'){
     permNote = '<div class="ride-note"><b>定位權限未開啟</b>無法判斷上車站與到站。<button class="rme-mini" type="button" data-act="openAppSettings">去系統設定開啟</button></div>';
   }
-  const boardHint = dr.boardLocated ? '已按定位選最近的正確方向車站' : '未能定位，預設下車站前一站；可手動更改';
-  const hasCand = !!cand;
-  const primaryText = hasCand ? '開始等待班車' : '開始定位提醒';
-  const tipText = hasCand
-    ? '按「開始等待班車」後，班車到達上車站會自動視為已上車並開始下車提醒；停留在此畫面不會自動開始。'
-    : '按「開始定位提醒」後會按定位與站序提醒；停留在此畫面不會自動開始。';
+  let boardControl = '';
+  if(phase === 'locating' || phase === 'routing'){
+    boardControl = '<div class="ride-board-status"><span class="ride-spin" aria-hidden="true"></span><div>'
+      + '<b>' + (phase === 'locating' ? '正在定位…' : '正在選擇最近車站…') + '</b>'
+      + '<i>' + (phase === 'locating' ? '已即時請求你的位置，通常 1–3 秒完成' : '用官方行人路網比較正確方向車站的步行距離') + '</i>'
+      + '</div></div>';
+  } else {
+    boardControl = '<div class="ride-board-wrap"><select class="ride-sel ride-board-sel" id="rideBoardSel" data-act="rideBoardChange">' + opts + '</select></div>'
+      + '<div class="ride-board-meta"><span id="rideBoardMetaTxt">' + esc(labels.meta) + '</span>'
+      + (dr.boardAuto === false && p0 ? '<button class="ride-inline-btn" type="button" data-act="rideBoardAuto">恢復自動定位</button>' : '')
+      + '</div>';
+  }
+  const hasCand = !!cand && showBoardData;
+  let primaryText = hasCand ? '開始等待班車' : '開始定位提醒';
+  let primaryDisabled = false;
+  if(phase === 'locating'){ primaryText = '正在定位…'; primaryDisabled = true; }
+  else if(phase === 'routing'){ primaryText = '正在選擇最近車站…'; primaryDisabled = true; }
+  const tipText = (phase === 'locating' || phase === 'routing')
+    ? '正在取得實時位置並用官方行人路網選出最近的正確方向車站；完成後才可開始等待班車。'
+    : (hasCand
+      ? '按「開始等待班車」後，班車到達上車站會自動視為已上車並開始下車提醒；停留在此畫面不會自動開始。'
+      : '按「開始定位提醒」後會按定位與站序提醒；停留在此畫面不會自動開始。');
   const noteText = hasCand
     ? '<b>開始等待後會鎖定哪些內容？</b>上車站、候選班次到達時間及站序快照。班車到達上車站後會自動視為已上車並開始下車提醒；列表更新不會令班次漂移，到站前 1–2 站及下一站會響鈴震動提醒，定位中斷時才用此班次官方 ETA 輔助提示。'
     : '<b>開始後會鎖定哪些內容？</b>上車站及站序快照；到站前 1–2 站及下一站會響鈴震動提醒。';
@@ -6127,15 +6424,17 @@ function rideDraftSheetHTML(d, dr){
     + '<div class="ride-sheet-h"><div><span class="eyebrow">下車提醒</span><h2 id="rideSheetTitle">設定候選，等待上車</h2></div>'
     + '<button class="ride-sheet-x" type="button" data-act="closeSheet" aria-label="關閉">×</button></div>'
     + '<div class="ride-sheet-route">' + chip(d.route, d.co) + '<span>下車站：' + esc(dest.name) + '</span></div>'
-    + '<label class="ride-lab" for="rideBoardSel">上車站 <i>' + boardHint + '</i></label>'
-    + '<select class="ride-sel" id="rideBoardSel" data-act="rideBoardChange">' + opts + '</select>'
+    + rideDraftMapHTML(d, dr, phase, p0)
+    + '<label class="ride-lab ride-lab-row" for="rideBoardSel"><span>上車站 <i id="rideBoardHint">' + esc(labels.hint) + '</i></span>'
+    + '<span class="ride-lab-meta" id="rideBoardWalk">' + esc(labels.walk || '') + '</span></label>'
+    + boardControl
     + '<div class="ride-lab ride-lab-row"><span>候選班次 <i>上車站官方到站時間</i></span>'
-    + (candList.length ? '<button class="ride-cand-btn" type="button" data-act="rideCandPick">' + (pickerOpen ? '收起' : '更改候選') + '</button>' : '')
+    + (showBoardData && candList.length ? '<button class="ride-cand-btn" type="button" data-act="rideCandPick">' + (pickerOpen ? '收起' : '更改候選') + '</button>' : '')
     + '</div>'
     + '<div class="ride-cands">' + candHTML + '</div>'
     + permNote
     + '<div class="ride-note">' + noteText + '</div>'
-    + '<button class="ride-primary" type="button" data-act="rideConfirmDraft">' + primaryText + '</button>'
+    + '<button class="ride-primary" type="button" data-act="rideConfirmDraft"' + (primaryDisabled ? ' disabled' : '') + '>' + primaryText + '</button>'
     + '<button class="ride-secondary" type="button" data-act="rideCloseDraft">稍後再設定</button>'
     + '<button class="ride-secondary" type="button" data-act="rideCancelDraft">取消設定</button>'
     + '<p class="ride-sheet-tip">' + tipText + '</p>'
@@ -6143,11 +6442,9 @@ function rideDraftSheetHTML(d, dr){
 }
 function showRideDraftSheet(d, dr){
   if(!dr || !d) return;
-  rideEnsureDraftBoard(d, dr);
   const mask = document.querySelector('.sheet-mask');
   if(mask && mask.classList.contains('ride-mask')){
-    const box = mask.querySelector('.sheet');
-    if(box) box.outerHTML = rideDraftSheetHTML(d, dr);
+    rideRefreshDraftSheet(d, dr);
     return;
   }
   if(mask) return;
@@ -6155,7 +6452,197 @@ function showRideDraftSheet(d, dr){
   wrap.className = 'sheet-mask ride-mask';
   wrap.innerHTML = rideDraftSheetHTML(d, dr);
   mountSheet(wrap);
-  wrap.addEventListener('click', function(e){ if(e.target === wrap) dismissSheet(); });
+  wrap.addEventListener('click', function(e){
+    if(e.target === wrap){ rideMiniDestroy(); dismissSheet(); }
+  });
+  rideMiniInit(d, dr);
+}
+function rideRefreshDraftSheet(d, dr){
+  if(!d || !dr) return;
+  const mask = document.querySelector('.sheet-mask.ride-mask');
+  if(!mask) return;
+  const box = mask.querySelector('.sheet');
+  if(!box) return;
+  const sc = box.scrollTop || 0;
+  rideMiniDestroy();
+  box.outerHTML = rideDraftSheetHTML(d, dr);
+  const nb = mask.querySelector('.sheet');
+  if(nb) nb.scrollTop = sc;
+  rideMiniInit(d, dr);
+}
+/* ---------- 下車提醒面板小地圖（官方步行路網 + 最近車站） ---------- */
+function rideMiniDestroy(){
+  if(rideMini && rideMini.map){
+    try{ rideMini.map.remove(); }catch(e){}
+  }
+  rideMini = null;
+}
+function rideMiniSetText(id, txt){
+  const el = document.getElementById(id);
+  if(el) el.textContent = txt;
+}
+function rideMiniInit(d, dr){
+  rideMiniDestroy();
+  if(rideDraftPhase(dr) !== 'ready') return;
+  const p = rideFreshPos();
+  const stop = d.stops[dr.boardIdx];
+  if(!p || !stop || !isFinite(+stop.la) || !isFinite(+stop.lo)) return;
+  const el = document.getElementById('rideMiniMap');
+  if(!el) return;
+  const planKey = [dr.rKey, dr.boardIdx, (+p.la).toFixed(4), (+p.lo).toFixed(4)].join('|');
+  rideMini = {el: el, map: null, route: null, routeKey: planKey, routeSeq: 0, planKey: planKey, meMk: null, stopMk: null};
+  const stopB = [+stop.la, +stop.lo];
+  pdLoadLib().then(function(ok){
+    if(!ok || !rideMini || rideMini.planKey !== planKey) return;
+    const host = document.getElementById('rideMiniMap');
+    if(!host) return;
+    let m;
+    try{
+      m = new maplibregl.Map({container: host, style: pdStyleUrl(), center: [p.lo, p.la], zoom: 15.2,
+        attributionControl: false, interactive: false, dragRotate: false, pitchWithRotate: false,
+        touchPitch: false, antialias: false});
+    }catch(err){
+      host.innerHTML = '<div class="ride-map-blank">地圖暫時無法顯示</div>';
+      return;
+    }
+    rideMini.map = m;
+    try{
+      const meEl = document.createElement('div');
+      meEl.className = 'ride-mk-me';
+      rideMini.meMk = new maplibregl.Marker({element: meEl, anchor: 'center'}).setLngLat([p.lo, p.la]).addTo(m);
+      const stEl = document.createElement('div');
+      stEl.className = 'ride-mk-stop';
+      stEl.innerHTML = '<div class="ride-mk-bub">' + esc(dispName(stop.name)) + '</div><div class="ride-mk-pin">' + esc(String(d.route || '')) + '</div>';
+      rideMini.stopMk = new maplibregl.Marker({element: stEl, anchor: 'bottom'}).setLngLat([stopB[1], stopB[0]]).addTo(m);
+    }catch(e){}
+    let ready = false;
+    const onReady = function(){
+      if(ready || !rideMini || rideMini.map !== m) return;
+      ready = true;
+      try{ m.resize(); }catch(e){}
+      if(rideMini.route && rideMini.route.key === rideMini.routeKey) rideMiniDrawRoute(d, dr, rideMini.route, true);
+    };
+    m.once('load', onReady);
+    m.once('style.load', onReady);
+    rideMiniLoadRoute(d, dr, p, planKey);
+  }).catch(function(){});
+}
+function rideMiniDrawRoute(d, dr, route, fit){
+  if(!rideMini || !rideMini.map || !route || !route.path || route.path.length < 2) return;
+  const m = rideMini.map;
+  try{
+    const coords = route.path.map(function(q){ return [q[1], q[0]]; });
+    const gj = {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: coords}};
+    if(!m.getSource('rideWalk')){
+      m.addSource('rideWalk', {type: 'geojson', data: gj});
+    } else {
+      m.getSource('rideWalk').setData(gj);
+    }
+    if(!m.getLayer('rideWalkCase')){
+      m.addLayer({id: 'rideWalkCase', type: 'line', source: 'rideWalk',
+        layout: {'line-cap': 'round', 'line-join': 'round'},
+        paint: {'line-color': '#FFFFFF', 'line-width': 8, 'line-opacity': 0.95}});
+    }
+    const fallback = !!(route.src && route.src !== 'gov');
+    if(!m.getLayer('rideWalkLine')){
+      m.addLayer({id: 'rideWalkLine', type: 'line', source: 'rideWalk',
+        layout: {'line-cap': 'round', 'line-join': 'round'},
+        paint: {'line-color': '#0F9D58', 'line-width': 4.5,
+          'line-dasharray': fallback ? [2, 1.5] : [1, 0]}});
+    } else {
+      try{ m.setPaintProperty('rideWalkLine', 'line-dasharray', fallback ? [2, 1.5] : [1, 0]); }catch(e){}
+    }
+    if(fit !== false){
+      const b = new maplibregl.LngLatBounds();
+      const p = rideFreshPos();
+      if(p) b.extend([p.lo, p.la]);
+      const s = d.stops[dr.boardIdx];
+      if(s && isFinite(+s.la) && isFinite(+s.lo)) b.extend([+s.lo, +s.la]);
+      route.path.forEach(function(q){ b.extend([q[1], q[0]]); });
+      try{ m.fitBounds(b, {padding: {top: 54, bottom: 36, left: 48, right: 48}, maxZoom: 16.4, duration: 0}); }catch(e){}
+    }
+  }catch(e){}
+}
+function rideMiniUpdateLabels(dr, route){
+  if(!route) return;
+  const walkM = Math.max(1, Math.round(+route.dist || 0));
+  const walkMin = Math.max(1, Math.round(+route.min || (walkM / 75)));
+  rideMiniSetText('rideMiniWalkTxt', '步行 ' + walkMin + ' 分鐘 · ' + walkM + ' 米');
+  rideMiniSetText('rideMiniSrcTxt', route.src === 'gov' ? '地政總署 3D 行人路網' : '後備路線（非官方路網）');
+  const wb = document.getElementById('rideBoardWalk');
+  if(wb) wb.textContent = '步行 ' + walkMin + ' 分鐘';
+  const auto = dr.boardAuto !== false;
+  rideMiniSetText('rideBoardHint', auto ? ('最近車站' + (route.src === 'gov' ? ' · 官方路網計算' : ' · 後備路線')) : '手動選擇');
+  let meta = '離你約 ' + walkM + ' 米 · ' + (auto ? '已按即時定位設為上車點' : '已手動更改，定位更新不會覆蓋你的選擇');
+  if(route.src !== 'gov') meta += ' · 後備路線（非官方路網）';
+  rideMiniSetText('rideBoardMetaTxt', meta);
+}
+function rideMiniLoadRoute(d, dr, p, planKey){
+  if(!rideMini) return;
+  const stop = d.stops[dr.boardIdx];
+  if(!stop) return;
+  const key = planKey;
+  rideMini.routeKey = key;
+  if(rideMini.route && rideMini.route.key === key){
+    rideMiniDrawRoute(d, dr, rideMini.route, true);
+    rideMiniUpdateLabels(dr, rideMini.route);
+    return;
+  }
+  rideMini.route = null;
+  const seq = ++rideMini.routeSeq;
+  if(dr.boardWalkM != null){
+    rideMiniSetText('rideMiniWalkTxt', '步行 ' + (dr.boardWalkMin != null ? Math.max(1, Math.round(+dr.boardWalkMin)) : Math.max(1, Math.round(+dr.boardWalkM / 75)))
+      + ' 分鐘 · ' + Math.round(+dr.boardWalkM) + ' 米');
+  } else {
+    rideMiniSetText('rideMiniWalkTxt', '正在計算步行路線…');
+  }
+  if(typeof WALK_ROUTE === 'undefined' || typeof WALK_ROUTE.best !== 'function'){
+    rideMiniSetText('rideMiniWalkTxt', '未能連接官方步行路網');
+    rideMiniSetText('rideMiniSrcTxt', '官方路網未連接');
+    return;
+  }
+  const a = [p.la, p.lo], b = [+stop.la, +stop.lo];
+  WALK_ROUTE.best(a, b).then(function(res){
+    if(!rideMini || seq !== rideMini.routeSeq || rideMini.routeKey !== key) return;
+    if(!res || !res.path || res.path.length < 2) throw new Error('empty walk');
+    const path = res.path.map(function(q){ return [+q[0], +q[1]]; });
+    const last = path[path.length - 1];
+    if(!last || Math.abs(last[0] - b[0]) > 1e-7 || Math.abs(last[1] - b[1]) > 1e-7) path.push([b[0], b[1]]);
+    const dist = Math.max(1, Math.round(+res.dist || 0));
+    const rec = {key: key, path: path, dist: dist, src: res.src || '',
+      min: Math.max(1, Math.round(+res.min || (dist / 75)))};
+    rideMini.route = rec;
+    rideMiniDrawRoute(d, dr, rec, true);
+    rideMiniUpdateLabels(dr, rec);
+    const changed = dr.boardWalkM == null || Math.round(+dr.boardWalkM) !== rec.dist
+      || dr.boardWalkMin !== rec.min || dr.boardWalkSrc !== rec.src;
+    if(changed){
+      dr.boardDist = rec.dist; dr.boardWalkM = rec.dist; dr.boardWalkMin = rec.min;
+      dr.boardWalkSrc = rec.src; dr.boardLocated = true;
+      try{ writeStore('bt.rideDraft', dr); }catch(e){}
+    }
+  }).catch(function(){
+    if(!rideMini || seq !== rideMini.routeSeq || rideMini.routeKey !== key) return;
+    rideMiniSetText('rideMiniWalkTxt', dr.boardDist != null ? ('直線約 ' + Math.round(+dr.boardDist) + ' 米 · 步行路線未能連接') : '步行路線未能連接');
+    rideMiniSetText('rideMiniSrcTxt', '官方路網未連接');
+    const wb = document.getElementById('rideBoardWalk');
+    if(wb) wb.textContent = '';
+    if(dr.boardDist != null) rideMiniSetText('rideBoardMetaTxt', '直線約 ' + Math.round(+dr.boardDist) + ' 米 · 官方步行路網未能連接');
+  });
+}
+function rideMiniRecenter(){
+  if(!rideMini || !rideMini.map) return;
+  const m = rideMini.map;
+  try{
+    if(rideMini.route && rideMini.route.path && rideMini.route.path.length > 1){
+      const b = new maplibregl.LngLatBounds();
+      rideMini.route.path.forEach(function(q){ b.extend([q[1], q[0]]); });
+      m.fitBounds(b, {padding: {top: 54, bottom: 36, left: 48, right: 48}, maxZoom: 16.4, duration: 250});
+    } else {
+      const p = rideFreshPos();
+      if(p) m.easeTo({center: [p.lo, p.la], zoom: 15.6, duration: 250});
+    }
+  }catch(e){}
 }
 /* 點選路線頁的下車站：已有行程 → 直接改下車站；未確認 → 建立待確認行程並開確認面板。 */
 function ridePickDest(d, idx, key){
@@ -6180,8 +6667,9 @@ function ridePickDest(d, idx, key){
     render({keepScroll: true});
   }
   state.rideCandPick = false;
-  if(!geoWatch) locate();
+  rideLocateNow(false);
   showRideDraftSheet(d, state.rideDraft);
+  rideOnGeoUpdate(false);
 }
 /* 提醒：站內提示 + 系統通知（裝到主畫面後可在後台彈）+ 震動 + 提示音 */
 let rideAC = null;
@@ -6279,7 +6767,7 @@ function rideStart(d, idx, boardIdx, cand){
   if(idx <= 0){ toast('請選起點站之後的車站'); return; }
   if(d.stops.length < 3){ toast('這條線站數太少，暫不支持下車提醒'); return; }
   let bidx = (typeof boardIdx === 'number' && isFinite(boardIdx)) ? Math.floor(boardIdx) : -1;
-  if(bidx < 0 || bidx >= idx) bidx = rideNearestBoard(d, idx, rideFreshPos()).idx;
+  if(bidx < 0 || bidx >= idx) bidx = Math.max(0, idx - 1);
   bidx = Math.max(0, Math.min(idx - 1, bidx));
   const board = d.stops[bidx];
   if(!board){ toast('找不到上車站，請重新選擇'); return; }
@@ -17606,10 +18094,13 @@ document.addEventListener('click', function(e){
     const h = parseHash(), d = state.rData, dr = state.rideDraft;
     if(h.view !== 'route' || !d || !dr || dr.rKey !== d.rKey || dr.bound !== d.bound) return;
     if(!d.stops[dr.boardIdx] || !d.stops[dr.destIdx]) return;
+    const phase = rideDraftPhase(dr);
+    if(phase === 'locating' || phase === 'routing') return;
     let cand = (dr.cand && isFinite(+dr.cand.etaAt)) ? dr.cand : null;
     if(cand && +cand.etaAt < Date.now() - 60000) cand = null;
     if(!cand) cand = rideCandidateAt(d, dr.boardIdx);
     state.rideCandPick = false;
+    rideMiniDestroy();
     rideStart(d, dr.destIdx, dr.boardIdx, cand);
     dismissSheet();
   }
@@ -17629,13 +18120,31 @@ document.addEventListener('click', function(e){
     try{ writeStore('bt.rideDraft', dr); }catch(e){}
     showRideDraftSheet(d, dr);
   }
-  else if(act === 'rideCloseDraft'){ state.rideCandPick = false; dismissSheet(); }
+  else if(act === 'rideCloseDraft'){ state.rideCandPick = false; rideMiniDestroy(); dismissSheet(); }
   else if(act === 'rideCancelDraft'){
     state.rideCandPick = false;
+    rideMiniDestroy();
     rideClearDraft();
     dismissSheet();
     render({keepScroll: true});
     toast('已取消待確認行程');
+  }
+  else if(act === 'rideRelocate'){
+    rideLocateNow(true);
+  }
+  else if(act === 'rideMapRecenter'){
+    rideMiniRecenter();
+  }
+  else if(act === 'rideBoardAuto'){
+    const h = parseHash(), d = state.rData, dr = state.rideDraft;
+    if(h.view !== 'route' || !d || !dr || dr.rKey !== d.rKey || dr.bound !== d.bound) return;
+    dr.boardAuto = true;
+    dr.boardCalcKey = '';
+    dr.cand = null;
+    state.rideCandPick = false;
+    dr.boardWalkM = null; dr.boardWalkMin = null; dr.boardWalkSrc = ''; dr.boardWalkFallback = false;
+    try{ writeStore('bt.rideDraft', dr); }catch(e){}
+    rideScheduleDraftBoard(d, dr, true);
   }
   else if(act === 'rideTest'){ rideTestAlert(el.dataset.k); }
   else if(act === 'rideEnd'){ rideEnd(el.dataset.k, '下車提醒已結束'); }
@@ -18605,6 +19114,7 @@ window.addEventListener('popstate', function(){
   if(mask && mask.__btSheet){
     const st = history.state;
     if(!st || st.btSheet !== mask.__btSheet){
+      if(mask.classList.contains('ride-mask')) rideMiniDestroy();
       if(mask.classList.contains('tt-mask')) ttCloseSheetState();
       mask.remove();
     }
@@ -18633,14 +19143,14 @@ document.addEventListener('change', function(e){
   dr.boardIdx = idx;
   dr.boardAuto = false;
   dr.cand = null;
+  dr.boardWalkM = null; dr.boardWalkMin = null; dr.boardWalkSrc = ''; dr.boardWalkFallback = false;
+  dr.boardCalcKey = ''; dr.boardBusy = false;
   state.rideCandPick = false;
   const p0 = rideFreshPos();
   dr.boardDist = (p0 && isFinite(+d.stops[idx].la) && isFinite(+d.stops[idx].lo)) ? Math.round(distM(p0, d.stops[idx])) : null;
   dr.boardLocated = !!p0;
   try{ writeStore('bt.rideDraft', dr); }catch(e){}
-  const mask = document.querySelector('.sheet-mask.ride-mask');
-  const box = mask ? mask.querySelector('.sheet') : null;
-  if(box) box.outerHTML = rideDraftSheetHTML(d, dr);
+  rideScheduleDraftBoard(d, dr, true);
 });
 
 function onAppForeground(){
@@ -18650,6 +19160,11 @@ function onAppForeground(){
   const permChanged = JSON.stringify(state.perm) !== beforePerm;
   if(state.rides.length){ wakeOn(); rideTick(); }
   if(changed || permChanged) render({keepScroll: true});
+  /* v2.12.62：由系統設定返回而定位權限剛獲授予時，自動重試面板內實時定位 */
+  if(permChanged && state.perm && state.perm.location === true &&
+     document.querySelector('.sheet-mask.ride-mask') && state.rideDraft && !rideFreshPos()){
+    setTimeout(function(){ rideLocateNow(false); }, 180);
+  }
 }
 window.addEventListener('nextbus-resume', function(){ onAppForeground(); });
 
