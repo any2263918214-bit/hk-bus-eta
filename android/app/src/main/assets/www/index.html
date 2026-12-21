@@ -1132,45 +1132,33 @@ svg{width:20px;height:20px;display:block}
 .rc-btn.end{color:var(--ink3);background:rgba(120,130,145,.12)}
 .rc-btn:active{opacity:.6}
 
-/* v2.12.60 設定下車提醒面板 / 權限提示 / 待確認行程 */
-.ride-sheet{max-height:88vh;overflow-y:auto;padding:18px 18px 18px;animation:sheetUp .24s ease}
-.ride-sheet-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+/* v2.12.60 設定下車提醒面板；v2.12.63 三段式版面、按鈕置中與小地圖原地更新 */
+.sheet-mask.ride-mask{padding:0;align-items:flex-end}
+.ride-sheet{width:100%;max-width:430px;height:min(calc(100vh - 64px),780px);height:min(calc(100dvh - 64px),780px);max-height:none;padding:0;display:flex;flex-direction:column;overflow:hidden;
+  border-radius:27px 27px 0 0;box-shadow:0 -12px 34px rgba(8,18,13,.22);animation:sheetRise .26s cubic-bezier(.22,.8,.25,1)}
+.ride-sheet.ride-sheet-err{padding:18px;height:auto;display:block}
+.ride-grab{width:34px;height:4px;border-radius:99px;background:var(--line);margin:8px auto 6px;flex:none}
+.ride-sheet-top{flex:none;padding:0 14px}
+.ride-sheet-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:7px}
 .ride-sheet-h>div{flex:1;min-width:0}
-.ride-sheet-h .eyebrow{margin-bottom:4px}
-.ride-sheet-h h2{margin:0;font-size:22px;line-height:1.25;font-weight:850;letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
-.ride-sheet-x{width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);color:var(--ink2);font-size:16px;font-family:inherit;display:grid;place-items:center;flex:none}
-.ride-sheet-route{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:var(--ink2);margin:0 0 14px}
-.ride-lab{display:block;margin:14px 2px 7px;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--ink2)}
-.ride-lab i{font-style:normal;color:var(--ink3);font-weight:600;letter-spacing:0}
-.ride-lab-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ride-cand-btn{flex:none;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--primary);font-family:inherit;font-size:11.5px;font-weight:800;padding:5px 9px;line-height:1.2}
-.ride-cand-btn:active{opacity:.65}
-.ride-sel{width:100%;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:0 12px;outline:none;appearance:none;-webkit-appearance:none}
-.ride-cands{display:flex;flex-direction:column;gap:8px}
-.ride-cand{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;font-family:inherit}
-.ride-cand.on{border-color:var(--primary);background:var(--primary-soft)}
-.ride-cand:active{opacity:.72}
-.ride-cand-radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink3);flex:none;display:grid;place-items:center}
-.ride-cand.on .ride-cand-radio{border-color:var(--primary)}
-.ride-cand.on .ride-cand-radio::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--primary);display:block}
-.ride-cand-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.ride-cand-t{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;font-size:14.5px;font-weight:850;color:var(--ink);font-variant-numeric:tabular-nums}
-.ride-cand-t em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--primary);background:var(--primary-soft);border-radius:6px;padding:2px 5px}
-.ride-cand-s{font-size:11.5px;font-weight:600;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ride-cand-empty{padding:13px 12px;border-radius:14px;border:1px dashed var(--line);background:var(--bg);font-size:12px;line-height:1.65;color:var(--ink3)}
-.ride-note{margin:12px 0 0;padding:10px 12px;border-radius:13px;background:var(--bg);border:1px solid var(--line);font-size:11.5px;line-height:1.7;color:var(--ink2)}
-.ride-note b{display:block;font-size:12px;font-weight:800;color:var(--ink);margin-bottom:2px}
-.ride-primary{width:100%;height:48px;border-radius:14px;border:0;background:var(--primary);color:var(--on-primary);font-family:inherit;font-size:15px;font-weight:850;margin-top:14px}
-.ride-primary:active{opacity:.78}
-.ride-secondary{width:100%;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-family:inherit;font-size:13.5px;font-weight:750;margin-top:8px}
-.ride-sheet-tip{margin:10px 2px 0;font-size:11px;line-height:1.65;color:var(--ink3);text-align:center}
-/* v2.12.62 下車提醒定位與小地圖 */
-.ride-map-card{position:relative;height:168px;margin:0 0 2px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
-.ride-mini-map{position:absolute;inset:0;background:var(--bg)}
-.ride-mini-map .maplibregl-canvas{outline:none!important}
-.ride-map-ph{position:absolute;inset:0;background-color:var(--bg);background-image:linear-gradient(90deg,transparent 0 23%,var(--line) 23% 24%,transparent 24% 58%,var(--line) 58% 59%,transparent 59%),linear-gradient(0deg,transparent 0 34%,var(--line) 34% 35%,transparent 35% 67%,var(--line) 67% 68%,transparent 68%);opacity:.55}
+.ride-sheet-h .eyebrow{margin-bottom:2px;font-size:10.5px;font-weight:800;letter-spacing:.01em;color:var(--ink3)}
+.ride-sheet-h h2{margin:0;font-size:22px;line-height:1.2;font-weight:900;letter-spacing:-.025em;color:var(--ink);overflow-wrap:anywhere}
+.ride-sheet-x{width:34px;height:34px;border-radius:50%;border:0;background:var(--bg);color:var(--ink2);font-size:16px;font-family:inherit;display:grid;place-items:center;flex:none;padding:0}
+.ride-sheet-x:active{opacity:.65}
+.ride-sheet-route{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;overflow:hidden;font-size:11.5px;font-weight:700;color:var(--ink2);margin:0 0 8px;white-space:nowrap}
+.ride-sheet-route .chip{flex:none}
+.ride-sheet-route>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ride-sheet .ride-sheet-route b{display:inline;font-size:inherit;line-height:inherit;color:var(--ink);font-weight:800;margin:0}
+
+/* 小地圖：殼層不重建，只更新疊層與 MapLibre 實例 */
+.ride-map-card{position:relative;height:176px;margin:0 0 10px;border-radius:17px;overflow:hidden;border:1px solid var(--line);background:var(--bg);
+  box-shadow:inset 0 0 0 1px rgba(35,60,46,.06)}
+.ride-map-ph{position:absolute;inset:0;background-color:var(--bg);background-image:linear-gradient(90deg,transparent 0 23%,var(--line) 23% 24%,transparent 24% 58%,var(--line) 58% 59%,transparent 59%),linear-gradient(0deg,transparent 0 34%,var(--line) 34% 35%,transparent 35% 67%,var(--line) 67% 68%);opacity:.55}
 .ride-map-card.is-live .ride-map-ph{display:none}
 .ride-map-card.is-ph .ride-map-ph{background-color:var(--surface)}
+.ride-mini-map{position:absolute;inset:0;background:var(--bg);visibility:hidden}
+.ride-map-card.is-live .ride-mini-map{visibility:visible}
+.ride-mini-map .maplibregl-canvas{outline:none!important}
 .ride-map-blank{position:absolute;inset:0;display:grid;place-items:center;font-size:11.5px;color:var(--ink3);background:var(--bg)}
 .ride-map-ov{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(244,245,241,.58);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 [data-theme="dark"] .ride-map-ov{background:rgba(15,20,19,.6)}
@@ -1180,17 +1168,19 @@ svg{width:20px;height:20px;display:block}
 .ride-map-ov.bad .ride-map-ov-card{flex-direction:column;align-items:stretch;text-align:center;gap:4px;max-width:248px;padding:12px 13px}
 .ride-map-ov-ic{width:28px;height:28px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:var(--primary-soft);color:var(--primary);font-size:15px;font-weight:800}
 .ride-map-btns{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:4px}
-.ride-map-btn{height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-family:inherit;font-size:11px;font-weight:800}
+.ride-map-btn{height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-family:inherit;font-size:11px;font-weight:800;text-align:center}
 .ride-map-btn.pri{border-color:transparent;background:var(--primary);color:var(--on-primary)}
 .ride-map-btn:active{opacity:.72}
 .ride-spin{flex:none;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--primary);animation:rideSpin .85s linear infinite;display:inline-block}
 @keyframes rideSpin{to{transform:rotate(360deg)}}
-.ride-map-chip{position:absolute;left:8px;top:8px;z-index:2;display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.93);color:#20312C;font-size:10px;font-weight:750;box-shadow:0 2px 8px rgba(0,0,0,.14);white-space:nowrap}
+.ride-map-chip{position:absolute;left:8px;top:8px;z-index:2;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.94);color:#20312C;font-size:10px;font-weight:750;box-shadow:0 2px 8px rgba(0,0,0,.14);white-space:nowrap;max-width:calc(100% - 58px);overflow:hidden;text-overflow:ellipsis}
 .ride-map-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:#12B76A;flex:none}
 [data-theme="dark"] .ride-map-chip{background:rgba(20,28,26,.9);color:#E7EFEC}
-.ride-map-recenter{position:absolute;right:8px;top:8px;z-index:2;width:29px;height:29px;border-radius:50%;border:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.94);color:#20312C;font-family:inherit;font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.16)}
+.ride-map-recenter{position:absolute;right:8px;top:8px;z-index:2;width:32px;height:32px;border-radius:50%;border:1px solid rgba(0,0,0,.06);background:rgba(255,255,255,.94);color:#20312C;font-family:inherit;font-size:15px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.16);padding:0}
+.ride-map-recenter svg{width:14px;height:14px}
 [data-theme="dark"] .ride-map-recenter{background:rgba(20,28,26,.9);color:#E7EFEC;border-color:rgba(255,255,255,.12)}
-.ride-map-pill{position:absolute;left:8px;bottom:8px;z-index:2;display:inline-flex;align-items:center;max-width:66%;height:23px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.94);color:#173028;font-size:10px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ride-map-pill{position:absolute;left:8px;bottom:8px;z-index:2;display:inline-flex;align-items:center;gap:5px;max-width:66%;height:24px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--primary);font-size:10px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ride-map-pill svg{width:11px;height:11px;flex:none}
 .ride-map-pill span{overflow:hidden;text-overflow:ellipsis}
 [data-theme="dark"] .ride-map-pill{background:rgba(20,28,26,.9);color:#E7EFEC}
 .ride-map-attr{position:absolute;right:8px;bottom:8px;z-index:2;padding:2px 5px;border-radius:5px;background:rgba(255,255,255,.82);color:#4E5F59;font-size:8px;font-weight:650;white-space:nowrap}
@@ -1199,18 +1189,84 @@ svg{width:20px;height:20px;display:block}
 .ride-mk-stop{display:flex;flex-direction:column;align-items:center;gap:3px}
 .ride-mk-bub{white-space:nowrap;padding:3px 7px;border-radius:7px;background:#fff;color:#182722;font:700 10px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .ride-mk-pin{width:26px;height:26px;border-radius:50%;background:#E5484D;border:2.5px solid #fff;color:#fff;font:800 11px/21px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.28);box-sizing:border-box}
-.ride-board-status{display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 12px;border-radius:14px;border:1.5px dashed var(--line);background:var(--bg);color:var(--ink2)}
+
+/* 中段可滾：上車站、候選班次、規則說明 */
+.ride-sheet-body{flex:1;min-height:0;overflow-y:auto;padding:2px 14px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ride-sheet-body::-webkit-scrollbar{display:none}
+.ride-sect{margin-bottom:12px}
+.ride-sect-h{display:flex;align-items:center;gap:6px;min-height:22px;margin-bottom:6px;min-width:0}
+.ride-sect-h .lab{font-size:12px;font-weight:900;color:var(--ink);flex:none}
+.ride-tag{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;line-height:1;font-weight:800;border-radius:999px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:62%}
+.ride-tag.green{background:var(--primary-soft);color:var(--primary)}
+.ride-tag.neutral{background:var(--bg);color:var(--ink3);border:1px solid var(--line)}
+.ride-tag.amber{background:rgba(200,120,20,.14);color:#8A5A0A}
+[data-theme="dark"] .ride-tag.amber{color:#F2B866}
+.ride-sect-h .right,.ride-sect-h .ride-lab-meta{margin-left:auto;font-size:10px;font-weight:800;color:var(--ink3);white-space:nowrap;flex:none}
+.ride-board-wrap{position:relative;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 10px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.ride-board-wrap .ride-pick-ic{width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--primary);flex:none}
+.ride-board-wrap .ride-pick-ic svg{width:14px;height:14px}
+.ride-sel.ride-board-sel{flex:1;min-width:0;width:auto;height:46px;padding:0 20px 0 0;border:0;border-radius:0;background:transparent;color:var(--ink);font:inherit;font-size:14.5px;font-weight:850;letter-spacing:-.01em;outline:none;appearance:none;-webkit-appearance:none;text-overflow:ellipsis}
+.ride-board-wrap .ride-pick-chev{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;color:var(--ink3);pointer-events:none}
+.ride-board-wrap .ride-pick-chev svg{width:11px;height:11px}
+.ride-board-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:5px 1px 0;font-size:10px;font-weight:650;line-height:1.45;color:var(--ink3)}
+.ride-inline-btn{border:0;background:transparent;color:var(--primary);font-family:inherit;font-size:10px;font-weight:800;padding:0}
+.ride-board-status{display:flex;align-items:center;gap:9px;min-height:50px;padding:10px 12px;border-radius:14px;border:1.5px dashed var(--line);background:var(--bg);color:var(--ink2)}
 .ride-board-status b{display:block;font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.35}
 .ride-board-status i{display:block;font-style:normal;font-size:10.5px;font-weight:600;color:var(--ink3);line-height:1.4;margin-top:1px}
-.ride-board-wrap{position:relative}
-.ride-board-wrap::after{content:"▾";position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--ink3);font-size:12px;pointer-events:none}
-.ride-board-sel{padding-right:34px}
-.ride-board-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 2px 0;font-size:10.5px;font-weight:650;line-height:1.5;color:var(--ink3)}
-.ride-inline-btn{border:0;background:transparent;color:var(--primary);font-family:inherit;font-size:10.5px;font-weight:800;padding:0}
-.ride-lab-row>span:first-child{min-width:0}
-.ride-lab-row .ride-lab-meta{font-size:11px;font-weight:750;color:var(--ink3);white-space:nowrap}
+.ride-cand-btn{flex:none;margin-left:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--primary);font-family:inherit;font-size:10px;font-weight:800;padding:5px 8px;line-height:1.15;min-height:28px;white-space:nowrap}
+.ride-cand-btn:active{opacity:.65}
+.ride-cands{display:flex;flex-direction:column;gap:6px}
+.ride-cand{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:8px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;font-family:inherit}
+.ride-cand.on{border-color:var(--primary);background:var(--primary-soft)}
+.ride-cand:active{opacity:.72}
+.ride-cand-radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink3);flex:none;display:grid;place-items:center;opacity:.55}
+.ride-cand.on .ride-cand-radio{border-color:var(--primary);opacity:1}
+.ride-cand.on .ride-cand-radio::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--primary);display:block}
+.ride-cand-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ride-cand-t{display:flex;align-items:baseline;gap:5px;flex-wrap:nowrap;white-space:nowrap;font-size:14.5px;font-weight:900;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.ride-cand-t em{font-style:normal;font-size:9px;font-weight:800;color:var(--primary);background:rgba(255,255,255,.68);border-radius:5px;padding:2px 4px;flex:none}
+[data-theme="dark"] .ride-cand-t em{background:rgba(0,0,0,.2)}
+.ride-cand-t .ride-cand-clock{margin-left:auto;font-size:12px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+.ride-cand-main .ride-cand-t>span:not(.ride-cand-clock){font-size:12px;font-weight:900;color:var(--ink)}
+.ride-cand-s{font-size:10px;line-height:1.35;color:var(--ink3);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ride-cand-empty{padding:12px;border-radius:14px;border:1px dashed var(--line);background:var(--bg);font-size:11px;line-height:1.55;color:var(--ink3)}
+.ride-warn{display:flex;align-items:flex-start;gap:5px;flex-wrap:wrap;margin:0 0 8px;padding:8px 10px;border-radius:11px;background:rgba(200,120,20,.10);border:1px solid rgba(200,120,20,.24);font-size:10.5px;line-height:1.5;color:#7A4A05;font-weight:650}
+[data-theme="dark"] .ride-warn{background:rgba(242,184,102,.10);border-color:rgba(242,184,102,.28);color:#F2B866}
+.ride-sheet .ride-warn b{display:inline;font-size:inherit;line-height:inherit;margin:0;color:inherit;font-weight:850}
+.ride-warn button{border:0;background:none;padding:0;color:inherit;font-family:inherit;font-size:inherit;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.ride-rule{border-radius:12px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.ride-rule-toggle{width:100%;min-height:40px;padding:7px 9px;display:flex;align-items:center;gap:7px;text-align:left}
+.ride-rule-ic{width:18px;height:18px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;flex:none;font-size:10px;font-weight:900;font-style:normal}
+.ride-rule-toggle .t{flex:1;min-width:0;font-size:11px;font-weight:800;color:var(--ink2);line-height:1.3;text-align:left}
+.ride-rule-more{flex:none;font-size:9.5px;font-weight:800;color:var(--primary);display:inline-flex;align-items:center;gap:2px}
+.ride-rule-more svg{width:9px;height:9px;transition:transform .18s ease}
+.ride-rule.open .ride-rule-more svg{transform:rotate(180deg)}
+.ride-rule-body{display:none;padding:0 10px 9px 34px}
+.ride-rule.open .ride-rule-body{display:block}
+.ride-sheet .ride-rule-body p{margin:0 0 4px;font-size:10.5px;line-height:1.55;color:var(--ink3);font-weight:600}
+.ride-sheet .ride-rule-body p:last-child{margin-bottom:0}
+.ride-sheet .ride-rule-body b{display:inline;font-size:inherit;line-height:inherit;margin:0;color:var(--ink2);font-weight:800}
+
+/* 常駐底部操作 */
+.ride-sheet-foot{flex:none;padding:8px 14px calc(13px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -12px 20px -18px rgba(20,40,30,.28);position:relative;z-index:2}
+.ride-primary{width:100%;height:48px;border-radius:14px;border:0;background:var(--primary);color:var(--on-primary);font-family:inherit;font-size:14.5px;font-weight:900;letter-spacing:.01em;display:flex;align-items:center;justify-content:center;padding:0 16px;text-align:center;box-shadow:0 8px 18px rgba(11,107,89,.20);line-height:1.15;margin:0}
+.ride-primary:active{opacity:.78}
 .ride-primary[disabled]{opacity:.55;pointer-events:none}
-@media (max-width:360px){.ride-map-card{height:156px}.ride-sheet{max-height:90vh}}
+.ride-sub-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+.ride-secondary{width:100%;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font-family:inherit;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8px;margin:0}
+.ride-secondary.muted{color:var(--ink3)}
+.ride-secondary:active{opacity:.7}
+.ride-sheet .ride-sheet-tip{margin:7px 0 0;font-size:9.5px;line-height:1.4;color:var(--ink3);text-align:center}
+@media (max-width:390px){
+  .ride-map-card{height:168px}
+  .ride-sheet-h h2{font-size:21px}
+}
+@media (max-width:360px){
+  .ride-map-card{height:156px}
+  .ride-sheet{height:calc(100vh - 54px);height:calc(100dvh - 54px)}
+  .ride-sheet-top,.ride-sheet-body,.ride-sheet-foot{padding-left:12px;padding-right:12px}
+}
+@media (prefers-reduced-motion:reduce){.ride-sheet{animation:none}}
 .ride-draft{display:flex;align-items:center;gap:10px;width:calc(100% - 40px);margin:0 20px 10px;padding:11px 13px;border-radius:15px;border:1px dashed var(--primary);background:var(--primary-soft);text-align:left;font-family:inherit;color:var(--ink)}
 .ride-draft b{display:block;font-size:12.5px;font-weight:850;color:var(--primary)}
 .ride-draft span{display:block;margin-top:2px;font-size:11.5px;font-weight:650;color:var(--ink2);line-height:1.45}
@@ -1223,7 +1279,6 @@ svg{width:20px;height:20px;display:block}
   .ride-perm{background:#33250F;border-color:rgba(255,183,77,.35);color:#FFD699}
   .ride-perm button{background:#FFD699;color:#33250F}
 }
-@media (max-width:360px){.ride-sheet{padding:16px 14px 16px}.ride-sheet-h h2{font-size:20px}}
 .ride-tip{margin:8px 20px 0;font-size:11px;font-weight:600;line-height:1.5;color:var(--ink3)}
 .screen.riding{padding-bottom:104px}
 /* ===== 路線地圖（官方道路線形） ===== */
@@ -3546,7 +3601,7 @@ function onPos(p){
       heading: p.coords.heading, speed: p.coords.speed}); }catch(e){}
   }
   startGeoWatch();
-  try{ rideOnGeoUpdate(moved); }catch(e){}
+  try{ rideOnGeoUpdate(false); }catch(e){}
   if(parseHash().view === 'track' && window.TrackDetail && window.TrackDetail.onPos){
     try{ window.TrackDetail.onPos(p); }catch(e){}
     return;
@@ -6020,6 +6075,7 @@ const RIDE_POS_MAX_AGE_MS = 60 * 1000;
 const RIDE_BOARD_ACC_MAX = 120;
 const RIDE_BOARD_CAND_MAX = 12;
 let rideGeoReqSeq = 0;
+let rideGeoDebounceTimer = 0;
 let rideMini = null;
 function rideFreshPos(){
   const g = state.geo;
@@ -6157,7 +6213,7 @@ function rideLocateNow(force){
   state.geo = Object.assign({}, state.geo, {status: 'asking', err: 0});
   const dr = state.rideDraft;
   if(dr){ dr.boardCalcKey = ''; }
-  rideOnGeoUpdate(false);
+  rideOnGeoUpdate(true);
   const seq = rideGeoReqSeq;
   try{
     navigator.geolocation.getCurrentPosition(function(p){
@@ -6178,7 +6234,23 @@ function rideOnGeoUpdate(force){
     const d = state.rData, dr = state.rideDraft;
     if(!d || !dr || dr.rKey !== d.rKey || dr.bound !== d.bound) return;
     if(!document.querySelector('.sheet-mask.ride-mask')) return;
-    rideScheduleDraftBoard(d, dr, !!force);
+    if(force){
+      if(rideGeoDebounceTimer){ clearTimeout(rideGeoDebounceTimer); rideGeoDebounceTimer = 0; }
+      rideScheduleDraftBoard(d, dr, true);
+      return;
+    }
+    /* 定位抖動防抖：450 毫秒內的多次更新只算最後一次，避免面板與路線反覆重算 */
+    if(rideGeoDebounceTimer) clearTimeout(rideGeoDebounceTimer);
+    rideGeoDebounceTimer = setTimeout(function(){
+      rideGeoDebounceTimer = 0;
+      try{
+        if(parseHash().view !== 'route') return;
+        const d2 = state.rData, dr2 = state.rideDraft;
+        if(!d2 || !dr2 || dr2.rKey !== d2.rKey || dr2.bound !== d2.bound) return;
+        if(!document.querySelector('.sheet-mask.ride-mask')) return;
+        rideScheduleDraftBoard(d2, dr2, false);
+      }catch(e){}
+    }, 450);
   }catch(e){}
 }
 function rideScheduleDraftBoard(d, dr, force){
@@ -6282,7 +6354,7 @@ function rideCandBodyHTML(c){
     + '<span class="ride-cand-t">'
     + (mins !== null ? (mins <= 0 ? '即將到站' : mins + ' 分') : '—')
     + ' <em>' + (c.scheduled ? '預定班次' : '實時') + '</em>'
-    + '<span>' + esc(c.clock || '') + '</span></span>'
+    + '<span class="ride-cand-clock">' + esc(c.clock || '') + '</span></span>'
     + '<span class="ride-cand-s">' + (c.busId ? '官方車輛 ID：' + esc(c.busId) + ' · ' : '')
     + (c.scheduled ? '官方暫未提供實時車輛，班車到站後自動視為上車' : '官方實時到站；班車到站後自動視為上車') + '</span></span>';
 }
@@ -6302,18 +6374,32 @@ function rideDraftCreate(d, idx){
     cand: null, createdAt: Date.now()
   };
 }
+const RIDE_SVG = {
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.4 12 21 12 21Z"/><circle cx="12" cy="10" r="2.3" fill="currentColor" stroke="none"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>',
+  locate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3.2M12 18.3v3.2M2.5 12h3.2M18.3 12h3.2"/></svg>',
+  walk: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="13" cy="4.5" r="2"/><path d="M11 8.2 8.2 12l2.6 2.4-1.6 5.1M11 8.2l3.2 1 1.8 3.2 2.4.8M10.8 14.4l3.2 1.2 1.4 4.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
 function rideDraftMapHTML(d, dr, phase, p0){
-  const ready = phase === 'ready';
-  let overlay = '';
+  return '<div class="ride-map-card' + (phase === 'ready' ? ' is-live' : ' is-ph') + '" id="rideMapCard">'
+    + '<div class="ride-map-ph" aria-hidden="true"></div>'
+    + '<div class="ride-mini-map" id="rideMiniMap"></div>'
+    + '<div id="rideMapOverlay"></div>'
+    + '<div id="rideMapExtra"></div>'
+    + '</div>';
+}
+function rideDraftMapOverlayHTML(phase){
   if(phase === 'locating'){
-    overlay = '<div class="ride-map-ov"><div class="ride-map-ov-card"><span class="ride-spin" aria-hidden="true"></span>'
+    return '<div class="ride-map-ov"><div class="ride-map-ov-card"><span class="ride-spin" aria-hidden="true"></span>'
       + '<div><b>正在獲取你的位置…</b><span>請允許定位權限，通常 1–3 秒完成</span></div></div></div>';
-  } else if(phase === 'routing'){
-    overlay = '<div class="ride-map-ov"><div class="ride-map-ov-card"><span class="ride-spin" aria-hidden="true"></span>'
+  }
+  if(phase === 'routing'){
+    return '<div class="ride-map-ov"><div class="ride-map-ov-card"><span class="ride-spin" aria-hidden="true"></span>'
       + '<div><b>正在選擇最近車站…</b><span>用官方行人路網比較正確方向車站的步行距離</span></div></div></div>';
-  } else if(phase === 'blocked'){
+  }
+  if(phase === 'blocked'){
     const info = rideBlockedInfo();
-    overlay = '<div class="ride-map-ov bad"><div class="ride-map-ov-card">'
+    return '<div class="ride-map-ov bad"><div class="ride-map-ov-card">'
       + '<span class="ride-map-ov-ic" aria-hidden="true">◎</span>'
       + '<b>' + esc(info.title) + '</b><span>' + esc(info.sub) + '</span>'
       + '<div class="ride-map-btns">'
@@ -6321,35 +6407,62 @@ function rideDraftMapHTML(d, dr, phase, p0){
       + '<button class="ride-map-btn" type="button" data-act="rideRelocate">重新定位</button>'
       + '</div></div></div>';
   }
-  let extra = '';
-  if(ready && p0){
-    const accTxt = (p0.acc != null && +p0.acc > 0) ? ('實時定位 · 精度 ' + Math.round(+p0.acc) + ' 米') : '實時定位已開啟';
-    let walkTxt = '正在計算步行路線…';
-    if(dr.boardWalkM != null){
-      walkTxt = '步行 ' + (dr.boardWalkMin != null ? Math.max(1, Math.round(+dr.boardWalkMin)) : Math.max(1, Math.round(+dr.boardWalkM / 75)))
-        + ' 分鐘 · ' + Math.round(+dr.boardWalkM) + ' 米';
-    } else if(dr.boardDist != null){
-      walkTxt = '直線約 ' + Math.round(+dr.boardDist) + ' 米 · 計算步行路線…';
-    }
-    const src = dr.boardWalkSrc || '';
-    const srcTxt = src === 'gov' ? '地政總署 3D 行人路網'
-      : ((src === 'osrm' || src === 'valhalla') ? '後備路線（非官方路網）'
-      : (src === 'straight' ? '官方路網未連接' : '地政總署 3D 行人路網'));
-    extra = '<div class="ride-map-chip">' + esc(accTxt) + '</div>'
-      + '<button class="ride-map-recenter" type="button" data-act="rideMapRecenter" aria-label="回到我的位置">◎</button>'
-      + '<div class="ride-map-pill"><span id="rideMiniWalkTxt">' + esc(walkTxt) + '</span></div>'
-      + '<div class="ride-map-attr" id="rideMiniSrcTxt">' + esc(srcTxt) + '</div>';
+  return '';
+}
+function rideDraftMapExtraHTML(dr, p0){
+  if(!p0) return '';
+  const accTxt = (p0.acc != null && +p0.acc > 0) ? ('實時定位 · 精度 ' + Math.round(+p0.acc) + ' 米') : '實時定位已開啟';
+  let walkTxt = '正在計算步行路線…';
+  if(dr.boardWalkM != null){
+    walkTxt = '步行 ' + (dr.boardWalkMin != null ? Math.max(1, Math.round(+dr.boardWalkMin)) : Math.max(1, Math.round(+dr.boardWalkM / 75)))
+      + ' 分鐘 · ' + Math.round(+dr.boardWalkM) + ' 米';
+  } else if(dr.boardDist != null){
+    walkTxt = '直線約 ' + Math.round(+dr.boardDist) + ' 米 · 計算步行路線…';
   }
-  return '<div class="ride-map-card ' + (ready ? 'is-live' : 'is-ph') + '">'
-    + '<div class="ride-map-ph" aria-hidden="true"></div>'
-    + (ready ? '<div class="ride-mini-map" id="rideMiniMap"></div>' : '')
-    + overlay + extra
-    + '</div>';
+  const src = dr.boardWalkSrc || '';
+  const srcTxt = src === 'gov' ? '地政總署 3D 行人路網'
+    : ((src === 'osrm' || src === 'valhalla') ? '後備路線（非官方路網）'
+    : (src === 'straight' ? '官方路網未連接' : '地政總署 3D 行人路網'));
+  return '<div class="ride-map-chip">' + esc(accTxt) + '</div>'
+    + '<button class="ride-map-recenter" type="button" data-act="rideMapRecenter" aria-label="回到我的位置">' + RIDE_SVG.locate + '</button>'
+    + '<div class="ride-map-pill">' + RIDE_SVG.walk + '<span id="rideMiniWalkTxt">' + esc(walkTxt) + '</span></div>'
+    + '<div class="ride-map-attr" id="rideMiniSrcTxt">' + esc(srcTxt) + '</div>';
+}
+function rideDraftRuleBodyHTML(hasCand){
+  if(hasCand){
+    return '<p><b>鎖定：</b>上車站、候選班次到達時間及站序快照；列表更新不會令班次漂移。</p>'
+      + '<p><b>提醒：</b>到站前 1–2 站及下一站會響鈴震動；定位中斷時才用此班次官方 ETA 輔助提示。</p>'
+      + '<p><b>開始：</b>按「開始等待班車」才進入等待；班車到達上車站後自動視為已上車。</p>';
+  }
+  return '<p><b>鎖定：</b>上車站及站序快照；列表更新不會令班次漂移。</p>'
+    + '<p><b>提醒：</b>到站前 1–2 站及下一站會響鈴震動提醒。</p>'
+    + '<p><b>開始：</b>按「開始定位提醒」後按定位與站序提醒。</p>';
+}
+function rideDraftCandsHTML(d, dr, showBoardData, candList, cand, pickerOpen){
+  if(!showBoardData) return '<div class="ride-cand-empty">定位完成後，自動顯示最近上車站的官方班次。</div>';
+  if(pickerOpen){
+    return candList.map(function(c, i){
+      const on = cand && rideCandKey(c) === rideCandKey(cand);
+      return '<button class="ride-cand' + (on ? ' on' : '') + '" type="button" data-act="rideCandChoose" data-i="' + i + '">'
+        + '<span class="ride-cand-radio"></span>' + rideCandBodyHTML(c) + '</button>';
+    }).join('');
+  }
+  if(cand) return '<div class="ride-cand on"><span class="ride-cand-radio"></span>' + rideCandBodyHTML(cand) + '</div>';
+  return '<div class="ride-cand-empty">官方暫未提供此站到站時間；可按定位與站序直接開始下車提醒，不會猜測班次。</div>';
+}
+function rideDraftPermHTML(dr){
+  if(state.perm && state.perm.notifications === false){
+    return '<div class="ride-warn"><b>通知權限未開啟</b><span>鎖屏或背景時可能收不到提醒。</span><button type="button" data-act="openAppSettings">去系統設定開啟</button></div>';
+  }
+  if(state.perm && state.perm.location === false && rideDraftPhase(dr) !== 'blocked'){
+    return '<div class="ride-warn"><b>定位權限未開啟</b><span>無法判斷上車站與到站。</span><button type="button" data-act="openAppSettings">去系統設定開啟</button></div>';
+  }
+  return '';
 }
 function rideDraftSheetHTML(d, dr){
   let stop = d.stops[dr.boardIdx], dest = d.stops[dr.destIdx];
   if(!stop || !dest){
-    return '<div class="sheet ride-sheet" role="dialog" aria-modal="true">'
+    return '<div class="sheet ride-sheet ride-sheet-err" role="dialog" aria-modal="true">'
       + '<div class="ride-sheet-h"><div><span class="eyebrow">下車提醒</span><h2>找不到行程車站</h2></div>'
       + '<button class="ride-sheet-x" type="button" data-act="closeSheet" aria-label="關閉">×</button></div>'
       + '<button class="ride-primary" type="button" data-act="rideCancelDraft">重新設定</button></div>';
@@ -6360,85 +6473,177 @@ function rideDraftSheetHTML(d, dr){
   }
   const p0 = rideFreshPos();
   const phase = rideDraftPhase(dr);
+  const ruleOpen = !!state.rideRuleOpen;
+  return '<div class="sheet ride-sheet" role="dialog" aria-modal="true" aria-labelledby="rideSheetTitle" data-rkey="' + esc(d.rKey) + '" data-bound="' + esc(d.bound) + '" data-dest="' + dr.destIdx + '">'
+    + '<div class="ride-grab" aria-hidden="true"></div>'
+    + '<div class="ride-sheet-top">'
+    +   '<div class="ride-sheet-h"><div><span class="eyebrow">下車提醒</span><h2 id="rideSheetTitle">設定候選，等待上車</h2></div>'
+    +   '<button class="ride-sheet-x" type="button" data-act="closeSheet" aria-label="關閉">×</button></div>'
+    +   '<div class="ride-sheet-route">' + chip(d.route, d.co) + '<span>下車站：<b>' + esc(dest.name) + '</b></span></div>'
+    +   rideDraftMapHTML(d, dr, phase, p0)
+    + '</div>'
+    + '<div class="ride-sheet-body" id="rideSheetBody">'
+    +   '<div class="ride-sect">'
+    +     '<div class="ride-sect-h"><span class="lab">上車站</span><span class="ride-tag" id="rideBoardHint"></span><span class="right" id="rideBoardWalk"></span></div>'
+    +     '<div id="rideBoardCtrl"></div>'
+    +   '</div>'
+    +   '<div class="ride-sect">'
+    +     '<div class="ride-sect-h"><span class="lab">候選班次</span><span class="ride-tag neutral">上車站官方到站時間</span>'
+    +       '<button class="ride-cand-btn" id="rideCandBtn" type="button" data-act="rideCandPick" aria-expanded="false" style="display:none">更改候選</button></div>'
+    +     '<div class="ride-cands" id="rideCands"></div>'
+    +   '</div>'
+    +   '<div id="ridePermNote"></div>'
+    +   '<div class="ride-rule' + (ruleOpen ? ' open' : '') + '" id="rideRule">'
+    +     '<button class="ride-rule-toggle" type="button" data-act="rideRuleToggle" aria-expanded="' + (ruleOpen ? 'true' : 'false') + '">'
+    +       '<span class="ride-rule-ic" aria-hidden="true">i</span>'
+    +       '<span class="t">開始等待後會鎖定哪些內容？</span>'
+    +       '<span class="ride-rule-more"><span class="ride-rule-more-txt">' + (ruleOpen ? '收起' : '展開') + '</span>' + RIDE_SVG.chev + '</span>'
+    +     '</button>'
+    +     '<div class="ride-rule-body" id="rideRuleBody"></div>'
+    +   '</div>'
+    + '</div>'
+    + '<div class="ride-sheet-foot">'
+    +   '<button class="ride-primary" id="ridePrimaryBtn" type="button" data-act="rideConfirmDraft">開始等待班車</button>'
+    +   '<div class="ride-sub-actions">'
+    +     '<button class="ride-secondary" type="button" data-act="rideCloseDraft">稍後再設定</button>'
+    +     '<button class="ride-secondary muted" type="button" data-act="rideCancelDraft">取消設定</button>'
+    +   '</div>'
+    +   '<p class="ride-sheet-tip" id="rideSheetTip"></p>'
+    + '</div>'
+    + '</div>';
+}
+function ridePaintBoardCtrl(d, dr, phase, p0, labels, box){
+  const ctrl = box.querySelector('#rideBoardCtrl');
+  if(!ctrl) return;
+  if(phase === 'locating' || phase === 'routing'){
+    if(ctrl.getAttribute('data-mode') !== 'loading' || ctrl.getAttribute('data-phase') !== phase){
+      ctrl.setAttribute('data-mode', 'loading');
+      ctrl.setAttribute('data-phase', phase);
+      ctrl.innerHTML = '<div class="ride-board-status"><span class="ride-spin" aria-hidden="true"></span><div>'
+        + '<b>' + (phase === 'locating' ? '正在定位…' : '正在選擇最近車站…') + '</b>'
+        + '<i>' + (phase === 'locating' ? '已即時請求你的位置，通常 1–3 秒完成' : '用官方行人路網比較正確方向車站的步行距離') + '</i>'
+        + '</div></div>';
+    }
+    return;
+  }
+  let sel = ctrl.querySelector('#rideBoardSel');
+  if(ctrl.getAttribute('data-mode') !== 'ready' || !sel){
+    let opts = '';
+    for(let i = 0; i < dr.destIdx; i++){
+      const st = d.stops[i];
+      if(!st) continue;
+      opts += '<option value="' + i + '">' + esc(st.name) + '</option>';
+    }
+    ctrl.setAttribute('data-mode', 'ready');
+    ctrl.removeAttribute('data-phase');
+    ctrl.innerHTML = '<div class="ride-board-wrap">'
+      + '<span class="ride-pick-ic" aria-hidden="true">' + RIDE_SVG.pin + '</span>'
+      + '<select class="ride-sel ride-board-sel" id="rideBoardSel" data-act="rideBoardChange" aria-label="上車站">' + opts + '</select>'
+      + '<span class="ride-pick-chev" aria-hidden="true">' + RIDE_SVG.chev + '</span>'
+      + '</div><div class="ride-board-meta" id="rideBoardMeta"></div>';
+    sel = ctrl.querySelector('#rideBoardSel');
+  }
+  if(sel && sel.value !== String(dr.boardIdx)) sel.value = String(dr.boardIdx);
+  const metaEl = ctrl.querySelector('#rideBoardMeta');
+  if(metaEl){
+    const autoBtn = (dr.boardAuto === false && p0) ? '<button class="ride-inline-btn" type="button" data-act="rideBoardAuto">恢復自動定位</button>' : '';
+    const mh = '<span id="rideBoardMetaTxt">' + esc(labels.meta) + '</span>' + autoBtn;
+    if(metaEl.__rideSig !== mh){ metaEl.innerHTML = mh; metaEl.__rideSig = mh; }
+  }
+}
+function ridePaintMapCard(d, dr, phase, p0){
+  const card = document.getElementById('rideMapCard');
+  if(!card) return;
+  const live = phase === 'ready';
+  card.classList.toggle('is-live', live);
+  card.classList.toggle('is-ph', !live);
+  const ov = document.getElementById('rideMapOverlay');
+  if(ov){
+    const oh = rideDraftMapOverlayHTML(phase);
+    if(ov.__rideSig !== oh){ ov.innerHTML = oh; ov.__rideSig = oh; }
+  }
+  const ex = document.getElementById('rideMapExtra');
+  if(ex){
+    const eh = live ? rideDraftMapExtraHTML(dr, p0) : '';
+    if(ex.__rideSig !== eh){ ex.innerHTML = eh; ex.__rideSig = eh; }
+  }
+}
+function ridePaintDraftSheet(d, dr, box){
+  const body = box.querySelector('#rideSheetBody');
+  const stop = d.stops[dr.boardIdx], dest = d.stops[dr.destIdx];
+  if(!stop || !dest || !body) return;
+  const p0 = rideFreshPos();
+  const phase = rideDraftPhase(dr);
   const showBoardData = (phase === 'ready' || phase === 'blocked');
   const labels = rideBoardLabels(dr);
+  const sc = body.scrollTop || 0;
+  ridePaintMapCard(d, dr, phase, p0);
+  const hintEl = box.querySelector('#rideBoardHint');
+  if(hintEl){
+    if(hintEl.textContent !== labels.hint) hintEl.textContent = labels.hint;
+    hintEl.className = 'ride-tag ' + (phase === 'blocked' ? 'amber' : (dr.boardAuto === false ? 'neutral' : (phase === 'ready' ? 'green' : 'neutral')));
+  }
+  const walkEl = box.querySelector('#rideBoardWalk');
+  if(walkEl && walkEl.textContent !== (labels.walk || '')) walkEl.textContent = labels.walk || '';
+  ridePaintBoardCtrl(d, dr, phase, p0, labels, box);
   let candList = [], cand = null;
   if(showBoardData){
     candList = rideCandidatesAt(d, dr.boardIdx);
     cand = (dr.cand && isFinite(+dr.cand.etaAt)) ? dr.cand : null;
     if(!cand) cand = rideCandidateAt(d, dr.boardIdx);
   }
-  let opts = '';
-  for(let i = 0; i < dr.destIdx; i++){
-    const st = d.stops[i];
-    if(!st) continue;
-    opts += '<option value="' + i + '"' + (i === dr.boardIdx ? ' selected' : '') + '>' + esc(st.name) + '</option>';
-  }
-  let candHTML = '';
   const pickerOpen = !!state.rideCandPick && candList.length > 0;
-  if(!showBoardData){
-    candHTML = '<div class="ride-cand-empty">定位完成後，自動顯示最近上車站的官方班次。</div>';
-  } else if(pickerOpen){
-    candHTML = candList.map(function(c, i){
-      const on = cand && rideCandKey(c) === rideCandKey(cand);
-      return '<button class="ride-cand' + (on ? ' on' : '') + '" type="button" data-act="rideCandChoose" data-i="' + i + '">'
-        + '<span class="ride-cand-radio"></span>' + rideCandBodyHTML(c) + '</button>';
-    }).join('');
-  } else if(cand){
-    candHTML = '<div class="ride-cand on"><span class="ride-cand-radio"></span>' + rideCandBodyHTML(cand) + '</div>';
-  } else {
-    candHTML = '<div class="ride-cand-empty">官方暫未提供此站到站時間；可按定位與站序直接開始下車提醒，不會猜測班次。</div>';
+  const candBtn = box.querySelector('#rideCandBtn');
+  if(candBtn){
+    const showBtn = showBoardData && candList.length > 0;
+    candBtn.style.display = showBtn ? '' : 'none';
+    const bt = pickerOpen ? '收起' : '更改候選';
+    if(candBtn.textContent !== bt) candBtn.textContent = bt;
+    candBtn.setAttribute('aria-expanded', pickerOpen ? 'true' : 'false');
   }
-  let permNote = '';
-  if(state.perm && state.perm.notifications === false){
-    permNote = '<div class="ride-note"><b>通知權限未開啟</b>鎖屏或背景時可能收不到提醒。<button class="rme-mini" type="button" data-act="openAppSettings">去系統設定開啟</button></div>';
-  } else if(state.perm && state.perm.location === false && phase !== 'blocked'){
-    permNote = '<div class="ride-note"><b>定位權限未開啟</b>無法判斷上車站與到站。<button class="rme-mini" type="button" data-act="openAppSettings">去系統設定開啟</button></div>';
+  const cEl = box.querySelector('#rideCands');
+  if(cEl){
+    const html = rideDraftCandsHTML(d, dr, showBoardData, candList, cand, pickerOpen);
+    if(cEl.__rideSig !== html){ cEl.innerHTML = html; cEl.__rideSig = html; }
   }
-  let boardControl = '';
-  if(phase === 'locating' || phase === 'routing'){
-    boardControl = '<div class="ride-board-status"><span class="ride-spin" aria-hidden="true"></span><div>'
-      + '<b>' + (phase === 'locating' ? '正在定位…' : '正在選擇最近車站…') + '</b>'
-      + '<i>' + (phase === 'locating' ? '已即時請求你的位置，通常 1–3 秒完成' : '用官方行人路網比較正確方向車站的步行距離') + '</i>'
-      + '</div></div>';
-  } else {
-    boardControl = '<div class="ride-board-wrap"><select class="ride-sel ride-board-sel" id="rideBoardSel" data-act="rideBoardChange">' + opts + '</select></div>'
-      + '<div class="ride-board-meta"><span id="rideBoardMetaTxt">' + esc(labels.meta) + '</span>'
-      + (dr.boardAuto === false && p0 ? '<button class="ride-inline-btn" type="button" data-act="rideBoardAuto">恢復自動定位</button>' : '')
-      + '</div>';
+  const permEl = box.querySelector('#ridePermNote');
+  if(permEl){
+    const ph = rideDraftPermHTML(dr);
+    if(permEl.__rideSig !== ph){ permEl.innerHTML = ph; permEl.__rideSig = ph; }
+  }
+  const rule = box.querySelector('#rideRule');
+  const ruleBody = box.querySelector('#rideRuleBody');
+  if(ruleBody){
+    const nb = rideDraftRuleBodyHTML(!!cand && showBoardData);
+    if(ruleBody.__rideSig !== nb){ ruleBody.innerHTML = nb; ruleBody.__rideSig = nb; }
+  }
+  if(rule){
+    const open = !!state.rideRuleOpen;
+    rule.classList.toggle('open', open);
+    const tg = rule.querySelector('.ride-rule-toggle');
+    if(tg) tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const mt = rule.querySelector('.ride-rule-more-txt');
+    if(mt){ const txt = open ? '收起' : '展開'; if(mt.textContent !== txt) mt.textContent = txt; }
   }
   const hasCand = !!cand && showBoardData;
   let primaryText = hasCand ? '開始等待班車' : '開始定位提醒';
   let primaryDisabled = false;
   if(phase === 'locating'){ primaryText = '正在定位…'; primaryDisabled = true; }
   else if(phase === 'routing'){ primaryText = '正在選擇最近車站…'; primaryDisabled = true; }
+  const primary = box.querySelector('#ridePrimaryBtn');
+  if(primary){
+    if(primary.textContent !== primaryText) primary.textContent = primaryText;
+    primary.disabled = primaryDisabled;
+  }
   const tipText = (phase === 'locating' || phase === 'routing')
     ? '正在取得實時位置並用官方行人路網選出最近的正確方向車站；完成後才可開始等待班車。'
     : (hasCand
-      ? '按「開始等待班車」後，班車到達上車站會自動視為已上車並開始下車提醒；停留在此畫面不會自動開始。'
-      : '按「開始定位提醒」後會按定位與站序提醒；停留在此畫面不會自動開始。');
-  const noteText = hasCand
-    ? '<b>開始等待後會鎖定哪些內容？</b>上車站、候選班次到達時間及站序快照。班車到達上車站後會自動視為已上車並開始下車提醒；列表更新不會令班次漂移，到站前 1–2 站及下一站會響鈴震動提醒，定位中斷時才用此班次官方 ETA 輔助提示。'
-    : '<b>開始後會鎖定哪些內容？</b>上車站及站序快照；到站前 1–2 站及下一站會響鈴震動提醒。';
-  return '<div class="sheet ride-sheet" role="dialog" aria-modal="true" aria-labelledby="rideSheetTitle">'
-    + '<div class="ride-sheet-h"><div><span class="eyebrow">下車提醒</span><h2 id="rideSheetTitle">設定候選，等待上車</h2></div>'
-    + '<button class="ride-sheet-x" type="button" data-act="closeSheet" aria-label="關閉">×</button></div>'
-    + '<div class="ride-sheet-route">' + chip(d.route, d.co) + '<span>下車站：' + esc(dest.name) + '</span></div>'
-    + rideDraftMapHTML(d, dr, phase, p0)
-    + '<label class="ride-lab ride-lab-row" for="rideBoardSel"><span>上車站 <i id="rideBoardHint">' + esc(labels.hint) + '</i></span>'
-    + '<span class="ride-lab-meta" id="rideBoardWalk">' + esc(labels.walk || '') + '</span></label>'
-    + boardControl
-    + '<div class="ride-lab ride-lab-row"><span>候選班次 <i>上車站官方到站時間</i></span>'
-    + (showBoardData && candList.length ? '<button class="ride-cand-btn" type="button" data-act="rideCandPick">' + (pickerOpen ? '收起' : '更改候選') + '</button>' : '')
-    + '</div>'
-    + '<div class="ride-cands">' + candHTML + '</div>'
-    + permNote
-    + '<div class="ride-note">' + noteText + '</div>'
-    + '<button class="ride-primary" type="button" data-act="rideConfirmDraft"' + (primaryDisabled ? ' disabled' : '') + '>' + primaryText + '</button>'
-    + '<button class="ride-secondary" type="button" data-act="rideCloseDraft">稍後再設定</button>'
-    + '<button class="ride-secondary" type="button" data-act="rideCancelDraft">取消設定</button>'
-    + '<p class="ride-sheet-tip">' + tipText + '</p>'
-    + '</div>';
+      ? '班車到站後自動視為已上車；停留此頁不會開始。'
+      : '按「開始定位提醒」後會按定位與站序提醒；停留此頁不會開始。');
+  const tipEl = box.querySelector('#rideSheetTip');
+  if(tipEl && tipEl.textContent !== tipText) tipEl.textContent = tipText;
+  body.scrollTop = sc;
+  rideMiniInit(d, dr);
 }
 function showRideDraftSheet(d, dr){
   if(!dr || !d) return;
@@ -6448,6 +6653,7 @@ function showRideDraftSheet(d, dr){
     return;
   }
   if(mask) return;
+  state.rideRuleOpen = false;
   const wrap = document.createElement('div');
   wrap.className = 'sheet-mask ride-mask';
   wrap.innerHTML = rideDraftSheetHTML(d, dr);
@@ -6455,82 +6661,119 @@ function showRideDraftSheet(d, dr){
   wrap.addEventListener('click', function(e){
     if(e.target === wrap){ rideMiniDestroy(); dismissSheet(); }
   });
-  rideMiniInit(d, dr);
+  rideRefreshDraftSheet(d, dr);
 }
 function rideRefreshDraftSheet(d, dr){
   if(!d || !dr) return;
   const mask = document.querySelector('.sheet-mask.ride-mask');
   if(!mask) return;
-  const box = mask.querySelector('.sheet');
+  let box = mask.querySelector('.ride-sheet');
   if(!box) return;
-  const sc = box.scrollTop || 0;
-  rideMiniDestroy();
-  box.outerHTML = rideDraftSheetHTML(d, dr);
-  const nb = mask.querySelector('.sheet');
-  if(nb) nb.scrollTop = sc;
-  rideMiniInit(d, dr);
-}
-/* ---------- 下車提醒面板小地圖（官方步行路網 + 最近車站） ---------- */
-function rideMiniDestroy(){
-  if(rideMini && rideMini.map){
-    try{ rideMini.map.remove(); }catch(e){}
+  const staleShell = box.getAttribute('data-rkey') !== d.rKey
+    || box.getAttribute('data-bound') !== d.bound
+    || box.getAttribute('data-dest') !== String(dr.destIdx);
+  if(staleShell){
+    rideMiniDestroy();
+    mask.innerHTML = rideDraftSheetHTML(d, dr);
+    box = mask.querySelector('.ride-sheet');
+    if(!box) return;
   }
+  ridePaintDraftSheet(d, dr, box);
+}
+/* ---------- 下車提醒面板小地圖（官方步行路網 + 最近車站；實例原地更新） ---------- */
+function rideMiniDestroy(){
+  const st = rideMini;
   rideMini = null;
+  if(st){
+    try{ if(st.meMk && st.meMk.remove) st.meMk.remove(); }catch(e){}
+    try{ if(st.stopMk && st.stopMk.remove) st.stopMk.remove(); }catch(e){}
+    if(st.map){ try{ st.map.remove(); }catch(e){} st.map = null; }
+    st.el = null;
+  }
 }
 function rideMiniSetText(id, txt){
   const el = document.getElementById(id);
   if(el) el.textContent = txt;
 }
+function rideMiniStopMarkerEl(d, stop){
+  const stEl = document.createElement('div');
+  stEl.className = 'ride-mk-stop';
+  stEl.innerHTML = '<div class="ride-mk-bub">' + esc(dispName(stop.name)) + '</div><div class="ride-mk-pin">' + esc(String(d.route || '')) + '</div>';
+  return stEl;
+}
+function rideMiniUpdateStopMarker(st, d, stop){
+  try{
+    const el = st && st.stopMk && st.stopMk.getElement ? st.stopMk.getElement() : null;
+    if(!el) return;
+    const bub = el.querySelector('.ride-mk-bub');
+    const pin = el.querySelector('.ride-mk-pin');
+    if(bub) bub.textContent = dispName(stop.name);
+    if(pin) pin.textContent = String(d.route || '');
+  }catch(e){}
+}
 function rideMiniInit(d, dr){
-  rideMiniDestroy();
   if(rideDraftPhase(dr) !== 'ready') return;
   const p = rideFreshPos();
   const stop = d.stops[dr.boardIdx];
   if(!p || !stop || !isFinite(+stop.la) || !isFinite(+stop.lo)) return;
   const el = document.getElementById('rideMiniMap');
   if(!el) return;
-  const planKey = [dr.rKey, dr.boardIdx, (+p.la).toFixed(4), (+p.lo).toFixed(4)].join('|');
-  rideMini = {el: el, map: null, route: null, routeKey: planKey, routeSeq: 0, planKey: planKey, meMk: null, stopMk: null};
   const stopB = [+stop.la, +stop.lo];
+  const planKey = [dr.rKey, dr.boardIdx, (+p.la).toFixed(4), (+p.lo).toFixed(4)].join('|');
+  const old = rideMini;
+  if(old && old.el === el && old.map){
+    const keyChanged = old.planKey !== planKey;
+    old.planKey = planKey;
+    try{ old.map.resize(); }catch(e){}
+    try{ if(old.meMk) old.meMk.setLngLat([p.lo, p.la]); }catch(e){}
+    try{ if(old.stopMk) old.stopMk.setLngLat([stopB[1], stopB[0]]); }catch(e){}
+    rideMiniUpdateStopMarker(old, d, stop);
+    if(keyChanged) rideMiniLoadRoute(d, dr, p, planKey, old);
+    else if(old.route && old.route.key === planKey) rideMiniUpdateLabels(dr, old.route);
+    return;
+  }
+  if(old) rideMiniDestroy();
+  const st = {el: el, map: null, route: null, routeKey: planKey, routeSeq: 0, planKey: planKey, meMk: null, stopMk: null, initSeq: 0};
+  rideMini = st;
+  const initSeq = ++st.initSeq;
   pdLoadLib().then(function(ok){
-    if(!ok || !rideMini || rideMini.planKey !== planKey) return;
-    const host = document.getElementById('rideMiniMap');
-    if(!host) return;
+    if(!ok || rideMini !== st || st.initSeq !== initSeq) return;
+    if(document.getElementById('rideMiniMap') !== el) return;
     let m;
     try{
-      m = new maplibregl.Map({container: host, style: pdStyleUrl(), center: [p.lo, p.la], zoom: 15.2,
+      m = new maplibregl.Map({container: el, style: pdStyleUrl(), center: [p.lo, p.la], zoom: 15.2,
         attributionControl: false, interactive: false, dragRotate: false, pitchWithRotate: false,
         touchPitch: false, antialias: false});
     }catch(err){
-      host.innerHTML = '<div class="ride-map-blank">地圖暫時無法顯示</div>';
+      try{ el.innerHTML = '<div class="ride-map-blank">地圖暫時無法顯示</div>'; }catch(e){}
       return;
     }
-    rideMini.map = m;
+    st.map = m;
     try{
       const meEl = document.createElement('div');
       meEl.className = 'ride-mk-me';
-      rideMini.meMk = new maplibregl.Marker({element: meEl, anchor: 'center'}).setLngLat([p.lo, p.la]).addTo(m);
-      const stEl = document.createElement('div');
-      stEl.className = 'ride-mk-stop';
-      stEl.innerHTML = '<div class="ride-mk-bub">' + esc(dispName(stop.name)) + '</div><div class="ride-mk-pin">' + esc(String(d.route || '')) + '</div>';
-      rideMini.stopMk = new maplibregl.Marker({element: stEl, anchor: 'bottom'}).setLngLat([stopB[1], stopB[0]]).addTo(m);
+      st.meMk = new maplibregl.Marker({element: meEl, anchor: 'center'}).setLngLat([p.lo, p.la]).addTo(m);
+      const stEl = rideMiniStopMarkerEl(d, stop);
+      st.stopMk = new maplibregl.Marker({element: stEl, anchor: 'bottom'}).setLngLat([stopB[1], stopB[0]]).addTo(m);
     }catch(e){}
     let ready = false;
     const onReady = function(){
-      if(ready || !rideMini || rideMini.map !== m) return;
+      if(ready || rideMini !== st || st.map !== m) return;
       ready = true;
       try{ m.resize(); }catch(e){}
-      if(rideMini.route && rideMini.route.key === rideMini.routeKey) rideMiniDrawRoute(d, dr, rideMini.route, true);
+      if(st.route && st.route.key === st.routeKey) rideMiniDrawRoute(d, dr, st.route, true, st);
     };
     m.once('load', onReady);
     m.once('style.load', onReady);
-    rideMiniLoadRoute(d, dr, p, planKey);
+    rideMiniLoadRoute(d, dr, p, st.planKey, st);
   }).catch(function(){});
 }
-function rideMiniDrawRoute(d, dr, route, fit){
-  if(!rideMini || !rideMini.map || !route || !route.path || route.path.length < 2) return;
-  const m = rideMini.map;
+function rideMiniDrawRoute(d, dr, route, fit, st){
+  st = st || rideMini;
+  if(!st || !st.map || !route || !route.path || route.path.length < 2) return;
+  const m = st.map;
   try{
+    if(typeof m.isStyleLoaded === 'function' && !m.isStyleLoaded()) return;
     const coords = route.path.map(function(q){ return [q[1], q[0]]; });
     const gj = {type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: coords}};
     if(!m.getSource('rideWalk')){
@@ -6572,24 +6815,29 @@ function rideMiniUpdateLabels(dr, route){
   const wb = document.getElementById('rideBoardWalk');
   if(wb) wb.textContent = '步行 ' + walkMin + ' 分鐘';
   const auto = dr.boardAuto !== false;
-  rideMiniSetText('rideBoardHint', auto ? ('最近車站' + (route.src === 'gov' ? ' · 官方路網計算' : ' · 後備路線')) : '手動選擇');
+  const hint = document.getElementById('rideBoardHint');
+  if(hint){
+    hint.textContent = auto ? ('最近車站' + (route.src === 'gov' ? ' · 官方路網計算' : ' · 後備路線')) : '手動選擇';
+    hint.className = 'ride-tag ' + (auto ? (route.src === 'gov' ? 'green' : 'neutral') : 'neutral');
+  }
   let meta = '離你約 ' + walkM + ' 米 · ' + (auto ? '已按即時定位設為上車點' : '已手動更改，定位更新不會覆蓋你的選擇');
   if(route.src !== 'gov') meta += ' · 後備路線（非官方路網）';
   rideMiniSetText('rideBoardMetaTxt', meta);
 }
-function rideMiniLoadRoute(d, dr, p, planKey){
-  if(!rideMini) return;
+function rideMiniLoadRoute(d, dr, p, planKey, st){
+  st = st || rideMini;
+  if(!st) return;
   const stop = d.stops[dr.boardIdx];
   if(!stop) return;
   const key = planKey;
-  rideMini.routeKey = key;
-  if(rideMini.route && rideMini.route.key === key){
-    rideMiniDrawRoute(d, dr, rideMini.route, true);
-    rideMiniUpdateLabels(dr, rideMini.route);
+  st.routeKey = key;
+  if(st.route && st.route.key === key){
+    rideMiniDrawRoute(d, dr, st.route, true, st);
+    rideMiniUpdateLabels(dr, st.route);
     return;
   }
-  rideMini.route = null;
-  const seq = ++rideMini.routeSeq;
+  st.route = null;
+  const seq = ++st.routeSeq;
   if(dr.boardWalkM != null){
     rideMiniSetText('rideMiniWalkTxt', '步行 ' + (dr.boardWalkMin != null ? Math.max(1, Math.round(+dr.boardWalkMin)) : Math.max(1, Math.round(+dr.boardWalkM / 75)))
       + ' 分鐘 · ' + Math.round(+dr.boardWalkM) + ' 米');
@@ -6603,7 +6851,7 @@ function rideMiniLoadRoute(d, dr, p, planKey){
   }
   const a = [p.la, p.lo], b = [+stop.la, +stop.lo];
   WALK_ROUTE.best(a, b).then(function(res){
-    if(!rideMini || seq !== rideMini.routeSeq || rideMini.routeKey !== key) return;
+    if(!st || rideMini !== st || seq !== st.routeSeq || st.routeKey !== key) return;
     if(!res || !res.path || res.path.length < 2) throw new Error('empty walk');
     const path = res.path.map(function(q){ return [+q[0], +q[1]]; });
     const last = path[path.length - 1];
@@ -6611,8 +6859,8 @@ function rideMiniLoadRoute(d, dr, p, planKey){
     const dist = Math.max(1, Math.round(+res.dist || 0));
     const rec = {key: key, path: path, dist: dist, src: res.src || '',
       min: Math.max(1, Math.round(+res.min || (dist / 75)))};
-    rideMini.route = rec;
-    rideMiniDrawRoute(d, dr, rec, true);
+    st.route = rec;
+    rideMiniDrawRoute(d, dr, rec, true, st);
     rideMiniUpdateLabels(dr, rec);
     const changed = dr.boardWalkM == null || Math.round(+dr.boardWalkM) !== rec.dist
       || dr.boardWalkMin !== rec.min || dr.boardWalkSrc !== rec.src;
@@ -6622,7 +6870,7 @@ function rideMiniLoadRoute(d, dr, p, planKey){
       try{ writeStore('bt.rideDraft', dr); }catch(e){}
     }
   }).catch(function(){
-    if(!rideMini || seq !== rideMini.routeSeq || rideMini.routeKey !== key) return;
+    if(!st || rideMini !== st || seq !== st.routeSeq || st.routeKey !== key) return;
     rideMiniSetText('rideMiniWalkTxt', dr.boardDist != null ? ('直線約 ' + Math.round(+dr.boardDist) + ' 米 · 步行路線未能連接') : '步行路線未能連接');
     rideMiniSetText('rideMiniSrcTxt', '官方路網未連接');
     const wb = document.getElementById('rideBoardWalk');
@@ -6631,12 +6879,13 @@ function rideMiniLoadRoute(d, dr, p, planKey){
   });
 }
 function rideMiniRecenter(){
-  if(!rideMini || !rideMini.map) return;
-  const m = rideMini.map;
+  const st = rideMini;
+  if(!st || !st.map) return;
+  const m = st.map;
   try{
-    if(rideMini.route && rideMini.route.path && rideMini.route.path.length > 1){
+    if(st.route && st.route.path && st.route.path.length > 1){
       const b = new maplibregl.LngLatBounds();
-      rideMini.route.path.forEach(function(q){ b.extend([q[1], q[0]]); });
+      st.route.path.forEach(function(q){ b.extend([q[1], q[0]]); });
       m.fitBounds(b, {padding: {top: 54, bottom: 36, left: 48, right: 48}, maxZoom: 16.4, duration: 250});
     } else {
       const p = rideFreshPos();
@@ -6669,7 +6918,7 @@ function ridePickDest(d, idx, key){
   state.rideCandPick = false;
   rideLocateNow(false);
   showRideDraftSheet(d, state.rideDraft);
-  rideOnGeoUpdate(false);
+  rideOnGeoUpdate(true);
 }
 /* 提醒：站內提示 + 系統通知（裝到主畫面後可在後台彈）+ 震動 + 提示音 */
 let rideAC = null;
@@ -18134,6 +18383,16 @@ document.addEventListener('click', function(e){
   }
   else if(act === 'rideMapRecenter'){
     rideMiniRecenter();
+  }
+  else if(act === 'rideRuleToggle'){
+    const rule = el.closest('.ride-rule');
+    if(!rule) return;
+    const open = !rule.classList.contains('open');
+    state.rideRuleOpen = open;
+    rule.classList.toggle('open', open);
+    el.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const mt = rule.querySelector('.ride-rule-more-txt');
+    if(mt) mt.textContent = open ? '收起' : '展開';
   }
   else if(act === 'rideBoardAuto'){
     const h = parseHash(), d = state.rData, dr = state.rideDraft;
