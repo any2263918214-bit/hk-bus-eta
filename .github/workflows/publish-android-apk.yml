@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.62)
+      - name: Download APK and project zip (v2.12.63)
         run: |
           set -e
           dl() {
@@ -34,16 +34,16 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/hf3hXtVV8c" /tmp/nextbus-release-v2.12.62.apk
-          dl "https://aka.doubaocdn.com/s/heQsz9lIwA" /tmp/nextbus-android-v2.12.62.zip
-          echo "023c22e733344726d9ca9bb0b503eb032869302261e6bde911a6128611df1649  /tmp/nextbus-release-v2.12.62.apk" | sha256sum -c -
-          echo "76cee881dd54006f6f8da68966139b294702194b7e0286f90e6555bb2448ffae  /tmp/nextbus-android-v2.12.62.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/AIQeYSOEGT" /tmp/nextbus-release-v2.12.63.apk
+          dl "https://aka.doubaocdn.com/s/acBGds90Xp" /tmp/nextbus-android-v2.12.63.zip
+          echo "bf4b193baf1bbed9dfe0bc7a047267d4694bbe53cac69974d0756273bbd5f42f  /tmp/nextbus-release-v2.12.63.apk" | sha256sum -c -
+          echo "210149f2d24315d18d89d23aed765d6074531a51c9afb3bae1334a00ed4bcf9d  /tmp/nextbus-android-v2.12.63.zip" | sha256sum -c -
 
       - name: Unpack staged Android source and static-verify
         run: |
           set -e
           rm -rf /tmp/src && mkdir -p /tmp/src
-          unzip -q /tmp/nextbus-android-v2.12.62.zip -d /tmp/src
+          unzip -q /tmp/nextbus-android-v2.12.63.zip -d /tmp/src
           chmod +x /tmp/src/android/gradlew
           test -s /tmp/src/android/app/src/main/java/com/hkbuseta/widget/WidgetUpdateWorker.kt
           python3 /tmp/src/android/tools/verify_widget_layout.py
@@ -79,9 +79,9 @@ jobs:
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.62"
+          TAG="android-v2.12.63"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.62 (Android) · 下车提醒实时定位、最近车站小地图与官方步行路线" --notes "v2.12.62：修复下车提醒设置面板打开时误显示「未能定位」。面板打开即主动请求高精度实时定位（maximumAge:0、12 秒超时），有效记忆定位期限放宽至 60 秒，区分定位中／选站中／权限被拒／超时／精度不足并显示原因与「重新定位／去开启定位」。默认上车站改按地政总署 3D 行人路网全港官方图（465,892 段启用路段）计算的实际步行距离排序，选最近且位于下车站之前正确方向的上车站；官方路网未连接才退回直线并明确标示。面板内嵌 MapLibre 小地图，显示用户蓝点、最近车站标记、官方步行路线（政府路网绿色实线／直线虚线）、定位精度、步行分钟与米数及回中按钮；手动改站不被实时定位覆盖，可一键恢复自动定位，切换上车站即时重算步行路线；定位更新只在最近车站改变时清除已选候选，同站背景重算保留候选。新增文案全部使用规范书面中文并支持简体／繁体即时切换。Service Worker 快取升至 shell-v38。验证：五项静态校验、browser_smoke.py、Playwright 下车提醒定位流程（定位中／成功／手动改站／定位推送保留手动选择／恢复自动／简繁切换／被拒重试／超时／开始等待班车）及 Android JVM 单元测试 110 个全过；versionCode 89、versionName 2.12.62，正式签名不变，原生逻辑不变。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.63 (Android) · 下车提醒面板固定三段式、小地图原地更新与修复闪烁" --notes "v2.12.63：下车提醒设置面板改为固定标题与小地图、可滚动中段、常驻底部操作栏，默认一屏看完，滑动时标题、地图与主按钮固定，顶部地图不再被裁切；修正主按钮「开始等待班车」与次按钮文字贴左，改为居中并保留左右内边距，两项次操作并排；修复小地图闪烁：定位更新、改上车站、展开与切换候选班次、展开规则说明全部原地更新 DOM，只有路线／方向／下车站改变才重建面板外壳；MapLibre 实例按同一容器复用，只更新用户点、站标与步行路线，不再每次整张面板与地图重建；定位更新加入 450 毫秒防抖，同一轮抖动只按最后位置重算一次最近车站与官方步行路线；手动改站仍不会被定位覆盖，可一键恢复自动定位；删除重复的大段说明卡与底部重复提示，规则说明收为可展开一行；保留实时定位、地政总署 3D 行人路网计算最近上车站、简繁体即时切换与深色主题。Service Worker 快取升至 shell-v39。验证：五项静态校验、browser_smoke.py、Playwright 下车提醒面板流程（一屏版面／滚动固定／主次按钮居中／展开与改选候选／展开规则／手动改站与恢复自动／定位抖动只重算一次且不重建地图与面板／简繁切换／360 像素小屏／深色主题／定位权限被封锁／关闭重开／开始等待班车）及 Android JVM 单元测试 110 个全过；versionCode 90、versionName 2.12.63，正式签名不变，原生逻辑不变。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.62.apk /tmp/nextbus-android-v2.12.62.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.63.apk /tmp/nextbus-android-v2.12.63.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
