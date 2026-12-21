@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.60)
+      - name: Download APK and project zip (v2.12.61)
         run: |
           set -e
           dl() {
@@ -34,16 +34,16 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/nBWAivYnys" /tmp/nextbus-release-v2.12.60.apk
-          dl "https://aka.doubaocdn.com/s/DFi9Mkaman" /tmp/nextbus-android-v2.12.60.zip
-          echo "3aa05f8268d80c529f4dca9b2ada27f9ee5ef0b061a4393ae5441c0b90334448  /tmp/nextbus-release-v2.12.60.apk" | sha256sum -c -
-          echo "4d097f501a41b489e22e6b6b15ddcbb13217fd47e1286b079986eab7bb7dda16  /tmp/nextbus-android-v2.12.60.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/Sete2O6hwC" /tmp/nextbus-release-v2.12.61.apk
+          dl "https://aka.doubaocdn.com/s/j3P2xJlQYY" /tmp/nextbus-android-v2.12.61.zip
+          echo "2671d8d3cac726a73066fe92719f861431affa155ab36effce401ffecd0f22eb  /tmp/nextbus-release-v2.12.61.apk" | sha256sum -c -
+          echo "cbf9f7d84c419b4c476336adf9227f814ac800a3c1eb5c849890fe283a1704db  /tmp/nextbus-android-v2.12.61.zip" | sha256sum -c -
 
       - name: Unpack staged Android source and static-verify
         run: |
           set -e
           rm -rf /tmp/src && mkdir -p /tmp/src
-          unzip -q /tmp/nextbus-android-v2.12.60.zip -d /tmp/src
+          unzip -q /tmp/nextbus-android-v2.12.61.zip -d /tmp/src
           chmod +x /tmp/src/android/gradlew
           test -s /tmp/src/android/app/src/main/java/com/hkbuseta/widget/WidgetUpdateWorker.kt
           python3 /tmp/src/android/tools/verify_widget_layout.py
@@ -79,9 +79,9 @@ jobs:
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.60"
+          TAG="android-v2.12.61"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.60 (Android) · 下车提醒支持上车站定位与班次锁定" --notes "v2.12.60：下车提醒升级为「选下车站 → 按定位自动选最近、正确方向的上车站（可手动改）→ 预设该站最快到站的官方实时班次为候选 → 按『我已上车』才锁定并开始提醒」；未确认只保留待确认行程，不会自动开始。站序判定加入上车站下限与动态走廊（45–160 米，按定位精度与车速调整），循环线不跳回上一圈，相邻站不提前发准备下车；Android 背景定位中断时以已冻结班次的官方 ETA 辅助提示一次，港铁巴士支持官方 busId 车辆级查询，其余运营商不伪造车辆 ID。修复前后台行程状态不同步：前台由网页单一发提醒、后台由原生服务负责，回前台合并进度与到站快照并清理，避免重复提醒；原生定位／通知权限缺失会显示可见提示与去设置按钮，测试通知走原生渠道、点击通知返回路线。新增文案保持规范书面中文与简繁切换。Service Worker 快取升至 shell-v36。JVM 单元测试 108 个、五项静态校验、browser_smoke.py 与下车提醒浏览器流程测试通过；versionCode 87、versionName 2.12.60，正式签名不变。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.61 (Android) · 下车提醒改为候选等待与自动上车" --notes "v2.12.61：下车提醒设定面板取消「我已上车，开始提醒」按钮，改为按「开始等待班车」进入等待上车状态——选定候选班次后冻结到达时间与站序快照，班车到达上车站（到达时间前 15 秒，或到达前 45 秒内定位距上车站 80 米内）时自动视为已上车并开始下车提醒；候选班次卡片新增「更改候选／收起」按钮，可展开官方候选列表改选班次；路线页等待期间显示「等候：下车站」、候选剩余分钟与预计钟点，不提前推进站序、不触发目的站 ETA 兜底。Web 与 Android 原生服务同步 phase、candEta、candScheduled、boardedAt：等待阶段常驻通知显示「等候上车 · 下车提醒」，后台由原生服务判定到站自动转为乘车中，回前台合并状态并提示一次。新增文案全部使用规范书面中文并支持简体／繁体即时切换。Service Worker 快取升至 shell-v37。验证：JVM 单元测试 110 个、五项静态校验、browser_smoke.py、浏览器候选改选／等待状态／自动上车与原生合并流程测试通过；versionCode 88、versionName 2.12.61，正式签名不变。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.60.apk /tmp/nextbus-android-v2.12.60.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.61.apk /tmp/nextbus-android-v2.12.61.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
