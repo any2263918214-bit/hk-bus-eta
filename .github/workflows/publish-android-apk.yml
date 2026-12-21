@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.57)
+      - name: Download APK and project zip (v2.12.58)
         run: |
           set -e
           dl() {
@@ -34,16 +34,16 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/y4x5Ul1OWL" /tmp/nextbus-release-v2.12.57.apk
-          dl "https://aka.doubaocdn.com/s/mOw8kb3Tzg" /tmp/nextbus-android-v2.12.57.zip
-          echo "718ab5bb5672a5d47d7c97d6bdf956c6f44a1dcc16fe0f3a5f518c71bb424053  /tmp/nextbus-release-v2.12.57.apk" | sha256sum -c -
-          echo "1f8ec2ea010300047583f639288cd7358bb42432bfe7156d599cc752e91fb2dc  /tmp/nextbus-android-v2.12.57.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/TwIw2UmSni" /tmp/nextbus-release-v2.12.58.apk
+          dl "https://aka.doubaocdn.com/s/BKGi2nQGrZ" /tmp/nextbus-android-v2.12.58.zip
+          echo "b4707bf6ed90e4ec2f756ef0fb2763374627b5780c7e8233514739e7448dd1f0  /tmp/nextbus-release-v2.12.58.apk" | sha256sum -c -
+          echo "c8875711fc6dba8241dca59b92f318fa32de38aa20c7e828642f68ffa6e7bfe6  /tmp/nextbus-android-v2.12.58.zip" | sha256sum -c -
 
       - name: Unpack staged Android source and static-verify
         run: |
           set -e
           rm -rf /tmp/src && mkdir -p /tmp/src
-          unzip -q /tmp/nextbus-android-v2.12.57.zip -d /tmp/src
+          unzip -q /tmp/nextbus-android-v2.12.58.zip -d /tmp/src
           chmod +x /tmp/src/android/gradlew
           test -s /tmp/src/android/app/src/main/java/com/hkbuseta/widget/WidgetUpdateWorker.kt
           python3 /tmp/src/android/tools/verify_widget_layout.py
@@ -79,9 +79,9 @@ jobs:
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.57"
+          TAG="android-v2.12.58"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.57 (Android) · 小工具狀態改為「已確認趕上」" --notes "v2.12.57：桌面小工具自動確認狀態由「已當作趕上」改為「已確認趕上」，簡體模式同步顯示「已确认赶上」；相關說明文案由「視為趕上」統一改為「按趕上處理」，涵蓋完成狀態副標題、詢問頁腳及補救說明。流轉邏輯不變：60 秒內未選擇仍自動轉為「已確認趕上」，該狀態下方不顯示任何選擇按鈕。Service Worker 快取升至 shell-v33。JVM 單元測試 99 個（LangTest 已核對新狀態簡繁轉換）、五項靜態校驗、瀏覽器冒煙測試全部通過；versionCode 84／versionName 2.12.57，正式簽名不變；未做新一輪真機回歸。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.58 (Android) · 下班返程文案優化" --notes "v2.12.58：出門教練、路線頁返程預覽、共用狀態列與 Android 桌面小工具的「下班第一班」統一改為「下班返程」，簡繁同形；相關「下班返程已過」等文案同步更新，轉乘／港鐵封面小標題改為「下班提示」避免重複。流轉邏輯、ETA 計算與 60 秒詢問流程不變。Service Worker 快取升至 shell-v34。JVM 單元測試 99 個（含 LangTest）、五項靜態校驗、browser_smoke.py 及下班返程瀏覽器渲染檢查通過；versionCode 85／versionName 2.12.58，正式簽名不變；未做新一輪真機回歸。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.57.apk /tmp/nextbus-android-v2.12.57.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.58.apk /tmp/nextbus-android-v2.12.58.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
