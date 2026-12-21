@@ -128,6 +128,54 @@ class RideLogicTest {
         assertTrue(RideLogic.shouldAutoBoard(0L, now, null))
     }
 
+    @Test fun officialCurvedPathAvoidsFalseOffRoute() {
+        // 站點直線 A→B 是正北；官方走線中途向東彎出約 100 米（模擬 31 線名逸居→荃富街公園）。
+        val bulge = RideLogic.Point(22.30225, 114.1700 + 0.0010)
+        val path = listOf(
+            RideLogic.Point(stops[0].lat, stops[0].lon),
+            bulge,
+            RideLogic.Point(stops[1].lat, stops[1].lon),
+            RideLogic.Point(stops[2].lat, stops[2].lon)
+        )
+        // 彎路位置離站點直線弦約 100 米：舊直線判定會誤報 offroute。
+        val chordOnly = RideLogic.evaluate(stops, 2, 0, bulge.lat, bulge.lon, 10.0, now, now, boardIdx = 0)
+        assertEquals("offroute", chordOnly.why)
+        // 沿官方走線投影：車就在車路上，必須正常通過。
+        val onPath = RideLogic.evaluate(
+            stops, 2, 0, bulge.lat, bulge.lon, 10.0, now, now, boardIdx = 0,
+            path = path
+        )
+        assertTrue(onPath.ok)
+        assertEquals(0, onPath.idx)
+    }
+
+    @Test fun officialPathAdvancesProgressAndReachesDestination() {
+        val bulge = RideLogic.Point(22.30225, 114.1700 + 0.0010)
+        val path = listOf(
+            RideLogic.Point(stops[0].lat, stops[0].lon),
+            bulge,
+            RideLogic.Point(stops[1].lat, stops[1].lon),
+            RideLogic.Point(stops[2].lat, stops[2].lon)
+        )
+        val afterB = RideLogic.evaluate(stops, 2, 0, 22.3048, 114.1700, 8.0, now, now, boardIdx = 0, path = path)
+        assertTrue(afterB.ok)
+        assertEquals(1, afterB.idx)
+        val atC = RideLogic.evaluate(stops, 2, 1, 22.3089, 114.1700, 8.0, now, now, boardIdx = 0, path = path)
+        assertTrue(atC.ok)
+        assertEquals(RideLogic.LEVEL_ARRIVED, atC.level)
+    }
+
+    @Test fun looseChordFallbackToleratesCurvedRoadWithoutOfficialGeometry() {
+        val lonOffset = 0.00095 // 約 98 米
+        val strict = RideLogic.evaluate(stops, 2, 0, 22.30225, 114.1700 + lonOffset, 10.0, now, now, boardIdx = 0)
+        assertEquals("offroute", strict.why)
+        val loose = RideLogic.evaluate(
+            stops, 2, 0, 22.30225, 114.1700 + lonOffset, 10.0, now, now, boardIdx = 0,
+            chordLoose = true
+        )
+        assertTrue(loose.ok)
+    }
+
     @Test fun distanceToStopIsMeters() {
         val d = RideLogic.distanceM(stops[0].lat, stops[0].lon, stops[1].lat, stops[1].lon)
         assertTrue(d > 450.0 && d < 550.0)

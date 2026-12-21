@@ -244,6 +244,20 @@ class RideWatchService : Service() {
                 Log.w(TAG, "invalid ride $key")
                 continue
             }
+            /* v2.12.66：運輸署 CSDI 官方道路走線（[lat,lon] 點列）；無走線時退回放寬直線弦。 */
+            val path = ArrayList<RideLogic.Point>()
+            val pathArr = o.optJSONArray("path")
+            if (pathArr != null) {
+                val lim = minOf(pathArr.length(), 6000)
+                for (pi in 0 until lim) {
+                    val pa = pathArr.optJSONArray(pi) ?: continue
+                    val plat = pa.optDouble(0, Double.NaN)
+                    val plon = pa.optDouble(1, Double.NaN)
+                    if (plat.isFinite() && plon.isFinite() && plat in 22.0..22.6 && plon in 113.7..114.5) {
+                        path.add(RideLogic.Point(plat, plon))
+                    }
+                }
+            }
             val safeDestIdx = compactDestIdx
             val safeBoardIdx = compactBoardIdx
             val deep = rideDeep(o)
@@ -320,14 +334,15 @@ class RideWatchService : Service() {
             val dec = RideLogic.evaluate(
                 stops, safeDestIdx, prevIdx,
                 loc.latitude, loc.longitude, loc.accuracy.toDouble(), now, loc.time,
-                o.optLong("lastFix", 0L), safeBoardIdx, loc.speed.toDouble()
+                o.optLong("lastFix", 0L), safeBoardIdx, loc.speed.toDouble(),
+                path = path, chordLoose = path.size < 2
             )
             if (!dec.ok) {
                 remaining.add(o)
                 o.put("nFired", fired[key] ?: 0)
                 val hint = when (dec.why) {
                     "acc" -> "定位精度不足，提醒暫停"
-                    "offroute" -> "未在路線附近，提醒暫停"
+                    "offroute" -> "定位未對上官方走線，提醒暫停"
                     "stale" -> "定位中斷，等待新定位"
                     else -> "正在取得定位…"
                 }

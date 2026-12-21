@@ -5825,8 +5825,10 @@ const RIDE_TTL = 3 * 60 * 60 * 1000;   /* 行程超過 3 小時自動失效 */
 const RIDE_LEAD_M = 450;               /* 下一站就是下車站、且沿線剩餘 ≤ 450 米 → 強提醒 */
 const RIDE_PRE_M = 250;                /* 兩站前提醒，至少還有 250 米才叫，避免站距太密時叫得太遲 */
 const RIDE_ACC_MAX = 60;               /* 定位精度差於 60 米 → 不判定 */
-const RIDE_PERP_MAX = 45;              /* 離線路折線超過 45 米 → 視為不在這條線上 */
-const RIDE_PERP_CAP = 160;             /* 高速／長站距時動態走廊上限 */
+const RIDE_PERP_PATH_MIN = 65;         /* v2.12.66：官方道路走線模式的最小走廊（站點直線弦在彎路會偏差過百米的案例） */
+const RIDE_PERP_PATH_CAP = 200;        /* 官方走線模式高速／長站距上限 */
+const RIDE_PERP_CHORD_MIN = 220;       /* 無官方走線時（例如港鐵巴士）後備站點直線弦走廊，避免彎路誤報偏離 */
+const RIDE_PERP_CHORD_CAP = 450;       /* 後備直線弦走廊上限 */
 const RIDE_SPEED_FREE = 6;             /* 低於 6 m/s 不擴闊走廊 */
 const RIDE_SPEED_CORRIDOR = 5;         /* 每多 1 m/s 擴闊 5 米 */
 const RIDE_STALE_MS = 90 * 1000;       /* 超過 90 秒沒有新定位 → 暫停提醒 */
@@ -5870,7 +5872,8 @@ function syncRideWatch(){
         startsAt: r.startsAt || 0,
         idx: (typeof r.idx === 'number' ? r.idx : -1), lastFix: r.lastFix || 0,
         nFired: nFired,
-        stops: stops
+        stops: stops,
+        path: rideHasPath(r) ? r.path.map(function(q){ return [+q[0], +q[1]]; }) : []
       };
     });
     HKWidgetBridge.syncRides(JSON.stringify(list));
@@ -6004,7 +6007,7 @@ function notifyText(){
 }
 function rideWeakText(w){
   if(w === 'acc') return '定位精度不足，提醒暫停';
-  if(w === 'offroute') return '未在路線附近，提醒暫停';
+  if(w === 'offroute') return '定位未對上官方走線，提醒暫停';
   if(w === 'stale') return '定位中斷，提醒暫停（保留上次進度）';
   return '正在取得定位…';
 }
@@ -6012,14 +6015,65 @@ function rideWeakText(w){
 function rideXY(la, lo, cos){
   return {x: lo * 111320 * cos, y: la * 110540};
 }
-function rideGate(acc, speed){
+function rideGate(acc, speed, pathMode){
   const a = (isFinite(+acc) && +acc > 0) ? +acc : 0;
   const sp = (isFinite(+speed) && +speed > 0) ? +speed : 0;
-  return Math.max(RIDE_PERP_MAX, Math.min(RIDE_PERP_CAP, a * 1.8 + Math.max(0, sp - RIDE_SPEED_FREE) * RIDE_SPEED_CORRIDOR));
+  const lo = pathMode ? RIDE_PERP_PATH_MIN : RIDE_PERP_CHORD_MIN;
+  const hi = pathMode ? RIDE_PERP_PATH_CAP : RIDE_PERP_CHORD_CAP;
+  return Math.max(lo, Math.min(hi, a * 1.8 + Math.max(0, sp - RIDE_SPEED_FREE) * RIDE_SPEED_CORRIDOR));
 }
-/* 投影到站點折線：回傳已過第幾站（-1 表示還沒到第一站）、沿線里程、偏離距離。
+function rideHasPath(ride){ return !!(ride && ride.path && ride.path.length >= 2); }
+/* v2.12.66：有運輸署 CSDI 官方道路走線時，把定位投影到真實行車線形，而不是站點之間的直線弦。
+   這解決彎路（例如 31 線名逸居→荃富街公園官方走線比直線弦偏出 118 米）被誤判「已偏離路線」。 */
+function rideLocatePath(ride, p, wide){
+  const pts = ride.stops, path = ride.path;
+  if(!p || !isFinite(p.la) || !isFinite(p.lo) || !pts || pts.length < 2 || !path || path.length < 2) return null;
+  const refLa = isFinite(pts[0][2]) ? pts[0][2] : 22.3;
+  const cos = Math.cos(refLa * Math.PI / 180);
+  const xy = path.map(function(q){ return rideXY(+q[0], +q[1], cos); });
+  const cumPath = [0];
+  let total = 0;
+  for(let i = 1; i < xy.length; i++){
+    total += Math.sqrt((xy[i].x - xy[i - 1].x) * (xy[i].x - xy[i - 1].x) + (xy[i].y - xy[i - 1].y) * (xy[i].y - xy[i - 1].y));
+    cumPath.push(total);
+  }
+  if(!(total > 0)) return null;
+  function proj(x, y){
+    let best = null;
+    for(let i = 0; i < xy.length - 1; i++){
+      const A = xy[i], B = xy[i + 1], dx = B.x - A.x, dy = B.y - A.y, L2 = dx * dx + dy * dy;
+      let t = L2 ? ((x - A.x) * dx + (y - A.y) * dy) / L2 : 0;
+      if(t < 0) t = 0; else if(t > 1) t = 1;
+      const cx = A.x + t * dx, cy = A.y + t * dy, d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+      if(!best || d < best.d) best = {d: d, along: cumPath[i] + t * Math.sqrt(L2)};
+    }
+    return best;
+  }
+  const P = rideXY(p.la, p.lo, cos);
+  const hit = proj(P.x, P.y);
+  if(!hit) return null;
+  const floor = Math.max(0, Math.min(typeof ride.boardIdx === 'number' ? ride.boardIdx : 0, pts.length - 2));
+  const destIdx = Math.max(floor, Math.min(typeof ride.destIdx === 'number' ? ride.destIdx : pts.length - 1, pts.length - 1));
+  const cum = new Array(pts.length).fill(0);
+  let prev = 0;
+  for(let i = floor; i <= destIdx; i++){
+    if(i === destIdx){ cum[i] = total; break; }
+    const q = pts[i];
+    const sp = (isFinite(+q[2]) && isFinite(+q[3])) ? proj(rideXY(+q[2], +q[3], cos).x, rideXY(+q[2], +q[3], cos).y) : null;
+    let a = sp ? sp.along : prev;
+    if(a < prev) a = prev;
+    if(a > total) a = total;
+    cum[i] = a; prev = a;
+  }
+  let idx = -1;
+  for(let i = floor; i < destIdx; i++){ if(hit.along >= cum[i] + 12) idx = i; }
+  if(floor > 0 && idx < floor) idx = floor;
+  return {idx: idx, along: hit.along, perp: hit.d, cum: cum, wide: !!wide};
+}
+/* 投影到站點折線（無官方走線時後備）：回傳已過第幾站（-1 表示還沒到第一站）、沿線里程、偏離距離。
    floor 限制由確認上車站開始，循環線不會跳回上一圈；wide=false 只在目前進度 ±1 / +3 站內找。 */
 function rideLocate(ride, p, wide){
+  if(rideHasPath(ride)) return rideLocatePath(ride, p, wide);
   const pts = ride.stops;
   if(!p || !isFinite(p.la) || !isFinite(p.lo) || !pts || pts.length < 2) return null;
   const refLa = isFinite(pts[0][2]) ? pts[0][2] : 22.3;
@@ -6058,7 +6112,7 @@ function rideAdvance(ride, p, res){
   const acc = p.acc || 0;
   if(acc > RIDE_ACC_MAX) return {ok: false, why: 'acc'};
   if(!res) return {ok: false, why: 'stale'};
-  if(res.perp > rideGate(acc, p.speed)) return {ok: false, why: 'offroute'};
+  if(res.perp > rideGate(acc, p.speed, rideHasPath(ride))) return {ok: false, why: 'offroute'};
   const at = p.at || 0;
   if(Date.now() - at > RIDE_STALE_MS) return {ok: false, why: 'stale'};
   const floor = Math.max(0, Math.min(typeof ride.boardIdx === 'number' ? ride.boardIdx : 0, ride.destIdx - 1));
@@ -7122,6 +7176,51 @@ function rideWaitTick(ride, p){
   ride.weak = '';
   return false;
 }
+/* v2.12.66：開始行程後非同步取運輸署 CSDI 官方道路走線（與路線圖同一條官方線形），
+   存到 ride.path 並同步給 Android 原生前景服務；取不到時退回已放寬的站點直線弦走廊。 */
+const ridePathBusy = {};
+const ridePathTryAt = {};
+function rideEnsurePath(ride){
+  if(!ride || rideHasPath(ride)) return;
+  const k = rideId(ride);
+  if(ridePathBusy[k]) return;
+  const now = Date.now();
+  if(ridePathTryAt[k] && now - ridePathTryAt[k] < 60000) return;
+  if(typeof OFFICIAL_GEO === 'undefined' || typeof opOfCo !== 'function') return;
+  const op = opOfCo(ride.co, ride.route);
+  if(!op || op === 'MTR') return;   /* 港鐵重鐵沒有道路線形；港鐵巴士亦無官方線形，走後備 */
+  if((ride.co || '').toUpperCase() === 'MTR') return;
+  const stops = (ride.stops || []).map(function(s){ return [+s[2], +s[3]]; });
+  if(stops.length < 2 || typeof ride.boardIdx !== 'number' || typeof ride.destIdx !== 'number') return;
+  ridePathTryAt[k] = now;
+  ridePathBusy[k] = true;
+  const fb = [];
+  try{
+    const idx = pdIdx(); const rk = op + '.' + ride.route;
+    ['O', 'I'].forEach(function(d){ if(idx[rk + '|' + d]) fb.push(idx[rk + '|' + d]); });
+  }catch(e){}
+  OFFICIAL_GEO.leg(op, ride.route, stops, ride.boardIdx, ride.destIdx, fb).then(function(res){
+    delete ridePathBusy[k];
+    if(!res || !res.lines || !res.lines.length) return;
+    const path = [];
+    res.lines.forEach(function(line){
+      (line || []).forEach(function(c){
+        const la = +c[1], lo = +c[0];
+        if(!isFinite(la) || !isFinite(lo)) return;
+        const last = path[path.length - 1];
+        if(last && Math.abs(last[0] - la) < 1e-7 && Math.abs(last[1] - lo) < 1e-7) return;
+        path.push([la, lo]);
+      });
+    });
+    if(path.length < 2) return;
+    const live = rideByKey(k);
+    if(!live || live !== ride) return;
+    live.path = path;
+    live.weak = '';
+    rideSave();
+    render({keepScroll: true});
+  }).catch(function(){ delete ridePathBusy[k]; });
+}
 function rideStart(d, idx, boardIdx, cand){
   const dest = d.stops[idx];
   if(!dest){ toast('找不到這個車站'); return; }
@@ -7169,7 +7268,7 @@ function rideStart(d, idx, boardIdx, cand){
   const p0 = rideFreshPos();
   if(p0){
     const chk = rideLocate(ride, p0, true);
-    if(chk && chk.perp <= rideGate(p0.acc, p0.speed) && chk.idx >= destIdxC){
+    if(chk && chk.perp <= rideGate(p0.acc, p0.speed, false) && chk.idx >= destIdxC){
       toast('這個站已經過了，請選前面的站'); return;
     }
   }
@@ -7184,6 +7283,7 @@ function rideStart(d, idx, boardIdx, cand){
   state.rides.push(ride);
   if(state.rideDraft && state.rideDraft.rKey === d.rKey && state.rideDraft.bound === d.bound) rideClearDraft();
   rideSave();
+  rideEnsurePath(ride);
   askNativeNotification();
   try{ if('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }catch(e){}
   wakeOn();
@@ -7296,7 +7396,7 @@ function rideNoticeHTML(){
     + '<p class="ride-tip">網頁版提醒需要頁面保持在前台；Android App 會用原生前景服務在背景繼續監測（通知列會顯示進行中）。</p></section>';
 }
 function riderWeakShort(t){
-  if(t === 'offroute') return '已偏離路線，提醒暫停';
+  if(t === 'offroute') return '定位未對上走線，提醒暫停';
   if(t === 'stale') return '定位停滯，提醒暫停';
   if(t === 'acc') return '定位不準，等待中';
   return t;
@@ -7329,6 +7429,7 @@ function rideTick(){
   const p = pos();
   state.rides.slice().forEach(function(ride){
     const k = rideId(ride);
+    if(!(ride.fired && ride.fired.arr)) rideEnsurePath(ride);
     if(ride.fired && ride.fired.arr){
       if(Date.now() - (ride.fired.arr || 0) >= 15000) rideStop(ride, '「' + ride.route + '」下車提醒已完成');
       return;
@@ -7344,9 +7445,10 @@ function rideTick(){
     if(typeof ride.idx !== 'number' || ride.idx < floor) ride.idx = floor;
     let res = p ? rideLocate(ride, p, false) : null;
     /* 連續性區間找不到（例如鎖屏後車已開過好幾站）→ 超過 45 秒沒有效定位才允許由上下車站起全線重新定位 */
-    if(p && (!res || res.perp > rideGate(p.acc, p.speed)) && Date.now() - (ride.lastFix || 0) > 45000){
+    const gateNow = p ? rideGate(p.acc, p.speed, rideHasPath(ride)) : 0;
+    if(p && (!res || res.perp > gateNow) && Date.now() - (ride.lastFix || 0) > 45000){
       const w = rideLocate(ride, p, true);
-      if(w && w.perp <= rideGate(p.acc, p.speed) && w.idx > ride.idx){
+      if(w && w.perp <= gateNow && w.idx > ride.idx){
         res = w;
         /* 大跳站時不補發「準備下車」，避免重複轟炸，但到站提醒照常 */
         ride.fired.two = ride.fired.two || Date.now();
