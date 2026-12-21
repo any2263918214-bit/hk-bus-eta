@@ -132,6 +132,23 @@ class BoardingLogicTest {
         assertFalse(BoardingLogic.isBoardedDonePhase(BoardingLogic.PHASE_PROMPT))
     }
 
+    @Test fun expiryFlowsToBoardedPresumedOrMissSearching() {
+        // 趕上車未？60 秒無回覆 → 已當作趕上
+        assertEquals(
+            BoardingLogic.PHASE_BOARDED_PRESUMED,
+            BoardingLogic.phaseAfterExpiry(BoardingLogic.PHASE_PROMPT)
+        )
+        assertTrue(BoardingLogic.isBoardedDonePhase(BoardingLogic.phaseAfterExpiry(BoardingLogic.PHASE_PROMPT)))
+        // 趕不上→要唔要幫你搵下一班？60 秒無回覆 → 自動開始搵，唔會假裝已上車
+        assertEquals(
+            BoardingLogic.PHASE_MISS_SEARCHING,
+            BoardingLogic.phaseAfterExpiry(BoardingLogic.PHASE_MISS_PROMPT)
+        )
+        assertFalse(BoardingLogic.isBoardedDonePhase(BoardingLogic.phaseAfterExpiry(BoardingLogic.PHASE_MISS_PROMPT)))
+        // 其他狀態不變
+        assertEquals(BoardingLogic.PHASE_DISMISSED, BoardingLogic.phaseAfterExpiry(BoardingLogic.PHASE_DISMISSED))
+    }
+
     @Test fun promptAskedOnceThenAssumedBoardedNeverReprompts() {
         val now = 1_000_000_000_000L
         val day = "2026-12-20"

@@ -68,11 +68,10 @@ internal object BoardingManager {
         val donePhase = ev.phase == BoardingLogic.PHASE_BOARDED_CONFIRMED ||
             ev.phase == BoardingLogic.PHASE_BOARDED_PRESUMED
         if (!BoardingLogic.isEntryPhase(ev.phase) && !(tracked && donePhase)) return null
-        if (ev.phase == BoardingLogic.PHASE_PROMPT && nowMs >= ev.expiresAt) {
-            return ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
-        }
-        if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT && nowMs >= ev.expiresAt) {
-            return ev.copy(phase = BoardingLogic.PHASE_MISS_SEARCHING)
+        if ((ev.phase == BoardingLogic.PHASE_PROMPT || ev.phase == BoardingLogic.PHASE_MISS_PROMPT) &&
+            nowMs >= ev.expiresAt
+        ) {
+            return ev.copy(phase = BoardingLogic.phaseAfterExpiry(ev.phase))
         }
         return ev
     }

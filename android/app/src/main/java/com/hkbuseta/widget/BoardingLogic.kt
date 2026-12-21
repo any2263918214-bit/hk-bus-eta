@@ -267,6 +267,18 @@ internal object BoardingLogic {
         }
     }
 
+    /**
+     * 60 秒詢問到期時應該流轉去邊個狀態：
+     *  - PROMPT（趕上車未？）→ BOARDED_PRESUMED（已當作趕上）；
+     *  - MISS_PROMPT（需唔需要幫你搵下一班？）→ MISS_SEARCHING（自動開始搵下一班），
+     *    唔可以當成已上車，因為呢班車已經判定趕唔切 deadline。
+     */
+    fun phaseAfterExpiry(phase: String): String = when (phase) {
+        PHASE_PROMPT -> PHASE_BOARDED_PRESUMED
+        PHASE_MISS_PROMPT -> PHASE_MISS_SEARCHING
+        else -> phase
+    }
+
     fun isBoardedDonePhase(phase: String?): Boolean =
         phase == PHASE_BOARDED_CONFIRMED || phase == PHASE_BOARDED_PRESUMED
 

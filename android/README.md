@@ -1,8 +1,15 @@
-# 下一班 — Android 桌面小組件（v2.12.53）
+# 下一班 — Android 桌面小組件（v2.12.54）
 
 「下一班」原生 Android 外殼 + 深色煙熏毛玻璃桌面小組件，原生直連運輸署／九巴／城巴／嶼巴／綠色專線小巴／港鐵巴士官方 ETA（官方到站／班次時間唔估算、唔造假班次；出門教練嘅步行同非九巴車程估算會明確標示出嚟）。
 
-## 最新版本（v2.12.53，versionCode 80）
+## 最新版本（v2.12.54，versionCode 81）
+
+- **修正 60 秒詢問到期唔流轉／負數倒數**：Android 13+ 新增 `USE_EXACT_ALARM`（保留 `SCHEDULE_EXACT_ALARM` 供 Android 12），令 60 秒到期 alarm 準時觸發；「趕上車未？」無回覆準時轉「已當作趕上」，「趕不上→需唔需要幫你搵下一班？」無回覆準時自動轉「幫你同時搵緊…」
+- **亮屏／每分鐘 tick 雙重保險**：重畫前先真正流轉已到期事件，即使 alarm 被系統延遲都唔會停留喺負數倒數或只短暫顯示下一狀態
+- **狀態語義明確**：「趕不上」詢問到期唔會假裝已上車（該班已判定趕唔切 deadline），而係自動開始搵同線下一班＋附近最快路線
+- **驗證**：JVM 單元測試 97 個全過；五項靜態校驗全過；`assembleRelease`（R8＋lint vital）成功；正式簽名不變；未做新一輪真機回歸；Service Worker 快取升至 `shell-v30`。
+
+## 舊版本（v2.12.53，versionCode 80）
 
 - **「已當作趕上」小組件佈局優化**：按實際內容高度 142dp 分配收藏行，4×3 尺寸可完整顯示 2 條收藏（原本因最壞情況預算只顯示 1 條、底部大片空白）；「已上車」狀態同樣受惠；收藏抓取行數同步按狀態計算，確保第二條收藏有 ETA 快照
 - **「已當作趕上」下方不出現選擇**：該狀態只保留「60 秒無回覆，當作趕上」及預計到達時間，不顯示任何提問或按鈕
@@ -117,7 +124,7 @@
 
 ```bash
 cd hk-bus-eta-android
-./gradlew testDebugUnitTest                  # JVM 單元測試（96 個）
+./gradlew testDebugUnitTest                  # JVM 單元測試（97 個）
 python3 tools/verify_widget_layout.py         # RemoteViews 佈局 View 類別校驗（142 個 View＋rows 1–5 weighted＋chips 56×50dp）
 python3 tools/verify_nearby_index.py          # 附近站索引校驗（stops=11278 routes=3250 mtr=41）
 ./gradlew assembleRelease                     # 需要 RELEASE_KEYSTORE_* 環境變數做正式簽名

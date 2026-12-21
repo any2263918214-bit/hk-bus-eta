@@ -141,6 +141,7 @@ object WidgetRefreshScheduler {
         lastScreenOnHandledAt = now
         lastScreenOffHandledAt = 0L
         lastImmediateAt = 0L
+        try { BoardingManager.expireIfDue(ctx, now) } catch (e: Exception) { }
         WidgetRenderer.renderAll(ctx)
         scheduleTick(ctx)
         scheduleImmediate(ctx, force = true)
@@ -207,6 +208,8 @@ object WidgetRefreshScheduler {
         if (bucket == lastMinuteBucket) return
         lastMinuteBucket = bucket
         // 先用現有快照重畫一次：更新本地倒數，同時清走手動刷新遇到斷網時殘留嘅「更新中…」。
+        // 若 60 秒詢問已到期（例如 alarm 被系統延遲），先真正流轉狀態再畫，避免只係短暫顯示下一狀態。
+        try { BoardingManager.expireIfDue(ctx, now) } catch (e: Exception) { }
         WidgetRenderer.renderAll(ctx)
         scheduleTick(ctx)
         // 分鐘 tick 係刻意刷新：即使螢幕亮起時啱啱抓過一次，只要相隔超過 15 秒都照抓，
