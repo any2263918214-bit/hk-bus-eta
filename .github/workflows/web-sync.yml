@@ -21,17 +21,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download and extract web/android stage (v2.12.52)
+      - name: Download and extract web/android stage (v2.12.53)
         run: |
           set -e
           ok=0
           for i in 1 2 3 4 5 6; do
-            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 300 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/lP3aNWIxej" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
+            if curl -4 -fsSL --http1.1 --connect-timeout 20 --max-time 300 --retry 3 --retry-all-errors --retry-delay 3 "https://aka.doubaocdn.com/s/XzI9mYpZ51" -o /tmp/web-stage.tar.gz; then ok=1; break; fi
             echo "attempt $i failed, retrying..."
             sleep 5
           done
           test "$ok" -eq 1
-          echo "c0cb52b153d44519473dee6129d0ad2873e5cd7d9f320ae95fb221c097aeb7a3  /tmp/web-stage.tar.gz" | sha256sum -c -
+          echo "d5123fc107001297ddc53f474e411dc94503c292624b4815d9c9d2a172802b54  /tmp/web-stage.tar.gz" | sha256sum -c -
           rm -rf /tmp/web-stage && mkdir -p /tmp/web-stage
           tar -C /tmp/web-stage -xzf /tmp/web-stage.tar.gz
           test -s /tmp/web-stage/web/index.html
@@ -85,7 +85,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "release: sync latest web + Android v2.12.52" || true
+          git commit -m "release: sync latest web + Android v2.12.53" || true
           git pull --rebase --autostash origin main
           git push
 
