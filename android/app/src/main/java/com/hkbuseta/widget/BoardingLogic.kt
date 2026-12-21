@@ -279,6 +279,25 @@ internal object BoardingLogic {
         else -> phase
     }
 
+    /**
+     * v2.12.59：询问卡改用「已等」正向计时，base 一定 <= 当前 elapsedRealtime，
+     * launcher 的 Chronometer 永远只会计时递增，不会再出现 -00:17 这类负数。
+     */
+    fun countUpBase(nowElapsedMs: Long, nowWallMs: Long, promptedAtMs: Long): Long {
+        val elapsed = (nowWallMs - promptedAtMs).coerceIn(0L, PROMPT_WINDOW_MS)
+        return nowElapsedMs - elapsed
+    }
+
+    /** 进度条按剩余时间线性收缩，并夹在 0..100，避免时钟跳变导致溢出。 */
+    fun remainProgress(expiresAtMs: Long, nowMs: Long): Int {
+        val remain = (expiresAtMs - nowMs).coerceIn(0L, PROMPT_WINDOW_MS)
+        return ((remain * 100L) / PROMPT_WINDOW_MS).toInt().coerceIn(0, 100)
+    }
+
+    /** 到期触发延时（毫秒，非负）；相容墙钟/单调时钟对齐。 */
+    fun expiryDelayMs(expiresAtMs: Long, nowMs: Long): Long =
+        (expiresAtMs - nowMs).coerceAtLeast(0L)
+
     fun isBoardedDonePhase(phase: String?): Boolean =
         phase == PHASE_BOARDED_CONFIRMED || phase == PHASE_BOARDED_PRESUMED
 

@@ -5,5 +5,7 @@
 -keep class com.hkbuseta.widget.WidgetBridge { *; }
 -keep class com.hkbuseta.widget.BusWidgetProvider { *; }
 -keep class com.hkbuseta.widget.WidgetUpdateWorker { <init>(...); }
+-keep class com.hkbuseta.widget.BoardingSearchWorker { <init>(...); }
+-keep class com.hkbuseta.widget.BoardingExpiryWorker { <init>(...); }
 -keep class com.hkbuseta.widget.*Receiver { <init>(); }
 -keep class com.hkbuseta.widget.NextBusApplication { <init>(); }

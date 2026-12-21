@@ -5,10 +5,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
 
 /**
  * v2.12.19 上到車未？狀態機（Android 編排層）。
@@ -28,6 +33,14 @@ internal object BoardingManager {
     const val ACTION_TRACK = "com.hkbuseta.widget.action.BOARDING_TRACK"
     const val EXTRA_EVENT_ID = "event_id"
     private const val REQ_EXPIRY = 9320
+    const val WORK_EXPIRY = "nextbus_boarding_expiry"
+    private const val EXPIRY_LISTENER_TAG = "nextbus_boarding_expiry"
+
+    // v2.12.59：進程存活時用 Handler + AlarmManager.OnAlarmListener（唔需要精確 alarm 權限）
+    // 準時喺 60 秒到期流轉；PendingIntent alarm 同 WorkManager 就負責進程被殺後嘅重啟兜底。
+    private val expiryHandler = Handler(Looper.getMainLooper())
+    private var expiryRunnable: Runnable? = null
+    private var expiryListener: AlarmManager.OnAlarmListener? = null
 
     fun sigOf(snap: CommuteSnapshot): String = listOf(
         snap.savedAt.toString(), snap.routeKey, snap.co, snap.routeNo, snap.bound,
@@ -81,6 +94,7 @@ internal object BoardingManager {
         val ev = WidgetStore.getBoardingEvent(context) ?: return false
         if (ev.phase != BoardingLogic.PHASE_PROMPT && ev.phase != BoardingLogic.PHASE_MISS_PROMPT) return false
         if (nowMs < ev.expiresAt) return false
+        Log.i(TAG, "expireIfDue event=${ev.id} phase=${ev.phase} lateMs=${nowMs - ev.expiresAt}")
         markTrackingStage(context, ev.id, TrackingSession.STAGE_ON_BOARD, nowMs)
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
         return true
@@ -168,6 +182,7 @@ internal object BoardingManager {
      * 只讀新鮮官方 ETA（≤2 分鐘）＋對齊 CommuteLogic.decide 嘅 miss 判斷；任何進行中事件都唔打斷。
      */
     fun maybeTriggerMiss(context: Context, snap: CommuteSnapshot?, eta: CommuteEta?, nowMs: Long): Boolean {
+        expireIfDue(context, nowMs)
         if (snap == null || eta == null || eta.failed || eta.etasAt.isEmpty()) return false
         if (eta.updatedAt <= 0L || nowMs - eta.updatedAt > 2 * 60_000L) return false
         if (!WidgetStore.anyWidgetShowsCommute(context)) return false
@@ -286,7 +301,9 @@ internal object BoardingManager {
     fun onTimeout(context: Context, eventId: Long) {
         val ev = current(context, eventId) ?: return
         if (ev.phase != BoardingLogic.PHASE_PROMPT && ev.phase != BoardingLogic.PHASE_MISS_PROMPT) return
-        markTrackingStage(context, ev.id, TrackingSession.STAGE_ON_BOARD, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        Log.i(TAG, "onTimeout event=${ev.id} phase=${ev.phase} lateMs=${now - ev.expiresAt}")
+        markTrackingStage(context, ev.id, TrackingSession.STAGE_ON_BOARD, now)
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
     }
 
@@ -597,29 +614,113 @@ internal object BoardingManager {
     }
 
     fun scheduleExpiry(context: Context, atMs: Long, eventId: Long) {
+        val app = context.applicationContext
+        val delay = BoardingLogic.expiryDelayMs(atMs, System.currentTimeMillis())
+        val triggerElapsed = SystemClock.elapsedRealtime() + delay
+        var exact = false
         try {
-            val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-            val pi = expiryIntent(context, eventId)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
-            } else {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, pi)
+            val am = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            if (am != null) {
+                val pi = expiryIntent(app, eventId)
+                val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !canExact) {
+                    am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerElapsed, pi)
+                } else {
+                    am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerElapsed, pi)
+                    exact = true
+                }
             }
         } catch (e: SecurityException) {
             try {
-                val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-                am?.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, expiryIntent(context, eventId))
+                val am = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+                am?.setAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerElapsed,
+                    expiryIntent(app, eventId)
+                )
             } catch (_: Exception) { }
         } catch (e: Exception) {
-            Log.w(TAG, "schedule boarding expiry failed", e)
+            Log.w(TAG, "schedule boarding expiry failed event=$eventId", e)
         }
+        Log.i(TAG, "scheduleExpiry event=$eventId delayMs=$delay exactAlarm=$exact")
+        scheduleInProcessExpiry(app, delay, eventId)
+        scheduleWorkExpiry(app, delay, eventId)
     }
 
     fun cancelAlarm(context: Context) {
+        cancelInProcessExpiry(context)
         try {
             val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             am.cancel(expiryIntent(context, 0L))
         } catch (e: Exception) { }
+    }
+
+    /**
+     * 進程內準時到期：Handler 負責螢幕亮住時嘅即時流轉；
+     * AlarmManager.OnAlarmListener 由系統 monotonic clock 觸發，唔受 Doze/牆鐘跳變影響，
+     * 而且官方文件明確唔需要 SCHEDULE_EXACT_ALARM 權限。
+     */
+    private fun scheduleInProcessExpiry(context: Context, delayMs: Long, eventId: Long) {
+        val app = context.applicationContext
+        cancelInProcessExpiry(app)
+        val waitMs = delayMs.coerceAtLeast(0L)
+        val runnable = Runnable { handleExpiryTimer(app, eventId) }
+        expiryRunnable = runnable
+        expiryHandler.postDelayed(runnable, waitMs + 40L)
+        try {
+            val am = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+            val listener = AlarmManager.OnAlarmListener { handleExpiryTimer(app, eventId) }
+            expiryListener = listener
+            am?.setExact(
+                AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                SystemClock.elapsedRealtime() + waitMs,
+                EXPIRY_LISTENER_TAG,
+                listener,
+                expiryHandler
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "in-process expiry timer failed event=$eventId", e)
+        }
+    }
+
+    private fun cancelInProcessExpiry(context: Context) {
+        expiryRunnable?.let { expiryHandler.removeCallbacks(it) }
+        expiryRunnable = null
+        expiryListener?.let { listener ->
+            try {
+                (context.applicationContext.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)
+                    ?.cancel(listener)
+            } catch (_: Exception) { }
+        }
+        expiryListener = null
+    }
+
+    private fun handleExpiryTimer(context: Context, eventId: Long) {
+        val ev = WidgetStore.getBoardingEvent(context) ?: return
+        if (eventId != 0L && ev.id != eventId) return
+        if (ev.phase != BoardingLogic.PHASE_PROMPT && ev.phase != BoardingLogic.PHASE_MISS_PROMPT) return
+        val now = System.currentTimeMillis()
+        if (now < ev.expiresAt) {
+            // 時鐘輕微偏差／提早醒來：按剩餘時間再排，唔可以提早切態。
+            scheduleInProcessExpiry(context, ev.expiresAt - now, ev.id)
+            return
+        }
+        expireIfDue(context, now)
+    }
+
+    /** WorkManager 低優先兜底：即使 alarm 被 OEM 攔截或進程被殺，都喺稍後嘗試流轉一次。 */
+    private fun scheduleWorkExpiry(context: Context, delayMs: Long, eventId: Long) {
+        try {
+            val data = Data.Builder().putLong(EXTRA_EVENT_ID, eventId).build()
+            val req = OneTimeWorkRequestBuilder<BoardingExpiryWorker>()
+                .setInputData(data)
+                .setInitialDelay(delayMs.coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(context.applicationContext)
+                .enqueueUniqueWork(WORK_EXPIRY, ExistingWorkPolicy.REPLACE, req)
+        } catch (e: Exception) {
+            Log.w(TAG, "schedule work expiry failed event=$eventId", e)
+        }
     }
 
     private fun expiryIntent(context: Context, eventId: Long): PendingIntent {

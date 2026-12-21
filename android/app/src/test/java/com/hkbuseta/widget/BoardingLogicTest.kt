@@ -356,4 +356,37 @@ class BoardingLogicTest {
         // 附近站替代一律係巴士索引路線，即使原行程係重鐵都唔可以當重鐵抓 ETA
         assertFalse(BoardingLogic.usesRailEta("mtr", BoardingLogic.KIND_ALT))
     }
+
+
+    @Test fun countUpBaseNeverFutureSoChronometerCanNeverShowNegative() {
+        // 10 秒前開始詢問：現在 elapsed=101_000ms、牆鐘=1_010_000ms
+        val base = BoardingLogic.countUpBase(
+            nowElapsedMs = 101_000L,
+            nowWallMs = 1_010_000L,
+            promptedAtMs = 1_000_000L
+        )
+        assertEquals(91_000L, base)
+        assertEquals(10_000L, 101_000L - base) // 顯示「已等 00:10」，一定非負
+        // 牆鐘被調慢／早於 promptedAt：夾做 0，base 仍然唔可以大過 nowElapsed
+        val skew = BoardingLogic.countUpBase(50_000L, 900_000L, 1_000_000L)
+        assertEquals(50_000L, skew)
+        // 牆鐘被大幅調快：最多夾到 60 秒，唔會變成幾年
+        val fast = BoardingLogic.countUpBase(50_000L, 9_000_000_000L, 1_000_000L)
+        assertEquals(50_000L - BoardingLogic.PROMPT_WINDOW_MS, fast)
+        // 任何情況下 base <= nowElapsed，Chronometer 只會正向遞增
+        for ((nowElapsed, elapsedWall) in listOf(0L to 0L, 50_000L to 0L, 50_000L to 30_000L, 50_000L to 999_999L)) {
+            val b = BoardingLogic.countUpBase(nowElapsed, 1_000_000L + elapsedWall, 1_000_000L)
+            assertTrue(b <= nowElapsed)
+        }
+    }
+
+    @Test fun remainProgressClampsZeroToHundred() {
+        val now = 1_000_000L
+        assertEquals(100, BoardingLogic.remainProgress(now + 60_000L, now))
+        assertEquals(50, BoardingLogic.remainProgress(now + 30_000L, now))
+        assertEquals(0, BoardingLogic.remainProgress(now - 17_000L, now))
+        assertEquals(100, BoardingLogic.remainProgress(now + 600_000L, now))
+        assertEquals(0, BoardingLogic.expiryDelayMs(now - 1L, now))
+        assertEquals(60_000L, BoardingLogic.expiryDelayMs(now + 60_000L, now))
+    }
 }

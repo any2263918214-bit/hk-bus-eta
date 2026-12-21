@@ -116,6 +116,8 @@ object WidgetRefreshScheduler {
     fun onProcessStart(context: Context) {
         val ctx = context.applicationContext
         if (!hasWidgets(ctx)) return
+        val now = System.currentTimeMillis()
+        try { BoardingManager.expireIfDue(ctx, now) } catch (e: Exception) { }
         if (isInteractive(ctx)) {
             WidgetRenderer.renderAll(ctx)
             scheduleTick(ctx)
@@ -221,6 +223,8 @@ object WidgetRefreshScheduler {
     fun onAppForeground(context: Context) {
         val ctx = context.applicationContext
         if (!hasWidgets(ctx)) return
+        val now = System.currentTimeMillis()
+        try { BoardingManager.expireIfDue(ctx, now) } catch (e: Exception) { }
         WidgetRenderer.renderAll(ctx)
         scheduleTick(ctx)
         if (isInteractive(ctx)) {

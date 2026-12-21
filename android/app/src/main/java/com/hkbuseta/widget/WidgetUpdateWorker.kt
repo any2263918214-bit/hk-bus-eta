@@ -25,16 +25,17 @@ class WidgetUpdateWorker(
     }
 
     private fun runRefresh(ctx: Context): Result {
-        // 滅屏期間完全唔向官方 API 取 ETA；WorkManager 週期任務都一樣跳過。
-        if (!WidgetRefreshScheduler.isInteractive(ctx)) {
-            return Result.success()
-        }
         val now = System.currentTimeMillis()
-        // v2.12.41（P3-2）：早退分支之前先處理過期上車事件，避免積壓。
+        // v2.12.59：任何早退（包括滅屏）之前先處理過期上車事件，避免積壓；
+        // 之前擺喺 isInteractive 早退之後，滅屏時到期事件永遠唔會流轉。
         try {
             BoardingManager.expireIfDue(ctx, now)
         } catch (e: Exception) {
             Log.w("NextBusWidget", "boarding expire failed", e)
+        }
+        // 滅屏期間完全唔向官方 API 取 ETA；WorkManager 週期任務都一樣跳過。
+        if (!WidgetRefreshScheduler.isInteractive(ctx)) {
+            return Result.success()
         }
         val favorites = WidgetStore.getDisplayedFavorites(ctx)
         // v2.12：任何一個小工具開咗「顯示出門教練」而且有通勤設定，就順手抓通勤路線 ETA（最多 6 班）。

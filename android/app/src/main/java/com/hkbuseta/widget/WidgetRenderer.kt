@@ -836,19 +836,21 @@ object WidgetRenderer {
         val mint = ContextCompat.getColor(context, R.color.widget_mint)
 
         fun bindCountdown() {
-            val remain = (ev.expiresAt - nowMs).coerceAtLeast(0L)
+            val elapsed = (nowMs - ev.promptedAt).coerceIn(0L, BoardingLogic.PROMPT_WINDOW_MS)
             try {
-                views.setChronometerCountDown(R.id.boarding_countdown, true)
+                // v2.12.59：明确关闭倒计时模式，改用「已等」正向计时。
+                // 即使到期 alarm 被 OEM 延迟，Chronometer 也只会继续正数递增，绝不会再显示 -00:17。
+                views.setChronometerCountDown(R.id.boarding_countdown, false)
                 views.setChronometer(
                     R.id.boarding_countdown,
-                    SystemClock.elapsedRealtime() + remain,
-                    "%s 秒",
+                    BoardingLogic.countUpBase(SystemClock.elapsedRealtime(), nowMs, ev.promptedAt),
+                    "已等 %s",
                     true
                 )
             } catch (e: Exception) {
-                views.setLocalizedTextViewText(R.id.boarding_countdown, "${(remain / 1000L).coerceAtLeast(0L)} 秒")
+                views.setLocalizedTextViewText(R.id.boarding_countdown, "已等 ${elapsed / 1000L} 秒")
             }
-            val progress = ((remain * 100L) / BoardingLogic.PROMPT_WINDOW_MS).toInt().coerceIn(0, 100)
+            val progress = BoardingLogic.remainProgress(ev.expiresAt, nowMs)
             views.setProgressBar(R.id.boarding_progress, 100, progress, false)
         }
 

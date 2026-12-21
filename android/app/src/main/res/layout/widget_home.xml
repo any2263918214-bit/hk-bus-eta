@@ -351,7 +351,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"
-                        android:format="%s 秒"
+                        android:format="已等 %s"
                         android:includeFontPadding="false"
                         android:textColor="@color/widget_eta_blue"
                         android:textSize="13.5sp"

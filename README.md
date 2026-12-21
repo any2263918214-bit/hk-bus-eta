@@ -4,6 +4,12 @@
 
 仓库内的 `index.html` 是唯一发布源：推送到 `main` 或手动触发 `workflow_dispatch` 后，GitHub Actions 先运行 `scripts/verify_site.py` 校验源码与内嵌数据，再生成图标、校验构建产物并部署到 GitHub Pages（不再从外部链接抓取构建，也不回写仓库）。
 
+## v2.12.59：修正 60 秒询问负数倒数
+
+- Android 桌面小组件询问卡由倒计时 `Chronometer` 改为不会出现负数的正向「已等 00:17」计时，进度条继续按剩余时间收缩
+- 60 秒到期增加进程内 Handler、`AlarmManager.OnAlarmListener`、精確 PendingIntent alarm 与 WorkManager 四重流转保障，到期即转为「已确认赶上」并收起按钮；灭屏任务早退前也会先处理到期事件
+- 网页版界面与业务逻辑不变；Service Worker 外壳缓存升至 `shell-v35`
+
 ## v2.12.58：下班返程状态文案改为「下班返程」
 
 - 出门教练、路线页返程预览及 Android 桌面小工具的「下班第一班」统一改为「下班返程」，相关「下班返程已过」等说明同步更新

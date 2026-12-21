@@ -1,5 +1,14 @@
 # 更新記錄
 
+## 2026-12-21 · 修正 60 秒询问负数倒数（v2.12.59）
+
+- 根因：Android 原生 `Chronometer` 倒计时到达 0 秒不会自动停止，会继续往 `-00:17` 负数走；桌面旧 RemoteViews 只能靠下一次重绘才会消失。之前只补 `USE_EXACT_ALARM`，但一旦系统／OEM 延迟到期广播、进程被杀或 launcher 未按倒计时模式渲染，桌面就会继续显示负数，询问卡也停留在旧状态
+- 询问卡计时改为不会出现负数的正向「已等 00:17」计时（进度条仍按剩余时间收缩），并显式关闭 `Chronometer` 倒计时模式，彻底消除负数显示
+- 到期流转改为四重保障：进程内 `Handler` 定时＋`AlarmManager.OnAlarmListener`（无需精确闹钟权限，按单调时钟触发）＋精確 `PendingIntent` alarm＋`WorkManager` 延迟兜底；到期后统一流转为「已确认赶上」并收起询问按钮
+- `WidgetUpdateWorker` 在灭屏早退前先处理到期事件；`onProcessStart`／`onAppForeground` 重画前先持久化到期状态，避免只有显示副本变化而状态未落盘
+- 验证：Android JVM 单元测试 101 个全过（新增正向计时、时钟回拨/跳变保护及进度夹取测试）；静态校验与浏览器测试全过
+- Service Worker 快取升至 `shell-v35`；涵盖 Android v2.12.59（versionCode 86）
+
 ## 2026-12-21 · 「下班第一班」文案改為「下班返程」（v2.12.58）
 
 - 出門教練、路線頁返程預覽、共用狀態列與 Android 桌面小工具的狀態提示由「下班第一班」統一改為「下班返程」，簡繁模式同形顯示
