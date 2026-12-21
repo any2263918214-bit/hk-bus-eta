@@ -103,6 +103,32 @@ internal object CommuteLogic {
     const val RETURN_WINDOW_MIN = 240
 
     /**
+     * v2.12.64：而家係咪仍然喺「放工後抓返程 ETA」視窗內（放工起最多 4 小時）。
+     * Worker 用嚟決定要唔要抓返程 ETA；小工具判斷狀態時亦要用同一條件，
+     * 否則視窗收咗之後 retEta 永遠係 null，狀態機會一直卡住「讀取下班班次…」。
+     * 日子／跨午夜規則同 commuteEtaNeeds()、decide() 完全一致。
+     */
+    fun returnWindowOpen(
+        deadline: String,
+        days: List<Int>,
+        offWork: String,
+        returnConfigured: Boolean,
+        wd: Int,
+        nowMin: Int
+    ): Boolean {
+        if (!returnConfigured) return false
+        val dead0 = deadlineMin(deadline) ?: return false
+        if (days.isEmpty() || (wd in 0..6 && days.indexOf(wd) == -1)) return false
+        var deadlineAbs = dead0
+        if (nowMin >= 12 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
+        val off0 = deadlineMin(offWork) ?: return false
+        if (off0 <= dead0) return false
+        var offAbs = off0
+        if (offAbs <= deadlineAbs) offAbs += 1440
+        return nowMin >= offAbs && nowMin < offAbs + RETURN_WINDOW_MIN
+    }
+
+    /**
      * 呢一刻 Worker 應該抓邊啲通勤 ETA：
      *  - 非通勤日（days 空或今日唔喺 days）→ 0（教練卡只顯示「今日唔係通勤日」，唔使抓 ETA）
      *  - 出門時段（未到 deadlineAbs）→ NEED_OUTBOUND（去程）
@@ -122,17 +148,10 @@ internal object CommuteLogic {
         if (days.isEmpty() || (wd in 0..6 && days.indexOf(wd) == -1)) return 0
         var deadlineAbs = dead0
         if (nowMin >= 12 * 60 && dead0 < 6 * 60) deadlineAbs += 1440
-        val off0 = deadlineMin(offWork)
-        var offAbs: Int? = null
-        if (off0 != null && off0 > dead0) {
-            var oa = off0
-            if (oa <= deadlineAbs) oa += 1440
-            offAbs = oa
-        }
         var need = 0
         if (nowMin < deadlineAbs) need = need or NEED_OUTBOUND
         // 下班後只抓返程 ETA 最多 4 小時；過咗就當休息，避免成晚到午夜白耗電同 API 請求。
-        if (returnConfigured && offAbs != null && nowMin >= offAbs && nowMin < offAbs + RETURN_WINDOW_MIN) {
+        if (returnWindowOpen(deadline, days, offWork, returnConfigured, wd, nowMin)) {
             need = need or NEED_RETURN
         }
         return need
@@ -190,14 +209,24 @@ internal object CommuteLogic {
             if (retEtasIn != null) rt = rt.copy(retEtas = uniqRet.take(6))
             var firstAbs: Int? = if (firstReturnAbs != null && firstReturnAbs >= readyAt) firstReturnAbs else null
             if (firstAbs == null) {
-                /* v2.12.40：返程 ETA 抓取失敗 ≠ 今日冇可趕班次；未確認到第一班之前如實報失敗，唔好扮「休息中」 */
-                if (retFailed) return rt.copy(state = "retfailed", reason = "ret_failed")
-                if (retEtasIn == null) return rt.copy(state = "retloading", reason = "retloading")
-                for (m in uniqRet) {
-                    val abs = nowMin + m
-                    if (abs >= readyAt) { firstAbs = abs; break }
+                /* v2.12.64：同 Worker 嘅 commuteEtaNeeds() 同一個「下班後 4 小時」抓取窗對齊。
+                   過咗窗 Worker 唔會再抓返程 ETA；若之前因滅屏／清快取而冇返程快照，
+                   唔可以再報 retloading／retfailed（畫面會永久卡喺「讀取下班班次…／稍後會自動再試」），
+                   應如實當今日下班返程時段已過。 */
+                val retWindowClosed = !returnWindowOpen(deadline, days, offWork, hasReturn, wd, nowMin)
+                if (!retWindowClosed) {
+                    /* v2.12.40：返程 ETA 抓取失敗 ≠ 今日冇可趕班次；未確認到第一班之前如實報失敗，唔好扮「休息中」 */
+                    if (retFailed) return rt.copy(state = "retfailed", reason = "ret_failed")
+                    if (retEtasIn == null) return rt.copy(state = "retloading", reason = "retloading")
+                }
+                if (!retFailed) {
+                    for (m in uniqRet) {
+                        val abs = nowMin + m
+                        if (abs >= readyAt) { firstAbs = abs; break }
+                    }
                 }
                 if (firstAbs == null) {
+                    if (retWindowClosed) return rt.copy(state = "rest", reason = "ret_late")
                     return rt.copy(state = "rest", reason = if (nowMin > readyAt + 60) "ret_late" else "ret_none")
                 }
                 // 冷啟動／好遲先開 App：如果仲有實時返程班次，唔好因為未釘住「下班返程」就永遠扮休息中；

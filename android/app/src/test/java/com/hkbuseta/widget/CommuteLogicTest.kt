@@ -126,6 +126,59 @@ class CommuteLogicTest {
         assertEquals("retloading", r.reason)
     }
 
+    @Test fun returnWindowClosedDoesNotStayLoading() {
+        // v2.12.64：22:00（下班後 4 小時）Worker 已唔再抓返程 ETA；冇快照時要收成「已過今日下班趕車時間」，
+        // 唔可以永久卡喺「讀取下班班次…」。
+        val beforeCutoff = decide(nowMin = 21 * 60 + 59, offWork = "18:00", hasReturn = true,
+            retEtasIn = null, retWalkMin = 4)
+        assertEquals("retloading", beforeCutoff.state)
+        val atCutoff = decide(nowMin = 22 * 60, offWork = "18:00", hasReturn = true,
+            retEtasIn = null, retWalkMin = 4)
+        assertEquals("rest", atCutoff.state)
+        assertEquals("ret_late", atCutoff.reason)
+        val afterCutoff = decide(nowMin = 22 * 60 + 12, offWork = "18:00", hasReturn = true,
+            retEtasIn = null, retWalkMin = 4)
+        assertEquals("rest", afterCutoff.state)
+        assertEquals("ret_late", afterCutoff.reason)
+    }
+
+    @Test fun returnWindowClosedDoesNotPromiseAutoRetry() {
+        // 過窗後 Worker 已經唔會再試，唔可以繼續顯示「返程未能更新，稍後會自動再試」。
+        val failedBefore = decide(nowMin = 21 * 60 + 59, offWork = "18:00", hasReturn = true,
+            retEtasIn = emptyList(), retWalkMin = 4, retFailed = true)
+        assertEquals("retfailed", failedBefore.state)
+        val failedAfter = decide(nowMin = 22 * 60 + 12, offWork = "18:00", hasReturn = true,
+            retEtasIn = emptyList(), retWalkMin = 4, retFailed = true)
+        assertEquals("rest", failedAfter.state)
+        assertEquals("ret_late", failedAfter.reason)
+    }
+
+    @Test fun returnWindowOpenMatchesWorkerCutoff() {
+        val days = listOf(5)
+        assertTrue(CommuteLogic.returnWindowOpen("09:00", days, "18:00", true, 5, 18 * 60))
+        assertTrue(CommuteLogic.returnWindowOpen("09:00", days, "18:00", true, 5, 21 * 60 + 59))
+        assertFalse(CommuteLogic.returnWindowOpen("09:00", days, "18:00", true, 5, 22 * 60))
+        assertFalse(CommuteLogic.returnWindowOpen("09:00", days, "18:00", false, 5, 19 * 60))
+        assertFalse(CommuteLogic.returnWindowOpen("09:00", days, "18:00", true, 6, 19 * 60))
+        assertFalse(CommuteLogic.returnWindowOpen("09:00", days, "08:00", true, 5, 19 * 60))
+    }
+
+    @Test fun returnWindowClosedStillShowsKnownUpcomingBus() {
+        // 窗關之前抓到、而家仲未到嘅班次照樣顯示，唔會因為過窗而無中生有變成休息。
+        val r = decide(nowMin = 22 * 60 + 5, offWork = "18:00", hasReturn = true,
+            retEtasIn = listOf(10), retWalkMin = 4)
+        assertEquals("return_next", r.state)
+        assertEquals(10, r.retWaitMin)
+        val pinned = decide(nowMin = 22 * 60 + 5, offWork = "18:00", hasReturn = true,
+            retEtasIn = null, retWalkMin = 4, firstReturnAbs = 22 * 60 + 15)
+        assertEquals("return", pinned.state)
+        assertEquals(10, pinned.retWaitMin)
+        val passed = decide(nowMin = 22 * 60 + 20, offWork = "18:00", hasReturn = true,
+            retEtasIn = null, retWalkMin = 4, firstReturnAbs = 22 * 60 + 15)
+        assertEquals("rest", passed.state)
+        assertEquals("ret_passed", passed.reason)
+    }
+
     @Test fun returnFirstBusCountsWalkFromOffWork() {
         val r = decide(nowMin = 1080, offWork = "18:00", hasReturn = true,
             retEtasIn = listOf(10, 30), retWalkMin = 4)
