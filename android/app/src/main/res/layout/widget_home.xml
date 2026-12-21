@@ -222,7 +222,7 @@
         </LinearLayout>
         </LinearLayout>
 
-        <!-- v2.12.19 上到車未？／補救結果：只佔用出門教練原本位置，下面兩行收藏照保留 -->
+        <!-- v2.12.19 上到車未？／補救結果；v2.12.53 已當作趕上只顯示狀態，下面兩行收藏照保留 -->
         <LinearLayout
             android:id="@+id/boarding_block"
             android:layout_width="match_parent"
@@ -319,7 +319,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:text="上到車未？"
+                    android:text="趕上車未？"
                     android:textColor="@color/widget_glass_text_primary"
                     android:textSize="26sp"
                     android:textStyle="bold" />
@@ -386,7 +386,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:includeFontPadding="false"
-                        android:text="是"
+                        android:text="趕上了"
                         android:textColor="#101214"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -401,7 +401,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:includeFontPadding="false"
-                        android:text="不是"
+                        android:text="沒趕上"
                         android:textColor="@color/widget_glass_text_primary"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -415,7 +415,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="60 秒內無回覆會自動關閉，並當作趕上"
+                    android:text="60 秒內無回覆當作趕上 · 只問一次"
                     android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="9.5sp" />
             </LinearLayout>

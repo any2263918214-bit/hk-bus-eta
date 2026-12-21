@@ -110,6 +110,52 @@ class BoardingLogicTest {
         }
     }
 
+    @Test fun presumedBoardedShowsTwoFavouriteRowsAt4x3WithoutClipping() {
+        // v2.12.53：已上車／已當作趕上固定高度 142dp，4×3（296dp）完整放 2 條收藏
+        for (p in listOf(BoardingLogic.PHASE_BOARDED_CONFIRMED, BoardingLogic.PHASE_BOARDED_PRESUMED)) {
+            assertTrue(BoardingLogic.isBoardedDonePhase(p))
+            assertEquals(2, BoardingLogic.rowsForEventHeight(296, 5, 1f, p))
+            assertEquals(2, BoardingLogic.rowsForEventHeight(296, 2, 1f, p))
+            assertEquals(1, BoardingLogic.rowsForEventHeight(296, 1, 1f, p))
+            val used = BoardingLogic.eventContentHeightDp(p, 1f) + 2 * BoardingLogic.eventRowHeightDp(1f) + BoardingLogic.EVENT_ROW_SAFETY_DP
+            assertTrue("used=$used must fit 296dp", used <= 296f)
+            // 4×2（250dp 估算）只夠 1 行；200dp 唔塞
+            assertEquals(1, BoardingLogic.rowsForEventHeight(250, 5, 1f, p))
+            assertEquals(0, BoardingLogic.rowsForEventHeight(200, 5, 1f, p))
+            // 大字體維持安全：1.3x 1 行、1.5x 0 行
+            assertEquals(1, BoardingLogic.rowsForEventHeight(296, 5, 1.3f, p))
+            assertEquals(0, BoardingLogic.rowsForEventHeight(296, 5, 1.5f, p))
+        }
+        // 其他事件狀態維持保守預算：296dp 仍只放 1 行，避免 launcher 高報時裁切
+        assertEquals(1, BoardingLogic.rowsForEventHeight(296, 5, 1f, BoardingLogic.PHASE_PROMPT))
+        assertEquals(1, BoardingLogic.rowsForEventHeight(296, 5, 1f, BoardingLogic.PHASE_MISS_RESULT))
+        assertFalse(BoardingLogic.isBoardedDonePhase(BoardingLogic.PHASE_PROMPT))
+    }
+
+    @Test fun promptAskedOnceThenAssumedBoardedNeverReprompts() {
+        val now = 1_000_000_000_000L
+        val day = "2026-12-20"
+        val sig = "s1"
+        val bus1 = now + 2_000L
+        val bus2 = now + 12 * 60_000L
+        val deadlineAbs = 600
+        val nowMin = 560
+        val prompt = BoardingEvent(
+            sig = sig, dayKey = day, phase = BoardingLogic.PHASE_PROMPT,
+            tripAt = bus1, expiresAt = now + 60_000L
+        )
+        // 60 秒詢問期間唔重複打斷
+        assertNull(BoardingLogic.shouldPrompt(prompt, day, sig, listOf(bus1, bus2), now + 30_000L, deadlineAbs, nowMin, 20, 5))
+        // 倒數中／到期時都屬同一事件，唔會再開第二次詢問
+        assertNull(BoardingLogic.shouldPrompt(prompt, day, sig, listOf(bus1, bus2), now + 60_000L, deadlineAbs, nowMin, 20, 5))
+        assertNull(BoardingLogic.shouldPrompt(prompt, day, sig, listOf(bus1, bus2), now + 90_000L, deadlineAbs, nowMin, 20, 5))
+        // 60 秒無回覆 → 已當作趕上，今日同一設定下都唔再問
+        val presumed = prompt.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
+        assertTrue(BoardingLogic.isBoardedDone(presumed))
+        assertNull(BoardingLogic.shouldPrompt(presumed, day, sig, listOf(bus1, bus2), now + 90_000L, deadlineAbs, nowMin, 20, 5))
+        assertNull(BoardingLogic.shouldPrompt(presumed, day, sig, listOf(bus2), bus2, deadlineAbs, nowMin, 20, 5))
+    }
+
     @Test fun detectMissMirrorsCoachOnlyWhenNoCatchableOnTimeBus() {
         val now = 1_000_000_000_000L
         val deadline = now + 45 * min

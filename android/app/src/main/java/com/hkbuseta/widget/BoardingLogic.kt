@@ -267,8 +267,11 @@ internal object BoardingLogic {
         }
     }
 
+    fun isBoardedDonePhase(phase: String?): Boolean =
+        phase == PHASE_BOARDED_CONFIRMED || phase == PHASE_BOARDED_PRESUMED
+
     fun isBoardedDone(event: BoardingEvent?): Boolean =
-        event != null && (event.phase == PHASE_BOARDED_CONFIRMED || event.phase == PHASE_BOARDED_PRESUMED)
+        event != null && isBoardedDonePhase(event.phase)
 
     fun isEntryPhase(phase: String): Boolean = when (phase) {
         PHASE_PROMPT, PHASE_MISS_PROMPT, PHASE_MISS_SEARCHING, PHASE_MISS_RESULT,
@@ -299,11 +302,23 @@ internal object BoardingLogic {
         return WidgetLogic.favoriteRowHeightDp(fontScale)
     }
 
-    /** 事件模式（上車確認／補救結果）下顯示幾多行收藏；按寬鬆行高 70.7dp 計，4×3（296dp）只保留 1 行，352dp 先保留 2 行。 */
-    fun rowsForEventHeight(heightDp: Int, maxRows: Int?, fontScale: Float = 1f): Int {
+    /**
+     * 事件模式（上車確認／補救結果）下顯示幾多行收藏；按寬鬆行高 70.7dp 計。
+     * v2.12.53：傳入 phase 時，「已上車／已當作趕上」改用實際內容高度 142dp 計，
+     * 4×3（296dp）可完整顯示 2 行收藏（142 + 2×70.7 + 8 ≤ 296），唔再因最壞情況預算而只放 1 行；
+     * 其餘事件狀態維持最壞情況 205dp 預算，避免 launcher 高報高度時裁切第二行。
+     */
+    fun rowsForEventHeight(
+        heightDp: Int,
+        maxRows: Int?,
+        fontScale: Float = 1f,
+        phase: String? = null
+    ): Int {
         if (heightDp <= 0) return 0
         val limit = if (maxRows != null && maxRows in 1..WidgetLogic.MAX_ROWS) maxRows else WidgetLogic.MAX_ROWS
-        val usable = heightDp - eventFixedHeightDp(fontScale) - EVENT_ROW_SAFETY_DP
+        val fixed = if (isBoardedDonePhase(phase)) eventContentHeightDp(phase!!, fontScale)
+        else eventFixedHeightDp(fontScale)
+        val usable = heightDp - fixed - EVENT_ROW_SAFETY_DP
         val row = eventRowHeightDp(fontScale)
         if (usable < row) return 0
         return (usable / row).toInt().coerceIn(0, limit)

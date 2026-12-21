@@ -149,7 +149,7 @@ object WidgetRenderer {
         val eventVisible = boardingEvent != null
         val maxRows = if (eventVisible) {
             val h = heightDp ?: 296
-            BoardingLogic.rowsForEventHeight(h, config?.maxRows, fontScale)
+            BoardingLogic.rowsForEventHeight(h, config?.maxRows, fontScale, boardingEvent?.phase)
         } else {
             rowsForWidgetHeight(config, heightDp, fontScale)
         }
@@ -1003,11 +1003,11 @@ object WidgetRenderer {
                 views.setViewVisibility(R.id.boarding_prompt_body, View.VISIBLE)
                 setBoardingBadge(context, views, "已到站", blue, R.drawable.boarding_badge_bg)
                 bindCountdown()
-                setBoardingHeadline(views, "上到車未？", contentWidthDp, fontScale)
+                setBoardingHeadline(views, "趕上車未？", contentWidthDp, fontScale)
                 setBoardingSub(views, if (ev.scheduled) "預定班次 · ${BoardingNotifier.formatClock(ev.tripAt)}" else "班次已到站 · ${BoardingNotifier.formatClock(ev.tripAt)}", contentWidthDp, fontScale)
-                setFittedText(views, R.id.boarding_footnote, "60 秒內無回覆會自動關閉，並當作趕上", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
-                views.setTextViewText(R.id.boarding_btn_yes, "是")
-                views.setTextViewText(R.id.boarding_btn_no, "不是")
+                setFittedText(views, R.id.boarding_footnote, "60 秒內無回覆當作趕上 · 只問一次", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
+                views.setTextViewText(R.id.boarding_btn_yes, "趕上了")
+                views.setTextViewText(R.id.boarding_btn_no, "沒趕上")
                 views.setOnClickPendingIntent(R.id.boarding_btn_yes, actionIntent(context, BoardingManager.ACTION_YES, ev.id, 9331))
                 views.setOnClickPendingIntent(R.id.boarding_btn_no, actionIntent(context, BoardingManager.ACTION_NO, ev.id, 9332))
                 views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))

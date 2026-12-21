@@ -800,9 +800,15 @@ object WidgetStore {
                 // 只有真有活躍上車事件卡先需要按事件版式多抓一行；平時唔好無故多抓隱藏收藏。
                 val commute = getCommute(app)
                 val nowMs = System.currentTimeMillis()
-                val eventVisible = commute != null && BoardingManager.isOutboundWindow(commute, nowMs) &&
-                    BoardingManager.visibleEvent(app, commute, nowMs) != null
-                if (eventVisible) rows = maxOf(rows, BoardingLogic.rowsForEventHeight(heightDp, config.maxRows, fontScale))
+                val event = if (commute != null && BoardingManager.isOutboundWindow(commute, nowMs)) {
+                    BoardingManager.visibleEvent(app, commute, nowMs)
+                } else null
+                if (event != null) {
+                    rows = maxOf(
+                        rows,
+                        BoardingLogic.rowsForEventHeight(heightDp, config.maxRows, fontScale, event.phase)
+                    )
+                }
             }
             pool.take(rows.coerceIn(0, WidgetLogic.MAX_ROWS)).forEach { out[it.key] = it }
         }
