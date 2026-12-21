@@ -1026,7 +1026,7 @@ object WidgetRenderer {
                     schedPrefix + "${BoardingNotifier.formatClock(ev.tripAt)} 班次追唔到 · ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到$dest"
                 }
                 setBoardingSub(views, missSub, contentWidthDp, fontScale)
-                setFittedText(views, R.id.boarding_footnote, "同時搵同線下一班＋附近最快到公司；60 秒無回覆自動開始", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
+                setFittedText(views, R.id.boarding_footnote, "同時搵同線下一班＋附近最快到公司；60 秒無回覆當作趕上", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
                 views.setTextViewText(R.id.boarding_btn_yes, "需要，幫我搵")
                 views.setTextViewText(R.id.boarding_btn_no, "唔使住")
                 views.setOnClickPendingIntent(R.id.boarding_btn_yes, actionIntent(context, BoardingManager.ACTION_YES, ev.id, 9331))

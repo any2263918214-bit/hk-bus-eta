@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
  * 官方 ETA 補救搜尋（兩個入口）：
  *
  * 1. 舊「上到車未？→ 不是」：先同線下一班；趕得切就出結果，否則再搜 650 米附近站。
- * 2. v2.12.20「趕不上 → 需要幫手／60 秒 timeout」：
+ * 2. v2.12.20「趕不上 → 用戶按需要幫手」（v2.12.55 起 60 秒 timeout 視為趕上，唔再自動搜尋）：
  *    兩路並行、同時查官方實時 ETA —
  *      A. 同線下一班（用 walk+buffer 判斷仲追唔追到）；
  *      B. 附近站最快到目的地（NearbySearch，排除原本路線）。
@@ -107,7 +107,7 @@ class BoardingSearchWorker(appContext: Context, params: WorkerParameters) : Work
         }
     }
 
-    // ================= 新入口：趕不上 → 同時搜尋兩路 =================
+    // ================= 新入口：趕不上 → 用戶按「需要」後同時搜尋兩路 =================
 
     private data class SameLineResult(val pick: BoardingLogic.SameLinePick?, val failed: Boolean)
 

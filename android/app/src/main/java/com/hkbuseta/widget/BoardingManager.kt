@@ -76,15 +76,10 @@ internal object BoardingManager {
         return ev
     }
 
-    /** 過期未答 → 推定趕上（持久化 + 收 alarm + 重畫）。 */
+    /** 60 秒詢問過期未答 → 推定趕上（持久化 + 收 alarm + 重畫）。 */
     fun expireIfDue(context: Context, nowMs: Long): Boolean {
         val ev = WidgetStore.getBoardingEvent(context) ?: return false
-        if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
-            if (nowMs < ev.expiresAt) return false
-            startMissSearch(context, ev, auto = true)
-            return true
-        }
-        if (ev.phase != BoardingLogic.PHASE_PROMPT) return false
+        if (ev.phase != BoardingLogic.PHASE_PROMPT && ev.phase != BoardingLogic.PHASE_MISS_PROMPT) return false
         if (nowMs < ev.expiresAt) return false
         markTrackingStage(context, ev.id, TrackingSession.STAGE_ON_BOARD, nowMs)
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
@@ -256,7 +251,7 @@ internal object BoardingManager {
         val now = System.currentTimeMillis()
         if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
             // 用家明確按「需要」：就算過咗 60 秒都係手動開始搜尋，唔算自動超時。
-            startMissSearch(context, ev, auto = false)
+            startMissSearch(context, ev)
             return
         }
         if (ev.phase != BoardingLogic.PHASE_PROMPT) return
@@ -290,11 +285,7 @@ internal object BoardingManager {
 
     fun onTimeout(context: Context, eventId: Long) {
         val ev = current(context, eventId) ?: return
-        if (ev.phase == BoardingLogic.PHASE_MISS_PROMPT) {
-            startMissSearch(context, ev, auto = true)
-            return
-        }
-        if (ev.phase != BoardingLogic.PHASE_PROMPT) return
+        if (ev.phase != BoardingLogic.PHASE_PROMPT && ev.phase != BoardingLogic.PHASE_MISS_PROMPT) return
         markTrackingStage(context, ev.id, TrackingSession.STAGE_ON_BOARD, System.currentTimeMillis())
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED), cancelAlarm = true)
     }
@@ -318,14 +309,14 @@ internal object BoardingManager {
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = ev.result, secondary = null, reason = ""), cancelAlarm = true)
     }
 
-    /** 由 60 秒詢問（手動「需要」或 timeout）轉入並行搜尋：保留 event id，交 BoardingSearchWorker 處理。 */
-    private fun startMissSearch(context: Context, ev: BoardingEvent, auto: Boolean) {
+    /** 用戶按「需要」後轉入並行搜尋：保留 event id，交 BoardingSearchWorker 處理（60 秒 timeout 唔再自動搜尋）。 */
+    private fun startMissSearch(context: Context, ev: BoardingEvent) {
         val latest = WidgetStore.getBoardingEvent(context) ?: return
         if (latest.id != ev.id || latest.phase != BoardingLogic.PHASE_MISS_PROMPT) return
         val searching = latest.copy(
             phase = BoardingLogic.PHASE_MISS_SEARCHING,
             secondary = null,
-            reason = if (auto) "auto" else ""
+            reason = ""
         )
         saveAndRender(context, searching, cancelAlarm = true)
         BoardingSearchWorker.enqueue(context, ev.id)
