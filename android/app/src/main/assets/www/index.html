@@ -1142,6 +1142,9 @@ svg{width:20px;height:20px;display:block}
 .ride-sheet-route{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:var(--ink2);margin:0 0 14px}
 .ride-lab{display:block;margin:14px 2px 7px;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--ink2)}
 .ride-lab i{font-style:normal;color:var(--ink3);font-weight:600;letter-spacing:0}
+.ride-lab-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ride-cand-btn{flex:none;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--primary);font-family:inherit;font-size:11.5px;font-weight:800;padding:5px 9px;line-height:1.2}
+.ride-cand-btn:active{opacity:.65}
 .ride-sel{width:100%;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:0 12px;outline:none;appearance:none;-webkit-appearance:none}
 .ride-cands{display:flex;flex-direction:column;gap:8px}
 .ride-cand{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;font-family:inherit}
@@ -4158,6 +4161,7 @@ const state = {
   ridesTtl: 3 * 60 * 60 * 1000,
   rideDraft: readStore('bt.rideDraft', null),
   rideSheet: null,
+  rideCandPick: false,
   perm: null,
   favG: readStore('bt.favG', {}) || {},
   favTab: 'all',
@@ -5629,7 +5633,7 @@ function viewRoute(rKey, params){
         if(!dr || !(dr.destIdx > 0) || !d.stops[dr.destIdx] || dr.destKey !== d.stops[dr.destIdx].key) return '';
         if(!(dr.boardIdx >= 0) || !d.stops[dr.boardIdx] || dr.boardIdx >= dr.destIdx) return '';
         return '<button class="ride-draft" data-act="ridePick" data-key="' + esc(d.stops[dr.destIdx].key) + '" data-idx="' + dr.destIdx + '">'
-          + bellIcon() + '<span><b>待確認行程</b><span>' + esc(d.stops[dr.boardIdx].name) + ' → ' + esc(d.stops[dr.destIdx].name) + ' · 點擊確認上車</span></span></button>';
+          + bellIcon() + '<span><b>待確認行程</b><span>' + esc(d.stops[dr.boardIdx].name) + ' → ' + esc(d.stops[dr.destIdx].name) + ' · 點擊設定候選班次</span></span></button>';
       })()
     + '<ol class="timeline">' + rows + '</ol>'
     + '<div class="foot-note">' + (ride ? '' : '小提示：展開站牌可設「下車提醒」，下車前一站會響鈴震動<br>') + '時間由' + coInfo.name + '官方數據推算<br>顯示「—」代表該站暫時沒有預報<br>班次：運輸署 GTFS · 沿途站時間按官方首末班與站距比例估算</div>'
@@ -5679,6 +5683,7 @@ function stopPanel(d, s, list, index, coInfo){
   const destLine = (coInfo ? coInfo.name + ' 開往 ' + esc(endName) : '開往 ' + esc(endName))
     + (fareTxt ? ' · ' + fareTxt : '');
   const riding = !!rideFor(d.rKey, d.bound);
+  const waitRide = riding && rideIsWaiting(rideFor(d.rKey, d.bound));
   const isDest = riding && rideFor(d.rKey, d.bound).destKey === s.key;
   const draft = !riding ? rideDraftFor(d.rKey, d.bound) : null;
   const isDraft = !isDest && !!draft && draft.destKey === s.key;
@@ -5692,18 +5697,19 @@ function stopPanel(d, s, list, index, coInfo){
     + '<div class="tp-slots">' + slots + '</div>'
     + ttEntry
     + (index > 0 ? '<button class="ride-pick' + (isDest ? ' off' : '') + '" data-act="ridePick" data-key="' + esc(s.key) + '" data-idx="' + index + '">'
-      +   (isDest ? '取消這站的下車提醒' : (riding ? '改為在這一站下車' : (isDraft ? '繼續設定下車提醒' : '在這一站下車 · 設提醒'))) + '</button>'
+      +   (isDest ? (waitRide ? '取消這站的等待提醒' : '取消這站的下車提醒') : (riding ? '改為在這一站下車' : (isDraft ? '繼續設定下車提醒' : '在這一站下車 · 設提醒'))) + '</button>'
       : '<div class="tp-first">這是起點站，請在之後的站設下車提醒</div>')
     + '</div>';
 }
 
-/* ===================== 下車提醒（上車站定位 + 候選班次鎖定 + 站序 GPS） =====================
-   v2.12.60 流程：
+/* ===================== 下車提醒（上車站定位 + 候選班次等待 + 站序 GPS） =====================
+   v2.12.61 流程：
    1) 先在路線頁選下車站 → 按定位選最近、正確方向可上車的車站；
-   2) 預設最快到站的官方實時班次為候選（不偽造車輛 ID，只有港鐵巴士有官方 busId）；
-   3) 用戶按「我已上車」才真正開始計時並凍結候選；未確認只保留待確認行程，不會自動開始；
-   4) 到站判定以 GPS 站序 + 動態走廊為主；定位中斷時才用已凍結班次的官方 ETA 作輔助提示。
-   嚴謹原則：不用 ETA 猜「你上了哪一班車」；只用 GPS 位置與站序推進，ETA 只作定位中斷時的輔助。 */
+   2) 預設最快到站的官方班次為候選，亦可按「更改候選」改選其他官方班次（不偽造車輛 ID，只有港鐵巴士有官方 busId）；
+   3) 按「開始等待班車」後只進入等待上車狀態，凍結候選；班車到達上車站（候選到達時間或定位接近上車站）時，
+      自動視為已上車並開始下車提醒；停留設定畫面期間不會自動開始；
+   4) 上車後到站判定以 GPS 站序 + 動態走廊為主；定位中斷時才用已凍結班次的官方 ETA 作輔助提示。
+   嚴謹原則：不猜「你上了哪一班車」；等待的是用戶選定的候選班次，上車後只用 GPS 位置與站序推進。 */
 const RIDE_TTL = 3 * 60 * 60 * 1000;   /* 行程超過 3 小時自動失效 */
 const RIDE_LEAD_M = 450;               /* 下一站就是下車站、且沿線剩餘 ≤ 450 米 → 強提醒 */
 const RIDE_PRE_M = 250;                /* 兩站前提醒，至少還有 250 米才叫，避免站距太密時叫得太遲 */
@@ -5713,6 +5719,9 @@ const RIDE_PERP_CAP = 160;             /* 高速／長站距時動態走廊上�
 const RIDE_SPEED_FREE = 6;             /* 低於 6 m/s 不擴闊走廊 */
 const RIDE_SPEED_CORRIDOR = 5;         /* 每多 1 m/s 擴闊 5 米 */
 const RIDE_STALE_MS = 90 * 1000;       /* 超過 90 秒沒有新定位 → 暫停提醒 */
+const RIDE_BOARD_ARRIVE_MS = 15 * 1000;       /* 候選班次到達上車站前 15 秒 → 自動視為已上車 */
+const RIDE_BOARD_GPS_WINDOW_MS = 45 * 1000;   /* 定位接近上車站時，可提前 45 秒確認上車 */
+const RIDE_BOARD_GPS_M = 80;                  /* 距離上車站 80 米內視為在站等候 */
 
 function bellIcon(){
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
@@ -5745,6 +5754,8 @@ function syncRideWatch(){
         boardIdx: (typeof r.boardIdx === 'number' ? r.boardIdx : 0),
         boardName: r.boardName || '', destName: r.destName, destIdx: r.destIdx,
         destStopId: destId || '', busId: r.busId || r.candBusId || '',
+        phase: ridePhase(r), candEta: +r.candEta || 0, candScheduled: !!r.candScheduled,
+        boardedAt: +r.boardedAt || 0,
         startsAt: r.startsAt || 0,
         idx: (typeof r.idx === 'number' ? r.idx : -1), lastFix: r.lastFix || 0,
         nFired: nFired,
@@ -5798,10 +5809,17 @@ function pullNativeRides(){
     arr.forEach(function(x){ if(x && x.k) byK[x.k] = x; });
     let changed = false;
     const arrived = [];
+    const autoBoarded = [];
     state.rides.forEach(function(ride){
       const nr = byK[rideId(ride)];
       if(!nr) return;
       ride.fired = ride.fired || {};
+      if(nr.phase === 'riding' && rideIsWaiting(ride)){
+        ride.phase = 'riding';
+        ride.boardedAt = +nr.boardedAt || Date.now();
+        changed = true;
+        autoBoarded.push(ride);
+      }
       const nIdx = +nr.idx;
       if(isFinite(nIdx) && nIdx > (typeof ride.idx === 'number' ? ride.idx : -1)){ ride.idx = nIdx; changed = true; }
       const nLast = +nr.lastFix;
@@ -5821,11 +5839,16 @@ function pullNativeRides(){
       if(!state.rides.length) wakeOff();
       return true;
     }
+    if(autoBoarded.length){
+      autoBoarded.forEach(function(r){ toast('候選班次已到上車站，已自動視為上車並開始下車提醒'); });
+    }
     if(changed) rideSave();
     return changed;
   }catch(e){ return false; }
 }
 function rideId(ride){ return ride ? ride.rKey + '|' + ride.bound : ''; }
+function ridePhase(ride){ return (ride && ride.phase === 'waiting') ? 'waiting' : 'riding'; }
+function rideIsWaiting(ride){ return ridePhase(ride) === 'waiting'; }
 function rideFor(rKey, bound){
   for(let i = 0; i < state.rides.length; i++){
     const r = state.rides[i];
@@ -5975,11 +5998,11 @@ function rideNearestBoard(d, destIdx, p){
   const pd = finite(ps) ? Math.round(distM(p, ps)) : null;
   return {idx: pick, dist: pd, located: true};
 }
-/* 該上車站最快到站的官方班次；只作候選與定位中斷兜底，不當作車輛位置。 */
-function rideCandidateAt(d, boardIdx){
+/* 該上車站的官方候選班次列表；供預設最快班次與「更改候選」使用，不當作車輛位置。 */
+function rideCandidatesAt(d, boardIdx){
   try{
     const s = d && d.stops && d.stops[boardIdx];
-    if(!s) return null;
+    if(!s) return [];
     let list = [];
     if(d.byStop && Object.prototype.hasOwnProperty.call(d.byStop, s.id)) list = d.byStop[s.id] || [];
     else if(d.etas) list = d.etas.filter(function(e){ return +e.seq === s.seq; });
@@ -5994,11 +6017,35 @@ function rideCandidateAt(d, boardIdx){
       const scheduled = !!e.scheduled || isScheduledRemark(rmk);
       return {eta: e.eta, etaAt: t, mins: minsLeft(e.eta), clock: hhmm(e.eta), scheduled: scheduled, rmk: rmk, busId: String(e.busId || '').trim()};
     }).sort(function(a, b){ return a.etaAt - b.etaAt; });
-    if(!rows.length) return null;
-    const live = rows.filter(function(r){ return !r.scheduled; });
-    const pick = live[0] || rows[0];
-    return {eta: pick.eta, etaAt: pick.etaAt, mins: pick.mins, clock: pick.clock, scheduled: pick.scheduled, rmk: pick.rmk, busId: pick.busId};
-  }catch(e){ return null; }
+    return rows.slice(0, 6);
+  }catch(e){ return []; }
+}
+function rideCandidateAt(d, boardIdx){
+  const rows = rideCandidatesAt(d, boardIdx);
+  if(!rows.length) return null;
+  const live = rows.filter(function(r){ return !r.scheduled; });
+  const pick = live[0] || rows[0];
+  return {eta: pick.eta, etaAt: pick.etaAt, mins: pick.mins, clock: pick.clock, scheduled: pick.scheduled, rmk: pick.rmk, busId: pick.busId};
+}
+function rideCandKey(c){
+  if(!c) return '';
+  return String(c.etaAt || '') + '|' + (c.scheduled ? 's' : 'l') + '|' + String(c.busId || '');
+}
+function rideCandMins(c){
+  const t = +c.etaAt;
+  if(!isFinite(t)) return null;
+  const left = t - Date.now();
+  return left <= 0 ? 0 : Math.ceil(left / 60000);
+}
+function rideCandBodyHTML(c){
+  const mins = rideCandMins(c);
+  return '<span class="ride-cand-main">'
+    + '<span class="ride-cand-t">'
+    + (mins !== null ? (mins <= 0 ? '即將到站' : mins + ' 分') : '—')
+    + ' <em>' + (c.scheduled ? '預定班次' : '實時') + '</em>'
+    + '<span>' + esc(c.clock || '') + '</span></span>'
+    + '<span class="ride-cand-s">' + (c.busId ? '官方車輛 ID：' + esc(c.busId) + ' · ' : '')
+    + (c.scheduled ? '官方暫未提供實時車輛，班車到站後自動視為上車' : '官方實時到站；班車到站後自動視為上車') + '</span></span>';
 }
 function rideDraftCreate(d, idx){
   const dest = d.stops[idx];
@@ -6012,7 +6059,7 @@ function rideDraftCreate(d, idx){
     rKey: d.rKey, bound: d.bound, co: d.co, route: d.route,
     destIdx: idx, destKey: dest.key, destName: dest.name,
     boardIdx: b.idx, boardAuto: true, boardDist: b.dist, boardLocated: b.located,
-    createdAt: Date.now()
+    cand: null, createdAt: Date.now()
   };
 }
 function rideEnsureDraftBoard(d, dr){
@@ -6024,6 +6071,7 @@ function rideEnsureDraftBoard(d, dr){
     dr.boardIdx = b.idx;
     dr.boardDist = b.dist;
     dr.boardLocated = b.located;
+    dr.cand = null;
     try{ writeStore('bt.rideDraft', dr); }catch(e){}
   }
 }
@@ -6036,7 +6084,9 @@ function rideDraftSheetHTML(d, dr){
       + '<button class="ride-primary" type="button" data-act="rideCancelDraft">重新設定</button></div>';
   }
   const p0 = rideFreshPos();
-  const cand = rideCandidateAt(d, dr.boardIdx);
+  const candList = rideCandidatesAt(d, dr.boardIdx);
+  let cand = (dr.cand && isFinite(+dr.cand.etaAt)) ? dr.cand : null;
+  if(!cand) cand = rideCandidateAt(d, dr.boardIdx);
   let opts = '';
   for(let i = 0; i < dr.destIdx; i++){
     const st = d.stops[i];
@@ -6046,16 +6096,17 @@ function rideDraftSheetHTML(d, dr){
     opts += '<option value="' + i + '"' + (i === dr.boardIdx ? ' selected' : '') + '>' + esc(st.name + extra) + '</option>';
   }
   let candHTML = '';
-  if(cand){
-    candHTML = '<div class="ride-cand on"><span class="ride-cand-radio"></span><span class="ride-cand-main">'
-      + '<span class="ride-cand-t">'
-      + (cand.mins !== null ? (cand.mins <= 0 ? '即將到站' : cand.mins + ' 分') : '—')
-      + ' <em>' + (cand.scheduled ? '預定班次' : '實時') + '</em>'
-      + '<span>' + esc(cand.clock || '') + '</span></span>'
-      + '<span class="ride-cand-s">' + (cand.busId ? '官方車輛 ID：' + esc(cand.busId) + ' · ' : '')
-      + (cand.scheduled ? '官方暫未提供實時車輛，到站以定位為準' : '官方實時到站，確認上車時凍結此候選班次') + '</span></span></div>';
+  const pickerOpen = !!state.rideCandPick && candList.length > 0;
+  if(pickerOpen){
+    candHTML = candList.map(function(c, i){
+      const on = cand && rideCandKey(c) === rideCandKey(cand);
+      return '<button class="ride-cand' + (on ? ' on' : '') + '" type="button" data-act="rideCandChoose" data-i="' + i + '">'
+        + '<span class="ride-cand-radio"></span>' + rideCandBodyHTML(c) + '</button>';
+    }).join('');
+  } else if(cand){
+    candHTML = '<div class="ride-cand on"><span class="ride-cand-radio"></span>' + rideCandBodyHTML(cand) + '</div>';
   } else {
-    candHTML = '<div class="ride-cand-empty">官方暫未提供此站實時到站時間；確認上車後仍會按定位與站序提醒，不會猜測班次。</div>';
+    candHTML = '<div class="ride-cand-empty">官方暫未提供此站到站時間；可按定位與站序直接開始下車提醒，不會猜測班次。</div>';
   }
   let permNote = '';
   if(state.perm && state.perm.notifications === false){
@@ -6064,20 +6115,30 @@ function rideDraftSheetHTML(d, dr){
     permNote = '<div class="ride-note"><b>定位權限未開啟</b>無法判斷上車站與到站。<button class="rme-mini" type="button" data-act="openAppSettings">去系統設定開啟</button></div>';
   }
   const boardHint = dr.boardLocated ? '已按定位選最近的正確方向車站' : '未能定位，預設下車站前一站；可手動更改';
+  const hasCand = !!cand;
+  const primaryText = hasCand ? '開始等待班車' : '開始定位提醒';
+  const tipText = hasCand
+    ? '按「開始等待班車」後，班車到達上車站會自動視為已上車並開始下車提醒；停留在此畫面不會自動開始。'
+    : '按「開始定位提醒」後會按定位與站序提醒；停留在此畫面不會自動開始。';
+  const noteText = hasCand
+    ? '<b>開始等待後會鎖定哪些內容？</b>上車站、候選班次到達時間及站序快照。班車到達上車站後會自動視為已上車並開始下車提醒；列表更新不會令班次漂移，到站前 1–2 站及下一站會響鈴震動提醒，定位中斷時才用此班次官方 ETA 輔助提示。'
+    : '<b>開始後會鎖定哪些內容？</b>上車站及站序快照；到站前 1–2 站及下一站會響鈴震動提醒。';
   return '<div class="sheet ride-sheet" role="dialog" aria-modal="true" aria-labelledby="rideSheetTitle">'
-    + '<div class="ride-sheet-h"><div><span class="eyebrow">下車提醒</span><h2 id="rideSheetTitle">確認上車，鎖定班次</h2></div>'
+    + '<div class="ride-sheet-h"><div><span class="eyebrow">下車提醒</span><h2 id="rideSheetTitle">設定候選，等待上車</h2></div>'
     + '<button class="ride-sheet-x" type="button" data-act="closeSheet" aria-label="關閉">×</button></div>'
     + '<div class="ride-sheet-route">' + chip(d.route, d.co) + '<span>下車站：' + esc(dest.name) + '</span></div>'
     + '<label class="ride-lab" for="rideBoardSel">上車站 <i>' + boardHint + '</i></label>'
     + '<select class="ride-sel" id="rideBoardSel" data-act="rideBoardChange">' + opts + '</select>'
-    + '<div class="ride-lab">候選班次 <i>上車站最快到站</i></div>'
+    + '<div class="ride-lab ride-lab-row"><span>候選班次 <i>上車站官方到站時間</i></span>'
+    + (candList.length ? '<button class="ride-cand-btn" type="button" data-act="rideCandPick">' + (pickerOpen ? '收起' : '更改候選') + '</button>' : '')
+    + '</div>'
     + '<div class="ride-cands">' + candHTML + '</div>'
     + permNote
-    + '<div class="ride-note"><b>確認後會鎖定哪些內容？</b>上車站、候選班次到達時間及站序快照。之後列表更新不會令班次漂移；到站前 1–2 站及下一站會響鈴震動提醒，定位中斷時才用此班次官方 ETA 輔助提示。</div>'
-    + '<button class="ride-primary" type="button" data-act="rideConfirmDraft">我已上車，開始提醒</button>'
-    + '<button class="ride-secondary" type="button" data-act="rideCloseDraft">還沒上車，稍後確認</button>'
+    + '<div class="ride-note">' + noteText + '</div>'
+    + '<button class="ride-primary" type="button" data-act="rideConfirmDraft">' + primaryText + '</button>'
+    + '<button class="ride-secondary" type="button" data-act="rideCloseDraft">稍後再設定</button>'
     + '<button class="ride-secondary" type="button" data-act="rideCancelDraft">取消設定</button>'
-    + '<p class="ride-sheet-tip">只有按「我已上車」才會開始提醒；停留在這個畫面不會自動開始。</p>'
+    + '<p class="ride-sheet-tip">' + tipText + '</p>'
     + '</div>';
 }
 function showRideDraftSheet(d, dr){
@@ -6104,8 +6165,10 @@ function ridePickDest(d, idx, key){
     return;
   }
   if(cur){
-    const oldBoard = Math.max(0, Math.min(typeof cur.boardIdx === 'number' ? cur.boardIdx : 0, idx - 1));
-    rideStart(d, idx, oldBoard, null);
+    let oldBoard = Math.max(0, Math.min(typeof cur.boardIdx === 'number' ? cur.boardIdx : 0, idx - 1));
+    const bi = d.stops.findIndex(function(st){ return st && st.key === cur.boardKey; });
+    if(bi >= 0) oldBoard = Math.min(bi, idx - 1);
+    rideStart(d, idx, Math.max(0, oldBoard), null);
     return;
   }
   let dr = rideDraftFor(d.rKey, d.bound);
@@ -6116,6 +6179,7 @@ function ridePickDest(d, idx, key){
     try{ writeStore('bt.rideDraft', dr); }catch(e){}
     render({keepScroll: true});
   }
+  state.rideCandPick = false;
   if(!geoWatch) locate();
   showRideDraftSheet(d, state.rideDraft);
 }
@@ -6173,8 +6237,41 @@ function rideTestAlert(key){
   rideAlert('測試提醒 · ' + name, '看到通知、聽到響聲、手機震動，代表提醒正常', true, key);
   setTimeout(function(){ toast('測試完成 · ' + notifyText()); }, 1600);
 }
-/* 開始行程：用戶確認上車後才呼叫；記下站序快照與候選班次，凍結後不再隨列表更新漂移。
+/* 開始行程：用戶確認候選後呼叫；有候選班次先進入「等待上車」，班車到站自動轉入「行程中」。
    同一條線同方向只保留一個提醒（換下車站就覆蓋）；最多同時 3 條。 */
+function rideBeginRiding(ride, silent){
+  if(!ride) return;
+  const wasWaiting = rideIsWaiting(ride);
+  ride.phase = 'riding';
+  ride.boardedAt = Date.now();
+  ride.idx = Math.max(0, Math.min(typeof ride.boardIdx === 'number' ? ride.boardIdx : 0, ride.destIdx - 1));
+  ride.lastFix = 0;
+  ride.weak = '';
+  ride.fired = ride.fired || {};
+  if(wasWaiting && !silent) toast('候選班次已到上車站，已自動視為上車並開始下車提醒');
+}
+/* 等待上車：候選班次到達時間到（或定位接近上車站且進入到站窗口）→ 自動視為已上車。 */
+function rideWaitTick(ride, p){
+  const candAt = +ride.candEta;
+  const now = Date.now();
+  if(!isFinite(candAt) || candAt <= 0){
+    rideBeginRiding(ride);
+    return true;
+  }
+  let board = false;
+  if(now >= candAt - RIDE_BOARD_ARRIVE_MS) board = true;
+  else if(p && now >= candAt - RIDE_BOARD_GPS_WINDOW_MS){
+    const bs = ride.stops[ride.boardIdx];
+    if(bs && isFinite(+bs[2]) && isFinite(+bs[3]) && distM(p, {la: +bs[2], lo: +bs[3]}) <= RIDE_BOARD_GPS_M) board = true;
+  }
+  if(board){
+    rideBeginRiding(ride);
+    return true;
+  }
+  ride.idx = Math.max(0, Math.min(typeof ride.boardIdx === 'number' ? ride.boardIdx : 0, ride.destIdx - 1));
+  ride.weak = '';
+  return false;
+}
 function rideStart(d, idx, boardIdx, cand){
   const dest = d.stops[idx];
   if(!dest){ toast('找不到這個車站'); return; }
@@ -6201,14 +6298,16 @@ function rideStart(d, idx, boardIdx, cand){
     toast('這條線部分車站座標不完整，暫不能設定下車提醒'); return;
   }
   const destIdxC = cDest, boardIdxC = cBoard;
+  const useCand = (cand !== null && cand !== undefined) ? cand : rideCandidateAt(d, bidx);
+  const waiting = !!(useCand && isFinite(+useCand.etaAt) && +useCand.etaAt > 0);
   const ride = {
     rKey: d.rKey, bound: d.bound, co: d.co, route: d.route,
     boardIdx: boardIdxC, boardName: board.name, boardKey: board.key,
     destIdx: destIdxC, destKey: dest.key, destName: dest.name, destStopId: String(dest.id || ''),
-    startsAt: Date.now(), idx: boardIdxC, fired: {}, weak: '', lastFix: 0,
+    startsAt: Date.now(), phase: waiting ? 'waiting' : 'riding', boardedAt: waiting ? 0 : Date.now(),
+    idx: boardIdxC, fired: {}, weak: '', lastFix: 0,
     stops: stops
   };
-  const useCand = (cand !== null && cand !== undefined) ? cand : rideCandidateAt(d, bidx);
   if(useCand){
     ride.candEta = (isFinite(+useCand.etaAt) ? +useCand.etaAt : null);
     ride.candClock = useCand.clock || '';
@@ -6242,9 +6341,12 @@ function rideStart(d, idx, boardIdx, cand){
   try{ if(!rideAC) rideAC = new (window.AudioContext || window.webkitAudioContext)(); if(rideAC.state === 'suspended') rideAC.resume(); }catch(e){}
   if(!geoWatch) locate();
   render({keepScroll: true});
-  const candTxt = ride.candScheduled ? '（官方只有預定班次，到站以定位為準）'
-    : (ride.candClock ? '（候選 ' + ride.candClock + '）' : '');
-  toast('已確認上車：' + board.name + ' → ' + dest.name + candTxt + (state.perm && state.perm.notifications === false ? ' · 請開啟通知權限' : '') + note);
+  if(waiting){
+    const candTxt = (ride.candClock ? '候選 ' + ride.candClock : '') + (ride.candScheduled ? '（預定班次）' : '');
+    toast('已設定等待班車：' + board.name + ' → ' + dest.name + (candTxt ? ' · ' + candTxt : '') + '；班車到達上車站會自動視為上車' + (state.perm && state.perm.notifications === false ? ' · 請開啟通知權限' : '') + note);
+  } else {
+    toast('已開始定位提醒：' + board.name + ' → ' + dest.name + '（官方暫無候選班次）' + (state.perm && state.perm.notifications === false ? ' · 請開啟通知權限' : '') + note);
+  }
 }
 function rideEnd(k, msg){
   if(!k){
@@ -6272,8 +6374,17 @@ function wakeOff(){
   try{ if(wakeLock) wakeLock.release(); }catch(e){}
   wakeLock = null;
 }
+function rideWaitText(ride){
+  const at = +ride.candEta;
+  if(!isFinite(at) || at <= 0) return '等待上車';
+  const left = at - Date.now();
+  if(left <= 0) return '等待上車 · 候選班次已到站，正在確認';
+  const mins = Math.max(1, Math.ceil(left / 60000));
+  return '等待上車 · 候選 ' + (ride.candClock || '—') + (ride.candScheduled ? '（預定）' : '') + ' · 約 ' + mins + ' 分鐘';
+}
 function rideSubText(ride){
   if(ride.fired && ride.fired.arr) return '已到站，提醒結束';
+  if(rideIsWaiting(ride)) return rideWaitText(ride);
   if(ride.weak) return rideWeakText(ride.weak);
   const remain = ride.destIdx - ride.idx;
   if(remain <= 0) return '已到站，提醒結束';
@@ -6283,6 +6394,13 @@ function rideSubText(ride){
 }
 function rideBigText(ride){
   if(ride.fired && ride.fired.arr) return '<span data-word="1">到站</span>';
+  if(rideIsWaiting(ride)){
+    const at = +ride.candEta;
+    if(!isFinite(at) || at <= 0) return '<span data-word="1">等待</span>';
+    const left = at - Date.now();
+    if(left <= 0) return '<span data-word="1">到站</span>';
+    return Math.ceil(left / 60000) + '<i>分</i>';
+  }
   if(typeof ride.idx !== 'number') return '<span data-word="1">—</span>';
   const remain = ride.destIdx - ride.idx;
   if(remain <= 0) return '<span data-word="1">到站</span>';
@@ -6292,9 +6410,10 @@ function rideBarHTML(ride){
   const arr = (ride.fired && ride.fired.arr) || (typeof ride.idx === 'number' && ride.destIdx - ride.idx <= 0);
   const k = rideId(ride);
   const many = state.rides.length > 1 ? ' · 共 ' + state.rides.length + ' 條提醒' : '';
-  return '<div class="ride-bar' + (arr ? ' arr' : (ride.weak ? ' warn' : '')) + '" id="rideBar">'
+  const wait = rideIsWaiting(ride);
+  return '<div class="ride-bar' + (arr ? ' arr' : (wait ? ' wait' : (ride.weak ? ' warn' : ''))) + '" id="rideBar">'
     + '<span class="rb-ico">' + bellIcon() + '</span>'
-    + '<span class="rb-txt"><span class="rb-t1">下車：' + esc(ride.destName) + '</span>'
+    + '<span class="rb-txt"><span class="rb-t1">' + (wait ? '等候：' : '下車：') + esc(ride.destName) + '</span>'
     + '<span class="rb-t2" id="rideSub">' + rideSubText(ride) + many + '</span></span>'
     + '<span class="rb-big" id="rideBig">' + rideBigText(ride) + '</span>'
     + '<button class="rb-end" data-act="rideEnd" data-k="' + esc(k) + '">結束</button></div>';
@@ -6305,20 +6424,23 @@ function rideNoticeHTML(){
   const cards = state.rides.map(function(ride){
     const remain = typeof ride.idx === 'number' ? ride.destIdx - ride.idx : null;
     const k = esc(rideId(ride));
+    const wait = rideIsWaiting(ride);
+    const stateTxt = wait ? esc(ride.candClock ? '等候 ' + ride.candClock : '等候上車')
+      : (ride.weak ? esc(riderWeakShort(ride.weak)) : esc(notifyText()));
     return '<div class="rc-card">'
       + '<button class="rc-main" data-act="rideOpen" data-k="' + k + '">'
       + '<span class="rn-ico">' + bellIcon() + '</span>'
-      + '<span class="rn-txt"><span class="rn-t1">' + chip(ride.route, ride.co) + ' 下車 ' + esc(ride.destName) + '</span>'
+      + '<span class="rn-txt"><span class="rn-t1">' + chip(ride.route, ride.co) + (wait ? ' 等候上車 · 下車 ' : ' 下車 ') + esc(ride.destName) + '</span>'
       + '<span class="rn-t2">' + (ride.boardName ? esc(ride.boardName) + ' 上車 · ' : '')
-      + (remain === null ? '正在確認上車站' : (remain <= 0 ? '已到站' : '還有 ' + remain + ' 個站'))
+      + (wait ? '等待候選班次 · 班車到站會自動開始提醒' : (remain === null ? '正在確認上車站' : (remain <= 0 ? '已到站' : '還有 ' + remain + ' 個站')))
       + ' · 點擊返回路線</span></span></button>'
       + '<div class="rc-ops">'
-      + '<span class="rc-state">' + (ride.weak ? esc(riderWeakShort(ride.weak)) : esc(notifyText())) + '</span>'
+      + '<span class="rc-state">' + stateTxt + '</span>'
       + '<button class="rc-btn" data-act="rideTest" data-k="' + k + '">測試</button>'
       + '<button class="rc-btn end" data-act="rideEnd" data-k="' + k + '">結束</button>'
       + '</div></div>';
   }).join('');
-  return perm + '<section class="section ride-sec"><div class="section-head"><h2>行程中</h2>'
+  return perm + '<section class="section ride-sec"><div class="section-head"><h2>下車提醒</h2>'
     + '<span class="sec-note">' + state.rides.length + ' 條 · 最多 3 條</span></div>'
     + '<div class="ride-cards">' + cards + '</div>'
     + '<p class="ride-tip">網頁版提醒需要頁面保持在前台；Android App 會用原生前景服務在背景繼續監測（通知列會顯示進行中）。</p></section>';
@@ -6338,7 +6460,8 @@ function rideRender(){
   const ride = m ? rideFor(decodeURIComponent(m[1]), pm ? pm[1] : 'O') : null;
   if(!ride){ bar.className = 'ride-bar hide'; return; }
   const arr = ride.fired && ride.fired.arr;
-  bar.className = 'ride-bar' + (arr ? ' arr' : (ride.weak ? ' warn' : ''));
+  const wait = rideIsWaiting(ride);
+  bar.className = 'ride-bar' + (arr ? ' arr' : (wait ? ' wait' : (ride.weak ? ' warn' : '')));
   const big = document.getElementById('rideBig'), sub = document.getElementById('rideSub');
   if(big) big.innerHTML = rideBigText(ride);
   if(sub) sub.innerHTML = rideSubText(ride) + (state.rides.length > 1 ? ' · 共 ' + state.rides.length + ' 條提醒' : '');
@@ -6363,6 +6486,9 @@ function rideTick(){
     if(Date.now() - ride.startsAt > RIDE_TTL){
       rideStop(ride, '「' + ride.route + '」已超過 3 小時，提醒自動結束');
       return;
+    }
+    if(rideIsWaiting(ride)){
+      if(!rideWaitTick(ride, rideFreshPos())) return;
     }
     const floor = Math.max(0, Math.min(typeof ride.boardIdx === 'number' ? ride.boardIdx : 0, ride.destIdx - 1));
     if(typeof ride.idx !== 'number' || ride.idx < floor) ride.idx = floor;
@@ -17480,12 +17606,32 @@ document.addEventListener('click', function(e){
     const h = parseHash(), d = state.rData, dr = state.rideDraft;
     if(h.view !== 'route' || !d || !dr || dr.rKey !== d.rKey || dr.bound !== d.bound) return;
     if(!d.stops[dr.boardIdx] || !d.stops[dr.destIdx]) return;
-    const cand = rideCandidateAt(d, dr.boardIdx);
+    let cand = (dr.cand && isFinite(+dr.cand.etaAt)) ? dr.cand : null;
+    if(cand && +cand.etaAt < Date.now() - 60000) cand = null;
+    if(!cand) cand = rideCandidateAt(d, dr.boardIdx);
+    state.rideCandPick = false;
     rideStart(d, dr.destIdx, dr.boardIdx, cand);
     dismissSheet();
   }
-  else if(act === 'rideCloseDraft'){ dismissSheet(); }
+  else if(act === 'rideCandPick'){
+    const h = parseHash(), d = state.rData, dr = state.rideDraft;
+    if(h.view !== 'route' || !d || !dr || dr.rKey !== d.rKey || dr.bound !== d.bound) return;
+    state.rideCandPick = !state.rideCandPick;
+    showRideDraftSheet(d, dr);
+  }
+  else if(act === 'rideCandChoose'){
+    const h = parseHash(), d = state.rData, dr = state.rideDraft;
+    if(h.view !== 'route' || !d || !dr || dr.rKey !== d.rKey || dr.bound !== d.bound) return;
+    const list = rideCandidatesAt(d, dr.boardIdx), pick = list[+el.dataset.i];
+    if(!pick) return;
+    dr.cand = {eta: pick.eta, etaAt: pick.etaAt, mins: pick.mins, clock: pick.clock, scheduled: pick.scheduled, rmk: pick.rmk, busId: pick.busId};
+    state.rideCandPick = false;
+    try{ writeStore('bt.rideDraft', dr); }catch(e){}
+    showRideDraftSheet(d, dr);
+  }
+  else if(act === 'rideCloseDraft'){ state.rideCandPick = false; dismissSheet(); }
   else if(act === 'rideCancelDraft'){
+    state.rideCandPick = false;
     rideClearDraft();
     dismissSheet();
     render({keepScroll: true});
@@ -18486,6 +18632,8 @@ document.addEventListener('change', function(e){
   if(!(idx >= 0 && idx < dr.destIdx) || !d.stops[idx]) return;
   dr.boardIdx = idx;
   dr.boardAuto = false;
+  dr.cand = null;
+  state.rideCandPick = false;
   const p0 = rideFreshPos();
   dr.boardDist = (p0 && isFinite(+d.stops[idx].la) && isFinite(+d.stops[idx].lo)) ? Math.round(distM(p0, d.stops[idx])) : null;
   dr.boardLocated = !!p0;

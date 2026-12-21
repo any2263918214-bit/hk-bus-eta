@@ -114,4 +114,22 @@ class RideLogicTest {
         val d = RideLogic.evaluate(loop, 5, 4, 22.3002, 114.1700, 8.0, now, now - 60_000L, boardIdx = 3)
         assertTrue(d.idx >= 3)
     }
+
+    @Test fun autoBoardsOnlyWhenCandidateArrivesOrIsNearBoardStopInWindow() {
+        val cand = now + 60_000L
+        assertFalse(RideLogic.shouldAutoBoard(cand, now, 500.0))
+        assertFalse(RideLogic.shouldAutoBoard(cand, now, 20.0))
+        // 45 秒窗口內且已在站牌 80 米內 → 可提前確認上車
+        assertTrue(RideLogic.shouldAutoBoard(cand, now + 15_000L, 20.0))
+        // 距離上車站太遠時，即使進入窗口仍要等到達時間前 15 秒
+        assertFalse(RideLogic.shouldAutoBoard(cand, now + 15_000L, 300.0))
+        assertTrue(RideLogic.shouldAutoBoard(cand, now + 45_000L, null))
+        // 沒有候選時間 → 直接開始
+        assertTrue(RideLogic.shouldAutoBoard(0L, now, null))
+    }
+
+    @Test fun distanceToStopIsMeters() {
+        val d = RideLogic.distanceM(stops[0].lat, stops[0].lon, stops[1].lat, stops[1].lon)
+        assertTrue(d > 450.0 && d < 550.0)
+    }
 }

@@ -264,6 +264,41 @@ class RideWatchService : Service() {
                 etaLastTry.remove(key)
                 etaStart.remove(key)
             }
+            // v2.12.61：等待班車階段；候選班次到達上車站（或定位接近上車站）時自動轉入行程中。
+            if (o.optString("phase", "riding") == "waiting") {
+                val boardStop = stops.getOrNull(safeBoardIdx)
+                val distToBoard = if (loc != null && boardStop != null) {
+                    RideLogic.distanceM(loc.latitude, loc.longitude, boardStop.lat, boardStop.lon)
+                } else null
+                val candAt = o.optLong("candEta", 0L)
+                if (RideLogic.shouldAutoBoard(candAt, now, distToBoard)) {
+                    o.put("phase", "riding")
+                    o.put("boardedAt", now)
+                    o.put("idx", safeBoardIdx)
+                    o.put("lastFix", 0L)
+                    o.put("nFired", 0)
+                    fired[key] = 0
+                    Log.i(TAG, "auto boarded: $key")
+                } else {
+                    o.put("phase", "waiting")
+                    o.put("idx", safeBoardIdx)
+                    o.put("nFired", fired[key] ?: 0)
+                    remaining.add(o)
+                    val clock = o.optString("candClock", "").trim()
+                    val mins = if (candAt > 0L) {
+                        ((candAt - now + 59_999L) / 60_000L).coerceAtLeast(0L)
+                    } else 0L
+                    val line = if (candAt > 0L) {
+                        "$route 往 $destName · 等候上車" + (if (clock.isNotBlank()) " $clock" else "") + " · 約 $mins 分鐘"
+                    } else {
+                        "$route 往 $destName · 等候上車"
+                    }
+                    if (ongoingLine.isEmpty()) ongoingLine = line
+                    if (ongoingDeep == null) ongoingDeep = deep
+                    continue
+                }
+                // 自動上車後，同一輪繼續用目前定位評估站序進度。
+            }
             // 已到達的行程保留 nFired=3 快照，等 WebView 回前台時回讀並清理，避免重複提醒。
             if ((fired[key] ?: 0) >= RideLogic.LEVEL_ARRIVED) {
                 o.put("nFired", RideLogic.LEVEL_ARRIVED)
@@ -402,7 +437,8 @@ class RideWatchService : Service() {
             lastOngoingText = ongoingLine
             lastOngoingDeep = ongoingDeep
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.notify(ONGOING_ID, buildOngoing("下車提醒進行中", ongoingLine, ongoingDeep))
+            val ongoingTitle = if (ongoingLine.contains("等候上車")) "等候上車 · 下車提醒" else "下車提醒進行中"
+            nm.notify(ONGOING_ID, buildOngoing(ongoingTitle, ongoingLine, ongoingDeep))
         }
     }
 

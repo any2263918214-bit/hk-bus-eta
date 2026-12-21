@@ -18,6 +18,9 @@ object RideLogic {
     const val LEAD_M = 450.0
     const val PRE_M = 250.0
     const val TTL_MS = 3 * 60 * 60 * 1000L
+    const val BOARD_EARLY_MS = 15_000L
+    const val BOARD_GPS_WINDOW_MS = 45_000L
+    const val BOARD_GPS_M = 80.0
 
     const val LEVEL_NONE = 0
     const val LEVEL_TWO = 1
@@ -40,6 +43,25 @@ object RideLogic {
         val cosRef = cos(Math.toRadians((lat1 + lat2) / 2.0))
         val dLon = (lon2 - lon1) * 111320.0 * cosRef
         return sqrt(dLat * dLat + dLon * dLon)
+    }
+
+    fun distanceM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double =
+        distM(lat1, lon1, lat2, lon2)
+
+    /** Whether a waiting ride should now be treated as boarded. */
+    fun shouldAutoBoard(
+        candEtaAt: Long,
+        now: Long,
+        distToBoardM: Double?,
+        boardEarlyMs: Long = BOARD_EARLY_MS,
+        gpsWindowMs: Long = BOARD_GPS_WINDOW_MS,
+        gpsNearM: Double = BOARD_GPS_M
+    ): Boolean {
+        if (candEtaAt <= 0L) return true
+        if (now >= candEtaAt - boardEarlyMs) return true
+        if (distToBoardM != null && distToBoardM.isFinite() && distToBoardM <= gpsNearM &&
+            now >= candEtaAt - gpsWindowMs) return true
+        return false
     }
 
     fun cumulative(stops: List<Stop>): DoubleArray {
