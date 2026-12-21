@@ -179,7 +179,7 @@ object WidgetRenderer {
 
         // v2.12：頂部可選「出門教練」嗰行（預設關；開咗先會顯示，舊小工具一行都唔變）
         // v2.12.40：先畫出門教練，再按佢實際顯示嘅狀態決定頂欄要追蹤邊個 ETA 來源
-        //（朝早 ETA／下班第一班退程 ETA／返程失敗／唔使追蹤），唔會再靠估。
+        //（朝早 ETA／下班返程退程 ETA／返程失敗／唔使追蹤），唔會再靠估。
         var commuteState = ""
         if (showCommute) {
             commuteState = bindCommute(
@@ -215,7 +215,7 @@ object WidgetRenderer {
                 }
             }
             CommuteLogic.ETA_RETURN -> {
-                // 下班第一班倒數：有退程 ETA 快照就計佢嘅新鮮度；舊快照失敗都要熄「實時」
+                // 下班返程倒數：有退程 ETA 快照就計佢嘅新鮮度；舊快照失敗都要熄「實時」
                 if (commuteRetEtaNow != null) {
                     times.add(commuteRetEtaNow.updatedAt)
                     if (commuteRetEtaNow.failed) {
@@ -524,7 +524,7 @@ object WidgetRenderer {
             else -> ""
         }
 
-        // v2.12.6：上班中／下班第一班／休息中／讀取下班班次 — 依時鐘判斷，唔受早上 ETA 未返嚟或失敗影響
+        // v2.12.6：上班中／下班返程／休息中／讀取下班班次 — 依時鐘判斷，唔受早上 ETA 未返嚟或失敗影響
         val clockPhase = d.state == "working" || d.state == "rest" || d.state == "retloading" ||
             d.state == "return" || d.state == "return_next" || d.state == "retfailed"
         // v2.12.19：到站詢問／補救結果只喺出門時段取替原本出門教練；上班中／放工／休息時段照顯示時鐘狀態
@@ -1279,7 +1279,7 @@ object WidgetRenderer {
         views.setLocalizedTextViewText(STOP_IDS[index], stop)
         views.setLocalizedTextViewText(TO_IDS[index], context.getString(R.string.widget_to))
 
-        // v2.12.45：所有狀態（非通勤日／等 N 分鐘／趕得上／偏緊／趕唔上／上班中／下班第一班／
+        // v2.12.45：所有狀態（非通勤日／等 N 分鐘／趕得上／偏緊／趕唔上／上班中／下班返程／
         // 上車確認／補救卡／載入／錯誤等）收藏行都用同一套寬鬆比例：
         // 路線牌 56×50dp、字級放大；站名／方向待右欄 ETA 確定後再按實際闊度動態揀字級。
         // 每次更新都明確重設字級／路線牌尺寸，避免 AppWidgetHostView 重用 View 時殘留舊尺寸。

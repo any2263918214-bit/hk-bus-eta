@@ -205,7 +205,7 @@ def main():
         finally:
             ctx.close()
 
-        # ---------- D. 港鐵返程（下班設定）：表單 → 儲存 → 下班第一班 ----------
+        # ---------- D. 港鐵返程（下班設定）：表單 → 儲存 → 下班返程 ----------
         ctx, page, errors, console = run_context(browser, base, None, "#/commute")
         try:
             cfg = parse_cfg(page, [{"k": "mtr", "line": "TWL", "from": "TSW", "to": "CEN"}], deadline="09:00", off="18:00",
@@ -233,7 +233,7 @@ def main():
         finally:
             ctx.close()
 
-        # ---------- E. 18:05 港鐵下班第一班狀態 ----------
+        # ---------- E. 18:05 港鐵下班返程狀態 ----------
         ctx, page, errors, console = run_context(browser, base, None, "#/commute", hh=18, mm=5)
         try:
             cfg = parse_cfg(page, [{"k": "mtr", "line": "TWL", "from": "TSW", "to": "CEN"}], deadline="09:00", off="18:00",
@@ -241,7 +241,7 @@ def main():
             page.evaluate("c => localStorage.setItem('bt.commute', JSON.stringify(c))", cfg)
             page.reload(wait_until="domcontentloaded")
             page.wait_for_function("window.NextBusCommute && window.__nextBusData", timeout=15000)
-            page.wait_for_function("document.querySelector('.cmj-live-headline') && document.querySelector('.cmj-live-headline').textContent.indexOf('下班第一班') > -1", timeout=10000)
+            page.wait_for_function("document.querySelector('.cmj-live-headline') && document.querySelector('.cmj-live-headline').textContent.indexOf('下班返程') > -1", timeout=10000)
             live = page.inner_text(".cmj-live")
             assert "放工第一班" in live and "第一班" in live and "18:10" in live and "仲有" in live and "5 分" in live, live
             assert_no_overflow(page, "E return dashboard")

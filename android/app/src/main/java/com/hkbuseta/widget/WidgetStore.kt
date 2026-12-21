@@ -706,7 +706,7 @@ object WidgetStore {
         }
     }
 
-    /** 讀取今日已確認嘅「下班第一班」絕對分鐘；設定簽名或日期一變就當冇紀錄。 */
+    /** 讀取今日已確認嘅「下班返程」絕對分鐘；設定簽名或日期一變就當冇紀錄。 */
     fun getReturnFirst(context: Context, sig: String, day: String): Int? {
         val raw = prefs(context).getString(KEY_COMMUTE_RET_FIRST, null) ?: return null
         return try {

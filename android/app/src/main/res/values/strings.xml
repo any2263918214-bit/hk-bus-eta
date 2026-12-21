@@ -54,13 +54,13 @@
     <string name="widget_commute_badconfig">出門教練設定有誤</string>
     <string name="widget_commute_working">上班中</string>
     <string name="widget_commute_rest">休息中</string>
-    <string name="widget_commute_return">下班第一班</string>
+    <string name="widget_commute_return">下班返程</string>
     <string name="widget_commute_return_next">下班下一班</string>
     <string name="widget_commute_retloading">讀取下班班次…</string>
     <string name="widget_commute_retfailed">返程未能更新</string>
     <string name="widget_commute_sub_working">已到上班時間 %1$s</string>
     <string name="widget_commute_sub_working_off">已到上班時間 %1$s · 下班 %2$s</string>
-    <string name="widget_commute_sub_rest_passed">下班第一班已過 · 今日通勤結束</string>
+    <string name="widget_commute_sub_rest_passed">下班返程已過 · 今日通勤結束</string>
     <string name="widget_commute_sub_rest_late">已過今日下班趕車時間</string>
     <string name="widget_commute_sub_rest_none">下班後暫時沒有可趕上的班次</string>
     <string name="widget_commute_sub_rest_nocfg">未設定下班／放學返程</string>

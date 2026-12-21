@@ -81,7 +81,7 @@ internal object CommuteLogic {
     /**
      * v2.12.40：小工具頂欄「實時／未能更新」要追蹤邊個 ETA 來源（同 bindCommute 實際顯示一致）。
      *  - morning：出門時段右欄顯示朝早 ETA（或 boarding 卡用同一份官方 ETA）
-     *  - return：放工後「下班第一班」右欄倒數（用返程 ETA）
+     *  - return：放工後「下班返程」右欄倒數（用返程 ETA）
      *  - retfailed：放工後返程 ETA 抓取失敗（唔可以扮「今日冇車」）
      *  - none：上班中／休息中／讀取下班班次等，右欄冇顯示任何 ETA，唔應該影響頂欄誠實狀態
      */
@@ -200,7 +200,7 @@ internal object CommuteLogic {
                 if (firstAbs == null) {
                     return rt.copy(state = "rest", reason = if (nowMin > readyAt + 60) "ret_late" else "ret_none")
                 }
-                // 冷啟動／好遲先開 App：如果仲有實時返程班次，唔好因為未釘住「下班第一班」就永遠扮休息中；
+                // 冷啟動／好遲先開 App：如果仲有實時返程班次，唔好因為未釘住「下班返程」就永遠扮休息中；
                 // 改為如實顯示「下班下一班」，避免隱藏咗真係嚟緊嘅車。
                 if (nowMin > readyAt + 60) {
                     val wait = maxOf(0, firstAbs - nowMin)

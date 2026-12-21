@@ -21,7 +21,7 @@ def scenario_defs():
         dict(name='working_no_ret', time=(2026,12,19,16,37,20), snapshot=True, geo='dest', retEta=[], cfg_patch={'offWork':'','ret':None}, expect=['上班中','已到返工時間','尚未設定下班時間','設定下班'], forbid=['後收工','17:39']),
         dict(name='working_off_no_ret', time=(2026,12,19,16,37,20), snapshot=True, geo='dest', retEta=[], cfg_patch={'ret':None}, expect=['收工倒數','尚未設定返程','設定返程'], forbid=['17:39']),
         dict(name='working_far', time=(2026,12,19,16,37,20), snapshot=True, geo='dest', retEta=[5,20,35], expect=['下班班次未到預報範圍'], forbid=['下班後暫無班次']),
-        dict(name='return', time=(2026,12,19,17,42,0), snapshot=True, geo='dest', retEta=[1,17], expect=['下班第一班','17:43','放工行去站','4 分鐘'], forbid=['收工倒數']),
+        dict(name='return', time=(2026,12,19,17,42,0), snapshot=True, geo='dest', retEta=[1,17], expect=['下班返程','17:43','放工行去站','4 分鐘'], forbid=['收工倒數']),
         dict(name='rest_late', time=(2026,12,19,18,45,0), snapshot=True, geo='dest', retEta=[2,18], expect=['休息中','今日班次已過'], forbid=['分鐘\n到站']),
         dict(name='morning_go', time=(2026,12,19,7,0,0), snapshot=False, geo='home', retEta=[62,78], morningEta=[8,20], expect=['而家走','早上出門方案','4分','22'], forbid=['早上步行未記錄']),
         dict(name='morning_miss', time=(2026,12,19,7,10,0), snapshot=False, geo='home', retEta=[62,78], expect=['趕唔上'], forbid=[]),

@@ -6796,7 +6796,7 @@ function commuteDecide(inp){
       return Object.assign(rt, {state: 'rest', headline: '休息中', reason: 'ret_passed'});
     }
     const wait = Math.max(0, firstAbs - nowMin);
-    return Object.assign(rt, {state: 'return', headline: '下班第一班', reason: 'return',
+    return Object.assign(rt, {state: 'return', headline: '下班返程', reason: 'return',
       retFirstAbs: firstAbs, retWaitMin: wait, retEtaMin: wait});
   }
 
@@ -6931,7 +6931,7 @@ function commuteDecideJourney(inp){
     }
     if(nowMin > firstAbs + 0.001) return Object.assign(rt, {state: 'rest', headline: '休息中', reason: 'ret_passed'});
     const wait = Math.max(0, firstAbs - nowMin);
-    return Object.assign(rt, {state: 'return', headline: '下班第一班', reason: 'return',
+    return Object.assign(rt, {state: 'return', headline: '下班返程', reason: 'return',
       retFirstAbs: firstAbs, retWaitMin: wait, retEtaMin: wait});
   }
 
@@ -10351,7 +10351,7 @@ function commuteDetailText(d, cfg, now, ride, walk, data, stale, loading){
     return '已到上班／上學時間 ' + cfg.deadline + (cfg.offWork ? ' · 下班／放學時間 ' + cfg.offWork : '');
   }
   if(d.state === 'rest'){
-    if(d.reason === 'ret_passed') return '下班第一班已過 · 今日通勤結束';
+    if(d.reason === 'ret_passed') return '下班返程已過 · 今日通勤結束';
     if(d.reason === 'ret_late') return '已過下班／放學趕車時間';
     if(d.reason === 'ret_none') return '下班／放學後暫時沒有可趕上的班次';
     return '已到下班／放學時間 ' + (cfg.offWork || '');
@@ -10361,7 +10361,7 @@ function commuteDetailText(d, cfg, now, ride, walk, data, stale, loading){
     const rName = cfg.ret ? commuteStopName(cfg.ret.boardStop) : '返程站';
     const walkTxt = (d.retWalkMin !== null && d.retWalkMin !== undefined) ? ' · 下班步行 ' + d.retWalkMin + ' 分鐘到 ' + rName : '';
     const waitTxt = d.retWaitMin <= 0 ? '即將到站' : '還有 ' + Math.round(d.retWaitMin) + ' 分鐘';
-    return '下班第一班 ' + commuteClock(d.retFirstAbs) + ' 到站 · ' + waitTxt + walkTxt;
+    return '下班返程 ' + commuteClock(d.retFirstAbs) + ' 到站 · ' + waitTxt + walkTxt;
   }
   if(d.state === 'go' || d.state === 'wait' || d.state === 'tight'){
     const lead = d.earlierEtaMin !== null ? '早一班 ' + d.earlierEtaMin + ' 分鐘到站，趕不上 · ' : '';
@@ -10478,7 +10478,7 @@ function commuteCoverRetRow(preview, context){
     const rightHtml = isReturn
       ? '<div class="cmv-ret-leave" style="font-family:\'Noto Sans CJK HK\',\'Noto Sans HK\',sans-serif;font-size:20px;font-weight:700">' + Math.round(preview.retWalkMin) + ' 分鐘</div>'
       : '<div class="cmv-ret-leave cmv-serif cmv-num">' + commuteClock(preview.leaveAbs) + '</div>';
-    return '<div class="cmv-return-row"><div class="cmv-return-left"><span class="cmv-eyebrow">下班第一班</span>'
+    return '<div class="cmv-return-row"><div class="cmv-return-left"><span class="cmv-eyebrow">下班返程</span>'
       + '<div class="cmv-ret-time cmv-serif cmv-num">' + commuteClock(preview.firstAbs) + '<small>到站</small></div>'
       + '<div class="cmv-ret-route">' + esc(preview.routeTxt) + '</div></div>'
       + '<div class="cmv-return-right"><span class="cmv-eyebrow">' + rightLabel + '</span>' + rightHtml + editBtn + '</div></div>';
@@ -10494,7 +10494,7 @@ function commuteCoverRetRow(preview, context){
   else if(state === 'none'){ txt = '下班後暫無班次'; }
   else if(state === 'restpassed'){ txt = '今日班次已過'; }
   const routeLine = preview && preview.routeTxt ? '<div class="cmv-ret-route">' + esc(preview.routeTxt) + '</div>' : '';
-  return '<div class="cmv-return-row"><div class="cmv-return-left"><span class="cmv-eyebrow">下班第一班</span>'
+  return '<div class="cmv-return-row"><div class="cmv-return-left"><span class="cmv-eyebrow">下班返程</span>'
     + '<div class="cmv-ret-time text">' + esc(txt) + '</div>' + routeLine + '</div>'
     + '<div class="cmv-return-right"><span class="cmv-eyebrow">' + (hasRoute ? '返程' : '安排') + '</span>'
     + '<button class="cmv-ret-edit big" type="button" data-act="go" data-href="' + editHref + '">' + btnTxt + '</button></div></div>';
@@ -10709,7 +10709,8 @@ function commuteViewJourneyDashboard(cfg, params){
   const jstate = d.state || 'unset';
   const headlineSm = d.headline && d.headline.length > 9;
   let kicker = '出門教練';
-  if(jstate === 'return' || jstate === 'retloading' || jstate === 'rest') kicker = '下班第一班';
+  if(jstate === 'return') kicker = '下班提示';
+  else if(jstate === 'retloading' || jstate === 'rest') kicker = '下班返程';
   else if(jstate === 'working') kicker = '已回到公司／學校';
   else if(jstate === 'off') kicker = '今日休息';
   else if(jstate === 'go' || jstate === 'wait' || jstate === 'tight') kicker = '出門時機';
@@ -10728,7 +10729,7 @@ function commuteViewJourneyDashboard(cfg, params){
   } else if(jstate === 'return'){
     sub = '下班後第一班約 ' + cmjClock(d.retFirstAbs) + ' 開出（等約 ' + Math.round(d.retWaitMin || 0) + ' 分鐘）' + (cfg.ret && cfg.ret.walkMin ? (' · 步行到返程站約 ' + cfg.ret.walkMin + ' 分') : '');
   } else if(jstate === 'rest'){
-    sub = d.reason === 'ret_nocfg' ? '未設定返程，設定後可見下班第一班。' : '今日下班第一班已過或暫時沒有班次，休息中。';
+    sub = d.reason === 'ret_nocfg' ? '未設定返程，設定後可見下班返程。' : '今日下班返程已過或暫時沒有班次，休息中。';
   } else if(jstate === 'retloading'){
     sub = '正在讀取下班後第一班官方班次…';
   } else if(jstate === 'noeta'){
@@ -10867,7 +10868,7 @@ function commuteViewDashboard(cfg, params){
   const morningLoading = loading && !clockPhase;
   const pillMap = {go: '出門教練', wait: '出門教練', tight: '時間偏緊', miss: '趕不上', off: '今日休息',
     noeta: '到站資料', nowalk: '步行未設定', notime: '只顯示 ETA', unset: '未設定', nodestwalk: '下車步行',
-    working: '上班中', rest: '休息中', return: '下班第一班', retloading: '下班班次'};
+    working: '上班中', rest: '休息中', return: '下班返程', retloading: '下班班次'};
   let headline = morningLoading ? '讀取到站時間…' : d.headline;
   if(!morningLoading && cfg.dest && !clockPhase){
     if(destLoading) headline = '計算下車後步行…';
@@ -10957,7 +10958,7 @@ function commuteViewDashboard(cfg, params){
       + commuteCoverRetRow(retObj, 'rest');
   } else if(d.state === 'retloading'){
     coverHtml = topHtml
-      + '<div class="cmv-cd-head"><span class="cmv-eyebrow">下班第一班</span><span class="cmv-cd-worked cmv-num">' + esc(commuteWorkedText(d, nowMin)) + '</span></div>'
+      + '<div class="cmv-cd-head"><span class="cmv-eyebrow">下班返程</span><span class="cmv-cd-worked cmv-num">' + esc(commuteWorkedText(d, nowMin)) + '</span></div>'
       + '<div class="cmv-title-line"><span class="cmv-giant small cmv-serif">讀取班次…</span></div>'
       + '<div class="cmv-cover-sub">' + esc(sub) + '</div>'
       + (d.offWorkAbs !== null && d.offWorkAbs !== undefined ? commuteCoverTimeline(cfg, d, nowMin, 100) : '')
@@ -11022,7 +11023,7 @@ function commuteViewDashboard(cfg, params){
     +   commuteRouteMapsHtml(cfg, walk)
     +   '<section class="cmv-pro" aria-label="Pro 出門教練">'
     +     '<div class="cmv-pro-head"><span class="cmv-pro-mark">PRO</span>'
-    +       '<div class="cmv-pro-titles"><b>出門教練</b><span>官方 ETA・政府行人路網最短路・下班第一班</span></div>'
+    +       '<div class="cmv-pro-titles"><b>出門教練</b><span>官方 ETA・政府行人路網最短路・下班返程</span></div>'
     +       '<span class="cmv-pro-state">內測免費</span></div>'
     +     '<button class="cmv-pro-cta" type="button" data-act="go" data-href="#/pro"><span>了解 Pro 出門教練</span><span>→</span></button>'
     +   '</section>'

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v2.12.6 出門教練：上班中／下班第一班／休息中 同通用返程設定 browser test.
+"""v2.12.6 出門教練：上班中／下班返程／休息中 同通用返程設定 browser test.
 
 Uses a fixed Hong Kong clock (Friday 2026-12-18) and KMB 95 stop fixtures read
 from the embedded RNET pack. Return route is independently configured on the
@@ -167,15 +167,15 @@ def main():
         assert "已到返工／返學時間 09:00" in hero, hero
         assert "等 3 分鐘" not in hero, hero
 
-        # --- 4) Friday 18:00 → 下班第一班 (return stop ETA 10 min; walk 4 min; 18:10 is first catchable) ---
+        # --- 4) Friday 18:00 → 下班返程 (return stop ETA 10 min; walk 4 min; 18:10 is first catchable) ---
         set_time(18, 0)
         page.evaluate("ms => { window.__fixedNow = ms; }", mock_now["ms"])
         page.locator("[data-act='commuteRefresh']").first.click()
-        page.wait_for_function("document.querySelector('.cm-hero').innerText.indexOf('下班第一班') >= 0", timeout=12000)
+        page.wait_for_function("document.querySelector('.cm-hero').innerText.indexOf('下班返程') >= 0", timeout=12000)
         hero = page.inner_text(".cm-hero")
         assert "18:10 到站" in hero and "仲有 10 分鐘" in hero, hero
         body = page.inner_text("#screen")
-        assert "下班第一班" in body and "4 分鐘到" in body, body[:700]
+        assert "下班返程" in body and "4 分鐘到" in body, body[:700]
         rf = page.evaluate("JSON.parse(localStorage.getItem('bt.commuteRetFirst.v1') || 'null')")
         assert rf and rf["abs"] == 18 * 60 + 10, rf
 
@@ -186,8 +186,8 @@ def main():
         page.locator("[data-act='commuteRefresh']").first.click()
         page.wait_for_function("document.querySelector('.cm-hero').innerText.indexOf('休息中') >= 0", timeout=12000)
         hero = page.inner_text(".cm-hero")
-        assert "下班第一班已過" in hero, hero
-        assert "下班第一班 18:21" not in hero, hero
+        assert "下班返程已過" in hero, hero
+        assert "下班返程 18:21" not in hero, hero
 
         # --- 6) Cold start late (19:30) with no persisted first bus → rest, not mislabel next bus ---
         page.evaluate("localStorage.removeItem('bt.commuteRetFirst.v1')")
@@ -198,7 +198,7 @@ def main():
         page.wait_for_function("document.querySelector('.cm-hero').innerText.indexOf('休息中') >= 0", timeout=12000)
         hero = page.inner_text(".cm-hero")
         assert "已過下班／放學趕車時間" in hero, hero
-        assert "下班第一班" not in hero, hero
+        assert "下班返程" not in hero, hero
 
         assert not errors, errors
         browser.close()
