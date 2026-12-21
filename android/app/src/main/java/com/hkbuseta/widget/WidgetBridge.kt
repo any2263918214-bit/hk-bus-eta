@@ -66,6 +66,19 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
     }
 
     @JavascriptInterface
+    fun getLanguage(): String = Lang.get(appContext)
+
+    /** 網頁切換簡體／繁體：寫入偏好、同步通知頻道並重繪所有小工具，網頁介面由 NextBusLang 即時轉換。 */
+    @JavascriptInterface
+    fun setLanguage(lang: String?): Boolean {
+        if (untrustedPage()) return false
+        Lang.set(appContext, lang)
+        try { Lang.refreshChannels(appContext) } catch (e: Exception) { }
+        try { WidgetRenderer.renderAll(appContext) } catch (e: Exception) { }
+        return true
+    }
+
+    @JavascriptInterface
     fun appVersion(): String = BuildConfig.VERSION_NAME
 
     /** 由網頁在設定／測試下車提醒時呼叫，才要求 Android 13+ 通知權限。 */
@@ -118,7 +131,7 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
         return true
     }
 
-    /** 私隱頁「清除所有本機資料」：清除同步收藏、小組件快照、下車提醒與通知。 */
+    /** 隱私頁「清除所有本機資料」：清除同步收藏、小組件快照、下車提醒與通知。 */
     @JavascriptInterface
     fun clearLocalData(): Boolean {
         if (untrustedPage()) return false

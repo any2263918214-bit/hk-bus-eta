@@ -16,11 +16,20 @@ internal object BoardingNotifier {
     private const val NOTIF_ID = 9419
 
     private fun ensureChannel(ctx: Context) {
+        Lang.init(ctx)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-            if (nm.getNotificationChannel(CHANNEL) != null) return
-            val ch = NotificationChannel(CHANNEL, "趕車補救提醒", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "錯過班次後，同線下一班或附近站最快班次通知"
+            val name = Lang.t("趕車補救提醒")?.toString() ?: "趕車補救提醒"
+            val desc = Lang.t("錯過班次後，同線下一班或附近站最快班次通知")?.toString() ?: "錯過班次後，同線下一班或附近站最快班次通知"
+            val existing = nm.getNotificationChannel(CHANNEL)
+            if (existing != null) {
+                existing.name = name
+                existing.description = desc
+                nm.createNotificationChannel(existing)
+                return
+            }
+            val ch = NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_HIGH).apply {
+                description = desc
             }
             nm.createNotificationChannel(ch)
         }
@@ -40,7 +49,7 @@ internal object BoardingNotifier {
         val etaMin = Math.floorDiv(trip.etaAt - System.currentTimeMillis(), 60_000L).toInt().coerceAtLeast(0)
         val etaText = (if (trip.scheduled) "預定班次 · " else "") +
             (if (etaMin <= 1) "即將到站" else "${etaMin} 分鐘後到站")
-        val slackText = if (trip.slackMin >= 1) "仲有 ${trip.slackMin} 分走盞" else "啱啱趕得切"
+        val slackText = if (trip.slackMin >= 1) "還有 ${trip.slackMin} 分緩衝" else "剛剛趕得上"
         val body = if (isAlt) {
             "$routeLabel 往${trip.routeDest} · ${trip.boardStopName} · 步行約 ${trip.walkMin} 分 · $etaText（${formatClock(trip.etaAt)}）· 預計 ${formatClock(trip.arrivalAt)} 到 · $slackText"
         } else {
@@ -52,9 +61,9 @@ internal object BoardingNotifier {
         val pi = PendingIntent.getActivity(ctx, 9419, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notif = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_bus)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentTitle(Lang.t(title) ?: title)
+            .setContentText(Lang.t(body) ?: body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(Lang.t(body) ?: body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pi)

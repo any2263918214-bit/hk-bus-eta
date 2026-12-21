@@ -629,13 +629,13 @@ def main():
 
         scripts = re.findall(r"<script\b[^>]*>", html, re.I)
         closes = re.findall(r"</script>", html, re.I)
-        if len(scripts) != 1 or len(closes) != 1:
-            fail("index.html: expected exactly one inline <script>, got %d open / %d close" % (len(scripts), len(closes)))
+        blocks = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, re.I)
+        if len(scripts) != len(closes) or not blocks:
+            fail("index.html: inline <script> blocks unbalanced, got %d open / %d close" % (len(scripts), len(closes)))
         else:
-            a = html.index(">", html.index("<script")) + 1
-            b = html.rindex("</script>")
-            js = html[a:b]
-            run_node_check(js, label="index.html inline script")
+            for bi, block in enumerate(blocks):
+                run_node_check(block, label="index.html inline script #%d" % (bi + 1))
+            js = "\n".join(blocks)
             if "const __PACK=" not in js:
                 fail("index.html: __PACK missing inside script")
             check_embedded_data(html)

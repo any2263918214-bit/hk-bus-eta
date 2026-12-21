@@ -55,6 +55,7 @@ class RideWatchService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Lang.init(this)
         running = true
         lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         createChannels()
@@ -240,7 +241,7 @@ class RideWatchService : Service() {
                             alert(
                                 "下車提醒",
                                 "已到達 $destName",
-                                "「$route」下車提醒完成，請帶齊隨身物品",
+                                "「$route」下車提醒完成，請帶好隨身物品",
                                 key + "|arr",
                                 strong = true
                             )
@@ -256,7 +257,7 @@ class RideWatchService : Service() {
                             alert(
                                 "下車提醒",
                                 "下一站下車：$destName",
-                                "「$route」沿線還有約 ${dec.left.coerceAtLeast(0.0).toInt()} 米，請準備按鐘",
+                                "「$route」沿線還有約 ${dec.left.coerceAtLeast(0.0).toInt()} 米，請準備按鈴",
                                 key + "|here",
                                 strong = true
                             )
@@ -365,13 +366,18 @@ class RideWatchService : Service() {
 
     private fun createChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        Lang.init(this)
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val ongoing = NotificationChannel(CH_ONGOING, "下車提醒進行中", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "進行下車提醒時顯示的常駐通知"
+        val ongoingName = Lang.t("下車提醒進行中")?.toString() ?: "下車提醒進行中"
+        val ongoingDesc = Lang.t("進行下車提醒時顯示的常駐通知")?.toString() ?: "進行下車提醒時顯示的常駐通知"
+        val alertName = Lang.t("下車到站提醒")?.toString() ?: "下車到站提醒"
+        val alertDesc = Lang.t("下一站或到達下車站時的通知")?.toString() ?: "下一站或到達下車站時的通知"
+        val ongoing = NotificationChannel(CH_ONGOING, ongoingName, NotificationManager.IMPORTANCE_LOW).apply {
+            description = ongoingDesc
             setShowBadge(false)
         }
-        val alerts = NotificationChannel(CH_ALERTS, "下車到站提醒", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "下一站或到達下車站時的通知"
+        val alerts = NotificationChannel(CH_ALERTS, alertName, NotificationManager.IMPORTANCE_HIGH).apply {
+            description = alertDesc
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 240, 90, 240)
         }
@@ -392,8 +398,8 @@ class RideWatchService : Service() {
     private fun buildOngoing(title: String, text: String) =
         NotificationCompat.Builder(this, CH_ONGOING)
             .setSmallIcon(R.drawable.ic_stat_bus)
-            .setContentTitle(title)
-            .setContentText(text)
+            .setContentTitle(Lang.t(title) ?: title)
+            .setContentText(Lang.t(text) ?: text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -404,9 +410,9 @@ class RideWatchService : Service() {
     private fun alert(title: String, bigTitle: String, body: String, tag: String, strong: Boolean) {
         val builder = NotificationCompat.Builder(this, CH_ALERTS)
             .setSmallIcon(R.drawable.ic_stat_bus)
-            .setContentTitle(title)
-            .setContentText(bigTitle)
-            .setStyle(NotificationCompat.BigTextStyle().bigText("$bigTitle\n$body"))
+            .setContentTitle(Lang.t(title) ?: title)
+            .setContentText(Lang.t(bigTitle) ?: bigTitle)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(Lang.t("$bigTitle\n$body") ?: "$bigTitle\n$body"))
             .setContentIntent(contentIntent())
             .setAutoCancel(true)
             .setOnlyAlertOnce(false)

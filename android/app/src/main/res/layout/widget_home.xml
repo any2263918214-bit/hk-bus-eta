@@ -319,7 +319,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:text="趕上車未？"
+                    android:text="趕上車了嗎？"
                     android:textColor="@color/widget_glass_text_primary"
                     android:textSize="26sp"
                     android:textStyle="bold" />
@@ -415,7 +415,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="60 秒內無回覆當作趕上 · 只問一次"
+                    android:text="60 秒內未回覆視為趕上 · 只問一次"
                     android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="9.5sp" />
             </LinearLayout>
@@ -438,7 +438,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:text="幫你搵緊下一班…"
+                    android:text="正在幫你尋找下一班…"
                     android:textColor="@color/widget_glass_text_primary"
                     android:textSize="22sp"
                     android:textStyle="bold" />
@@ -450,7 +450,7 @@
                     android:layout_marginTop="2dp"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="同時比對同一路線同附近車站"
+                    android:text="同時比對同一路線和附近車站"
                     android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="12sp"
                     android:fontFamily="sans-serif-medium" />
@@ -473,7 +473,7 @@
                     android:layout_marginTop="3dp"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="查詢官方實時 ETA 中…"
+                    android:text="正在查詢官方實時 ETA…"
                     android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="11sp" />
 
@@ -483,7 +483,7 @@
                     android:layout_marginTop="5dp"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="只會顯示官方實時 ETA 確認趕得切嘅班次"
+                    android:text="只會顯示官方實時 ETA 確認趕得上的班次"
                     android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="10sp" />
             </LinearLayout>
@@ -553,7 +553,7 @@
                             android:layout_height="wrap_content"
                             android:includeFontPadding="false"
                             android:maxLines="1"
-                            android:text="仲有"
+                            android:text="還有"
                             android:textColor="@color/widget_glass_text_tertiary"
                             android:textSize="9sp"
                             android:fontFamily="sans-serif-medium" />
@@ -702,7 +702,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:text="追蹤呢班"
+                        android:text="追蹤這班"
                         android:textColor="#111614"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
@@ -743,7 +743,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:maxLines="1"
-                    android:text="暫時搵唔到"
+                    android:text="暫時找不到"
                     android:textColor="@color/widget_glass_text_primary"
                     android:textSize="22sp"
                     android:textStyle="bold" />
@@ -756,7 +756,7 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="2"
-                    android:text="同線下一班趕唔切，附近站亦冇可行班次"
+                    android:text="同線下一班趕不上，附近站亦沒有可行班次"
                     android:textColor="@color/widget_glass_text_secondary"
                     android:textSize="12sp"
                     android:fontFamily="sans-serif-medium" />

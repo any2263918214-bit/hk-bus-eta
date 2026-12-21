@@ -1,5 +1,15 @@
 # 更新記錄
 
+## 2026-12-21 · 全站文案規範化及簡體／繁體切換（v2.12.56）
+
+- 網頁版、`privacy.html`、`splash.html`、`ped-pilot.html` 及 Android WebView 鏡像的全部介面文字改為規範書面中文，去除粵語口語及地區俗寫；保留功能名稱「出門教練」「下一班 Pro」「已當作趕上」「同線下一班」「實時 ETA」
+- 設定頁新增「語言與文字」卡片，可隨時切換「繁體中文／簡體中文」；切換即時生效，寫入 `localStorage['bt.lang']`，並透過 Android JS Bridge `setLanguage()` 同步原生介面、通知頻道及桌面小工具
+- Android 原生新增 `Lang` 模組與 `values-zh-rCN` 資源：小工具（RemoteViews）、通知、常駐通知、設定頁及 Toast 全部按語言偏好輸出；Android 端亦提供 `getLanguage()` 讓網頁首次載入時跟隨原生語言
+- 所有動態內容（搜尋結果、站名按鈕、placeholder、title、aria-label、確認對話框）均會即時轉換；靜態輔助頁跟隨同一語言偏好，隱私政策頁另設語言切換按鈕
+- 沿用 v2.12.55 的「趕不上」詢問三分支及 60 秒到期流轉：60 秒無選擇視為趕上並轉為「已當作趕上」，不再停留負數倒數
+- 驗證：`verify_site.py`、`verify_p1.py`、`verify_ped_pilot.py`、`verify_widget_layout.py`、`verify_nearby_index.py`、Android JVM 單元測試（含 `LangTest`）、`browser_smoke.py` 及語言切換瀏覽器端到端測試全部通過
+- Service Worker 快取升至 `shell-v32`；涵蓋 Android v2.12.56（versionCode 83）
+
 ## 2026-12-21 · 調整「趕不上」詢問流轉邏輯（v2.12.55）
 
 - 「趕不上」→「需唔需要幫你搵下一班？」明確分三個結果：

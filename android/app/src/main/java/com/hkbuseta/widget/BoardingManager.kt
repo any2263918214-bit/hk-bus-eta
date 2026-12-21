@@ -164,7 +164,7 @@ internal object BoardingManager {
     }
 
     /**
-     * v2.12.20：出門教練首次顯示「趕不上」時，開 60 秒詢問「需唔需要幫你搵下一班？」。
+     * v2.12.20：出門教練首次顯示「趕不上」時，開 60 秒詢問「需唔需要幫你尋找下一班嗎？」。
      * 只讀新鮮官方 ETA（≤2 分鐘）＋對齊 CommuteLogic.decide 嘅 miss 判斷；任何進行中事件都唔打斷。
      */
     fun maybeTriggerMiss(context: Context, snap: CommuteSnapshot?, eta: CommuteEta?, nowMs: Long): Boolean {
@@ -368,7 +368,7 @@ internal object BoardingManager {
         WidgetStore.saveTracking(context, ts.copy(stage = stage, stageAt = now, updatedAt = now))
     }
 
-    /** 詳情頁確認上車／落車／到達；只改工作階段，唔會改動任何官方 ETA 時間。 */
+    /** 詳情頁確認上車／下車／到達；只改工作階段，唔會改動任何官方 ETA 時間。 */
     fun setTrackingStage(context: Context, stage: String, nowMs: Long = System.currentTimeMillis()): Boolean {
         val ts = WidgetStore.getTracking(context) ?: return false
         val next = TrackingSession.normalizeStage(stage)

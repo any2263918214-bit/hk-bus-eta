@@ -270,7 +270,7 @@ internal object BoardingLogic {
     /**
      * 60 秒詢問到期時應該流轉嘅狀態：
      *  - PROMPT（趕上車未？）→ BOARDED_PRESUMED（已當作趕上）；
-     *  - MISS_PROMPT（需唔需要幫你搵下一班？）→ 同樣 BOARDED_PRESUMED（視為趕得上）；
+     *  - MISS_PROMPT（需唔需要幫你尋找下一班嗎？）→ 同樣 BOARDED_PRESUMED（視為趕得上）；
      *    只有用戶明確按「需要」先會轉 MISS_SEARCHING 自動搜尋，
      *    按「唔使住」就收返去原本「趕唔上」教練卡。
      */

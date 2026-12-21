@@ -4,6 +4,7 @@ import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -59,7 +60,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (!granted) {
-            Toast.makeText(applicationContext, "未開通知：下車提醒同出門教練補救提示只會喺 App／小工具顯示", Toast.LENGTH_LONG).show()
+            Toast.makeText(applicationContext, Lang.t(this, "未開啟通知：下車提醒和出門教練補救提示只會在 App／小工具顯示") ?: "未開啟通知：下車提醒和出門教練補救提示只會在 App／小工具顯示", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -98,8 +99,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Lang.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Lang.init(this)
         val showSplash = savedInstanceState == null && !intent.hasExtra(EXTRA_DEEP_LINK)
         setContentView(R.layout.activity_main)
         webView = findViewById(R.id.web_view)

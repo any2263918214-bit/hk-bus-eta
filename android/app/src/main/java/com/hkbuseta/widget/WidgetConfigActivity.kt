@@ -2,6 +2,7 @@ package com.hkbuseta.widget
 
 import android.Manifest
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -46,7 +47,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         if (!granted) {
             android.widget.Toast.makeText(
                 this,
-                "未開通知：出門教練補救提示只會喺小工具顯示",
+                Lang.t(this, "未開啟通知：出門教練補救提示只會在小工具顯示") ?: "未開啟通知：出門教練補救提示只會在小工具顯示",
                 android.widget.Toast.LENGTH_LONG
             ).show()
         }
@@ -56,9 +57,14 @@ class WidgetConfigActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Lang.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         setResult(RESULT_CANCELED)
         super.onCreate(savedInstanceState)
+        Lang.init(this)
 
         appWidgetId = intent?.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
@@ -204,7 +210,7 @@ class WidgetConfigActivity : AppCompatActivity() {
     private fun saveAndFinish() {
         val rows = rowsSpinner.selectedItemPosition.coerceIn(0, 5)
         val chosen = favorites.filter { selectedKeys.contains(it.key) }.map { it.key }
-        // v2.12.40：全部唔揀唔再靜靜當成「全部收藏」（儲存空集合嘅原意係全部）；要顯示全部就全部剔返
+        // v2.12.40：全部唔揀唔再靜靜當成「全部收藏」（儲存空集合嘅原意係全部）；要顯示全部就全部勾選
         if (favorites.isNotEmpty() && chosen.isEmpty()) {
             android.widget.Toast.makeText(this, R.string.widget_config_need_pick, android.widget.Toast.LENGTH_SHORT).show()
             return

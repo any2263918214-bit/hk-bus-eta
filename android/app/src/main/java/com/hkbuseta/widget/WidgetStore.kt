@@ -638,7 +638,7 @@ object WidgetStore {
         edit.apply()
     }
 
-    // ---------- 最近位置（只用作估算步行去附近站） ----------
+    // ---------- 最近位置（只用作估算步行前往附近站） ----------
     data class StoredLocation(
         val lat: Double,
         val lon: Double,
@@ -756,7 +756,7 @@ object WidgetStore {
                 if (fav.key.isNotBlank() && seen.add(fav.key)) out.add(fav)
             }
         } catch (e: Exception) {
-            // 資料損壞時當作未有收藏，下次網頁同步會再寫入
+            // 資料損壞時當作沒有收藏，下次網頁同步會再寫入
         }
         return out
     }

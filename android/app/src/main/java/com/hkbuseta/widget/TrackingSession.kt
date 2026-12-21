@@ -6,10 +6,10 @@ import org.json.JSONObject
  * v2.12.21：手動追蹤班次嘅詳情頁工作階段。
  *
  * 只保存「官方 ETA 支撐嘅 BoardingTrip」＋官方站點／目的地座標，唔會自製任何班次、
- * 路線線形或位置。stage 由用戶喺詳情頁確認（上車／落車／到達）或由小工具「是」更新：
+ * 路線線形或位置。stage 由用戶喺詳情頁確認（上車／下車／到達）或由小工具「是」更新：
  *  - PRE_BOARD：上車前，地圖用實時 GPS＋最近步行路線帶去上車站；
- *  - ON_BOARD：上車後，沿運輸署 CSDI 官方線形追蹤，去落車站；
- *  - WALK_TO_DEST：落車後，用實時 GPS＋最近步行路線去目的地；
+ *  - ON_BOARD：上車後，沿運輸署 CSDI 官方線形追蹤，去下車站；
+ *  - WALK_TO_DEST：下車後，用實時 GPS＋最近步行路線去目的地；
  *  - ARRIVED：已到達。
  */
 data class TrackingSession(

@@ -257,7 +257,7 @@ internal object NearbySearch {
         val remainMin = (deadlineAt - clock()) / 60_000.0
         if (remainMin <= 0.0) return Outcome(reason = "past_deadline")
 
-        // 1) 目的地附近可落車站
+        // 1) 目的地附近可下車站
         val alightByRoute = HashMap<Int, MutableList<AlightOption>>()
         for (si in index.stops.indices) {
             val s = index.stops[si]
@@ -290,7 +290,7 @@ internal object NearbySearch {
         if (near.isEmpty()) return Outcome(reason = "no_nearby_stop")
         near.sortBy { it.straight }
 
-        // 3) 為每個候選站找最佳「上車站→目的地附近落車站」組合
+        // 3) 為每個候選站找最佳「上車站→目的地附近下車站」組合
         val plans = ArrayList<Plan>()
         val exCo = excludeCo.trim().uppercase()
         val exNo = excludeRouteNo.trim().uppercase()

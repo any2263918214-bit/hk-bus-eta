@@ -98,9 +98,9 @@ def main():
         page.wait_for_selector(".pro-hero", timeout=5000)
         body = page.inner_text("body")
         assert "出門教練內測 · 尚未收費" in body
-        for text in ("出門教練", "尾班車保障", "Pro 通勤小組件"):
+        for text in ("出門教練", "末班車保障", "出門教練小組件"):
             assert text in body, text
-        for old in ("全部功能 · 已解鎖", "HK$18", "HK$128", "開啟設定與私隱"):
+        for old in ("全部功能 · 已解鎖", "HK$18", "HK$128", "開啟設定與隱私"):
             assert old not in body, old
         assert page.locator("#screen [data-act='go'][data-href='#/settings']").count() == 0
 
@@ -111,7 +111,7 @@ def main():
         assert "我的通勤" in my_body and "收藏" in my_body
         assert page.locator("#screen .head [data-act='go'][data-href='#/settings']").count() == 1
         page.click("#screen .head [data-act='go'][data-href='#/settings']")
-        page.wait_for_selector("text=設定與私隱", timeout=5000)
+        page.wait_for_selector("text=設定與隱私", timeout=5000)
         for sel in ("[data-act='exportBackup']", "[data-act='importBackup']", "[data-act='clearLocal']", "[data-act='diagCopy']", "[data-act='diagClear']"):
             assert page.locator(sel).count() == 1, "missing " + sel
         # Widget guide moved out of Pro into Settings (collapsed details).
@@ -125,8 +125,8 @@ def main():
         page.click(".commute-card")
         page.wait_for_selector(".commute-sheet", timeout=3000)
         sheet_txt = page.inner_text(".commute-sheet")
-        for text in ("NEXT BUS PRO", "我的通勤", "內測免費", "而家走", "等幾分鐘", "趕唔上",
-                     "出門教練", "尾班車保障", "通勤小組件", "尚未收費", "開始設定", "知道了"):
+        for text in ("NEXT BUS PRO", "我的通勤", "內測免費", "現在出發", "等幾分鐘", "趕不上",
+                     "出門教練", "末班車保障", "通勤小組件", "尚未收費", "開始設定", "知道了"):
             assert text in sheet_txt, text
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
         page.click(".commute-sheet .cs-later")
@@ -149,7 +149,7 @@ def main():
 
         # Privacy policy page loads.
         r = page.request.get(base + "/privacy.html")
-        assert r.status == 200 and "私隱政策" in r.text() and "清除所有本機資料" in r.text()
+        assert r.status == 200 and "隱私政策" in r.text() and "清除所有本機資料" in r.text()
 
         # Seed data and verify export payload is whitelisted and valid JSON.
         page.evaluate("""() => {

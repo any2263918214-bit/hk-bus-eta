@@ -92,6 +92,7 @@ object WidgetRenderer {
     )
 
     fun renderAll(context: Context, refreshing: Boolean = false) {
+        Lang.init(context)
         val manager = AppWidgetManager.getInstance(context) ?: return
         val ids = manager.getAppWidgetIds(ComponentName(context, BusWidgetProvider::class.java))
         if (ids == null || ids.isEmpty()) return
@@ -109,6 +110,7 @@ object WidgetRenderer {
     }
 
     fun renderWidget(context: Context, appWidgetId: Int) {
+        Lang.init(context)
         val manager = AppWidgetManager.getInstance(context) ?: return
         val favorites = WidgetStore.getFavorites(context)
         val snapshots = WidgetStore.getSnapshots(context)
@@ -154,7 +156,7 @@ object WidgetRenderer {
             rowsForWidgetHeight(config, heightDp, fontScale)
         }
 
-        views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
+        views.setLocalizedTextViewText(R.id.widget_title, context.getString(R.string.widget_name))
 
         val pool: List<WidgetFavorite> = if (config == null) {
             favorites
@@ -198,7 +200,7 @@ object WidgetRenderer {
 
         val times = ArrayList<Long>()
         displayedSnaps.forEach { times.add(it.updatedAt) }
-        // 有已顯示收藏未有快照（載入中）時，頂欄唔可以借其他行嘅時間扮「已更新」。
+        // 有已顯示收藏沒有快照（載入中）時，頂欄唔可以借其他行嘅時間扮「已更新」。
         if (missingShownSnap) times.add(0L)
         var commuteReady = true
         var commuteError = false
@@ -292,7 +294,7 @@ object WidgetRenderer {
             }
             else -> context.getString(R.string.widget_waiting)
         }
-        views.setTextViewText(R.id.widget_status, statusText)
+        views.setLocalizedTextViewText(R.id.widget_status, statusText)
         // v2.12.10 深色煙熏玻璃：狀態文字統一用第二檔 68% 白，唔再喺深底上用深色字。
         views.setTextColor(
             R.id.widget_status,
@@ -305,30 +307,30 @@ object WidgetRenderer {
             hasError || updatedAt <= 0L || !allReady -> {
                 views.setViewVisibility(R.id.widget_live_dot, View.GONE)
                 views.setViewVisibility(R.id.widget_realtime, View.GONE)
-                views.setTextViewText(R.id.widget_realtime, "")
+                views.setLocalizedTextViewText(R.id.widget_realtime, "")
             }
             !fresh -> {
                 views.setViewVisibility(R.id.widget_live_dot, View.GONE)
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
-                views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_delayed))
+                views.setLocalizedTextViewText(R.id.widget_realtime, context.getString(R.string.widget_delayed))
                 views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             }
             allArrivalsScheduled -> {
                 views.setViewVisibility(R.id.widget_live_dot, View.GONE)
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
-                views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_scheduled_only))
+                views.setLocalizedTextViewText(R.id.widget_realtime, context.getString(R.string.widget_scheduled_only))
                 views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             }
             anyArrivalsScheduled -> {
                 views.setViewVisibility(R.id.widget_live_dot, View.GONE)
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
-                views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_scheduled_mixed))
+                views.setLocalizedTextViewText(R.id.widget_realtime, context.getString(R.string.widget_scheduled_mixed))
                 views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             }
             else -> {
                 views.setViewVisibility(R.id.widget_live_dot, View.VISIBLE)
                 views.setViewVisibility(R.id.widget_realtime, View.VISIBLE)
-                views.setTextViewText(R.id.widget_realtime, context.getString(R.string.widget_realtime))
+                views.setLocalizedTextViewText(R.id.widget_realtime, context.getString(R.string.widget_realtime))
                 views.setTextColor(R.id.widget_realtime, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             }
         }
@@ -373,7 +375,7 @@ object WidgetRenderer {
 
         if (footerVisible) {
             views.setViewVisibility(R.id.widget_footer, View.VISIBLE)
-            views.setTextViewText(
+            views.setLocalizedTextViewText(
                 R.id.widget_footer,
                 context.getString(R.string.widget_more, pool.size - shown.size)
             )
@@ -399,7 +401,7 @@ object WidgetRenderer {
     /** 無收藏／配置失效時，用居中提示，其餘行隱藏。 */
     private fun showMessage(views: RemoteViews, message: String) {
         views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
-        views.setTextViewText(R.id.widget_empty, message)
+        views.setLocalizedTextViewText(R.id.widget_empty, message)
         for (row in ROW_IDS) views.setViewVisibility(row, View.GONE)
         for (divider in DIVIDER_IDS) views.setViewVisibility(divider, View.GONE)
     }
@@ -407,7 +409,7 @@ object WidgetRenderer {
     /**
      * v2.12 頂部「出門教練」嗰行。
      * 判斷同 App 內 commuteDecide 同一套規則；數字全部嚟自網頁同步嘅 CommuteSnapshot + 官方 ETA。
-     * 冇設定 → 「未設定出門教練」；未有 ETA → 「讀取到站時間…」；官方失敗／冇預報 → 如實顯示，唔亂估。
+     * 冇設定 → 「未設定出門教練」；沒有 ETA → 「讀取到站時間…」；官方失敗／冇預報 → 如實顯示，唔亂估。
      */
     private fun bindCommute(
         context: Context,
@@ -461,7 +463,7 @@ object WidgetRenderer {
         fun availWidthDp(): Float = (contentWidthDp - etaColReserveDp()).coerceAtLeast(72f)
 
         fun setSub(text: CharSequence) {
-            views.setTextViewText(R.id.commute_sub, text)
+            views.setLocalizedTextViewText(R.id.commute_sub, text)
             views.setTextViewTextSize(
                 R.id.commute_sub, TypedValue.COMPLEX_UNIT_SP,
                 WidgetLogic.fitTextSp(text.toString(), availWidthDp(), COMMUTE_SUB_SP, fontScale, 0.012f)
@@ -549,24 +551,24 @@ object WidgetRenderer {
                     ), primary)
                     if (stale) {
                         // v2.12.43：斷網／更新失敗時保留上次確認首班，但唔再倒數扮實時
-                        views.setTextViewText(R.id.commute_eta_num, "—")
+                        views.setLocalizedTextViewText(R.id.commute_eta_num, "—")
                         views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
                         views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
                         val updClock = retEta?.updatedAt?.takeIf { it > 0L }?.let { BoardingNotifier.formatClock(it) }
                         val atText = if (updClock != null) "截至 $updClock" else context.getString(R.string.widget_commute_eta_failed)
                         views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
-                        views.setTextViewText(R.id.commute_eta_at, atText)
+                        views.setLocalizedTextViewText(R.id.commute_eta_at, atText)
                         showEtaCol("—", false, atText)
                         setSub("上次確認 $arr 到站 · 未能更新")
                     } else {
                         val numText: String
                         if (wait <= 1) {
                             numText = context.getString(R.string.widget_eta_imminent)
-                            views.setTextViewText(R.id.commute_eta_num, numText)
+                            views.setLocalizedTextViewText(R.id.commute_eta_num, numText)
                             views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
                         } else {
                             numText = wait.toString()
-                            views.setTextViewText(R.id.commute_eta_num, numText)
+                            views.setLocalizedTextViewText(R.id.commute_eta_num, numText)
                             views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
                         }
                         views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(
@@ -576,7 +578,7 @@ object WidgetRenderer {
                             context.getString(R.string.widget_commute_eta_scheduled_at, arr)
                         else context.getString(R.string.widget_commute_eta_at, arr)
                         views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
-                        views.setTextViewText(R.id.commute_eta_at, atText)
+                        views.setLocalizedTextViewText(R.id.commute_eta_at, atText)
                         showEtaCol(numText, wait > 1, atText)
                         setSub(if (wait <= 1)
                             context.getString(R.string.widget_commute_sub_return_soon, arr)
@@ -626,11 +628,11 @@ object WidgetRenderer {
                 val numText: String
                 if (firstEta <= 1) {
                     numText = context.getString(R.string.widget_eta_imminent)
-                    views.setTextViewText(R.id.commute_eta_num, numText)
+                    views.setLocalizedTextViewText(R.id.commute_eta_num, numText)
                     views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
                 } else {
                     numText = firstEta.toString()
-                    views.setTextViewText(R.id.commute_eta_num, numText)
+                    views.setLocalizedTextViewText(R.id.commute_eta_num, numText)
                     views.setViewVisibility(R.id.commute_eta_unit, View.VISIBLE)
                 }
                 views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(
@@ -640,12 +642,12 @@ object WidgetRenderer {
                     context.getString(R.string.widget_commute_eta_scheduled_at, CommuteLogic.clock(nowMin + firstEta))
                 else context.getString(R.string.widget_commute_eta_at, CommuteLogic.clock(nowMin + firstEta))
                 views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
-                views.setTextViewText(R.id.commute_eta_at, atText)
+                views.setLocalizedTextViewText(R.id.commute_eta_at, atText)
                 showEtaCol(numText, firstEta > 1, atText)
             }
             eta == null -> {
                 // 第一次更新未返嚟
-                views.setTextViewText(R.id.commute_eta_num, "…")
+                views.setLocalizedTextViewText(R.id.commute_eta_num, "…")
                 views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
                 views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
                 views.setViewVisibility(R.id.commute_eta_at, View.GONE)
@@ -653,16 +655,16 @@ object WidgetRenderer {
             }
             eta.failed -> {
                 val atText = context.getString(R.string.widget_commute_eta_failed)
-                views.setTextViewText(R.id.commute_eta_num, "—")
+                views.setLocalizedTextViewText(R.id.commute_eta_num, "—")
                 views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
                 views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
                 views.setViewVisibility(R.id.commute_eta_at, View.VISIBLE)
-                views.setTextViewText(R.id.commute_eta_at, atText)
+                views.setLocalizedTextViewText(R.id.commute_eta_at, atText)
                 showEtaCol("—", false, atText)
             }
             else -> {
                 // 官方成功但暫時冇班次：標題列已有全局更新時間，唔再重複顯示「HH:mm 更新」
-                views.setTextViewText(R.id.commute_eta_num, "—")
+                views.setLocalizedTextViewText(R.id.commute_eta_num, "—")
                 views.setViewVisibility(R.id.commute_eta_unit, View.GONE)
                 views.setTextColor(R.id.commute_eta_num, ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
                 views.setViewVisibility(R.id.commute_eta_at, View.GONE)
@@ -682,7 +684,7 @@ object WidgetRenderer {
             return d.state
         }
         // 官方成功但快照已超過 3 分鐘、而且所有班次時間都已過去：係「資料過期」，
-        // 唔可以講成「暫時未有班次」（後者代表官方啱啱確認冇車）。
+        // 唔可以講成「暫時沒有班次」（後者代表官方啱啱確認冇車）。
         if (!eta.failed && eta.etasAt.isNotEmpty() && etasMin.isEmpty() && nowMs - eta.updatedAt > 3 * 60_000L) {
             dec(context.getString(R.string.widget_commute_expired), neutral)
             setSub(context.getString(R.string.widget_commute_sub_expired))
@@ -779,19 +781,19 @@ object WidgetRenderer {
             val dest = ev.destName.ifBlank { "目的地" }
             if (ev.phase == BoardingLogic.PHASE_BOARDED_CONFIRMED) {
                 setFittedText(views, R.id.boarding_done_headline, "已上車", contentWidthDp, BOARDING_DONE_HEADLINE_SP, fontScale, -0.02f)
-                views.setTextViewText(R.id.boarding_done_sub,
+                views.setLocalizedTextViewText(R.id.boarding_done_sub,
                     "已確認上車 · 預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
             } else {
                 setFittedText(views, R.id.boarding_done_headline, "已當作趕上", contentWidthDp, BOARDING_DONE_HEADLINE_SP, fontScale, -0.02f)
-                views.setTextViewText(R.id.boarding_done_sub,
-                    "60 秒無回覆，當作趕上\n預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
+                views.setLocalizedTextViewText(R.id.boarding_done_sub,
+                    "60 秒內未回覆，視為趕上\n預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
             }
             return
         }
 
         val tracking = ev.phase == BoardingLogic.PHASE_TRACKING || (done && ts != null)
         val trackTrip = ts?.trip
-        // 共同路線／站頭 context：顯示實際嗰班車嘅路線、方向同上車／落車站。
+        // 共同路線／站頭 context：顯示實際嗰班車嘅路線、方向同上車／下車站。
         val ctxTrip = when {
             tracking -> ev.result ?: trackTrip
             ev.phase == BoardingLogic.PHASE_PROMPT || ev.phase == BoardingLogic.PHASE_SEARCHING ||
@@ -806,7 +808,7 @@ object WidgetRenderer {
         val ctxAlight = ctxTrip?.alightStopName?.takeIf { it.isNotBlank() }
             ?: ev.alightStopName.takeIf { it.isNotBlank() }
         views.setViewVisibility(R.id.boarding_context, View.VISIBLE)
-        views.setTextViewText(R.id.boarding_chip, ctxRouteNo.ifBlank { "—" })
+        views.setLocalizedTextViewText(R.id.boarding_chip, ctxRouteNo.ifBlank { "—" })
         val (chipDrawable, chipTextColor) = chipStyle(ctxCo)
         views.setInt(R.id.boarding_chip, "setBackgroundResource", chipDrawable)
         views.setTextColor(R.id.boarding_chip, ContextCompat.getColor(context, chipTextColor))
@@ -816,15 +818,15 @@ object WidgetRenderer {
             rawDir.startsWith("往") -> rawDir
             else -> "往 $rawDir"
         }
-        // v2.12.43：動態字級＋窄格只保留上車站（落車站已由主卡「預計 HH:mm 到目的地」表達），唔再截字
+        // v2.12.43：動態字級＋窄格只保留上車站（下車站已由主卡「預計 HH:mm 到目的地」表達），唔再截字
         if (dir.isNotBlank()) {
             setFittedText(views, R.id.boarding_dir, dir, contentWidthDp - 38f - 8f - BOARDING_CTX_BADGE_RESERVE_DP - TEXT_FIT_SAFETY_DP,
                 BOARDING_CTX_DIR_SP, fontScale)
         } else {
-            views.setTextViewText(R.id.boarding_dir, "")
+            views.setLocalizedTextViewText(R.id.boarding_dir, "")
         }
         val ctxAvail = (contentWidthDp - 38f - 8f - BOARDING_CTX_BADGE_RESERVE_DP - TEXT_FIT_SAFETY_DP).coerceAtLeast(72f)
-        val fullPair = if (ctxAlight != null && ctxStop.isNotBlank()) "上$ctxStop → 落$ctxAlight" else ctxStop.ifBlank { "—" }
+        val fullPair = if (ctxAlight != null && ctxStop.isNotBlank()) "上$ctxStop → 下$ctxAlight" else ctxStop.ifBlank { "—" }
         val pair = if (ctxAlight != null && ctxStop.isNotBlank() &&
             WidgetLogic.textEm(fullPair) * 11f * fontScale <= ctxAvail) fullPair
         else if (ctxStop.isNotBlank()) "上$ctxStop" else fullPair
@@ -844,7 +846,7 @@ object WidgetRenderer {
                     true
                 )
             } catch (e: Exception) {
-                views.setTextViewText(R.id.boarding_countdown, "${(remain / 1000L).coerceAtLeast(0L)} 秒")
+                views.setLocalizedTextViewText(R.id.boarding_countdown, "${(remain / 1000L).coerceAtLeast(0L)} 秒")
             }
             val progress = ((remain * 100L) / BoardingLogic.PROMPT_WINDOW_MS).toInt().coerceIn(0, 100)
             views.setProgressBar(R.id.boarding_progress, 100, progress, false)
@@ -861,7 +863,7 @@ object WidgetRenderer {
                 isTracking -> "官方實時 ETA"
                 else -> "官方 ETA"
             }
-            views.setTextViewText(
+            views.setLocalizedTextViewText(
                 R.id.boarding_primary_line1,
                 "$etaSource ${BoardingNotifier.formatClock(trip.etaAt)} 到上車站"
             )
@@ -872,22 +874,22 @@ object WidgetRenderer {
                 "預計 ${BoardingNotifier.formatClock(trip.arrivalAt)} 到$dest",
                 line2Width, BOARDING_PRIMARY_LINE2_SP, fontScale
             )
-            views.setTextViewText(R.id.boarding_primary_in, "仲有")
+            views.setLocalizedTextViewText(R.id.boarding_primary_in, "還有")
             val remainMs = trip.arrivalAt - nowMs
             when {
                 remainMs <= -60_000L -> {
-                    views.setTextViewText(R.id.boarding_primary_num, "到達")
+                    views.setLocalizedTextViewText(R.id.boarding_primary_num, "到達")
                     views.setTextViewTextSize(R.id.boarding_primary_num, TypedValue.COMPLEX_UNIT_SP, 17f)
                     views.setViewVisibility(R.id.boarding_primary_unit, View.GONE)
                 }
                 remainMs <= 75_000L -> {
-                    views.setTextViewText(R.id.boarding_primary_num, "即將")
+                    views.setLocalizedTextViewText(R.id.boarding_primary_num, "即將")
                     views.setTextViewTextSize(R.id.boarding_primary_num, TypedValue.COMPLEX_UNIT_SP, 17f)
                     views.setViewVisibility(R.id.boarding_primary_unit, View.GONE)
                 }
                 else -> {
                     val mins = ((remainMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
-                    views.setTextViewText(R.id.boarding_primary_num, mins.toString())
+                    views.setLocalizedTextViewText(R.id.boarding_primary_num, mins.toString())
                     views.setTextViewTextSize(R.id.boarding_primary_num, TypedValue.COMPLEX_UNIT_SP, 24f)
                     views.setViewVisibility(R.id.boarding_primary_unit, View.VISIBLE)
                 }
@@ -908,7 +910,7 @@ object WidgetRenderer {
                 (if (secEta <= 1) "即將到站" else "${secEta}分到站")
             val mainArrival = ev.result?.arrivalAt ?: sec.arrivalAt
             val tag = if (!sec.viable) {
-                "趕唔切"
+                "趕不上"
             } else {
                 val diffMs = sec.arrivalAt - mainArrival
                 when {
@@ -925,7 +927,7 @@ object WidgetRenderer {
                 "$label ${sec.routeNo} · $secEtaText · ${BoardingNotifier.formatClock(sec.arrivalAt)} 到",
                 secWidth, BOARDING_SECONDARY_SP, fontScale
             )
-            views.setTextViewText(R.id.boarding_secondary_tag, tag)
+            views.setLocalizedTextViewText(R.id.boarding_secondary_tag, tag)
             views.setTextColor(
                 R.id.boarding_secondary_tag,
                 if (!sec.viable) amber else ContextCompat.getColor(context, R.color.widget_eta_blue_soft)
@@ -934,7 +936,7 @@ object WidgetRenderer {
 
         fun trackingBadgeText(stage: String?): String = when (stage) {
             TrackingSession.STAGE_ON_BOARD -> "已上車"
-            TrackingSession.STAGE_WALK_TO_DEST -> "已落車"
+            TrackingSession.STAGE_WALK_TO_DEST -> "已下車"
             TrackingSession.STAGE_ARRIVED -> "已到達"
             else -> "追蹤中"
         }
@@ -944,52 +946,52 @@ object WidgetRenderer {
             val stage = session?.stage ?: TrackingSession.STAGE_PRE_BOARD
             val dest = ev.destName.ifBlank { "目的地" }
             val liveText = when (stage) {
-                TrackingSession.STAGE_ON_BOARD -> "上車後・沿線追蹤，落車後帶你去$dest"
-                TrackingSession.STAGE_WALK_TO_DEST -> "落車後・最近步行路線去$dest"
+                TrackingSession.STAGE_ON_BOARD -> "上車後・沿線追蹤，下車後引導你前往$dest"
+                TrackingSession.STAGE_WALK_TO_DEST -> "下車後・最近步行路線前往$dest"
                 TrackingSession.STAGE_ARRIVED -> "已到達$dest"
-                else -> "上車前・最近步行路線帶你去上車站"
+                else -> "上車前・最近步行路線帶你前往上車站"
             }
-            views.setTextViewText(R.id.boarding_live_text, liveText)
+            views.setLocalizedTextViewText(R.id.boarding_live_text, liveText)
             val accOk = session != null && (session.locatedAcc <= 0.0 || session.locatedAcc <= 200.0)
             val fresh = session != null && session.locatedAt > 0L && nowMs - session.locatedAt in 0..180_000L && accOk
-            views.setTextViewText(R.id.boarding_live_pill, if (fresh) "地圖已定位" else "開啟地圖")
+            views.setLocalizedTextViewText(R.id.boarding_live_pill, if (fresh) "地圖已定位" else "開啟地圖")
         }
 
         fun bindResultButtons(trip: BoardingTrip, trackingMode: Boolean, sec: BoardingTrip?) {
             if (trackingMode) {
                 val stage = ts?.stage ?: TrackingSession.STAGE_PRE_BOARD
                 if (stage == TrackingSession.STAGE_ARRIVED) {
-                    views.setTextViewText(R.id.boarding_btn_primary, "完成")
+                    views.setLocalizedTextViewText(R.id.boarding_btn_primary, "完成")
                     views.setOnClickPendingIntent(
                         R.id.boarding_btn_primary,
                         actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9333)
                     )
                 } else {
-                    views.setTextViewText(R.id.boarding_btn_primary, "睇地圖詳情")
+                    views.setLocalizedTextViewText(R.id.boarding_btn_primary, "查看地圖詳情")
                     views.setOnClickPendingIntent(R.id.boarding_btn_primary, openTrackDetailIntent(context))
                 }
-                views.setTextViewText(R.id.boarding_btn_ghost, "取消追蹤")
+                views.setLocalizedTextViewText(R.id.boarding_btn_ghost, "取消追蹤")
                 views.setOnClickPendingIntent(
                     R.id.boarding_btn_ghost,
                     actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9334)
                 )
             } else {
-                val trackLabel = if (trip.routeNo.isNotBlank() && trip.routeNo.length <= 5) "追蹤 ${trip.routeNo}" else "追蹤呢班"
-                views.setTextViewText(R.id.boarding_btn_primary, trackLabel)
+                val trackLabel = if (trip.routeNo.isNotBlank() && trip.routeNo.length <= 5) "追蹤 ${trip.routeNo}" else "追蹤這班"
+                views.setLocalizedTextViewText(R.id.boarding_btn_primary, trackLabel)
                 views.setOnClickPendingIntent(
                     R.id.boarding_btn_primary,
                     actionIntent(context, BoardingManager.ACTION_TRACK, ev.id, 9333)
                 )
                 if (sec != null) {
                     val ghost = when {
-                        sec.kind == BoardingLogic.KIND_SAME && sec.routeNo.length <= 5 -> "睇同線 ${sec.routeNo}"
-                        sec.kind == BoardingLogic.KIND_ALT && sec.routeNo.length <= 5 -> "睇替代 ${sec.routeNo}"
-                        else -> "睇另一班"
+                        sec.kind == BoardingLogic.KIND_SAME && sec.routeNo.length <= 5 -> "查看同線 ${sec.routeNo}"
+                        sec.kind == BoardingLogic.KIND_ALT && sec.routeNo.length <= 5 -> "查看替代 ${sec.routeNo}"
+                        else -> "查看另一班"
                     }
-                    views.setTextViewText(R.id.boarding_btn_ghost, ghost)
+                    views.setLocalizedTextViewText(R.id.boarding_btn_ghost, ghost)
                     views.setOnClickPendingIntent(R.id.boarding_btn_ghost, openRouteForTripIntent(context, sec))
                 } else {
-                    views.setTextViewText(R.id.boarding_btn_ghost, "唔使住")
+                    views.setLocalizedTextViewText(R.id.boarding_btn_ghost, "暫時不需要")
                     views.setOnClickPendingIntent(
                         R.id.boarding_btn_ghost,
                         actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9334)
@@ -1003,11 +1005,11 @@ object WidgetRenderer {
                 views.setViewVisibility(R.id.boarding_prompt_body, View.VISIBLE)
                 setBoardingBadge(context, views, "已到站", blue, R.drawable.boarding_badge_bg)
                 bindCountdown()
-                setBoardingHeadline(views, "趕上車未？", contentWidthDp, fontScale)
+                setBoardingHeadline(views, "趕上車了嗎？", contentWidthDp, fontScale)
                 setBoardingSub(views, if (ev.scheduled) "預定班次 · ${BoardingNotifier.formatClock(ev.tripAt)}" else "班次已到站 · ${BoardingNotifier.formatClock(ev.tripAt)}", contentWidthDp, fontScale)
-                setFittedText(views, R.id.boarding_footnote, "60 秒內無回覆當作趕上 · 只問一次", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
-                views.setTextViewText(R.id.boarding_btn_yes, "趕上了")
-                views.setTextViewText(R.id.boarding_btn_no, "沒趕上")
+                setFittedText(views, R.id.boarding_footnote, "60 秒內未回覆視為趕上 · 只問一次", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
+                views.setLocalizedTextViewText(R.id.boarding_btn_yes, "趕上了")
+                views.setLocalizedTextViewText(R.id.boarding_btn_no, "沒趕上")
                 views.setOnClickPendingIntent(R.id.boarding_btn_yes, actionIntent(context, BoardingManager.ACTION_YES, ev.id, 9331))
                 views.setOnClickPendingIntent(R.id.boarding_btn_no, actionIntent(context, BoardingManager.ACTION_NO, ev.id, 9332))
                 views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
@@ -1016,19 +1018,19 @@ object WidgetRenderer {
                 views.setViewVisibility(R.id.boarding_prompt_body, View.VISIBLE)
                 setBoardingBadge(context, views, "趕不上", amber, R.drawable.boarding_pill_amber_bg)
                 bindCountdown()
-                setBoardingHeadline(views, "需唔需要幫你搵下一班？", contentWidthDp, fontScale)
+                setBoardingHeadline(views, "需要幫你尋找下一班嗎？", contentWidthDp, fontScale)
                 val dest = ev.destName.ifBlank { "目的地" }
                 val schedPrefix = if (ev.scheduled) "預定班次 · " else ""
                 val missSub = if (ev.reason == "arrive_late") {
                     // v2.12.43：造成遲到嘅原因係班次到目的地會遲過 deadline，唔係班次追唔到
-                    schedPrefix + "${BoardingNotifier.formatClock(ev.tripAt)} 班到目的地會遲過 ${BoardingNotifier.formatClock(ev.deadlineAt)}"
+                    schedPrefix + "${BoardingNotifier.formatClock(ev.tripAt)} 班次到達目的地會晚於 ${BoardingNotifier.formatClock(ev.deadlineAt)}"
                 } else {
-                    schedPrefix + "${BoardingNotifier.formatClock(ev.tripAt)} 班次追唔到 · ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到$dest"
+                    schedPrefix + "${BoardingNotifier.formatClock(ev.tripAt)} 班次趕不上 · 無法於 ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到達$dest"
                 }
                 setBoardingSub(views, missSub, contentWidthDp, fontScale)
-                setFittedText(views, R.id.boarding_footnote, "同時搵同線下一班＋附近最快到公司；60 秒無回覆當作趕上", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
-                views.setTextViewText(R.id.boarding_btn_yes, "需要，幫我搵")
-                views.setTextViewText(R.id.boarding_btn_no, "唔使住")
+                setFittedText(views, R.id.boarding_footnote, "同時尋找同線下一班＋附近最快到公司；60 秒內未回覆視為趕上", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
+                views.setLocalizedTextViewText(R.id.boarding_btn_yes, "需要，幫我找")
+                views.setLocalizedTextViewText(R.id.boarding_btn_no, "暫時不需要")
                 views.setOnClickPendingIntent(R.id.boarding_btn_yes, actionIntent(context, BoardingManager.ACTION_YES, ev.id, 9331))
                 views.setOnClickPendingIntent(R.id.boarding_btn_no, actionIntent(context, BoardingManager.ACTION_NO, ev.id, 9332))
                 views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
@@ -1036,17 +1038,17 @@ object WidgetRenderer {
             BoardingLogic.PHASE_SEARCHING -> {
                 setBoardingBadge(context, views, "未趕上", amber, R.drawable.boarding_pill_amber_bg)
                 views.setViewVisibility(R.id.boarding_search_body, View.VISIBLE)
-                setFittedText(views, R.id.boarding_search_headline, "幫你搵緊下一班…", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
-                views.setTextViewText(R.id.boarding_search_sub, "同時比對同一路線同附近車站")
-                views.setTextViewText(R.id.boarding_search_status, "① 同一路線下一班　② 附近車站最快班次")
+                setFittedText(views, R.id.boarding_search_headline, "正在幫你尋找下一班…", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
+                views.setLocalizedTextViewText(R.id.boarding_search_sub, "同時比對同一路線和附近車站")
+                views.setLocalizedTextViewText(R.id.boarding_search_status, "① 同一路線下一班　② 附近車站最快班次")
                 views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
             }
             BoardingLogic.PHASE_MISS_SEARCHING -> {
                 setBoardingBadge(context, views, "趕不上", amber, R.drawable.boarding_pill_amber_bg)
                 views.setViewVisibility(R.id.boarding_search_body, View.VISIBLE)
-                setFittedText(views, R.id.boarding_search_headline, "幫你同時搵緊…", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
-                views.setTextViewText(R.id.boarding_search_sub, "同線下一班＋附近最快到公司，兩邊一齊查")
-                views.setTextViewText(R.id.boarding_search_status, "① 同線下一班　② 附近最快到公司")
+                setFittedText(views, R.id.boarding_search_headline, "正在幫你同時尋找…", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
+                views.setLocalizedTextViewText(R.id.boarding_search_sub, "同線下一班＋附近最快到公司，兩邊同時查詢")
+                views.setLocalizedTextViewText(R.id.boarding_search_status, "① 同線下一班　② 附近最快到公司")
                 views.setOnClickPendingIntent(R.id.boarding_block, openCommuteIntent(context))
             }
             BoardingLogic.PHASE_SAME_NEXT, BoardingLogic.PHASE_ALT_FOUND,
@@ -1067,7 +1069,7 @@ object WidgetRenderer {
                     setBoardingBadge(context, views, "未趕上", amber, R.drawable.boarding_pill_amber_bg)
                     views.setViewVisibility(R.id.boarding_noalt_body, View.VISIBLE)
                     views.setViewVisibility(R.id.boarding_secondary_row, View.GONE)
-                    setFittedText(views, R.id.boarding_noalt_sub, "同線下一班趕唔切，附近站亦冇可行班次", contentWidthDp, BOARDING_NOALT_SUB_SP, fontScale)
+                    setFittedText(views, R.id.boarding_noalt_sub, "同線下一班趕不上，附近站亦沒有可行班次", contentWidthDp, BOARDING_NOALT_SUB_SP, fontScale)
                     views.setOnClickPendingIntent(R.id.boarding_btn_noalt_dismiss, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9335))
                     return
                 }
@@ -1096,8 +1098,8 @@ object WidgetRenderer {
                 if (trip == null) {
                     setBoardingBadge(context, views, "趕不上", amber, R.drawable.boarding_pill_amber_bg)
                     views.setViewVisibility(R.id.boarding_noalt_body, View.VISIBLE)
-                    setFittedText(views, R.id.boarding_noalt_headline, "暫時搵唔到", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
-                    setFittedText(views, R.id.boarding_noalt_sub, "同線下一班同附近站都冇趕得切嘅班次", contentWidthDp, BOARDING_NOALT_SUB_SP, fontScale)
+                    setFittedText(views, R.id.boarding_noalt_headline, "暫時找不到", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
+                    setFittedText(views, R.id.boarding_noalt_sub, "同線下一班和附近站都沒有趕得上的班次", contentWidthDp, BOARDING_NOALT_SUB_SP, fontScale)
                     views.setOnClickPendingIntent(R.id.boarding_btn_noalt_dismiss, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9335))
                     return
                 }
@@ -1113,18 +1115,18 @@ object WidgetRenderer {
                 val missFlow = ev.flow == BoardingLogic.FLOW_MISS
                 setBoardingBadge(context, views, if (missFlow) "趕不上" else "未趕上", amber, R.drawable.boarding_pill_amber_bg)
                 views.setViewVisibility(R.id.boarding_noalt_body, View.VISIBLE)
-                setFittedText(views, R.id.boarding_noalt_headline, "暫時搵唔到", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
+                setFittedText(views, R.id.boarding_noalt_headline, "暫時找不到", contentWidthDp, BOARDING_SEARCH_HEADLINE_SP, fontScale, -0.02f)
                 val sub = when (ev.reason) {
                     "no_location" -> "未取得目前位置，未能搜尋附近站"
                     "no_dest" -> "未同步目的地位置，請打開 App 更新"
                     "index_error" -> "附近站索引暫時未能載入"
                     "network", "error" -> "官方 ETA 暫時連接失敗，請稍後再試"
                     "network_partial" -> "部分官方 ETA 未能更新，暫時未確認到班次"
-                    "no_nearby_stop" -> "附近 650 米內未找到可搭車站"
+                    "no_nearby_stop" -> "附近 650 米內未找到合適車站"
                     "no_stop_match" -> "附近車站未能對應官方站號"
-                    "same_late" -> "同線下一班同附近站都冇趕得切嘅班次"
-                    else -> if (missFlow) "同線下一班同附近站都冇趕得切嘅班次"
-                    else "同線下一班趕唔切，附近站亦冇可行班次"
+                    "same_late" -> "同線下一班和附近站都沒有趕得上的班次"
+                    else -> if (missFlow) "同線下一班和附近站都沒有趕得上的班次"
+                    else "同線下一班趕不上，附近站亦沒有可行班次"
                 }
                 setFittedText(views, R.id.boarding_noalt_sub, sub, contentWidthDp, BOARDING_NOALT_SUB_SP, fontScale)
                 views.setOnClickPendingIntent(R.id.boarding_btn_noalt_dismiss, actionIntent(context, BoardingManager.ACTION_DISMISS, ev.id, 9335))
@@ -1137,7 +1139,7 @@ object WidgetRenderer {
     }
 
     private fun setBoardingBadge(context: Context, views: RemoteViews, text: String, color: Int, bg: Int) {
-        views.setTextViewText(R.id.boarding_badge, text)
+        views.setLocalizedTextViewText(R.id.boarding_badge, text)
         views.setTextColor(R.id.boarding_badge, color)
         views.setInt(R.id.boarding_badge, "setBackgroundResource", bg)
     }
@@ -1153,7 +1155,7 @@ object WidgetRenderer {
         )
     }
 
-    /** 「睇地圖詳情」：開 App 嘅 #/track 追蹤詳情頁（上車前／上車後／落車後實時地圖）。 */
+    /** 「睇地圖詳情」：開 App 嘅 #/track 追蹤詳情頁（上車前／上車後／下車後實時地圖）。 */
     private fun openTrackDetailIntent(context: Context): PendingIntent {
         val hash = "#/track"
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -1200,7 +1202,7 @@ object WidgetRenderer {
     }
 
     private fun setDec(views: RemoteViews, context: Context, text: String, color: Int, maxWidthDp: Float) {
-        views.setTextViewText(R.id.commute_dec, text)
+        views.setLocalizedTextViewText(R.id.commute_dec, text)
         views.setTextColor(R.id.commute_dec, color)
         views.setTextViewTextSize(R.id.commute_dec, TypedValue.COMPLEX_UNIT_SP, fitDecSp(context, text, maxWidthDp))
     }
@@ -1265,7 +1267,7 @@ object WidgetRenderer {
         // 路線公司色牌：小巴綠、九巴紅、城巴黃、龍運橙、嶼巴青、港鐵巴士酒紅
         val chipId = CHIP_IDS[index]
         val routeText = fav.routeNo.ifBlank { "—" }
-        views.setTextViewText(chipId, routeText)
+        views.setLocalizedTextViewText(chipId, routeText)
         val (chipDrawable, chipTextColor) = chipStyle(fav.co)
         views.setInt(chipId, "setBackgroundResource", chipDrawable)
         views.setTextColor(chipId, ContextCompat.getColor(context, chipTextColor))
@@ -1273,9 +1275,9 @@ object WidgetRenderer {
         // 上車站名做大標題（粗體白字），方向縮細放下面
         val dest = fav.dest.ifBlank { fav.destEn }.ifBlank { "—" }
         val stop = fav.stopName.ifBlank { "—" }
-        views.setTextViewText(DEST_IDS[index], dest)
-        views.setTextViewText(STOP_IDS[index], stop)
-        views.setTextViewText(TO_IDS[index], context.getString(R.string.widget_to))
+        views.setLocalizedTextViewText(DEST_IDS[index], dest)
+        views.setLocalizedTextViewText(STOP_IDS[index], stop)
+        views.setLocalizedTextViewText(TO_IDS[index], context.getString(R.string.widget_to))
 
         // v2.12.45：所有狀態（非通勤日／等 N 分鐘／趕得上／偏緊／趕唔上／上班中／下班第一班／
         // 上車確認／補救卡／載入／錯誤等）收藏行都用同一套寬鬆比例：
@@ -1325,11 +1327,11 @@ object WidgetRenderer {
         if (primaryEta != null) {
             if (primaryEta <= 1) {
                 etaNumShown = context.getString(R.string.widget_eta_imminent)
-                views.setTextViewText(ETA_NUM_IDS[index], etaNumShown)
+                views.setLocalizedTextViewText(ETA_NUM_IDS[index], etaNumShown)
                 views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
             } else {
                 etaNumShown = primaryEta.toString()
-                views.setTextViewText(ETA_NUM_IDS[index], etaNumShown)
+                views.setLocalizedTextViewText(ETA_NUM_IDS[index], etaNumShown)
                 views.setViewVisibility(ETA_UNIT_IDS[index], View.VISIBLE)
                 etaUnitShown = true
             }
@@ -1340,12 +1342,12 @@ object WidgetRenderer {
             if (showOperationalRemark) {
                 remarkShown = primaryRemark
                 views.setViewVisibility(ETA_LABEL_IDS[index], View.VISIBLE)
-                views.setTextViewText(ETA_LABEL_IDS[index], primaryRemark)
+                views.setLocalizedTextViewText(ETA_LABEL_IDS[index], primaryRemark)
             } else {
                 views.setViewVisibility(ETA_LABEL_IDS[index], View.GONE)
             }
         } else {
-            views.setTextViewText(ETA_NUM_IDS[index], etaNumShown)
+            views.setLocalizedTextViewText(ETA_NUM_IDS[index], etaNumShown)
             views.setViewVisibility(ETA_UNIT_IDS[index], View.GONE)
             views.setTextColor(ETA_NUM_IDS[index], ContextCompat.getColor(context, R.color.widget_glass_text_secondary))
             // 特殊狀態（暫無班次／未能更新／官方停止服務備註等）直接寫喺原本「到站」嗰個位，保持如實
@@ -1363,7 +1365,7 @@ object WidgetRenderer {
             } else {
                 remarkShown = label
                 views.setViewVisibility(ETA_LABEL_IDS[index], View.VISIBLE)
-                views.setTextViewText(ETA_LABEL_IDS[index], label)
+                views.setLocalizedTextViewText(ETA_LABEL_IDS[index], label)
             }
         }
 
@@ -1374,7 +1376,7 @@ object WidgetRenderer {
         if (showSecondary && secondaryEta != null) {
             nextShown = context.getString(R.string.widget_next_short, secondaryEta)
             views.setViewVisibility(ETA_NEXT_IDS[index], View.VISIBLE)
-            views.setTextViewText(
+            views.setLocalizedTextViewText(
                 ETA_NEXT_IDS[index],
                 styledNextText(
                     context, secondaryEta,
@@ -1440,7 +1442,7 @@ object WidgetRenderer {
         views: RemoteViews, viewId: Int, text: String,
         widthDp: Float, sizesSp: FloatArray, fontScale: Float, letterSpacing: Float = 0f
     ) {
-        views.setTextViewText(viewId, text)
+        views.setLocalizedTextViewText(viewId, text)
         views.setTextViewTextSize(
             viewId, TypedValue.COMPLEX_UNIT_SP,
             WidgetLogic.fitTextSp(text, widthDp, sizesSp, fontScale, letterSpacing)
