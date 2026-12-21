@@ -3256,6 +3256,7 @@ function normEta(co, e){
     eta: e.eta || null,
     rmk: displayRemarkFor(co, e),
     scheduled: isScheduledEta(co, e),
+    etaSeq: e.eta_seq || 0,
     st: String(e.service_type || 1)
   };
 }
@@ -3389,9 +3390,10 @@ function gmbStopEta(id, force){
         return;
       }
       eta.forEach(function(x){
+        const rmk = x.remarks_tc || x.remarks_en || '';
         out.push({co: base.co, routeKey: base.routeKey, dirKey: base.dirKey, route: base.route,
                   dir: base.dir, seq: base.seq, dest: base.dest, st: '1',
-                  eta: x.timestamp, rmk: x.remarks_tc || ''});
+                  eta: x.timestamp, rmk: rmk, scheduled: isScheduledRemark(rmk)});
       });
     });
     C.stop[key] = {t: Date.now(), d: out};
@@ -4266,6 +4268,7 @@ const state = {
   rideDraft: readStore('bt.rideDraft', null),
   rideSheet: null,
   rideCandPick: false,
+  rideBoardEta: {key: '', rows: [], at: 0, loading: false, err: false, seq: 0},
   perm: null,
   favG: readStore('bt.favG', {}) || {},
   favTab: 'all',
@@ -6309,26 +6312,56 @@ function rideScheduleDraftBoard(d, dr, force){
     rideRefreshDraftSheet(d, dr);
   });
 }
-/* 該上車站的官方候選班次列表；供預設最快班次與「更改候選」使用，不當作車輛位置。 */
+/* 上車站官方候選班次：直接向上車站官方 stop-eta 介面查詢（KMB/LWB、城巴、NLB、GMB、MTR Bus），
+   保留實時與預定班次；路線頁整線快照只作後備顯示資料，不再當作候選來源。 */
+function rideBoardKey(d, boardIdx){
+  const s = d && d.stops && d.stops[boardIdx];
+  if(!d || !s) return '';
+  return [d.rKey, d.bound, d.dirKey || '', s.key || '', s.id || '', s.seq || '', (d.sts || []).join(',')].join('|');
+}
+function rideSameBoardRoute(d, e){
+  if(!d || !e) return false;
+  if(e.routeKey === d.rKey) return true;
+  const fam = function(c){ c = String(c || ''); return (c === 'KMB' || c === 'LWB') ? 'KMB' : c; };
+  if(fam(rco(e.routeKey)) !== fam(rco(d.rKey))) return false;
+  return String(e.route || '').toUpperCase() === String(d.route || '').toUpperCase();
+}
+function rideOfficialBoardRows(d, s, list){
+  const now = Date.now();
+  const rows = [];
+  (list || []).forEach(function(e){
+    if(!e || !e.eta) return;
+    const dirOk = d.dirKey ? (e.dirKey === d.dirKey) : (rideSameBoardRoute(d, e) && (!e.dir || e.dir === d.bound));
+    if(!dirOk) return;
+    if(!d.dirKey && (rco(d.rKey) === 'KMB' || rco(d.rKey) === 'LWB') && d.sts && d.sts.length && e.st && d.sts.indexOf(String(e.st)) < 0) return;
+    const t = Date.parse(e.eta);
+    if(!isFinite(t) || t < now - 60000) return;
+    const rmk = e.rmk || e.rmk_tc || e.rmk_en || '';
+    const scheduled = !!e.scheduled || isScheduledRemark(rmk);
+    rows.push({eta: e.eta, etaAt: t, mins: minsLeft(e.eta), clock: hhmm(e.eta),
+      scheduled: scheduled, rmk: rmk, busId: String(e.busId || '').trim(), etaSeq: e.etaSeq || 0});
+  });
+  rows.sort(function(a, b){ return a.etaAt - b.etaAt; });
+  const out = [], seen = {};
+  rows.forEach(function(r){
+    const k = r.etaAt + '|' + r.busId;
+    if(seen[k]) return;
+    seen[k] = 1;
+    out.push(r);
+  });
+  return out.slice(0, 8);
+}
+function rideCandCopy(c){
+  if(!c) return null;
+  return {eta: c.eta, etaAt: +c.etaAt, mins: c.mins, clock: c.clock || '',
+    scheduled: !!c.scheduled, rmk: c.rmk || '', busId: c.busId || '', etaSeq: c.etaSeq || 0};
+}
 function rideCandidatesAt(d, boardIdx){
   try{
-    const s = d && d.stops && d.stops[boardIdx];
-    if(!s) return [];
-    let list = [];
-    if(d.byStop && Object.prototype.hasOwnProperty.call(d.byStop, s.id)) list = d.byStop[s.id] || [];
-    else if(d.etas) list = d.etas.filter(function(e){ return +e.seq === s.seq; });
-    const now = Date.now();
-    const rows = list.filter(function(e){
-      if(!e || !e.eta) return false;
-      const t = +new Date(e.eta).getTime();
-      return isFinite(t) && t >= now - 60000 && minsLeft(e.eta) !== null;
-    }).map(function(e){
-      const t = +new Date(e.eta).getTime();
-      const rmk = e.rmk_tc || e.rmk || '';
-      const scheduled = !!e.scheduled || isScheduledRemark(rmk);
-      return {eta: e.eta, etaAt: t, mins: minsLeft(e.eta), clock: hhmm(e.eta), scheduled: scheduled, rmk: rmk, busId: String(e.busId || '').trim()};
-    }).sort(function(a, b){ return a.etaAt - b.etaAt; });
-    return rows.slice(0, 6);
+    const key = rideBoardKey(d, boardIdx);
+    const st = state.rideBoardEta;
+    if(!key || !st || st.key !== key) return [];
+    return (st.rows || []).slice();
   }catch(e){ return []; }
 }
 function rideCandidateAt(d, boardIdx){
@@ -6336,7 +6369,53 @@ function rideCandidateAt(d, boardIdx){
   if(!rows.length) return null;
   const live = rows.filter(function(r){ return !r.scheduled; });
   const pick = live[0] || rows[0];
-  return {eta: pick.eta, etaAt: pick.etaAt, mins: pick.mins, clock: pick.clock, scheduled: pick.scheduled, rmk: pick.rmk, busId: pick.busId};
+  return rideCandCopy(pick);
+}
+function rideReconcileCand(rows, old){
+  if(!old || !rows || !rows.length) return null;
+  const oldAt = +old.etaAt, oldBus = String(old.busId || '').trim();
+  if(oldBus){
+    const byBus = rows.filter(function(r){ return r.busId && r.busId === oldBus; })[0];
+    if(byBus) return byBus;
+  }
+  const exact = rows.filter(function(r){ return +r.etaAt === oldAt; })[0];
+  if(exact) return exact;
+  let best = null, bestD = 180001;
+  rows.forEach(function(r){
+    const dd = Math.abs(+r.etaAt - oldAt);
+    if(dd < bestD){ bestD = dd; best = r; }
+  });
+  return best;
+}
+function rideBoardEtaAfter(d, dr, key){
+  const curD = state.rData, curDr = state.rideDraft;
+  if(!curD || !curDr || rideBoardKey(curD, curDr.boardIdx) !== key) return;
+  if(!document.querySelector('.sheet-mask.ride-mask')) return;
+  rideRefreshDraftSheet(curD, curDr);
+}
+function rideBoardEtaEnsure(d, dr, force){
+  const s = d && d.stops && d.stops[dr.boardIdx];
+  if(!s) return;
+  const key = rideBoardKey(d, dr.boardIdx);
+  if(!key) return;
+  const st = state.rideBoardEta || (state.rideBoardEta = {key: '', rows: [], at: 0, loading: false, err: false, seq: 0});
+  if(st.key !== key){
+    st.key = key; st.rows = []; st.at = 0; st.err = false; st.loading = false; st.seq = (st.seq || 0) + 1;
+  }
+  if(st.loading) return;
+  if(!force && st.at && Date.now() - st.at < 12000) return;
+  const seq = st.seq = (st.seq || 0) + 1;
+  st.loading = true;
+  stopEtaList(s.key, true).then(function(list){
+    if(st.seq !== seq || st.key !== key) return;
+    st.rows = rideOfficialBoardRows(d, s, list);
+    st.at = Date.now(); st.loading = false; st.err = false;
+    rideBoardEtaAfter(d, dr, key);
+  }).catch(function(){
+    if(st.seq !== seq || st.key !== key) return;
+    st.loading = false; st.err = true; st.at = Date.now();
+    rideBoardEtaAfter(d, dr, key);
+  });
 }
 function rideCandKey(c){
   if(!c) return '';
@@ -6440,10 +6519,16 @@ function rideDraftRuleBodyHTML(hasCand){
 }
 function rideDraftCandsHTML(d, dr, showBoardData, candList, cand, pickerOpen){
   if(!showBoardData) return '<div class="ride-cand-empty">定位完成後，自動顯示最近上車站的官方班次。</div>';
+  const etaSt = state.rideBoardEta;
+  const etaKey = rideBoardKey(d, dr.boardIdx);
+  const etaLoading = !candList.length && etaSt && etaSt.key === etaKey && etaSt.loading;
+  const etaFailed = !candList.length && etaSt && etaSt.key === etaKey && etaSt.err && !etaSt.loading;
+  if(etaLoading) return '<div class="ride-cand-empty">正在讀取上車站官方 ETA…</div>';
+  if(etaFailed) return '<div class="ride-cand-empty">官方 ETA 暫時未能讀取；稍後會自動重試。</div>';
   if(pickerOpen){
     return candList.map(function(c, i){
       const on = cand && rideCandKey(c) === rideCandKey(cand);
-      return '<button class="ride-cand' + (on ? ' on' : '') + '" type="button" data-act="rideCandChoose" data-i="' + i + '">'
+      return '<button class="ride-cand' + (on ? ' on' : '') + '" type="button" data-act="rideCandChoose" data-i="' + i + '" data-k="' + esc(rideCandKey(c)) + '">'
         + '<span class="ride-cand-radio"></span>' + rideCandBodyHTML(c) + '</button>';
     }).join('');
   }
@@ -6586,11 +6671,36 @@ function ridePaintDraftSheet(d, dr, box){
   const walkEl = box.querySelector('#rideBoardWalk');
   if(walkEl && walkEl.textContent !== (labels.walk || '')) walkEl.textContent = labels.walk || '';
   ridePaintBoardCtrl(d, dr, phase, p0, labels, box);
-  let candList = [], cand = null;
+  let candList = [], cand = null, etaLoading = false;
   if(showBoardData){
+    const bkey = rideBoardKey(d, dr.boardIdx);
+    rideBoardEtaEnsure(d, dr, false);
+    const est = state.rideBoardEta;
+    etaLoading = !!(est && est.key === bkey && est.loading && !(est.rows && est.rows.length));
     candList = rideCandidatesAt(d, dr.boardIdx);
-    cand = (dr.cand && isFinite(+dr.cand.etaAt)) ? dr.cand : null;
-    if(!cand) cand = rideCandidateAt(d, dr.boardIdx);
+    if(candList.length){
+      if(dr.cand && isFinite(+dr.cand.etaAt)){
+        const rec = rideReconcileCand(candList, dr.cand);
+        if(rec){
+          const next = rideCandCopy(rec);
+          const changed = rideCandKey(next) !== rideCandKey(dr.cand)
+            || +next.etaAt !== +dr.cand.etaAt || next.clock !== (dr.cand.clock || '')
+            || !!next.scheduled !== !!dr.cand.scheduled || (next.rmk || '') !== (dr.cand.rmk || '')
+            || (next.busId || '') !== (dr.cand.busId || '');
+          if(changed){
+            dr.cand = next;
+            try{ writeStore('bt.rideDraft', dr); }catch(e){}
+          }
+        } else {
+          dr.cand = null;
+          try{ writeStore('bt.rideDraft', dr); }catch(e){}
+        }
+      }
+      cand = (dr.cand && isFinite(+dr.cand.etaAt)) ? dr.cand : null;
+      if(!cand) cand = rideCandidateAt(d, dr.boardIdx);
+    } else {
+      cand = null;
+    }
   }
   const pickerOpen = !!state.rideCandPick && candList.length > 0;
   const candBtn = box.querySelector('#rideCandBtn');
@@ -6630,6 +6740,7 @@ function ridePaintDraftSheet(d, dr, box){
   let primaryDisabled = false;
   if(phase === 'locating'){ primaryText = '正在定位…'; primaryDisabled = true; }
   else if(phase === 'routing'){ primaryText = '正在選擇最近車站…'; primaryDisabled = true; }
+  else if(etaLoading){ primaryText = '正在讀取官方 ETA…'; primaryDisabled = true; }
   const primary = box.querySelector('#ridePrimaryBtn');
   if(primary){
     if(primary.textContent !== primaryText) primary.textContent = primaryText;
@@ -6637,9 +6748,11 @@ function ridePaintDraftSheet(d, dr, box){
   }
   const tipText = (phase === 'locating' || phase === 'routing')
     ? '正在取得實時位置並用官方行人路網選出最近的正確方向車站；完成後才可開始等待班車。'
-    : (hasCand
-      ? '班車到站後自動視為已上車；停留此頁不會開始。'
-      : '按「開始定位提醒」後會按定位與站序提醒；停留此頁不會開始。');
+    : (etaLoading
+      ? '正在讀取上車站官方 ETA；完成後可選擇實時或預定班次作為候選。'
+      : (hasCand
+        ? '班車到站後自動視為已上車；停留此頁不會開始。'
+        : '按「開始定位提醒」後會按定位與站序提醒；停留此頁不會開始。'));
   const tipEl = box.querySelector('#rideSheetTip');
   if(tipEl && tipEl.textContent !== tipText) tipEl.textContent = tipText;
   body.scrollTop = sc;
@@ -18345,8 +18458,12 @@ document.addEventListener('click', function(e){
     if(!d.stops[dr.boardIdx] || !d.stops[dr.destIdx]) return;
     const phase = rideDraftPhase(dr);
     if(phase === 'locating' || phase === 'routing') return;
-    let cand = (dr.cand && isFinite(+dr.cand.etaAt)) ? dr.cand : null;
-    if(cand && +cand.etaAt < Date.now() - 60000) cand = null;
+    const bkey = rideBoardKey(d, dr.boardIdx);
+    const est = state.rideBoardEta;
+    if(est && est.key === bkey && est.loading && !(est.rows && est.rows.length)) return;
+    const rows = rideCandidatesAt(d, dr.boardIdx);
+    let cand = null;
+    if(dr.cand && isFinite(+dr.cand.etaAt) && rows.length) cand = rideReconcileCand(rows, dr.cand);
     if(!cand) cand = rideCandidateAt(d, dr.boardIdx);
     state.rideCandPick = false;
     rideMiniDestroy();
@@ -18362,9 +18479,10 @@ document.addEventListener('click', function(e){
   else if(act === 'rideCandChoose'){
     const h = parseHash(), d = state.rData, dr = state.rideDraft;
     if(h.view !== 'route' || !d || !dr || dr.rKey !== d.rKey || dr.bound !== d.bound) return;
-    const list = rideCandidatesAt(d, dr.boardIdx), pick = list[+el.dataset.i];
+    const list = rideCandidatesAt(d, dr.boardIdx);
+    const pick = list.filter(function(c){ return rideCandKey(c) === el.dataset.k; })[0] || list[+el.dataset.i];
     if(!pick) return;
-    dr.cand = {eta: pick.eta, etaAt: pick.etaAt, mins: pick.mins, clock: pick.clock, scheduled: pick.scheduled, rmk: pick.rmk, busId: pick.busId};
+    dr.cand = rideCandCopy(pick);
     state.rideCandPick = false;
     try{ writeStore('bt.rideDraft', dr); }catch(e){}
     showRideDraftSheet(d, dr);
@@ -19457,7 +19575,13 @@ setInterval(function(){
   if(document.hidden) return;
   if(v === 'nearby'){ if(state.geo.status === 'ok' && pos()) ensureNearby(true); else ensureHistEta(true); }
   else if(v === 'stop'){ ensureStop(parseHash().p1, true); }
-  else if(v === 'route'){ ensureRoute(parseHash().p1, parseHash().params.b === 'I' ? 'I' : 'O', true); }
+  else if(v === 'route'){
+    ensureRoute(parseHash().p1, parseHash().params.b === 'I' ? 'I' : 'O', true);
+    const dr = state.rideDraft, rd = state.rData;
+    if(dr && rd && dr.rKey === rd.rKey && dr.bound === rd.bound && document.querySelector('.sheet-mask.ride-mask')){
+      rideBoardEtaEnsure(rd, dr, true);
+    }
+  }
   else if(v === 'saved'){ ensureSaved(true); }
   else if(v === 'commute'){ commuteEnsureView(parseHash().params); }
 }, 20000);
