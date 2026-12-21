@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.63)
+      - name: Download APK and project zip (v2.12.64)
         run: |
           set -e
           dl() {
@@ -34,16 +34,16 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/AIQeYSOEGT" /tmp/nextbus-release-v2.12.63.apk
-          dl "https://aka.doubaocdn.com/s/acBGds90Xp" /tmp/nextbus-android-v2.12.63.zip
-          echo "bf4b193baf1bbed9dfe0bc7a047267d4694bbe53cac69974d0756273bbd5f42f  /tmp/nextbus-release-v2.12.63.apk" | sha256sum -c -
-          echo "210149f2d24315d18d89d23aed765d6074531a51c9afb3bae1334a00ed4bcf9d  /tmp/nextbus-android-v2.12.63.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/oOAdYiHVGQ" /tmp/nextbus-release-v2.12.64.apk
+          dl "https://aka.doubaocdn.com/s/FPMDxYCM1B" /tmp/nextbus-android-v2.12.64.zip
+          echo "daa335fdc39a7f2fdd2d2401dc876d02ef9a1d359b1236975a2215b859e4a0cb  /tmp/nextbus-release-v2.12.64.apk" | sha256sum -c -
+          echo "5ee7f2dcde207566acd99f1672f76597c79a46e1ce5f79351a0d2abef51baf26  /tmp/nextbus-android-v2.12.64.zip" | sha256sum -c -
 
       - name: Unpack staged Android source and static-verify
         run: |
           set -e
           rm -rf /tmp/src && mkdir -p /tmp/src
-          unzip -q /tmp/nextbus-android-v2.12.63.zip -d /tmp/src
+          unzip -q /tmp/nextbus-android-v2.12.64.zip -d /tmp/src
           chmod +x /tmp/src/android/gradlew
           test -s /tmp/src/android/app/src/main/java/com/hkbuseta/widget/WidgetUpdateWorker.kt
           python3 /tmp/src/android/tools/verify_widget_layout.py
@@ -79,9 +79,9 @@ jobs:
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.63"
+          TAG="android-v2.12.64"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.63 (Android) · 下车提醒面板固定三段式、小地图原地更新与修复闪烁" --notes "v2.12.63：下车提醒设置面板改为固定标题与小地图、可滚动中段、常驻底部操作栏，默认一屏看完，滑动时标题、地图与主按钮固定，顶部地图不再被裁切；修正主按钮「开始等待班车」与次按钮文字贴左，改为居中并保留左右内边距，两项次操作并排；修复小地图闪烁：定位更新、改上车站、展开与切换候选班次、展开规则说明全部原地更新 DOM，只有路线／方向／下车站改变才重建面板外壳；MapLibre 实例按同一容器复用，只更新用户点、站标与步行路线，不再每次整张面板与地图重建；定位更新加入 450 毫秒防抖，同一轮抖动只按最后位置重算一次最近车站与官方步行路线；手动改站仍不会被定位覆盖，可一键恢复自动定位；删除重复的大段说明卡与底部重复提示，规则说明收为可展开一行；保留实时定位、地政总署 3D 行人路网计算最近上车站、简繁体即时切换与深色主题。Service Worker 快取升至 shell-v39。验证：五项静态校验、browser_smoke.py、Playwright 下车提醒面板流程（一屏版面／滚动固定／主次按钮居中／展开与改选候选／展开规则／手动改站与恢复自动／定位抖动只重算一次且不重建地图与面板／简繁切换／360 像素小屏／深色主题／定位权限被封锁／关闭重开／开始等待班车）及 Android JVM 单元测试 110 个全过；versionCode 90、versionName 2.12.63，正式签名不变，原生逻辑不变。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.64 (Android) · 修复小工具下班返程卡在「读取下班班次…」" --notes "v2.12.64：修復 Android 桌面小工具下班返程永久卡在「讀取下班班次…／正在查詢下班返程到站時間…」。根因是背景 Worker 只在下班後 4 小時內抓返程 ETA，但狀態判斷 CommuteLogic.decide() 沒有同一時間窗的收尾邏輯：窗口關閉後（例如 18:00 下班，22:00 後）Worker 已不再抓返程 ETA，若此前因滅屏跳過刷新或返程快取被清空，畫面會一直收到 retloading，即使下方收藏班次已正常更新。現新增 returnWindowOpen() 統一 Worker 與 decide() 的下班後 4 小時規則；窗口關閉後如未有可確認的返程班次，改為如實顯示「休息中／已過今日下班趕車時間」，不再永久讀取中或承諾稍後自動重試；窗口關閉前已抓到或已鎖定的下班返程班次仍照常顯示，已過班次維持「下班返程已過 · 今日通勤結束」。驗證：Android JVM 單元測試 114 個全過（新增窗口邊界、失敗狀態過窗與已抓到班次保留測試）、五項靜態校驗全過；versionCode 91、versionName 2.12.64，正式簽名不變，網頁版程式碼與 Service Worker 快取不變。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.63.apk /tmp/nextbus-android-v2.12.63.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.64.apk /tmp/nextbus-android-v2.12.64.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
