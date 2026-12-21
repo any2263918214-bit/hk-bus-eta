@@ -208,6 +208,47 @@ object EtaClient {
         return listOf(OfficialEtaRow(routeNo, "", "", routeNo, 0, etas, nonRealtime))
     }
 
+    /**
+     * 港鐵巴士車輛級 ETA：在目的站的 bus[] 內找回上車時鎖定的同一輛車（busId）。
+     * 只作 GPS 中斷時的輔助提示；找不到該車（已過站或調車）回傳 null，不猜測其他車輛。
+     */
+    fun fetchMtrBusVehicleEta(routeNo: String, stopId: String, busId: String, nowMs: Long): EtaArrival? {
+        val rn = routeNo.trim()
+        val sid = stopId.trim()
+        val bid = busId.trim()
+        if (rn.isBlank() || sid.isBlank() || bid.isBlank()) return null
+        val raw = postJson(MTR_BUS_SCHEDULE, JSONObject()
+            .put("language", "zh")
+            .put("routeName", rn)
+            .toString()) ?: return null
+        val root = raw as? JSONObject ?: return null
+        val stops = root.optJSONArray("busStop") ?: return null
+        for (i in 0 until stops.length()) {
+            val s = stops.optJSONObject(i) ?: continue
+            if (s.optString("busStopId").trim() != sid) continue
+            if (s.optString("isSuspended").trim() == "1") return null
+            return parseMtrBusVehicleEta(s.optJSONArray("bus"), bid, nowMs)
+        }
+        return null
+    }
+
+    /** 純邏輯：由港鐵巴士 bus[] 找出指定 busId 的下一班到站（JVM 可測）。 */
+    internal fun parseMtrBusVehicleEta(buses: JSONArray?, busId: String, nowMs: Long): EtaArrival? {
+        if (buses == null || busId.isBlank()) return null
+        for (i in 0 until buses.length()) {
+            val b = buses.optJSONObject(i) ?: continue
+            if (b.optString("busId").trim() != busId.trim()) continue
+            val a = parseLong(b.opt("arrivalTimeInSecond"))
+            val d = parseLong(b.opt("departureTimeInSecond"))
+            var sec: Long? = null
+            if (a != null && a in 1..107_999L) sec = a
+            if (d != null && d in 1..107_999L && (sec == null || d < sec)) sec = d
+            if (sec == null) return null
+            return mtrBusArrival(sec, b.opt("isScheduled"), str(b, "busRemark"), nowMs)
+        }
+        return null
+    }
+
     /** 純邏輯：官方備註（英文／中文）或 NLB noGPS 旗標任一成立即非實時預定班次。 */
     internal fun scheduledMeta(rawRemarks: String?, noGps: Boolean = false): Boolean =
         noGps || isScheduledRemark(rawRemarks)

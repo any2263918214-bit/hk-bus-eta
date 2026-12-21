@@ -558,6 +558,13 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         visible = true
         webView.onResume()
+        // v2.12.60：回到前景時通知網頁合併原生背景服務更新的行程進度與權限狀態。
+        try {
+            webView.evaluateJavascript(
+                "(function(){try{window.dispatchEvent(new Event('nextbus-resume'));}catch(e){}})()",
+                null
+            )
+        } catch (e: Exception) { }
         // 回到 App 時重新校準每分鐘 alarm，並刷新一次小工具（避免由系統設定返回後仍然用舊調度）
         WidgetRefreshScheduler.onAppForeground(this)
         uiHandler.postDelayed({ maybePromptExactAlarm() }, 1600L)

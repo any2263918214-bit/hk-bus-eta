@@ -10,7 +10,10 @@ import kotlin.math.sqrt
 object RideLogic {
     const val ACC_MAX = 60.0
     const val PERP_MIN = 45.0
-    const val PERP_MAX = 120.0
+    const val PERP_MAX = 160.0
+    const val PERP_CAP_ACC = 120.0
+    const val SPEED_FREE_MPS = 6.0
+    const val SPEED_CORRIDOR_M = 5.0
     const val STALE_MS = 90_000L
     const val LEAD_M = 450.0
     const val PRE_M = 250.0
@@ -47,7 +50,25 @@ object RideLogic {
         return cum
     }
 
-    fun locate(stops: List<Stop>, lat: Double, lon: Double, prevIdx: Int, wide: Boolean): Projection? {
+    /**
+     * Dynamic corridor: normal accuracy-based gate, widened gradually at bus speeds.
+     * Long stop spacing / highway sections no longer pause the reminder at 45–120 m.
+     */
+    fun gateFor(acc: Double, speedMps: Double = 0.0): Double {
+        val safeAcc = if (acc.isFinite() && acc > 0.0) acc else 0.0
+        val safeSpeed = if (speedMps.isFinite()) speedMps.coerceIn(0.0, 35.0) else 0.0
+        val speedBonus = max(0.0, safeSpeed - SPEED_FREE_MPS) * SPEED_CORRIDOR_M
+        return max(PERP_MIN, min(PERP_MAX, safeAcc * 1.8 + speedBonus))
+    }
+
+    fun locate(
+        stops: List<Stop>,
+        lat: Double,
+        lon: Double,
+        prevIdx: Int,
+        wide: Boolean,
+        floorIdx: Int = 0
+    ): Projection? {
         if (stops.size < 2 || !lat.isFinite() || !lon.isFinite()) return null
         val refLat = stops[0].lat.takeIf { it.isFinite() } ?: 22.3
         val cosRef = cos(Math.toRadians(refLat))
@@ -56,8 +77,9 @@ object RideLogic {
         val cum = cumulative(stops)
         val pX = px(lon)
         val pY = py(lat)
-        val from = if (!wide && prevIdx >= 0) max(0, prevIdx - 1) else 0
-        val to = if (!wide && prevIdx >= 0) min(stops.size - 2, prevIdx + 3) else stops.size - 2
+        val floor = floorIdx.coerceIn(0, max(0, stops.size - 2))
+        val from = if (!wide && prevIdx >= 0) max(floor, prevIdx - 1) else floor
+        val to = if (!wide && prevIdx >= 0) min(stops.size - 2, max(from, prevIdx + 3)) else stops.size - 2
         var bestD = Double.MAX_VALUE
         var bestAlong = 0.0
         for (i in from..to) {
@@ -80,6 +102,8 @@ object RideLogic {
         for (i in stops.indices) {
             if (bestAlong >= cum[i] + 12.0) idx = i
         }
+        // 由上車站起計時：投影被下限夾到上車站時，不可回報成上車站之前的索引。
+        if (floor > 0 && idx < floor) idx = floor
         return Projection(idx, bestAlong, bestD, cum, wide)
     }
 
@@ -96,7 +120,9 @@ object RideLogic {
         acc: Double,
         now: Long,
         fixAt: Long,
-        lastFixAt: Long = 0L
+        lastFixAt: Long = 0L,
+        boardIdx: Int = 0,
+        speedMps: Double = 0.0
     ): Decision {
         if (stops.size < 3 || destIdx <= 0 || destIdx >= stops.size) {
             return Decision(false, "invalid", prevIdx, 0.0, LEVEL_NONE)
@@ -106,30 +132,35 @@ object RideLogic {
         if (fixAt <= 0L || now - fixAt > STALE_MS || fixAt > now + 30_000L) {
             return Decision(false, "stale", prevIdx, 0.0, LEVEL_NONE)
         }
-        val gate = max(PERP_MIN, min(PERP_MAX, acc * 1.8))
-        var res: Projection? = locate(stops, lat, lon, prevIdx, false)?.takeIf { it.perp <= gate }
+        val board = boardIdx.coerceIn(0, destIdx)
+        val gate = gateFor(acc, speedMps)
+        var res: Projection? = locate(stops, lat, lon, prevIdx, false, board)?.takeIf { it.perp <= gate }
         if (res == null && (lastFixAt <= 0L || now - lastFixAt > 45_000L)) {
-            // Same rule as the Web page: only re-acquire along the whole line after 45s without
-            // a valid fix (e.g. phone was locked while the bus passed several stops).
-            val wide = locate(stops, lat, lon, prevIdx, true)
+            // Only re-acquire forward from the boarding stop after 45s without a valid fix.
+            // Starting from boardIdx prevents a loop route from snapping back to an earlier lap.
+            val wide = locate(stops, lat, lon, prevIdx, true, board)
             if (wide != null && wide.perp <= gate) res = wide
         }
         if (res == null) return Decision(false, "offroute", prevIdx, 0.0, LEVEL_NONE)
         if (res.perp > gate) return Decision(false, "offroute", prevIdx, 0.0, LEVEL_NONE)
-        if (res.idx < 0) {
+        val effectivePrev = if (prevIdx < board) board else prevIdx
+        if (res.idx < 0 && board == 0) {
             // before the first stop: still fresh/on-route, keep prev index
             val left = res.cum[destIdx] - res.along
             return Decision(true, "before", prevIdx, left, LEVEL_NONE)
         }
         // Wide re-acquisition may jump up to 8 stops in one step; narrow fixes remain monotonic +1.
-        val cap = if (prevIdx < 0) res.idx else if (res.wide) prevIdx + 8 else prevIdx + 1
-        var next = min(res.idx, cap)
-        if (next < prevIdx) next = prevIdx
+        val cap = if (res.wide) effectivePrev + 8 else effectivePrev + 1
+        var next = min(max(res.idx, board), cap)
+        if (next < effectivePrev) next = effectivePrev
         val left = res.cum[destIdx] - res.along
+        val span = destIdx - board
         val level = when {
             left <= 20.0 || next >= destIdx -> LEVEL_ARRIVED
             next >= destIdx - 1 && left <= LEAD_M -> LEVEL_HERE
-            next >= destIdx - 2 && left >= PRE_M -> LEVEL_TWO
+            // If the boarding stop is already next to the destination, wait for HERE instead of
+            // firing a premature "prepare" alert right after boarding.
+            span >= 2 && next >= destIdx - 2 && left >= PRE_M -> LEVEL_TWO
             else -> LEVEL_NONE
         }
         return Decision(true, "", next, left, level)

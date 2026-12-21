@@ -87,4 +87,31 @@ class RideLogicTest {
         assertTrue(capped.ok)
         assertEquals(9, capped.idx)
     }
+
+    @Test fun adjacentDestinationDoesNotFirePrematurePrepareAlert() {
+        // Destination is the next stop after boarding: at boarding stop only (not within 450m yet) -> no alert.
+        val atBoard = RideLogic.evaluate(stops, 1, 0, 22.3002, 114.1700, 8.0, now, now, boardIdx = 0)
+        assertTrue(atBoard.ok)
+        assertEquals(RideLogic.LEVEL_NONE, atBoard.level)
+        // Within 450m of the adjacent stop -> HERE (not ARRIVED until arrival).
+        val approaching = RideLogic.evaluate(stops, 1, 0, 22.3015, 114.1700, 8.0, now, now, boardIdx = 0)
+        assertEquals(RideLogic.LEVEL_HERE, approaching.level)
+    }
+
+    @Test fun highSpeedCorridorToleratesLongSpacingOffset() {
+        val lonOffset = 0.00078 // ~80m lateral offset
+        val slow = RideLogic.evaluate(stops, 2, 1, 22.3050, 114.1700 + lonOffset, 8.0, now, now)
+        assertEquals("offroute", slow.why)
+        val fast = RideLogic.evaluate(stops, 2, 1, 22.3050, 114.1700 + lonOffset, 8.0, now, now, speedMps = 20.0)
+        assertTrue(fast.ok)
+    }
+
+    @Test fun locateWithBoardingFloorDoesNotSnapToEarlierLoopSegment() {
+        val loop = (0..5).map { i -> RideLogic.Stop("L$i", 22.3000 + i * 0.002, 114.1700) }
+        val p = RideLogic.locate(loop, 22.3002, 114.1700, 4, true, floorIdx = 3)
+        assertNotNull(p)
+        assertTrue(p!!.idx >= 3)
+        val d = RideLogic.evaluate(loop, 5, 4, 22.3002, 114.1700, 8.0, now, now - 60_000L, boardIdx = 3)
+        assertTrue(d.idx >= 3)
+    }
 }

@@ -118,6 +118,79 @@ class WidgetBridge(context: Context, private val activity: MainActivity? = null)
         }
     }
 
+    /** v2.12.60：WebView 回到前台時回讀原生服務更新的行程進度（idx / lastFix / nFired）。 */
+    @JavascriptInterface
+    fun getRides(): String {
+        if (untrustedPage()) return "[]"
+        return try {
+            appContext.getSharedPreferences("nextbus_ride_watch", Context.MODE_PRIVATE)
+                .getString("rides", "[]") ?: "[]"
+        } catch (e: Exception) {
+            "[]"
+        }
+    }
+
+    /** v2.12.60：讓網頁判斷 App 是否真的在前台，避免背景時網頁與原生服務同時發提醒。 */
+    @JavascriptInterface
+    fun isAppVisible(): Boolean = MainActivity.visible
+
+    /** v2.12.60：定位／通知權限狀態，讓網頁顯示可見的失敗提示而不是靜默失效。 */
+    @JavascriptInterface
+    fun permissionStatus(): String {
+        return try {
+            val fine = androidx.core.content.ContextCompat.checkSelfPermission(
+                appContext, android.Manifest.permission.ACCESS_FINE_LOCATION
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val coarse = androidx.core.content.ContextCompat.checkSelfPermission(
+                appContext, android.Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val notif = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    appContext, android.Manifest.permission.POST_NOTIFICATIONS
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            } else {
+                androidx.core.app.NotificationManagerCompat.from(appContext).areNotificationsEnabled()
+            }
+            org.json.JSONObject()
+                .put("location", fine || coarse)
+                .put("fine", fine)
+                .put("notifications", notif)
+                .toString()
+        } catch (e: Exception) {
+            "{}"
+        }
+    }
+
+    /** v2.12.60：開啟本 App 的系統設定頁，讓用戶修正定位／通知權限。 */
+    @JavascriptInterface
+    fun openAppSettings(): Boolean {
+        if (untrustedPage()) return false
+        return try {
+            val intent = android.content.Intent(
+                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.parse("package:" + appContext.packageName)
+            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            appContext.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            android.util.Log.w("NextBusRide", "openAppSettings failed", e)
+            false
+        }
+    }
+
+    /** v2.12.60：使用原生通知渠道測試響鈴／震動（Android WebView 不支援頁面 Notification）。 */
+    @JavascriptInterface
+    fun testRideAlert(): Boolean {
+        if (untrustedPage()) return false
+        return try {
+            RideWatchService.ensureChannels(appContext)
+            RideWatchService.testAlert(appContext)
+        } catch (e: Exception) {
+            android.util.Log.w("NextBusRide", "testRideAlert failed", e)
+            false
+        }
+    }
+
     @JavascriptInterface
     fun stopAllRideWatch(): Boolean {
         if (untrustedPage()) return false
