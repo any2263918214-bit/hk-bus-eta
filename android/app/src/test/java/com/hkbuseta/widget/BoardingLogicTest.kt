@@ -111,7 +111,7 @@ class BoardingLogicTest {
     }
 
     @Test fun presumedBoardedShowsTwoFavouriteRowsAt4x3WithoutClipping() {
-        // v2.12.53：已上車／已當作趕上固定高度 142dp，4×3（296dp）完整放 2 條收藏
+        // v2.12.53：已上車／已確認趕上固定高度 142dp，4×3（296dp）完整放 2 條收藏
         for (p in listOf(BoardingLogic.PHASE_BOARDED_CONFIRMED, BoardingLogic.PHASE_BOARDED_PRESUMED)) {
             assertTrue(BoardingLogic.isBoardedDonePhase(p))
             assertEquals(2, BoardingLogic.rowsForEventHeight(296, 5, 1f, p))
@@ -133,7 +133,7 @@ class BoardingLogicTest {
     }
 
     @Test fun expiryFlowsToBoardedPresumedForBothPrompts() {
-        // 趕上車未？60 秒無回覆 → 已當作趕上
+        // 趕上車未？60 秒無回覆 → 已確認趕上
         assertEquals(
             BoardingLogic.PHASE_BOARDED_PRESUMED,
             BoardingLogic.phaseAfterExpiry(BoardingLogic.PHASE_PROMPT)
@@ -167,7 +167,7 @@ class BoardingLogicTest {
         // 倒數中／到期時都屬同一事件，唔會再開第二次詢問
         assertNull(BoardingLogic.shouldPrompt(prompt, day, sig, listOf(bus1, bus2), now + 60_000L, deadlineAbs, nowMin, 20, 5))
         assertNull(BoardingLogic.shouldPrompt(prompt, day, sig, listOf(bus1, bus2), now + 90_000L, deadlineAbs, nowMin, 20, 5))
-        // 60 秒無回覆 → 已當作趕上，今日同一設定下都唔再問
+        // 60 秒無回覆 → 已確認趕上，今日同一設定下都唔再問
         val presumed = prompt.copy(phase = BoardingLogic.PHASE_BOARDED_PRESUMED)
         assertTrue(BoardingLogic.isBoardedDone(presumed))
         assertNull(BoardingLogic.shouldPrompt(presumed, day, sig, listOf(bus1, bus2), now + 90_000L, deadlineAbs, nowMin, 20, 5))

@@ -784,9 +784,9 @@ object WidgetRenderer {
                 views.setLocalizedTextViewText(R.id.boarding_done_sub,
                     "已確認上車 · 預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
             } else {
-                setFittedText(views, R.id.boarding_done_headline, "已當作趕上", contentWidthDp, BOARDING_DONE_HEADLINE_SP, fontScale, -0.02f)
+                setFittedText(views, R.id.boarding_done_headline, "已確認趕上", contentWidthDp, BOARDING_DONE_HEADLINE_SP, fontScale, -0.02f)
                 views.setLocalizedTextViewText(R.id.boarding_done_sub,
-                    "60 秒內未回覆，視為趕上\n預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
+                    "60 秒內未回覆，已按趕上處理\n預計 ${BoardingNotifier.formatClock(arrival)} 到$dest")
             }
             return
         }
@@ -1007,7 +1007,7 @@ object WidgetRenderer {
                 bindCountdown()
                 setBoardingHeadline(views, "趕上車了嗎？", contentWidthDp, fontScale)
                 setBoardingSub(views, if (ev.scheduled) "預定班次 · ${BoardingNotifier.formatClock(ev.tripAt)}" else "班次已到站 · ${BoardingNotifier.formatClock(ev.tripAt)}", contentWidthDp, fontScale)
-                setFittedText(views, R.id.boarding_footnote, "60 秒內未回覆視為趕上 · 只問一次", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
+                setFittedText(views, R.id.boarding_footnote, "60 秒內未回覆按趕上處理 · 只問一次", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
                 views.setLocalizedTextViewText(R.id.boarding_btn_yes, "趕上了")
                 views.setLocalizedTextViewText(R.id.boarding_btn_no, "沒趕上")
                 views.setOnClickPendingIntent(R.id.boarding_btn_yes, actionIntent(context, BoardingManager.ACTION_YES, ev.id, 9331))
@@ -1028,7 +1028,7 @@ object WidgetRenderer {
                     schedPrefix + "${BoardingNotifier.formatClock(ev.tripAt)} 班次趕不上 · 無法於 ${BoardingNotifier.formatClock(ev.deadlineAt)} 前到達$dest"
                 }
                 setBoardingSub(views, missSub, contentWidthDp, fontScale)
-                setFittedText(views, R.id.boarding_footnote, "同時尋找同線下一班＋附近最快到公司；60 秒內未回覆視為趕上", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
+                setFittedText(views, R.id.boarding_footnote, "同時尋找同線下一班＋附近最快到公司；60 秒內未回覆按趕上處理", contentWidthDp, BOARDING_FOOTNOTE_SP, fontScale)
                 views.setLocalizedTextViewText(R.id.boarding_btn_yes, "需要，幫我找")
                 views.setLocalizedTextViewText(R.id.boarding_btn_no, "暫時不需要")
                 views.setOnClickPendingIntent(R.id.boarding_btn_yes, actionIntent(context, BoardingManager.ACTION_YES, ev.id, 9331))

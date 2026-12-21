@@ -222,7 +222,7 @@
         </LinearLayout>
         </LinearLayout>
 
-        <!-- v2.12.19 上到車未？／補救結果；v2.12.53 已當作趕上只顯示狀態，下面兩行收藏照保留 -->
+        <!-- v2.12.19 上到車未？／補救結果；v2.12.53 已確認趕上只顯示狀態，下面兩行收藏照保留 -->
         <LinearLayout
             android:id="@+id/boarding_block"
             android:layout_width="match_parent"
@@ -415,7 +415,7 @@
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:text="60 秒內未回覆視為趕上 · 只問一次"
+                    android:text="60 秒內未回覆按趕上處理 · 只問一次"
                     android:textColor="@color/widget_glass_text_tertiary"
                     android:textSize="9.5sp" />
             </LinearLayout>

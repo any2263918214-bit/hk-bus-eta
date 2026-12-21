@@ -269,7 +269,7 @@ internal object BoardingLogic {
 
     /**
      * 60 秒詢問到期時應該流轉嘅狀態：
-     *  - PROMPT（趕上車未？）→ BOARDED_PRESUMED（已當作趕上）；
+     *  - PROMPT（趕上車未？）→ BOARDED_PRESUMED（已確認趕上）；
      *  - MISS_PROMPT（需唔需要幫你尋找下一班嗎？）→ 同樣 BOARDED_PRESUMED（視為趕得上）；
      *    只有用戶明確按「需要」先會轉 MISS_SEARCHING 自動搜尋，
      *    按「唔使住」就收返去原本「趕唔上」教練卡。
@@ -316,7 +316,7 @@ internal object BoardingLogic {
 
     /**
      * 事件模式（上車確認／補救結果）下顯示幾多行收藏；按寬鬆行高 70.7dp 計。
-     * v2.12.53：傳入 phase 時，「已上車／已當作趕上」改用實際內容高度 142dp 計，
+     * v2.12.53：傳入 phase 時，「已上車／已確認趕上」改用實際內容高度 142dp 計，
      * 4×3（296dp）可完整顯示 2 行收藏（142 + 2×70.7 + 8 ≤ 296），唔再因最壞情況預算而只放 1 行；
      * 其餘事件狀態維持最壞情況 205dp 預算，避免 launcher 高報高度時裁切第二行。
      */

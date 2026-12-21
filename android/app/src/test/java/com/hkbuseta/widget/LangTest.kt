@@ -32,7 +32,7 @@ class LangTest {
         assertEquals("实时", Lang.convert("實時"))
         assertEquals("需要帮你寻找下一班吗？", Lang.convert("需要幫你尋找下一班嗎？"))
         assertEquals("暂时不需要", Lang.convert("暫時不需要"))
-        assertEquals("已当作赶上", Lang.convert("已當作趕上"))
+        assertEquals("已确认赶上", Lang.convert("已確認趕上"))
         assertEquals("乾隆皇帝", Lang.convert("乾隆皇帝"))
         assertEquals("下一班", Lang.convert("下一班"))
     }

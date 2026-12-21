@@ -303,7 +303,7 @@ internal object BoardingManager {
             )
             return
         }
-        // 過期提示嘅「關閉」只代表略過，唔可以變成「已當作趕上」。
+        // 過期提示嘅「關閉」只代表略過，唔可以變成「已確認趕上」。
         BoardingNotifier.cancel(context)
         if (WidgetStore.getTracking(context)?.id == ev.id) WidgetStore.saveTracking(context, null)
         saveAndRender(context, ev.copy(phase = BoardingLogic.PHASE_DISMISSED, result = ev.result, secondary = null, reason = ""), cancelAlarm = true)

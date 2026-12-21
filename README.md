@@ -4,6 +4,11 @@
 
 仓库内的 `index.html` 是唯一发布源：推送到 `main` 或手动触发 `workflow_dispatch` 后，GitHub Actions 先运行 `scripts/verify_site.py` 校验源码与内嵌数据，再生成图标、校验构建产物并部署到 GitHub Pages（不再从外部链接抓取构建，也不回写仓库）。
 
+## v2.12.57：小工具状态文案改为「已确认赶上」
+
+- Android 桌面小工具自动确认状态由「已当作赶上」改为「已确认赶上」，简体模式显示「已确认赶上」；相关说明统一改为「按赶上处理」
+- 流转逻辑不变：60 秒内未选择自动转为「已确认赶上」，下方不显示选择按钮；Service Worker 外壳缓存升至 `shell-v33`
+
 ## v2.12.56：全站文案规范化与简体／繁体切换
 
 - 网页版及 `privacy.html`、`splash.html`、`ped-pilot.html` 全部介面文字改为规范书面中文，去除粤语口语；Android 原生界面、通知与桌面小组件同步
