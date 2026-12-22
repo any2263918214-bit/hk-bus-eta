@@ -553,7 +553,9 @@ def check_constants(html, data):
             if v in ("", "null"):
                 n_null += 1
                 continue
-            if not re.fullmatch(r"\d+", v) or not re.fullmatch(r"(KMB|CTB|NLB|GMB|MTR)\.[^|,]+\|(O|I)", k):
+            # v2.12.67: 值允許數字官方 ROUTE_ID，或 d 代表本地走線包為該方向提供按官方站序推算的道路走線；
+            # 聯營路線以 KMB+CTB / LWB+CTB 作 key 前綴。
+            if not re.fullmatch(r"(\d+|d)", v) or not re.fullmatch(r"(KMB|LWB|CTB|NLB|GMB|MTR)(\+CTB)?\.[^|,]+\|(O|I)", k):
                 n_bad += 1
                 continue
             if k in seen:

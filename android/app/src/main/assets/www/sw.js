@@ -2,7 +2,7 @@
    ② 斷網時仍能打開 app 外殼（站序、站名、車資都內嵌在頁面，離線仍有價值）；
    ③ 快取同源地圖庫與運輸署官方線形/地圖底圖，重複開圖唔使再等網絡。
    ETA 接口一律直連網絡、絕不快取，避免把舊班次當成實時。 */
-const SHELL = 'shell-v41';
+const SHELL = 'shell-v42';
 const MAPCACHE = 'map-v1';
 const GEOCACHE = 'geo-v2';
 const SHELL_KEY = '/__offline_shell__';
@@ -68,6 +68,12 @@ self.addEventListener('fetch', function(e){
   /* 同源自托管地圖庫：Cache First（URL 帶 ?v= 版本，換版號即重新下載） */
   if(/\/maplibre-gl\.(js|css)$/.test(url.pathname)){
     e.respondWith(swCacheFirst(req, SHELL, false).catch(function(){ return fetch(req); }));
+    return;
+  }
+
+  /* 全量走線包（所有巴士／港鐵巴士方向）：同源靜態資產，Cache First，離線可用 */
+  if(/\/route-geo\.js$/.test(url.pathname)){
+    e.respondWith(swCacheFirst(req, GEOCACHE, false).catch(function(){ return fetch(req); }));
     return;
   }
 
