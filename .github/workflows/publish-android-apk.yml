@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK and project zip (v2.12.66)
+      - name: Download APK and project zip (v2.12.67)
         run: |
           set -e
           dl() {
@@ -34,16 +34,16 @@ jobs:
             done
             return 1
           }
-          dl "https://aka.doubaocdn.com/s/07kCh3UxEG" /tmp/nextbus-release-v2.12.66.apk
-          dl "https://aka.doubaocdn.com/s/xVdKJa6kvu" /tmp/nextbus-android-v2.12.66.zip
-          echo "f85de00e1072a934932415ceced1b857842d45c36d94c206f0ad5f30ca35c834  /tmp/nextbus-release-v2.12.66.apk" | sha256sum -c -
-          echo "55b2c1f1ff944332a79f741ae050d661d475b6cfb33494d0f1a3bef4dae9aa44  /tmp/nextbus-android-v2.12.66.zip" | sha256sum -c -
+          dl "https://aka.doubaocdn.com/s/wmFNEHUx85" /tmp/nextbus-release-v2.12.67.apk
+          dl "https://aka.doubaocdn.com/s/A8hhvdV2O5" /tmp/nextbus-android-v2.12.67.zip
+          echo "9011ca0ef9614ab5e6ceb6881f03f463a7a0f2aa5cdb7ec325c9b273a9d7c824  /tmp/nextbus-release-v2.12.67.apk" | sha256sum -c -
+          echo "7b7d4fabaf913d702c36b2e3cd52f9266207c801745bc1d50b454ebb30ad71a3  /tmp/nextbus-android-v2.12.67.zip" | sha256sum -c -
 
       - name: Unpack staged Android source and static-verify
         run: |
           set -e
           rm -rf /tmp/src && mkdir -p /tmp/src
-          unzip -q /tmp/nextbus-android-v2.12.66.zip -d /tmp/src
+          unzip -q /tmp/nextbus-android-v2.12.67.zip -d /tmp/src
           chmod +x /tmp/src/android/gradlew
           test -s /tmp/src/android/app/src/main/java/com/hkbuseta/widget/WidgetUpdateWorker.kt
           python3 /tmp/src/android/tools/verify_widget_layout.py
@@ -79,9 +79,9 @@ jobs:
       - name: Publish GitHub Release
         run: |
           set -e
-          TAG="android-v2.12.66"
+          TAG="android-v2.12.67"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --target main --title "下一班 v2.12.66 (Android) · 下車提醒改用運輸署官方道路走線，修復彎路誤報偏離路線" --notes "v2.12.66：修復下車提醒在巴士行經彎路時誤報「已偏離路線，提醒暫停」。原因：舊判定把站點用直線弦連接成折線，再以 45–160 米走廊篩選；實測九巴 31 線「名逸居→荃富街公園」一段運輸署 CSDI 官方道路走線相對站點直線弦最多偏出約 118 米，車輛明明在車路上仍會被判偏離。新版在開始行程後非同步讀取運輸署 CSDI 官方道路走線（與路線頁地圖同一條官方線形），把 GPS 定位投影到真實行車線形上推進站序，走廊改為 65–200 米；無官方走線時（例如港鐵巴士）退回放寬至 220–450 米的直線弦後備走廊，避免彎路誤報。官方走線會存入行程並同步給 Android 原生前景服務，背景鎖屏同樣生效；提示文案改為「定位未對上走線，提醒暫停」。驗證：瀏覽器以九巴 31 線 名逸居→葵涌屏麗徑 實測，在官方走線偏出直線弦 118 米的位置不再誤報偏離，沿官方走線移動站序由 3 推進至 5；Android JVM 單元測試 117 個全過（新增官方彎道走線、站序推進、無線形後備走廊三組測試）；五項靜態校驗全過；versionCode 93、versionName 2.12.66，正式簽名不變，WebView 資產同步，Service Worker 快取 shell-v41。"
+            gh release create "$TAG" --target main --title "下一班 v2.12.67 (Android) · 全量走線包：所有巴士／港鐵巴士實際道路走線判站" --notes "v2.12.67：新增本地全量走線包 route-geo.js，涵蓋 2,871 個頁面路線方向（3,126 個索引鍵，含 KMB／CTB 聯營及 LWB 龍運別名）、3,366 條走線、約 166.6 萬點（7.6MB）。2,616 個頁面方向直接使用運輸署 CSDI 官方線形（含聯營及 6 個港鐵巴士方向，0.5 米容差簡化）；官方未提供線形或無對應線形的 255 個方向（港鐵巴士、城巴／九巴反向及特別路線等）按官方站序沿實際道路以 OSRM 推算，介面明確標示「按官方站序沿實際道路推算」，不冒充官方線形；4 個新大嶼山特別／已停方向無官方站序，不支援開啟。路線頁、行程規劃地圖與下車提醒統一優先讀本地走線，不再逐條等 CSDI 遠端查詢；下車提醒路徑與 Android 原生判站沿用同一走線，港鐵巴士亦使用實際道路走線。Service Worker 升至 shell-v42，route-geo.js 以 Cache First 快取，離線可用。驗證：全量特徵解碼校驗 3,366 條／49,452 條線／1,665,684 點無誤；瀏覽器實測九巴 31、聯營 101（九巴／城巴頁）、龍運 A41、城巴 R8、KMB 49P、城巴 20X 反向、港鐵巴士 506 均只讀本地走線包、不請求 CSDI；Android JVM 單元測試 117 個全過；五項靜態校驗全過；versionCode 94、versionName 2.12.67，正式簽名不變。"
           fi
-          gh release upload "$TAG" /tmp/nextbus-release-v2.12.66.apk /tmp/nextbus-android-v2.12.66.zip --clobber
+          gh release upload "$TAG" /tmp/nextbus-release-v2.12.67.apk /tmp/nextbus-android-v2.12.67.zip --clobber
           gh release view "$TAG" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
