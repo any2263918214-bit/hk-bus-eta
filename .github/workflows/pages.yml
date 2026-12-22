@@ -45,8 +45,9 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site
-          cp index.html privacy.html splash.html ped-pilot.html ped-router.js ped-graph.bin ped-graph.meta.json manifest.json sw.js maplibre-gl.js maplibre-gl.css _site/
+          cp index.html privacy.html splash.html ped-pilot.html ped-router.js ped-graph.bin ped-graph.meta.json manifest.json sw.js route-geo.js maplibre-gl.js maplibre-gl.css _site/
           cp -R ped-tiles _site/
+          test -s _site/route-geo.js
           python3 -m pip install --quiet pillow
           python3 scripts/make_icons.py _site
           ls -l _site
